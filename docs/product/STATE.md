@@ -1,8 +1,8 @@
 # Where Nomi stands
 
-One page, kept current. Written 2026-12-09. It is a summary: the code and `git log` are the truth, and a line here
+One page, kept current. Written 2026-12-16, at the end of V1. It is a summary: the code and `git log` are the truth, and a line here
 that disagrees with them is wrong. Change this page in the pull request that changes the state. Never let it grow
-past one screen per section; a dated account belongs in `docs/history/`.
+past one screen per section; a dated account belongs in its pull request.
 
 ## What is built
 
@@ -24,8 +24,8 @@ past one screen per section; a dated account belongs in `docs/history/`.
 | | |
 |---|---|
 | Schema | 288 (`REQUIRED_SCHEMA_VERSION`; next migration 0289) |
-| Product rules | numbered to 195 ([`docs/team/rules.md`](../team/rules.md)) |
-| Tests | about 10,600 unit, 53 safety scenarios, about 2,900 integration (CI, six shards) |
+| Product rules | numbered to 198 ([`docs/team/rules.md`](../team/rules.md)) |
+| Tests | about 11,600 unit, 53 safety scenarios, about 3,000 integration (CI, six shards) |
 | Production | `app.nomidoes.com` on Railway; `main` deploys on merge |
 
 ## What waits on the owner
@@ -44,7 +44,7 @@ past one screen per section; a dated account belongs in `docs/history/`.
 
 ## Read next
 
-- The rules for working here: [`CLAUDE.md`](../../CLAUDE.md)
+- The rules for working here: [`CLAUDE.md`](../../.claude/CLAUDE.md)
 - Every document, one line each: [`docs/INDEX.md`](../INDEX.md)
 - How it got here: every merged pull request is in [`prs.md`](../team/prs.md). The running logs of the build
   (progress, roadmap, phase 5, the jury fixes) were removed on 2026-12-09; [`docs/README.md`](../README.md) says

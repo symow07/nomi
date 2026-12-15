@@ -6,7 +6,6 @@ import { t } from './say.js';
 import { esc, deeper } from './layout.js';
 import { BACK, solarSvg } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
-import { hasVideo } from './guide.js';
 import { makeThrottle } from './throttle.js';
 import { answerHelp, type HelpAnswer, type HelpTopic } from '../../advisor/help.js';
 import type { AdvisorAnswer, AdvisorSpent } from '../../advisor/answer.js';
@@ -92,17 +91,14 @@ export const helpForCopilot = (model: AdvisorModel) =>
 const helpHref = (from: string | null): string => `/app/help/page${from ? `?from=${from}` : ''}`;
 
 /** The owner, 2026-11-29 ("not clear, not structured") and 2026-11-30 ("direct, without a lot of talking"): each guide is
- * a row that opens — every one closed until it is wanted, so the panel is its titles — its lines a short list, its video
- * and its door under them. A door to the page the help was opened from is not drawn. */
+ * a row that opens — every one closed until it is wanted, so the panel is its titles — its lines a short list and
+ * its door under them. A door to the page the help was opened from is not drawn. */
 const here = (from: string | null, door: string): boolean => !!from && (from === door || from.startsWith(`${door}/`));
 
 function guideHtml(locale: Locale, id: GuideId, open = false, from: string | null = null): string {
   const g = GUIDES[id];
-  const video = g.video && hasVideo(g.video, locale)
-    ? `<details class="help-video"><summary dir="auto">${esc(t(locale, 'help.video'))}</summary><video controls preload="none" playsinline poster="/assets/guide/${g.video}.${locale}.jpg" src="/assets/guide/${g.video}.${locale}.webm"><track kind="captions" default srclang="${locale}" src="/assets/guide/${g.video}.${locale}.vtt"></video></details>`
-    : '';
   return `<li class="help-guide" id="guide-${id}"><details${open ? ' open' : ''}><summary><h2 dir="auto">${esc(t(locale, titleOf(id)))}</h2></summary>
-    <div class="help-guide-body"><ul class="help-lines">${guideLines(id).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>${video}
+    <div class="help-guide-body"><ul class="help-lines">${guideLines(id).map((k) => `<li dir="auto">${esc(t(locale, k))}</li>`).join('')}</ul>
     ${here(from, g.door) ? '' : deeper(g.door, t(locale, guideDoor(id)))}</div></details></li>`;
 }
 

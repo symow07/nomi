@@ -11,7 +11,6 @@ import { ASSISTANT_NAME } from '../../core/owner/assistants.js';
 import { renderSettingsIndex, type SettingsMenuFacts } from './settingsArea.js';
 import { settingsFacts } from '../../db/settingsStates.js';
 import { roundDecimal, signOf } from '../../core/types/decimal.js';
-import { guideFileAt } from './guide.js';
 import { GO_LIVE_PATH } from '../../db/goLive.js';
 import { copilotAllowanceFor } from '../../db/allowance.js';
 import { notifyOperatorOfHelpRequest } from '../../pipeline/notify.js';
@@ -244,19 +243,6 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
 
   // ── M11.1 Business Profile & Owner Settings (owner-authenticated only) ─────
-  /**
-   * THE GUIDED PATH — the five setup steps in order, each with where it
-   * stands, its door, and its video (`guide.ts`). Anyone signed in may read it;
-   * each door leads where the step is done, and that page decides who may.
-   */
-  // The guide's videos and their captions: only names the folder holds, of the one shape.
-  app.get('/assets/guide/:file', async (req, reply) => {
-    const found = guideFileAt((req.params as { file: string }).file);
-    if (!found) return reply.callNotFound();
-    return reply.header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff')
-      .type(found.type).send(found.body);
-  });
-
   /**
    * THE WARMTH RUN (2026-10-03), phase 1 — Settings: a short menu of two rows,
    * My business and Setup, each with where it stands, and Log out at its foot.

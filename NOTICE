@@ -16,9 +16,27 @@ Changes: none to the drawings. Each is copied as the package ships it; the app's
 Attribution file: assets/icons/SOLAR-LICENSE.txt
 
 --------------------------------------------------------------------------------
-Noto — the fonts
+The fonts
 --------------------------------------------------------------------------------
 Noto Sans, Noto Sans Arabic, Noto Sans SC, Noto Serif, Noto Naskh Arabic and Noto Serif SC
 (The Noto Project Authors), from the @fontsource and @fontsource-variable packages
-Licence: SIL Open Font License 1.1. The notice: assets/fonts/OFL.txt
-Used: assets/fonts/, listed in assets/fonts/faces.json, written by tools/fonts.mjs.
+Inter: Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Newsreader: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+Vazirmatn: Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn)
+Licence, for all of them: SIL Open Font License 1.1. Its text: assets/fonts/OFL.txt
+Used: assets/fonts/, listed in assets/fonts/faces.json, written by tools/fonts.mjs, tools/fonts-inter.mjs
+  and tools/fonts-split.mjs.
+
+--------------------------------------------------------------------------------
+Simple Icons — the channels' logos
+--------------------------------------------------------------------------------
+Simple Icons 13.21.0 (https://simpleicons.org)
+Licence: CC0 1.0 Universal. The marks are trademarks of their owners, used only to name the channel.
+Used: src/api/web/brandLogos.ts. The notice: assets/icons/SIMPLE-ICONS-LICENSE.txt
+
+--------------------------------------------------------------------------------
+thinking-orbs — Copilot's drawing core
+--------------------------------------------------------------------------------
+thinking-orbs 0.3.2, Copyright (c) 2026 Jakub Antalik
+Licence: MIT. Its text: assets/vendor/thinking-orbs/0.3.2/LICENSE
+Used: assets/vendor/thinking-orbs/; what is taken and what is changed is in its README.md.

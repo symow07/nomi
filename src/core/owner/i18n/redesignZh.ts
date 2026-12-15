@@ -841,7 +841,6 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "help.g.whatsapp.door": "打开 WhatsApp",
   "help.g.whatsapp.title": "连接 WhatsApp",
   "help.title": "帮助",
-  "help.video": "看演示",
   "help.write.cannot": "这里还不能给我们写信。",
   "help.write.empty": "请先写下你需要什么。",
   "help.write.failed": "没有发出去。请过一分钟再试。",

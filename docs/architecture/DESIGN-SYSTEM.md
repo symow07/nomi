@@ -4,7 +4,7 @@ Nomi helps a solo owner answer customers and keep the books. Pages use a shared 
 
 ## Delivery scope
 
-The approved eight-area implementation covers Today, Inbox, Customers, Products, Books, Assistant, Settings and public pages. The [review index](design/redesign/README.md) links each area's desktop/phone evidence, route moves and verification. The [141-page map](design/redesign/page-map.tsv) retains the original inventory and its two explicit screenshot exclusions. Release status is recorded in `docs/history/PROGRESS.md`.
+The approved eight-area implementation covers Today, Inbox, Customers, Products, Books, Assistant, Settings and public pages. The values and states in force, read from the code, are in [DESIGN-AS-SHIPPED.md](DESIGN-AS-SHIPPED.md).
 
 | Area | Owns |
 |---|---|
@@ -22,7 +22,7 @@ The approved eight-area implementation covers Today, Inbox, Customers, Products,
 **The UI correction (the owner, 2026-11-13) supersedes the warm paper below it in history.** Block 1 moved the signed-in
 app to this theme; the public pages (website, legal, customer documents, web chat) keep their previous tokens
 (`PUBLIC_TOKENS`) until their own block. The sign-in pages (sign in, access code, sign up, forgotten password) are not
-among them: they share the app's tokens and took this theme with it. Evidence: [Block 1](design/ui-correction/block1/README.md).
+among them: they share the app's tokens and took this theme with it.
 
 | Role | Value or rule |
 |---|---|

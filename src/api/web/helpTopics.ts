@@ -1,5 +1,4 @@
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import type { SetupStep } from '../../db/setup.js';
 
 /**
  * Block 6.1 — WHICH GUIDES A PAGE SHOWS. The "?" on every owner page opens two or three short guides for that page
@@ -18,8 +17,6 @@ export type Guide = {
   readonly id: GuideId;
   /** The page that does what the guide describes. */
   readonly door: string;
-  /** The setup step whose recorded video shows it, where one exists (guide.ts, rule 81). */
-  readonly video?: SetupStep;
   /** How many lines it has (`help.g.<id>.<n>`). */
   readonly lines: 2 | 3;
   /**
@@ -31,18 +28,18 @@ export type Guide = {
 
 export const GUIDES: Readonly<Record<GuideId, Guide>> = {
   setup: { id: 'setup', door: '/app/assistant/go-live', lines: 3, source: 'docs/product/kb/01-first-ten-minutes.md' },
-  profile: { id: 'profile', door: '/app/settings/business/profile', video: 'profile', lines: 3, source: 'page' },
-  channels: { id: 'channels', door: '/app/settings/channels', video: 'channels', lines: 3, source: 'docs/product/kb/02-connect-whatsapp.md' },
+  profile: { id: 'profile', door: '/app/settings/business/profile', lines: 3, source: 'page' },
+  channels: { id: 'channels', door: '/app/settings/channels', lines: 3, source: 'docs/product/kb/02-connect-whatsapp.md' },
   whatsapp: { id: 'whatsapp', door: '/app/settings/channels/whatsapp', lines: 3, source: 'docs/product/kb/02-connect-whatsapp.md' },
-  approve: { id: 'approve', door: '/app/inbox', video: 'first_success', lines: 3, source: 'docs/product/kb/03-approve-edit-skip.md' },
+  approve: { id: 'approve', door: '/app/inbox', lines: 3, source: 'docs/product/kb/03-approve-edit-skip.md' },
   inbox: { id: 'inbox', door: '/app/inbox', lines: 3, source: 'page' },
-  products: { id: 'products', door: '/app/products/add', video: 'products', lines: 3, source: 'docs/product/kb/04-catalog-import.md' },
+  products: { id: 'products', door: '/app/products/add', lines: 3, source: 'docs/product/kb/04-catalog-import.md' },
   away: { id: 'away', door: '/app', lines: 3, source: 'docs/product/kb/05-night-shift.md' },
   alone: { id: 'alone', door: '/app/assistant/permissions', lines: 3, source: 'docs/product/kb/06-promotion-revoke.md' },
   name: { id: 'name', door: '/app/assistant/name', lines: 2, source: 'page' },
   disclosure: { id: 'disclosure', door: '/app/assistant/name', lines: 3, source: 'docs/product/kb/10-buyer-privacy.md' },
   data: { id: 'data', door: '/app/settings/business/data', lines: 3, source: 'docs/product/kb/09-data-export.md' },
-  practice: { id: 'practice', door: '/app/assistant/practice', video: 'first_success', lines: 3, source: 'docs/product/kb/01-first-ten-minutes.md' },
+  practice: { id: 'practice', door: '/app/assistant/practice', lines: 3, source: 'docs/product/kb/01-first-ten-minutes.md' },
   knowledge: { id: 'knowledge', door: '/app/assistant/knowledge', lines: 3, source: 'page' },
   customers: { id: 'customers', door: '/app/customers', lines: 2, source: 'page' },
   calendar: { id: 'calendar', door: '/app/calendar', lines: 2, source: 'page' },

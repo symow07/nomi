@@ -4,10 +4,9 @@
  *
  * Two things are held to the tree:
  *   1. every relative markdown link (`[words](path)`) in a tracked .md file;
- *   2. every `docs/...` path that code, tests, tools, CLAUDE.md or README.md names.
+ *   2. every `docs/...` path that code, tests, tools, the guides or README.md names.
  *
- * Pictures are left out on purpose: the design notes name screenshots that were
- * removed from the repository on 2026-12-09 (docs/architecture/design/README.md).
+ * Pictures are left out on purpose.
  * Migrations are left out too: an applied migration is never edited, so a comment
  * in one may name a document by the path it had when the migration was written
  * (docs/README.md lists where each went).
@@ -20,7 +19,8 @@ import { dirname, join, normalize } from 'node:path';
 
 const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
 const PICTURE = /\.(png|jpe?g|gif|webm|mp4|svg)$/i;
-/** Records kept as they were written: the pre-Nomi archive and the design rounds' reports, whose picture lists are gone. */
+/** Records taken out of the repository on 2026-12-16. Comments still cite them by the path they had, and docs/README.md
+ *  says how to read one from git; a LINK to one is broken, like any other. */
 const AS_WRITTEN = /^docs\/(history|architecture\/design)\//;
 /** Named on purpose though not in the tree. Each with its reason. */
 const OUTSIDE = new Map([
@@ -29,7 +29,7 @@ const OUTSIDE = new Map([
 ]);
 const broken = [];
 
-for (const file of files.filter((f) => f.endsWith('.md') && !AS_WRITTEN.test(f))) {
+for (const file of files.filter((f) => f.endsWith('.md'))) {
   const text = readFileSync(file, 'utf8');
   for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = m[1].split('#')[0];
@@ -38,7 +38,7 @@ for (const file of files.filter((f) => f.endsWith('.md') && !AS_WRITTEN.test(f))
   }
 }
 
-const NAMES_DOCS = (f) => /^(src|tests|tools|\.claude|\.github|backup)\//.test(f) || f === 'CLAUDE.md' || f === 'README.md' || f === 'PRODUCT.md';
+const NAMES_DOCS = (f) => /^(src|tests|tools|\.claude|\.github|backup)\//.test(f) || f === 'AGENTS.md' || f === 'README.md' || f === 'PRODUCT.md';
 for (const file of files.filter(NAMES_DOCS)) {
   if (!/\.(ts|mjs|js|md|sh|yml|json|py)$/.test(file) || file === 'tools/check-doc-links.mjs') continue;
   const text = readFileSync(file, 'utf8');

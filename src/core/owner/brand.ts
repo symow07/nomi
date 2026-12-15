@@ -5,9 +5,8 @@ import { DESIGN_TOKENS, SPLIT_TOKENS } from './tokens.js';
  *
  * THE SEAL (the owner, 2026-10-31): a square chop reading "nomi" in two rows,
  * n o over m i, its "o" an old Chinese cash coin — a disc with a square hole and
- * the two rims a coin has, round its edge and round its hole. It replaced the
- * figure (head, shoulders, body), which is kept as a record in
- * `assets/brand/retired-figure/`.
+ * the two rims a coin has, round its edge and round its hole. It replaced a
+ * figure (head, shoulders, body).
  *
  * SOURCE OF RECORD is `assets/brand/`. These are the cuts of it the product
  * ships: inline SVG, so the mark inherits the design tokens through `var(--…)`

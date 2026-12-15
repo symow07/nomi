@@ -1,6 +1,6 @@
 # The product rules in force
 
-Every numbered rule is in force. Before working in an area, read that area's file in full. A rule is changed only
+Every numbered rule is in force. Before working in an area, read its file in full. A rule is changed only
 by the owner's decision, in the pull request that changes the behaviour, and its number never changes. A new rule
 takes the next free number, a line here, and its text in the area's file.
 
@@ -103,7 +103,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **78** A shared post or story reply matched to a product by the shop's caption · [`assistant`](rules/assistant.md)
 - **79** The owner's pages in Spanish · [`words`](rules/words.md)
 - **80** A business's OWN WhatsApp number; after 24 hours, one approved template · [`channels`](rules/channels.md)
-- **81** The guided path, with videos · [`pages`](rules/pages.md)
+- **81** The guided path · [`pages`](rules/pages.md)
 - **82** The send path · [`sending`](rules/sending.md)
 - **83** Audit batch 3 · [`books`](rules/books.md)
 - **84** A stop never waits for ever · [`operations`](rules/operations.md)
@@ -225,6 +225,6 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 
 ## Read next
 
-- The rules that bind every session: [`CLAUDE.md`](../../CLAUDE.md)
+- The rules that bind every session: [`CLAUDE.md`](../../.claude/CLAUDE.md)
 - Where code lives: [`AGENTS.md`](../../AGENTS.md)
-- Why a rule was decided: the rule's own text says, and its pull request in [`prs.md`](prs.md)
+- Why a rule was decided: the rule's own text, and its pull request in [`prs.md`](prs.md)

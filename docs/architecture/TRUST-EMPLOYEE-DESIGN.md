@@ -1,6 +1,6 @@
 # The Digital Employee — trust design, round two
 
-Sequel to TRUST-PSYCHOLOGY.md. Premise accepted: the product is a probationary
+Premise accepted: the product is a probationary
 employee that earns trust. This document pushes the metaphor to its limits —
 including the places where it breaks, because over-committing to a metaphor is
 itself a design failure.

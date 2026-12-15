@@ -36,7 +36,7 @@ describe('B · the merge script is the requirement', () => {
 
   it('is in the repo and runnable, and CLAUDE.md says never to merge on github.com', () => {
     expect(statSync(fileURLToPath(new URL('../../tools/gated-merge.sh', import.meta.url))).mode & 0o111).not.toBe(0);
-    expect(read('CLAUDE.md')).toContain('**Never merge on github.com; always through `tools/gated-merge.sh`**');
+    expect(read('.claude/CLAUDE.md')).toContain('**Never merge on github.com; always through `tools/gated-merge.sh`**');
   });
 
   it('refuses, loudly and with exit 3, a PR not based on main\'s current head — asked before the checks and again right before the merge', () => {
