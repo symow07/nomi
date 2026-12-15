@@ -40,8 +40,8 @@ const MAX = 2000;
 const NONCE = /^[A-Za-z0-9_-]{16,64}$/;
 /** The page asks this often while it is open, whatever the buyer is doing. */
 export const CHAT_EVERY_MS = 20_000;
-/** Rule 197 — while an answer is awaited (a minute after a message), the page asks its own mark this often instead. */
-export const CHAT_WAITING_EVERY_MS = 1_200;
+/** Rule 197 — while an answer is awaited (a minute after a message), the page asks its own mark this often instead (0.6 s since the second live test). */
+export const CHAT_WAITING_EVERY_MS = 600;
 
 export type WebChatDeps = {
   readonly db: Db;
@@ -154,7 +154,9 @@ const CSS = `
   .chat-foot a { color:inherit; }
   main.chat-main.framed { max-width:100%; height:100vh; height:100dvh; padding:0; }
   .framed .chat-win { height:100%; border-radius:0; box-shadow:none; }
-  .framed .chat-body { flex:1; min-height:0; overflow:auto; }
+  .framed .chat-body { flex:1; min-height:0; overflow:auto; position:relative; overscroll-behavior:contain; }
+  body:has(> main.chat-main.framed) { overflow:hidden; overscroll-behavior:none; }
+  .chat-line.mine { position:relative; }
   @keyframes chat-dot { 0%, 60%, 100% { opacity:.35; transform:none; } 30% { opacity:.9; transform:translateY(calc(-1 * var(--travel-nudge))); } }
   @media (prefers-reduced-motion:no-preference) {
     .chat-dots i { animation:chat-dot calc(var(--motion-max) * 5) ease-in-out infinite; }
@@ -191,13 +193,13 @@ function script(l: Locale, key: string, business: string, embed: string | null, 
   return `<script>(function(){var S=${js(say)},self=${js(`/chat/${key}${v}${w}`)},u=${js(`/chat/${key}/mark${v}`)},E=${CHAT_EVERY_MS},Q=${CHAT_WAITING_EVERY_MS};
 document.documentElement.classList.add('js');
 var f=document.querySelector('form.chat-form'),th=document.getElementById('chat-thread'),st=document.getElementById('chat-status');
-if(!f||!th)return;var waitTill=0,dots=null,m=th.getAttribute('data-mark')||'0',busy=false,out=[];
+if(!f||!th)return;var B=document.querySelector('main.framed .chat-body');if(B)B.scrollTop=B.scrollHeight;var waitTill=0,dots=null,m=th.getAttribute('data-mark')||'0',busy=false,out=[];
 function say(x){st.textContent='';setTimeout(function(){st.textContent=x;},50);}
 function mine(x){var n=0,ls=th.querySelectorAll('li.chat-line.mine:not(.pending) > div');for(var i=0;i<ls.length;i++)if(ls[i].textContent===x)n++;return n;}
 function theirs(){return th.querySelectorAll('li.chat-line:not(.mine)').length;}
 function list(){var o=th.querySelector('ol.chat-lines');if(!o){th.textContent='';o=document.createElement('ol');o.className='chat-lines';th.appendChild(o);}return o;}
 function fresh(){var a=new Uint8Array(18),c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',s='';crypto.getRandomValues(a);for(var i=0;i<a.length;i++)s+=c[a[i]&63];return s;}
-function near(){return window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-160;}
+function near(){if(B)return B.scrollTop+B.clientHeight>=B.scrollHeight-160;return window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-160;}
 function show(p,state,why){hold(function(){p.state=state;p.li.className='chat-line mine pending'+(state==='failed'?' failed':'');var s=p.li.querySelector('.chat-state');s.textContent='';
 var w=document.createElement('span');w.textContent=state==='sending'?S.sending:state==='sent'?S.sent:(why||S.failed);s.appendChild(w);
 if(state==='failed'){var b=document.createElement('button');b.type='button';b.className='chat-retry';b.textContent=S.retry;b.addEventListener('click',function(){f.querySelector('textarea').focus({preventScroll:true});go(p);});s.appendChild(b);}});}
@@ -205,8 +207,9 @@ function swap(doc){var nt=doc&&doc.getElementById('chat-thread');if(!nt)return f
 var kept=hold(function(){th.innerHTML=nt.innerHTML;m=nt.getAttribute('data-mark')||m;th.setAttribute('data-mark',m);
 out=out.filter(function(p){return !(p.state==='sent'&&mine(p.text)>p.had);});
 for(var i=0;i<out.length;i++)list().appendChild(out[i].li);});
-if(theirs()>before){say(S.fresh);waitTill=0;}typing();var last=th.querySelector('li.chat-line:last-child');if(!kept&&low&&last)last.scrollIntoView({block:'nearest'});return true;}
-function hold(fn){var ta=f.querySelector('textarea'),y=ta.getBoundingClientRect().top,seen=y<window.innerHeight&&y+ta.offsetHeight>0;fn();
+if(theirs()>before){say(S.fresh);waitTill=0;}typing();var last=th.querySelector('li.chat-line:last-child');if(!kept&&low&&last){if(B)down();else last.scrollIntoView({block:'nearest'});}return true;}
+function down(){if(B)B.scrollTop=B.scrollHeight;}
+function hold(fn){if(B){fn();return false;}var ta=f.querySelector('textarea'),y=ta.getBoundingClientRect().top,seen=y<window.innerHeight&&y+ta.offsetHeight>0;fn();
 if(seen){var d=ta.getBoundingClientRect().top-y;if(d)window.scrollBy(0,d);}return seen;}
 function page(r){return r.text().then(function(h){return new DOMParser().parseFromString(h,'text/html');});}
 function look(){if(busy)return;busy=true;fetch(self,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?page(r):null;}).then(function(d){busy=false;if(d)swap(d);}).catch(function(){busy=false;});}
@@ -218,9 +221,9 @@ show(p,'failed');say(S.failed);}).catch(function(){show(p,'failed');say(S.failed
 f.addEventListener('submit',function(e){var ta=f.querySelector('textarea'),x=ta.value.trim();if(!x||!window.fetch||!window.DOMParser||!window.crypto)return;e.preventDefault();
 var body=new URLSearchParams(new FormData(f)),li=document.createElement('li'),who=document.createElement('span'),d=document.createElement('div'),s=document.createElement('span');
 who.className='chat-who';who.textContent=S.you;d.dir='auto';d.textContent=x;s.className='chat-state';li.appendChild(who);li.appendChild(d);li.appendChild(s);
-var p={li:li,body:body,text:x,had:mine(x),th:theirs(),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});ta.value='';grow();var qs=document.querySelector('.chat-asks');if(qs)qs.parentNode.removeChild(qs);f.querySelector('input[name=n]').value=fresh();
+var p={li:li,body:body,text:x,had:mine(x),th:theirs(),state:''};out.push(p);hold(function(){list().appendChild(li);show(p,'sending');});down();ta.value='';grow();var qs=document.querySelector('.chat-asks');if(qs)qs.parentNode.removeChild(qs);f.querySelector('input[name=n]').value=fresh();
 go(p);});
-function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentNode.removeChild(dots);return;}if(!dots){dots=document.createElement('li');dots.className='chat-typing';dots.setAttribute('aria-hidden','true');var hm=document.querySelector('.chat-head .chat-logo');if(hm){var av=hm.cloneNode(true);av.classList.add('chat-av');dots.appendChild(av);}var bu=document.createElement('span');bu.className='chat-dots';bu.innerHTML='<i></i><i></i><i></i>';dots.appendChild(bu);}if(!dots.parentNode)list().appendChild(dots);}
+function typing(){if(Date.now()>=waitTill){if(dots&&dots.parentNode)dots.parentNode.removeChild(dots);return;}if(!dots){dots=document.createElement('li');dots.className='chat-typing';dots.setAttribute('aria-hidden','true');var hm=document.querySelector('.chat-head .chat-logo');if(hm){var av=hm.cloneNode(true);av.classList.add('chat-av');dots.appendChild(av);}var bu=document.createElement('span');bu.className='chat-dots';bu.innerHTML='<i></i><i></i><i></i>';dots.appendChild(bu);}if(!dots.parentNode){var lo=near();list().appendChild(dots);if(lo)down();}}
 function quick(){typing();if(Date.now()>=waitTill)return;fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.text():m}).then(function(n){if(n!==m)look();}).catch(function(){});setTimeout(quick,Q);}
 function waitFor(){var on=Date.now()<waitTill;waitTill=Date.now()+60000;typing();if(!on)setTimeout(quick,Q);setTimeout(function(){look();typing();},60500);}
 var asks=document.querySelectorAll('form.chat-ask');for(var i=0;i<asks.length;i++)asks[i].addEventListener('submit',function(e){var t=this.querySelector('input[name=text]').value;e.preventDefault();var ta=f.querySelector('textarea');ta.value=t;var box=document.querySelector('.chat-asks');if(box)box.parentNode.removeChild(box);if(f.requestSubmit)f.requestSubmit();else f.submit();});
