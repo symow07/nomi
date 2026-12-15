@@ -71,7 +71,7 @@ Read it aloud at the start, or send it before the call; ask for a plain "yes". K
    with **Ready.** (about 5 minutes).
 2. Pick an unused invitation code for task 1 from the tool's list (the final gate only).
 3. Print one record sheet per person; charge the phone used for task 5.
-4. Final gate only: run the live model check (`CLAUDE.md` §3). If it fails, move the session — task 4 needs the
+4. Final gate only: run the live model check ([CHECKS.md](../CHECKS.md)). If it fails, move the session — task 4 needs the
    assistant to answer.
 
 **At the start (5 minutes)**

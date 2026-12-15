@@ -8,8 +8,8 @@ import { seedRunTenant, RUN_NS, RUN_BIZ } from './tenant.js';
 import {
   beautySeedSql, beautyPhotoSql, beautyChecks, beautyBusinessId, inBeautyNamespace,
   BEAUTY_DRAFT, BEAUTY_DRAFT_TEXT, BEAUTY_ORDER,
-} from '../../src/demo/beauty.js';
-import { usabilitySeedSql, inNamespace, USABILITY_DRAFT, USABILITY_DRAFT_TEXT } from '../../src/demo/usability.js';
+} from '../shops/beauty.js';
+import { usabilitySeedSql, inNamespace, USABILITY_DRAFT, USABILITY_DRAFT_TEXT } from '../shops/usability.js';
 
 /**
  * THE DEMOS, AS THE PAGES SEE THEM (jury fixes L1 and L2, 2026-12-01).
@@ -46,7 +46,7 @@ d('the demos, as the pages see them (requires DATABASE_URL + MIGRATE_DATABASE_UR
     catch (e) { await c.query('rollback'); throw e; } finally { await c.end(); }
   };
   const photos = (): Map<string, Uint8Array> => {
-    const dir = fileURLToPath(new URL('../../src/demo/photos/', import.meta.url));
+    const dir = fileURLToPath(new URL('../shops/photos/', import.meta.url));
     return new Map(readdirSync(dir).filter((f) => f.endsWith('.jpg')).map((f) => [f, readFileSync(join(dir, f))]));
   };
   /** The owner's pages of one business, signed in. */

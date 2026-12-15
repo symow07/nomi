@@ -197,7 +197,7 @@ d('0075 · a deletion request in chat goes to a person, and nothing is sent (req
     }, {
       adapter: sim.adapter, logger: false, models: { analyzer, replyWriter },
       // The comparison is about a workspace that sends alone. Since 2026-09-29
-      // the real gate is shut while es/fr wait for a reader (CLAUDE.md rule 1),
+      // the real gate is shut while es/fr wait for a reader (rule 1),
       // so this file says, as a rehearsal, that it is open.
       autonomyReleased: () => true,
     });

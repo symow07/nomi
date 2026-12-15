@@ -56,7 +56,7 @@ import { randomBytes, scrypt as scryptCb, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { toolClient } from './lib/db.mjs';
 
-/** Must match src/demo/sandbox.ts — the one tenant nobody signs in to. */
+/** Must match src/trust/practiceSandbox.ts — the one tenant nobody signs in to. */
 const SANDBOX_BUSINESS_ID = '5a4d0000-0000-4000-8000-0000000000b1';
 
 // src/security/password.ts — the same parameters, so the row is one sign-up

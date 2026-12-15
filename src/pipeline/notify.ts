@@ -844,7 +844,7 @@ export type Reached = { readonly outcome: AlertOutcome; readonly went: readonly 
  * approval among them. Pure but for the ways it is handed, so a test asks it
  * with fakes.
  *
- * `mailOwnerAlways` — rule 18 (CLAUDE.md): a deletion request reaches the
+ * `mailOwnerAlways` — rule 18: a deletion request reaches the
  * owner's sign-in address by e-mail ALWAYS, and the way the owner chose as
  * well when that way is not e-mail.
  */

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run-nomi — clean machine → running, seeded, verified Nomi server.
+# clean machine → running, seeded, verified Nomi server.
 #
 # Brings up an EPHEMERAL Postgres, migrates + seeds the demo tenants, builds,
 # launches the server in `disabled` mode (no Meta credentials needed), and
@@ -11,8 +11,8 @@
 # ephemeral cluster, so the repo's .env (which may hold prod creds) is ignored.
 set -uo pipefail
 
-# Repo root = three levels up from this skill dir (.claude/skills/run-nomi/).
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# Repo root = one level up from this folder (tools/).
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 PGPORT="${PGPORT:-55440}"
@@ -20,11 +20,11 @@ APPPORT="${PORT:-8787}"
 CODE="${OWNER_ACCESS_CODE:-smoke-code}"
 SK="${SK:-/tmp/yf-run}"                 # scratch: ephemeral PG data + logs + HTML
 BASEURL="http://127.0.0.1:${APPPORT}"
-# Whose workspace the owner signs in to: the beauty brand (jury fix L1), or DEMO=factory for the export factory.
+# Whose workspace the owner signs in to: the beauty brand (jury fix L1), or DEMO=home for the homeware shop.
 case "${DEMO:-beauty}" in
   beauty)  DEMO_BUSINESS="bea70000-0000-4000-8000-0000000000b1" ;;
-  factory) DEMO_BUSINESS="de300000-0000-4000-8000-0000000000b1" ;;
-  *) echo "FAIL: DEMO must be beauty or factory (got '$DEMO')" >&2; exit 1 ;;
+  home)    DEMO_BUSINESS="de300000-0000-4000-8000-0000000000b1" ;;
+  *) echo "FAIL: DEMO must be beauty or home (got '$DEMO')" >&2; exit 1 ;;
 esac
 
 # An earlier run still up would be wiped under its own feet (its data directory
@@ -39,7 +39,7 @@ if pg_isready -h 127.0.0.1 -p "$PGPORT" >/dev/null 2>&1; then
   echo "FAIL: a Postgres already listens on :$PGPORT. If it is your earlier run, use its 'Stop everything' line. If not, leave it: pass your own PORT, PGPORT and SK." >&2; exit 1
 fi
 # $SK is shared by every worktree on this Mac unless it is set, so a free port does not make it free: a Postgres can be
-# running from it on another port. That one is someone's. Never wipe it (CLAUDE.md §2).
+# running from it on another port. That one is someone's. Never wipe it (docs/operations/CHECKS.md).
 if pg_ctl -D "$SK/pg" status >/dev/null 2>&1; then
   echo "FAIL: a Postgres is running from $SK/pg. If it is your earlier run, use its 'Stop everything' line. If not, leave it: pass your own PORT, PGPORT and SK." >&2; exit 1
 fi

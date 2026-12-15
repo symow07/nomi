@@ -36,7 +36,7 @@
 import { randomUUID } from 'node:crypto';
 import { toolClient } from './lib/db.mjs';
 
-/** Must match src/demo/sandbox.ts — the one tenant a factory may never be. */
+/** Must match src/trust/practiceSandbox.ts — the one tenant a factory may never be. */
 const SANDBOX_BUSINESS_ID = '5a4d0000-0000-4000-8000-0000000000b1';
 
 const url = process.env.MIGRATE_DATABASE_URL;

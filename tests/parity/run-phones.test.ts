@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { DEMO_BUYERS, demoPhone } from '../../src/demo/factory.js';
+import { DEMO_BUYERS, demoPhone } from '../shops/homeShop.js';
 import { runPhoneIn } from '../integration/tenant.js';
 
 /**

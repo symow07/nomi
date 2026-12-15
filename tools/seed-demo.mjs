@@ -2,16 +2,16 @@
 /**
  * Seed the demos — separate from schema migration, idempotent by construction
  * (all inserts guarded). Ordinary PostgreSQL. Two businesses:
- *   - the beauty brand (Verbena Beauty, src/demo/beauty.ts, jury fix L1): what a
+ *   - the beauty brand (Verbena Beauty, tests/shops/beauty.ts, jury fix L1): what a
  *     local instance shows (smoke.sh signs in to it), with its product photos
- *     from src/demo/photos/;
- *   - the export factory (义乌宏发日用品厂, src/demo/factory.ts): the second seed,
- *     for the wholesale kinds and the tests built on it (smoke.sh: DEMO=factory).
+ *     from tests/shops/photos/;
+ *   - the homeware shop (Juniper Home, tests/shops/homeShop.ts): the second seed,
+ *     and the tests built on it (tools/demo.sh: DEMO=home).
  *
  *   node tools/seed-demo.mjs
  *
- * SQL comes from the single sources of truth: src/demo/factory.ts and
- * src/demo/trust.ts (rendered via tsx so the fixtures and the database can
+ * SQL comes from the single sources of truth: tests/shops/homeShop.ts and
+ * tests/shops/trust.ts (rendered via tsx so the fixtures and the database can
  * never drift apart).
  */
 import { execFileSync } from 'node:child_process';
@@ -26,22 +26,22 @@ if (!url) {
   process.exit(1);
 }
 
-// M22 — DEMO_NAMESPACE seeds the same factory under a different id block, so a
+// M22 — DEMO_NAMESPACE seeds the same shop under a different id block, so a
 // test run can have a tenant of its own instead of mutating the shared demo.
 const sqlText = execFileSync('npx', ['-y', 'tsx', '-e', `
-  import { demoSeedSql, DEMO_NAMESPACE } from '${root}/src/demo/factory.ts';
-  import { demoTrustSeedSql } from '${root}/src/demo/trust.ts';
-  import { beautySeedSql, BEAUTY_NAMESPACE } from '${root}/src/demo/beauty.ts';
+  import { demoSeedSql, DEMO_NAMESPACE } from '${root}/tests/shops/homeShop.ts';
+  import { demoTrustSeedSql } from '${root}/tests/shops/trust.ts';
+  import { beautySeedSql, BEAUTY_NAMESPACE } from '${root}/tests/shops/beauty.ts';
   const ns = process.env.DEMO_NAMESPACE || DEMO_NAMESPACE;
   console.log(demoSeedSql(ns)); console.log(demoTrustSeedSql(ns));
   if (!process.env.DEMO_NAMESPACE) console.log(beautySeedSql(BEAUTY_NAMESPACE));
 `], { encoding: 'utf8', cwd: root, maxBuffer: 64 * 1024 * 1024 });
 
 // The beauty demo's photos: bytes, written beside the SQL (only for the canonical demos, not a run tenant).
-const photosDir = join(root, 'src', 'demo', 'photos');
+const photosDir = join(root, 'tests', 'shops', 'photos');
 const photoSql = process.env.DEMO_NAMESPACE ? '' : execFileSync('npx', ['-y', 'tsx', '-e', `
   import { readFileSync, readdirSync } from 'node:fs';
-  import { beautyPhotoSql } from '${root}/src/demo/beauty.ts';
+  import { beautyPhotoSql } from '${root}/tests/shops/beauty.ts';
   const dir = ${JSON.stringify(photosDir)};
   const files = new Map(readdirSync(dir).filter((f) => f.endsWith('.jpg')).map((f) => [f, readFileSync(dir + '/' + f)]));
   console.log(beautyPhotoSql(files));
@@ -80,7 +80,7 @@ try {
     console.error('  their numbers are already held by another tenant — seed under a different DEMO_NAMESPACE.\n');
     process.exit(1);
   }
-  console.log('demo factory seeded:', JSON.stringify(counts));
+  console.log('demo shop seeded:', JSON.stringify(counts));
   if (!process.env.DEMO_NAMESPACE) {
     const beauty = (await client.query(`
       select (select count(*) from products where business_id = 'bea70000-0000-4000-8000-0000000000b1') as products,

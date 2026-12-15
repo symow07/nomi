@@ -3,7 +3,7 @@ import { noteCall } from './meter.js';
 /**
  * M34 — the transcription port, and its one adapter.
  *
- * WHY A SEPARATE PROVIDER. The Claude API takes text and images; it does not
+ * WHY A SEPARATE PROVIDER. The reply model's API takes text and images; it does not
  * accept audio. Transcription is therefore a different vendor from every other
  * model call in this repo, and the seam matters more than the vendor: this port
  * is what the turn pipeline depends on, so a second provider (or a local

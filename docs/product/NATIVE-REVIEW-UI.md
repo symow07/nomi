@@ -16741,14 +16741,14 @@ only and is not in the catalogue (`src/core/commerce/shopifyOrders.ts`). To tran
 ## Did my change break anything? (2026-11-07; 0230; renamed and translated 2026-12-04, jury fix D14)
 
 Thirty-odd lines in `src/core/owner/i18n/cases.ts`: `CASES_EN`, and since D14 `CASES_ZH`, `CASES_AR`, `CASES_ES`,
-`CASES_FR` (Claude's translations): the checks page and one check's page (`cases.*`: title, lede, the door, the
+`CASES_FR` (our translations): the checks page and one check's page (`cases.*`: title, lede, the door, the
 states, the kinds, each case's three labels, Keep and Revert and the asking, the running line) and the flashes
 (`cases.flash.*`). To read first: `cases.title` (a question in every language), `cases.revertAsk`, and the ar
 Keep / Revert, written as nouns («الاحتفاظ بالتغيير», «التراجع دون تغيير أي شيء») so no verb is gendered (rule 6).
 
 ## Ask it as a customer; topics that come to you (2026-12-04, jury fix D9)
 
-In `src/core/owner/i18n/juryOnboarding.ts`, all five languages (Claude's translations): `d9.ask.*` (the box on
+In `src/core/owner/i18n/juryOnboarding.ts`, all five languages (our translations): `d9.ask.*` (the box on
 Knowledge, its answer and its refusals), `d9.topics.*` (the topics page), `d9.doors.title`, and `d.words.addOpen`
 (Words to avoid's add button). To read first: `d9.ask.lede` (ar «يكفي كتابة…» avoids an imperative), `d9.ask.toYou`,
 `d9.topics.lede`, `d9.topics.hint`.
@@ -17052,7 +17052,7 @@ answer now shows only guide lines, as the page shows them: a translated guide is
 nobody is addressed.
 
 **The UI correction, Block 6 (2026-11-24):** new zh / ar / es / fr lines on the assistant's pages, Results, How you sell
-and the assistant's settings, all written by Claude and not yet read by a native speaker:
+and the assistant's settings, all written by us and not yet read by a native speaker:
 - Activity: `aaActivity.filter.label / .all / .sending / .checks / .edits`, `aaActivity.actor.team`, and the pager's
   `assistantArea.pagesAbove / .pagesBelow`.
 - Knowledge: `knowledgeList.*` (teach, readPage, addProduct, fact, type, source, status, inUse, product, taught, page,
@@ -17068,7 +17068,7 @@ and the assistant's settings, all written by Claude and not yet read by a native
   `followUp.*` lines and `area1.results.title / .sales / .assistant / .setup / .views` are still English-only.
 
 **The UI correction, Block 7 (2026-11-24):** new zh / ar / es / fr lines on the Settings pages (Channels, Business,
-Team, Data and account), all written by Claude and not yet read by a native speaker:
+Team, Data and account), all written by us and not yet read by a native speaker:
 - Channels (F34): the three labels `ch.k.connection / .ready / .replies`; the states `ch.ready.team / .connectFirst /
   .reconnect / .notHere` and `ch.replies.none / .notYet / .listed / .everyone / .asSet`; the next steps
   `ch.next.connect / .reconnect / .start / .finish / .none / .resume` ({page} is the "Going live" page's own title);
@@ -17101,7 +17101,7 @@ Team, Data and account), all written by Claude and not yet read by a native spea
   choisi » for the way may want the page's own heading word.
 
 **The UI correction, Block 9 (2026-11-25):** new zh / ar / es / fr lines on the lists, the record pages and the pages'
-states, all written by Claude and not yet read by a native speaker (`src/core/owner/i18n/uiFinish.ts`):
+states, all written by us and not yet read by a native speaker (`src/core/owner/i18n/uiFinish.ts`):
 - Filters (F07): `filters.more`, the phone's "Filters" button (筛选, التصفية, Filtros, Filtres), which is followed by
   the number of filters that are on.
 - Long lists (F09): the column words `customers.lastContact / .orderValue / .labels / .created / .product / .amount /
@@ -17132,7 +17132,7 @@ states, all written by Claude and not yet read by a native speaker (`src/core/ow
 
 ## Navigation
 
-**The navigation block (2026-11-25):** the rail's new area and the section sidebar's group names, written by Claude in
+**The navigation block (2026-11-25):** the rail's new area and the section sidebar's group names, written by us in
 zh / ar / es / fr and not yet read by a native speaker (`src/core/owner/i18n/navigation.ts`):
 - The area: `nav.reports` (报告, التقارير, Informes, Rapports).
 - The sidebar's own name for a screen reader, `side.label` (本栏内容, محتوى هذا القسم, En esta sección, Dans cette rubrique).

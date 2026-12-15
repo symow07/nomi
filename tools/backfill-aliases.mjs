@@ -18,7 +18,7 @@
  * with --yes, one transaction.
  *
  * On the live workspace ONLY with the owner's yes, and after a backup younger
- * than the day (CLAUDE.md §2) — it writes what customers' words are matched
+ * than the day (docs/operations/BACKUP-RESTORE.md) — it writes what customers' words are matched
  * against.
  *
  * Exit 0 done · 1 refusal or failure · 2 bad usage.

@@ -3,11 +3,11 @@
  * Make the usability workspace ready, then check the script's own list line by line
  * (docs/operations/USABILITY-SCRIPT.md, "Before the session").
  *
- *   bash .claude/skills/run-nomi/smoke.sh                              # local instance (the beauty demo)
+ *   bash tools/demo.sh                              # local instance (the beauty demo)
  *   MIGRATE_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/nomi \
  *     node tools/seed-usability.mjs                                    # --factory: the old export-factory workspace
  *
- * The beauty brand (jury fix L3, 2026-12-01): Verbena Beauty, src/demo/beauty.ts — a catalogue with photos, sixty-eight
+ * The beauty brand (jury fix L3, 2026-12-01): Verbena Beauty, tests/shops/beauty.ts — a catalogue with photos, sixty-eight
  * customers on Instagram and WhatsApp, a draft waiting, a complaint waiting for a person, a teammate. Then five
  * invitation codes for the sessions' sign-up task, made once and listed every time (an unused one stays unused).
  *
@@ -17,7 +17,7 @@
  * Idempotent: every write is guarded, so running it twice changes nothing. Exit 0 only when every line of the list
  * holds — "seeded" is not "ready".
  *
- * SQL and checks come from src/demo/*.ts (rendered via tsx so the fixture and the database can never drift apart).
+ * SQL and checks come from tests/shops/*.ts (rendered via tsx so the fixture and the database can never drift apart).
  * Needs the MIGRATE role: invitations are made with admin access only, and RLS refuses the app role another
  * tenant's rows.
  *
@@ -52,14 +52,14 @@ const tsx = (code) => execFileSync('npx', ['-y', 'tsx', '-e', code],
   { encoding: 'utf8', cwd: root, env: { ...process.env, DEMO_NAMESPACE: process.env.DEMO_NAMESPACE ?? '' }, maxBuffer: 64 * 1024 * 1024 });
 
 const rendered = JSON.parse(factory ? tsx(`
-  import { usabilitySeedSql, usabilityChecks, usabilityBusinessId } from '${root}/src/demo/usability.ts';
+  import { usabilitySeedSql, usabilityChecks, usabilityBusinessId } from '${root}/tests/shops/usability.ts';
   const ns = process.env.DEMO_NAMESPACE || undefined;
   console.log(JSON.stringify({ sql: [usabilitySeedSql(ns)], checks: usabilityChecks(ns), business: usabilityBusinessId(ns) }));
 `) : tsx(`
   import { readFileSync, readdirSync } from 'node:fs';
-  import { beautySeedSql, beautyPhotoSql, beautyChecks, beautyBusinessId } from '${root}/src/demo/beauty.ts';
+  import { beautySeedSql, beautyPhotoSql, beautyChecks, beautyBusinessId } from '${root}/tests/shops/beauty.ts';
   const ns = process.env.DEMO_NAMESPACE || undefined;
-  const dir = ${JSON.stringify(join(root, 'src', 'demo', 'photos'))};
+  const dir = ${JSON.stringify(join(root, 'tests', 'shops', 'photos'))};
   const files = new Map(readdirSync(dir).filter((f) => f.endsWith('.jpg')).map((f) => [f, readFileSync(dir + '/' + f)]));
   console.log(JSON.stringify({ sql: [beautySeedSql(ns), beautyPhotoSql(files, ns)], checks: beautyChecks(ns), business: beautyBusinessId(ns) }));
 `));

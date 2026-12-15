@@ -1173,7 +1173,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     };
 
     beforeAll(async () => {
-      const { sandboxSeedSql } = await import('../../src/demo/sandbox.js');
+      const { sandboxSeedSql } = await import('../../src/trust/practiceSandbox.js');
       await q(async (tx) => {
         for (const stmt of sandboxSeedSql().split(';')) {
           const s = stmt.trim();
@@ -1216,7 +1216,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     };
 
     beforeAll(async () => {
-      const { sandboxSeedSql } = await import('../../src/demo/sandbox.js');
+      const { sandboxSeedSql } = await import('../../src/trust/practiceSandbox.js');
       await q(async (tx) => {
         for (const stmt of sandboxSeedSql().split(';')) {
           const s = stmt.trim();
@@ -1490,7 +1490,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
     it('TENANT ISOLATION: another business\'s pending draft never appears', async () => {
       const { loadOperationsSnapshot } = await import('../../src/api/web/operations.js');
-      const { sandboxSeedSql } = await import('../../src/demo/sandbox.js');
+      const { sandboxSeedSql } = await import('../../src/trust/practiceSandbox.js');
       const { withTenantTx } = await import('../../src/db/client.js');
       const { ensureConversation } = await import('../../src/db/channels.js');
       const { parseBusinessId } = await import('../../src/core/types/ids.js');

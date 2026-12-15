@@ -42,7 +42,7 @@ describe('Block 1 #9 · the plan for a workspace', () => {
     expect(planFor(row({ country: 'EG' }))).toMatchObject({ zone: 'Africa/Cairo', currency: null, keptCurrency: 'currency not on the list' });
     expect(planFor(row({ timezone: 'Africa/Casablanca' }))).toMatchObject({ zone: null, flagged: false });
   });
-  it('the live workspace is the one named in CLAUDE.md, and the tool\'s query leaves it out', () => {
+  it('the live workspace is known by its id, and the tool\'s query leaves it out', () => {
     expect(LIVE_WORKSPACE).toBe('7dc89f42-852e-465a-920f-8af170dc83cd');
   });
 });

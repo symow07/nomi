@@ -1,7 +1,7 @@
 # Usability script — the stranger sessions
 
 Rewritten 2026-12-01 for the jury-fix run (`nomi-master-prompt.md` §3 and §8, jury fix L3). The persona is a **beauty
-brand that sells on Instagram and WhatsApp**: the demo workspace is Verbena Beauty (`src/demo/beauty.ts`). The earlier
+brand that sells on Instagram and WhatsApp**: the demo workspace is Verbena Beauty (`tests/shops/beauty.ts`). The earlier
 Chinese export-factory script is in git history; its workspace is still `node tools/seed-usability.mjs --factory`.
 
 Recruiting, the consent note, the session checklist and the record sheet: `docs/operations/stranger-sessions/`.
@@ -35,7 +35,7 @@ Opening words, read as written:
 (about 5 minutes):
 
 ```bash
-bash .claude/skills/run-nomi/smoke.sh
+bash tools/demo.sh
 MIGRATE_DATABASE_URL=postgresql://postgres@127.0.0.1:55440/nomi node tools/seed-usability.mjs
 ```
 

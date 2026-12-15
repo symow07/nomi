@@ -4,7 +4,7 @@ import {
   PROMOTION_REQUIREMENTS, CORRECTIONS_THRESHOLD, type CapabilityEvidence,
 } from '../../src/core/trust/evidence.js';
 import { selectSpotChecks, parseSpotCheckReply, type CompletedWork } from '../../src/core/trust/spotCheck.js';
-import { DEMO_PROMOTED_EVIDENCE, DEMO_PAUSED_EVIDENCE, demoTrustSeedSql } from '../../src/demo/trust.js';
+import { DEMO_PROMOTED_EVIDENCE, DEMO_PAUSED_EVIDENCE, demoTrustSeedSql } from '../shops/trust.js';
 
 const evidence = (over: Partial<CapabilityEvidence> = {}): CapabilityEvidence => ({
   capability: 'greet', handled: 20, approvedNoEdit: 18, edited: 2,

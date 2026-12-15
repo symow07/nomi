@@ -82,7 +82,7 @@ What failed was fixed in five PRs. The owner decided the four points marked **D1
 - **Lifting a stop:** the owner, on the buyer's page.
 - **Sending during a stop:** a stop binds everyone, the owner included.
 
-**Claude's calls, reported:**
+**Decided while building:**
 - ~~**Deletion and stop in the same words**: the deletion rule wins on what is said.~~ Replaced by the owner's decision of
   2026-10-11, below.
 - ~~**The line obeys the send-alone rules.**~~ Replaced by the owner's decision of 2026-10-11, below.
@@ -92,7 +92,7 @@ What failed was fixed in five PRs. The owner decided the four points marked **D1
 - **The stop line always goes alone,** overriding the autonomy setting: a fixed acknowledgement, nothing to review.
   Except in a language whose disclosure is not signed off.
   - Arabic was that exception until it was signed the same day (#276). es, fr and pt are in it now.
-- **Claude's calls, reported:**
+- **Decided while building:**
   - **Rules it skips:** the ones about the assistant's own writing — the ramp, the first five replies in a language, a
     hold such as an order waiting for the owner.
   - **Rules it keeps:**
@@ -103,7 +103,7 @@ What failed was fixed in five PRs. The owner decided the four points marked **D1
   - **When a person holds the conversation:** the line still goes alone. If it is the first message sent alone there, it
     carries the disclosure.
 - **"Remove me from your list" gets the stop line,** not the deletion's silence. The opt-out is recorded as before.
-- **Claude's calls, reported:**
+- **Decided while building:**
   - **Only when every deletion word only takes them off a list** (`asksOnlyOffAList`).
     - If the message also asks for their data to go, it stays silent: "…and delete my data", "…and your database",
       "remove me from your database", «احذفوا بياناتي». "Done — …" there would read as a deletion promise.

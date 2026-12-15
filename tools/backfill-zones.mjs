@@ -22,7 +22,7 @@ import { toolClient } from './lib/db.mjs';
 // The app's own tables, read from their sources (no build needed): held equal to the app by tests/parity/backfill-zones.test.ts.
 import { onlyZoneOf, zonesOf, currencyOfCountry } from './lib/zoneTable.mjs';
 
-/** The live workspace: never touched here (CLAUDE.md §4; the owner changes it on its profile page if at all). */
+/** The live workspace: never touched here (the owner changes it on its profile page if at all). */
 export const LIVE_WORKSPACE = '7dc89f42-852e-465a-920f-8af170dc83cd';
 
 const args = process.argv.slice(2);

@@ -34,7 +34,7 @@ import { pathToFileURL } from 'node:url';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NUMBER_ID = /^\d{6,20}$/;
-/** Must match src/demo/sandbox.ts. */
+/** Must match src/trust/practiceSandbox.ts. */
 const SANDBOX_BUSINESS_ID = '5a4d0000-0000-4000-8000-0000000000b1';
 const FIELDS = 'id,display_phone_number,verified_name,name_status,platform_type,status';
 const ACTOR = 'tools/attach-number.mjs';

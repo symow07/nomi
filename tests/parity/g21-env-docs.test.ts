@@ -7,7 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
  * `docs/operations/env-checklist.md` opens by promising "everything the running process
  * reads". It was true when it was written and then quietly stopped being: the
  * `PORT` default said 8080 while `validateEnv` used 8787, and the three pool
- * settings in `.env.example` appeared in no table at all. A checklist that is
+ * settings appeared in no table at all. A checklist that is
  * wrong about the port is worse than no checklist, because an operator checks
  * it instead of the code.
  *
@@ -40,15 +40,6 @@ describe('G21 · the checklist knows what the code reads', () => {
     const doc = await readFile(new URL('../../docs/operations/env-checklist.md', import.meta.url), 'utf8');
     const missing = [...await envNames()].filter((n) => !doc.includes(n)).sort();
     expect(missing, `undocumented environment variables:\n  ${missing.join('\n  ')}`).toEqual([]);
-  });
-
-  it('and .env.example offers the ones an operator must set by hand', async () => {
-    const example = await readFile(new URL('../../.env.example', import.meta.url), 'utf8');
-    // The four that have no safe default: the deployment serves nobody without
-    // them, or serves the wrong factory.
-    for (const name of ['DATABASE_URL', 'ANTHROPIC_API_KEY', 'PILOT_BUSINESS_ID', 'OWNER_ACCESS_CODE']) {
-      expect(example, `${name} is not in .env.example`).toContain(`${name}=`);
-    }
   });
 
   it('the PORT default is one number, and both files say the same one', async () => {

@@ -1,19 +1,17 @@
-import { type Money, usd } from '../core/types/money.js';
+import { type Money, usd } from '../../src/core/types/money.js';
 /**
- * M4 — The demo factory: 义乌宏发日用品厂, a fully populated fake company.
- * One deterministic source used three ways:
- *   1. demoSeedSql() — idempotent SQL for the live DB (demos + screenshots)
- *   2. exported fixtures — tests and future PWA storybook data
- *   3. renderDemoScript() — the cold-demo storyline (marketing asset)
+ * The homeware shop: an invented shop, Juniper Home, with products, customers and conversations. Nothing in it is real.
  *
- * Every id is fixed so reseeding never duplicates and screenshots reproduce.
+ * One deterministic source, `demoSeedSql()`, for the tests and for a local demo (`DEMO=home bash tools/demo.sh`). It
+ * sells one piece or a hundred, so it also shows a price that falls with the quantity. Every id is fixed,
+ * so seeding again never duplicates.
  */
 
 /**
  * The id namespace every demo id derives from. M22: `demoSeedSql` can re-issue
- * the whole factory under a DIFFERENT namespace, which is what makes the
+ * the whole shop under a DIFFERENT namespace, which is what makes the
  * integration suite repeatable — each run seeds its own tenant instead of
- * mutating one shared factory and failing confusingly on the second run.
+ * mutating one shared shop and failing confusingly on the second run.
  */
 export const DEMO_NAMESPACE = 'de300000';
 
@@ -44,7 +42,7 @@ const vid = (n: number) => `de300000-0000-4000-8000-0000000003${String(n).padSta
 
 export const DEMO_BUSINESS = {
   id: B,
-  name: '义乌宏发日用品厂 (demo)',
+  name: 'Juniper Home (demo)',
   employeeName: 'Nomi',
 } as const;
 
@@ -64,41 +62,41 @@ const P = (n: number, sku: string, name: string, nameZh: string, category: strin
   ({ id: pid(n), sku, name, nameZh, category, unit: 'pcs', moq, leadTimeDays: lead, floor: usd(String(floor)), tiers, aliases }); // a written literal: its text is the decimal written
 
 export const DEMO_PRODUCTS: readonly DemoProduct[] = [
-  P(1, 'ZX-100', 'Canvas Tote Bag 38x40cm', '帆布袋', 'bags', 500, 15, 0.72,
-    [[500, 1.05], [2000, 0.92], [10000, 0.85]],
+  P(1, 'ZX-100', 'Canvas Tote Bag 38x40cm', '帆布袋', 'bags', 1, 3, 9.00,
+    [[1, 14.00], [25, 12.50], [100, 11.00]],
     [['canvas bag', 'en'], ['tote bag', 'en'], ['cotton shopping bag', 'en'], ['帆布包', 'zh'], ['canvs bag', 'typo'], ['حقيبة قماش', 'ar']]),
-  P(2, 'ZX-200', 'Stainless Steel Thermos 500ml', '保温杯', 'drinkware', 1000, 20, 1.80,
-    [[1000, 2.60], [5000, 2.35], [20000, 2.10]],
+  P(2, 'ZX-200', 'Stainless Steel Thermos 500ml', '保温杯', 'drinkware', 1, 3, 19.00,
+    [[1, 28.00], [25, 25.00], [100, 22.00]],
     [['thermos', 'en'], ['vacuum flask', 'en'], ['insulated bottle', 'en'], ['保温瓶', 'zh'], ['termos', 'typo']]),
-  P(3, 'ZX-210', 'Ceramic Coffee Mug 350ml', '陶瓷杯', 'drinkware', 2000, 18, 0.55,
-    [[2000, 0.85], [10000, 0.72], [50000, 0.62]],
+  P(3, 'ZX-210', 'Ceramic Coffee Mug 350ml', '陶瓷杯', 'drinkware', 1, 3, 8.00,
+    [[1, 13.00], [25, 11.50], [100, 10.00]],
     [['ceramic mug', 'en'], ['coffee cup', 'en'], ['马克杯', 'zh']]),
-  P(4, 'ZX-300', 'LED String Lights 10m', 'LED灯串', 'lighting', 1000, 25, 1.10,
-    [[1000, 1.65], [5000, 1.45], [20000, 1.28]],
+  P(4, 'ZX-300', 'LED String Lights 10m', 'LED灯串', 'lighting', 1, 3, 12.00,
+    [[1, 19.00], [25, 17.00], [100, 14.50]],
     [['string lights', 'en'], ['fairy lights', 'en'], ['灯串', 'zh'], ['أضواء زينة', 'ar']]),
-  P(5, 'ZX-310', 'Solar Garden Lamp', '太阳能草坪灯', 'lighting', 500, 30, 2.40,
-    [[500, 3.50], [2000, 3.10], [10000, 2.80]],
+  P(5, 'ZX-310', 'Solar Garden Lamp', '太阳能草坪灯', 'lighting', 1, 5, 21.00,
+    [[1, 32.00], [25, 29.00], [100, 25.00]],
     [['solar lamp', 'en'], ['garden light', 'en'], ['太阳能灯', 'zh']]),
-  P(6, 'ZX-400', 'Microfiber Cleaning Cloth Set', '清洁布套装', 'home', 3000, 12, 0.30,
-    [[3000, 0.48], [10000, 0.42], [50000, 0.36]],
+  P(6, 'ZX-400', 'Microfiber Cleaning Cloth Set', '清洁布套装', 'home', 1, 3, 5.00,
+    [[1, 9.00], [25, 8.00], [100, 6.50]],
     [['cleaning cloth', 'en'], ['microfiber towel', 'en'], ['抹布', 'zh']]),
-  P(7, 'ZX-410', 'Silicone Kitchen Utensil Set 5pc', '硅胶厨具套装', 'home', 1000, 22, 2.20,
-    [[1000, 3.20], [5000, 2.85], [20000, 2.55]],
+  P(7, 'ZX-410', 'Silicone Kitchen Utensil Set 5pc', '硅胶厨具套装', 'home', 1, 3, 18.00,
+    [[1, 27.00], [25, 24.00], [100, 21.00]],
     [['kitchen utensils', 'en'], ['silicone spatula set', 'en'], ['厨具', 'zh']]),
-  P(8, 'ZX-500', 'Foldable Storage Box 40L', '折叠收纳箱', 'home', 500, 20, 1.60,
-    [[500, 2.30], [2000, 2.05], [10000, 1.85]],
+  P(8, 'ZX-500', 'Foldable Storage Box 40L', '折叠收纳箱', 'home', 1, 4, 13.00,
+    [[1, 21.00], [25, 18.50], [100, 16.00]],
     [['storage box', 'en'], ['folding organizer', 'en'], ['收纳盒', 'zh']]),
-  P(9, 'ZX-600', 'Kids Water Bottle with Straw', '儿童吸管杯', 'drinkware', 2000, 25, 0.95,
-    [[2000, 1.40], [10000, 1.22], [30000, 1.08]],
+  P(9, 'ZX-600', 'Kids Water Bottle with Straw', '儿童吸管杯', 'drinkware', 1, 3, 10.00,
+    [[1, 16.00], [25, 14.00], [100, 12.00]],
     [['kids bottle', 'en'], ['straw cup', 'en'], ['儿童水杯', 'zh']]),
-  P(10, 'ZX-700', 'Bamboo Cutting Board', '竹砧板', 'home', 1000, 28, 1.30,
-    [[1000, 1.95], [5000, 1.75], [20000, 1.55]],
+  P(10, 'ZX-700', 'Bamboo Cutting Board', '竹砧板', 'home', 1, 3, 15.00,
+    [[1, 24.00], [25, 21.50], [100, 18.50]],
     [['cutting board', 'en'], ['bamboo chopping board', 'en'], ['砧板', 'zh']]),
-  P(11, 'ZX-800', 'Travel Cosmetic Bag', '化妆包', 'bags', 1000, 15, 0.68,
-    [[1000, 1.00], [5000, 0.88], [20000, 0.78]],
+  P(11, 'ZX-800', 'Travel Cosmetic Bag', '化妆包', 'bags', 1, 3, 9.00,
+    [[1, 15.00], [25, 13.00], [100, 11.50]],
     [['cosmetic bag', 'en'], ['makeup pouch', 'en'], ['化妆袋', 'zh'], ['حقيبة مكياج', 'ar']]),
-  P(12, 'ZX-900', 'Reusable Shopping Trolley Bag', '购物车袋', 'bags', 500, 18, 1.45,
-    [[500, 2.10], [2000, 1.88], [10000, 1.70]],
+  P(12, 'ZX-900', 'Reusable Shopping Trolley Bag', '购物车袋', 'bags', 1, 4, 22.00,
+    [[1, 34.00], [25, 30.00], [100, 26.00]],
     [['trolley bag', 'en'], ['shopping cart bag', 'en'], ['购物袋', 'zh']]),
 ];
 
@@ -124,29 +122,29 @@ type DemoConversation = {
 };
 
 export const DEMO_CONVERSATIONS: readonly DemoConversation[] = [
-  { id: vid(1), buyer: DEMO_BUYERS[0]!, phase: 'commercial_discussion', productSku: 'ZX-200', quantity: 20000,
+  { id: vid(1), buyer: DEMO_BUYERS[0]!, phase: 'commercial_discussion', productSku: 'ZX-200', quantity: 100,
     messages: [
-      { dir: 'inbound', text: 'Salam, price for 20000 pcs thermos 500ml FOB Ningbo?', minsAgo: 260 },
-      { dir: 'outbound', text: 'For 20,000 pcs ZX-200: $2.10/pc FOB Ningbo, lead time 20 days.', minsAgo: 255 },
-      { dir: 'inbound', text: 'Ok let me confirm with my partner', minsAgo: 200 },
+      { dir: 'inbound', text: 'Salam, how much for 100 of the 500ml thermos? They are gifts for our team', minsAgo: 260 },
+      { dir: 'outbound', text: 'For 100 of the Stainless Steel Thermos 500ml: $22.00 each.', minsAgo: 255 },
+      { dir: 'inbound', text: 'Ok let me check with my partner', minsAgo: 200 },
     ] },
   { id: vid(2), buyer: DEMO_BUYERS[1]!, phase: 'qualification', productSku: 'ZX-100', quantity: null,
     messages: [
-      { dir: 'inbound', text: 'Do you have canvas bags? Need samples first', minsAgo: 120 },
+      { dir: 'inbound', text: 'Do you have canvas bags? I saw one in your story', minsAgo: 120 },
     ] },
   { id: vid(3), buyer: DEMO_BUYERS[2]!, phase: 'clarification', productSku: null, quantity: null,
     messages: [
-      { dir: 'inbound', text: 'Hi, looking for household items for my shop in Moscow', minsAgo: 480 },
-      { dir: 'outbound', text: 'Welcome! We make storage, kitchen and cleaning lines. What does your shop focus on?', minsAgo: 476 },
+      { dir: 'inbound', text: 'Hi, I just moved and I need a few things for the kitchen', minsAgo: 480 },
+      { dir: 'outbound', text: 'Welcome! We have storage, kitchen and cleaning things. What do you need first?', minsAgo: 476 },
     ] },
-  { id: vid(4), buyer: DEMO_BUYERS[3]!, phase: 'confirmation', productSku: 'ZX-300', quantity: 5000,
+  { id: vid(4), buyer: DEMO_BUYERS[3]!, phase: 'confirmation', productSku: 'ZX-300', quantity: 2,
     messages: [
-      { dir: 'inbound', text: 'Confirm 5000 pcs LED string lights at $1.45, ship to Alexandria', minsAgo: 1500 },
-      { dir: 'outbound', text: 'Confirmed: 5,000 pcs ZX-300 at $1.45/pc. Proforma invoice coming today.', minsAgo: 1490 },
+      { dir: 'inbound', text: 'Yes, 2 of the LED string lights at $19.00, send them to Alexandria', minsAgo: 1500 },
+      { dir: 'outbound', text: 'Confirmed: 2 LED String Lights 10m at $19.00 each. Your invoice comes today.', minsAgo: 1490 },
     ] },
   { id: vid(5), buyer: DEMO_BUYERS[4]!, phase: 'warm_intake', productSku: null, quantity: null,
     messages: [
-      { dir: 'inbound', text: '[photo of a canvas tote bag] need 5000 pcs like this', minsAgo: 6 },
+      { dir: 'inbound', text: '[photo of a canvas tote bag] do you have 2 like this?', minsAgo: 6 },
     ] },
 ];
 
@@ -155,9 +153,9 @@ const esc = (s: string): string => s.replace(/'/g, "''");
 /** Idempotent seed — every insert is `on conflict do nothing`; safe to re-run. */
 export function demoSeedSql(namespace: string = DEMO_NAMESPACE): string {
   const out: string[] = [
-    `-- M4 demo factory seed (generated by src/demo/factory.ts — do not hand-edit)`,
+    `-- demo homeware shop seed (generated by tests/shops/homeShop.ts — do not hand-edit)`,
     `insert into businesses (id, name, timezone, default_language, engine) values`,
-    `  ('${B}', '${esc(DEMO_BUSINESS.name)}', 'Asia/Shanghai', 'en', 'service')`,
+    `  ('${B}', '${esc(DEMO_BUSINESS.name)}', 'UTC', 'en', 'service')`,
     `  on conflict (id) do nothing;`,
     `insert into channel_credentials (business_id, channel, external_ref, secret_ref, engine) values`,
     `  ('${B}', 'whatsapp', 'DEMO_PNID', 'demo-no-secret', 'service') on conflict (channel, external_ref) do nothing;`,
@@ -240,26 +238,4 @@ export function demoSeedSql(namespace: string = DEMO_NAMESPACE): string {
   // ever another tenant's by accident.
   for (const b of DEMO_BUYERS) out2 = out2.replaceAll(b.phone, demoPhone(b.phone, namespace));
   return out2;
-}
-
-/** The cold-demo storyline — what you show, in order, on one phone. */
-export function renderDemoScript(): string {
-  return [
-    `【${DEMO_BUSINESS.employeeName} · 现场演示脚本】义乌宏发日用品厂（演示公司）`,
-    '',
-    '一、发图报价（主打时刻，20秒）',
-    '1. 用买家手机发一张帆布袋照片，配文 need 5000 pcs',
-    `2. 老板手机马上弹出：Fatima 发来产品图，等你审批`,
-    `3. 打开审批卡：认出是帆布袋（ZX-100），报价卡已算好`,
-    '4. 点「发送」——买家秒收英文报价',
-    '5. 一句话收尾：图是它认的，价是按你价格表算的，发不发你说了算',
-    '',
-    '二、追加看点（各10秒）',
-    `· 对话回看：Ahmed（阿联酋）2万个保温杯谈到 $2.10`,
-    '· 今日总结：昨晚夜班接待了俄罗斯新买家',
-    '· 一键收回：说停就停，随时退回试用',
-    '',
-    '三、收尾问题',
-    '「你现在半夜的询盘，是谁在回？」',
-  ].join('\n');
 }

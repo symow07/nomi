@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { SANDBOX_BUSINESS_ID } from '../../src/demo/sandbox.js';
+import { SANDBOX_BUSINESS_ID } from '../../src/trust/practiceSandbox.js';
 import { SETUP_TOKEN, setupTokenHash } from '../../src/security/setupLink.js';
 import { setPasswordPage, loginPage } from '../../src/api/web/layout.js';
 import { PUBLIC_ROUTES } from '../../src/api/web/app.js';

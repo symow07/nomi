@@ -1,6 +1,6 @@
 # Conventions and traps
 
-How code in this repository is written, and what has bitten before. The owner's rules in `CLAUDE.md` come first; this
+How code in this repository is written, and what has bitten before. The product rules (`docs/team/rules.md`) come first; this
 page is the working detail.
 
 ## Code
@@ -19,14 +19,14 @@ page is the working detail.
 - **Styles use tokens.** `src/core/owner/tokens.ts`; a raw colour or size fails a test. CSS comments and class names
   ship to the browser and are scanned for banned words.
 - **Names in code may be old** (buyer, factory, pilot). Renaming code is not copy. Anything a person reads may not
-  assume export trade (`CLAUDE.md` §0).
+  assume export trade.
 
 ## Numbers that must not collide
 
 - **Migrations**: the next free number is one above the highest file in `migrations/`. Two branches that take the same
   number break each other, so say which number a branch holds before writing it.
-- **Rules**: each product rule has a number in `docs/team/rules.md` and a line in `CLAUDE.md` §5. Take the next free
-  one and add both.
+- **Rules**: each product rule has a number, a line in `docs/team/rules.md` and its text in the area's file. Take the
+  next free one and add both.
 - After a migration, raise `REQUIRED_SCHEMA_VERSION` in `src/db/schemaVersion.ts`.
 
 ## Tests

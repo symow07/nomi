@@ -47,7 +47,7 @@ export type ProviderWatchDeps = {
   readonly provider: string;
   /**
    * One small call that proves the provider answers again. Null: never asked —
-   * a test that scripted no model must never reach a real one (CLAUDE.md #48).
+   * a test that scripted no model must never reach a real one (#48).
    */
   readonly probe: (() => Promise<void>) | null;
   /** The provider's balance, where it offers one. Null: it does not (Anthropic), or a test. */
