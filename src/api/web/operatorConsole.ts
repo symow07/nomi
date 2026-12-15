@@ -26,6 +26,12 @@ const TABS: readonly { readonly id: OpTab; readonly label: string; readonly href
   { id: 'log', label: 'Log', href: `${OPERATOR_BASE}/log` },
 ];
 
+/** Fields first, then one row of buttons under them, so every card's buttons line up the same way. */
+const btnRow = (inner: string): string => {
+  const at = inner.indexOf('<button');
+  return at < 0 ? inner : `${inner.slice(0, at)}<div class="op-btns">${inner.slice(at)}</div>`;
+};
+
 const OP_CSS = `
   main.op { max-width:var(--measure-column); padding:0 var(--space-16) var(--space-48); }
   .op-top { display:flex; align-items:center; gap:var(--space-16); padding:var(--space-16) 0; border-bottom:1px solid var(--color-border);
@@ -46,6 +52,7 @@ const OP_CSS = `
   .op .lede { margin:0 0 var(--space-24); }
   .op h2 { font-size:var(--font-size-title); margin:var(--space-40) 0 var(--space-12); }
   .op-tiles { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--space-12); margin:0 0 var(--space-8); }
+  .op-tiles:has(> :nth-child(5):last-child) { grid-template-columns:repeat(5, minmax(0, 1fr)); }
   .op-tile { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16);
              text-decoration:none; color:var(--color-ink); display:block; }
   a.op-tile:hover { box-shadow:var(--shadow-lift1); }
@@ -99,13 +106,22 @@ const OP_CSS = `
              border-radius:var(--radius-card); background:var(--color-surface); }
   .op-days i { flex:1; background:var(--color-ink); border-radius:2px 2px 0 0; min-block-size:1px; }
   .op-days-foot { display:flex; justify-content:space-between; color:var(--color-ink-secondary); font-size:var(--font-size-caption); margin-top:var(--space-4); }
-  .op-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:var(--space-12); }
-  .op-card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16); }
+  .op-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:var(--space-12); }
+  .op-card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16);
+             display:flex; flex-direction:column; }
+  .op-card:only-child { max-inline-size:var(--measure-form); }
+  .op .op-card form.act { flex:1; align-content:space-between; padding-top:var(--space-4); }
+  .op .op-card form.act:not(:has(label)) { align-content:flex-end; }
+  .op-card .op-bar + h3 { margin-top:var(--space-16); }
   .op-card h3 { margin:0 0 var(--space-4); font-size:var(--font-size-base); }
   .op-card p { margin:0 0 var(--space-12); font-size:var(--font-size-small); }
   .op-card.danger { border-color:var(--color-warn-line); }
-  .op form.act { display:flex; flex-wrap:wrap; gap:var(--space-8); align-items:flex-end; margin:0; }
-  .op form.act label { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); flex:1; min-inline-size:140px; }
+  .op form.act { display:flex; flex-wrap:wrap; gap:var(--space-12); align-items:flex-end; margin:0; }
+  .op form.act label { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); flex:1 1 140px; }
+  .op-btns { display:flex; flex-wrap:wrap; gap:var(--space-8); flex-basis:100%; }
+  .op-modes { margin:0 0 var(--space-16); display:grid; grid-template-columns:auto 1fr; gap:var(--space-4) var(--space-12); font-size:var(--font-size-small); }
+  .op-modes dt { font-weight:600; color:var(--color-ink); }
+  .op-modes dd { margin:0; color:var(--color-ink-secondary); }
   .op input, .op select { font:inherit; font-size:var(--font-size-small); padding:var(--space-8) var(--space-12); border:1px solid var(--color-control-line);
                           border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink); min-height:40px; inline-size:100%; }
   .op button { padding:var(--space-8) var(--space-16); min-height:40px; font-size:var(--font-size-small); }
@@ -114,7 +130,8 @@ const OP_CSS = `
   .op-facts { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:var(--space-12) var(--space-24); margin:0; }
   .op-facts div { margin:0; }
   .op-facts dt { color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
-  .op-facts dd { margin:0; color:var(--color-ink); }
+  .op-facts dd { margin:0; color:var(--color-ink); overflow-wrap:anywhere; }
+  .op-facts .sub { display:block; color:var(--color-ink-secondary); font-size:var(--font-size-small); }
   .op-notice { margin:var(--space-24) 0 0; padding:var(--space-12) var(--space-16); border-radius:var(--radius-card); background:var(--color-ink); color:var(--color-surface); }
   .op-notice.warn { background:var(--color-warn-wash); color:var(--color-ink); border:1px solid var(--color-warn-line); }
   .op-ticket { font-family:ui-monospace, monospace; font-size:var(--font-size-small); word-break:break-all; background:var(--color-sand);
@@ -127,12 +144,13 @@ const OP_CSS = `
   .op-door form { display:flex; flex-direction:column; gap:var(--space-12); margin-top:var(--space-16); }
   .op-door input { font-size:var(--font-size-title); letter-spacing:0.3em; }
   .op-fine { color:var(--color-ink-secondary); font-size:var(--font-size-small); }
+  .op-scroll + .op-fine { margin-top:var(--space-12); }
   @media (max-width: 720px) {
     .op-top { flex-wrap:wrap; gap:var(--space-8); }
     .op-tabs { order:3; flex-basis:100%; margin-inline:calc(var(--space-16) * -1); padding-inline:var(--space-16); }
     .op-who { margin-inline-start:auto; }
     .op h1 { font-size:var(--font-size-title); margin-top:var(--space-24); }
-    .op-tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .op-tiles, .op-tiles:has(> :nth-child(5):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .op-tile b { font-size:var(--font-size-title); }
     .op-cards { grid-template-columns:1fr; }
   }
@@ -337,7 +355,7 @@ const hidden = (name: string, value: string): string => `<input type="hidden" na
 
 export function renderWorkspace(d: WorkspaceDetail): string {
   const { w, now } = d;
-  const act = (path: string, inner: string): string => `<form class="act" method="post" action="${esc(`${wsHref(w.id)}/${path}`)}">${inner}</form>`;
+  const act = (path: string, inner: string): string => `<form class="act" method="post" action="${esc(`${wsHref(w.id)}/${path}`)}">${btnRow(inner)}</form>`;
   const facts: readonly [string, string][] = [
     ['Kind', esc(w.kind ? KIND_WORDS[w.kind] ?? w.kind : '—')], ['Country', esc(w.country ?? '—')],
     ['Joined', `${when(w.signedUpAt ?? w.createdAt, now)}${w.signedUpAt ? '' : ' <span class="sub">made by you</span>'}`],
@@ -440,10 +458,10 @@ ${s.unpricedCalls ? `<p class="op-fine">${int(s.unpricedCalls)} calls were to a 
 <h2>Each day, 30 days</h2><div class="op-days" role="img" aria-label="Model cost each day for 30 days">${bars}</div>
 <div class="op-days-foot"><span>${esc(d.days[0] ?? '')}</span><span>highest ${esc(usd(max))}</span><span>${esc(d.days[d.days.length - 1] ?? '')}</span></div>
 <h2 id="ceiling">Today against the daily ceiling</h2>
-${spend ? `<div class="op-cards"><div class="op-card"><h3>Tokens</h3><p>${int(spend.tokens)} of ${int(spend.maxTokens)}</p>${bar(spend.tokens, spend.maxTokens)}</div>
-<div class="op-card"><h3>Calls</h3><p>${int(spend.calls)} of ${int(spend.maxCalls)}</p>${bar(spend.calls, spend.maxCalls)}</div>
+${spend ? `<div class="op-cards"><div class="op-card"><h3>Tokens</h3><p>${int(spend.tokens)} of ${int(spend.maxTokens)}</p>${bar(spend.tokens, spend.maxTokens)}
+<h3>Calls</h3><p>${int(spend.calls)} of ${int(spend.maxCalls)}</p>${bar(spend.calls, spend.maxCalls)}</div>
 <div class="op-card"><h3>Change the ceiling</h3><p>Past it, workspaces that signed themselves up wait; yours never do.${spend.setBy ? ` Last set by ${esc(spend.setBy)}.` : ''}</p>
-<form class="act" method="post" action="${OPERATOR_BASE}/money/ceiling"><label>Tokens a day<input name="tokens" type="number" min="1" value="${spend.maxTokens}"></label><label>Calls a day<input name="calls" type="number" min="1" value="${spend.maxCalls}"></label><button type="submit">Save</button></form></div></div>` : empty('The ceiling could not be read.')}
+<form class="act" method="post" action="${OPERATOR_BASE}/money/ceiling"><label>Tokens a day<input name="tokens" type="number" min="1" value="${spend.maxTokens}"></label><label>Calls a day<input name="calls" type="number" min="1" value="${spend.maxCalls}"></label><div class="op-btns"><button type="submit">Save</button></div></form></div></div>` : empty('The ceiling could not be read.')}
 <h2>By workspace, 30 days</h2>${byWs.length ? table(['Workspace', 'Cost', 'Calls', 'Tokens'], byWs, [1, 2, 3]) : empty('No model calls in 30 days.')}
 <h2>By model</h2>${byModel.length ? table(['Model', 'Cost', 'Calls', 'Tokens'], byModel, [1, 2, 3]) : empty('None.')}
 <h2>By kind of work</h2>${byKind.length ? table(['Work', 'Cost', 'Calls'], byKind, [1, 2]) : empty('None.')}
@@ -520,16 +538,16 @@ export function renderDoorsPage(d: DoorsData): string {
   const askCard = (a: OpConnectionAsk): string => `<div class="op-card"><h3><a href="${esc(wsHref(a.businessId))}">${esc(a.name)}</a></h3>
 <p>${esc(placeOf(a))}. Asked ${when(a.askedAt, d.now)} to connect ${esc(a.page)}.</p>
 ${a.sells ? `<p>Sells: ${esc(a.sells)}</p>` : ''}${a.website ? `<p>Website: ${esc(a.website)}</p>` : ''}
-<form class="act" method="post" action="${esc(`${wsHref(a.businessId)}/connection`)}">${hidden('back', 'doors')}<label>Note (never shown to them)<input name="note" maxlength="500"></label><button type="submit" name="decision" value="approved">Approve</button><button type="submit" name="decision" value="refused" class="quiet">Refuse</button></form></div>`;
+<form class="act" method="post" action="${esc(`${wsHref(a.businessId)}/connection`)}">${hidden('back', 'doors')}<label>Note (never shown to them)<input name="note" maxlength="500"></label><div class="op-btns"><button type="submit" name="decision" value="approved">Approve</button><button type="submit" name="decision" value="refused" class="quiet">Refuse</button></div></form></div>`;
   const decidedRows = decided.map((a) => `<tr><td>${nameOf(new Map([[a.businessId, a.name]]), a.businessId)}</td><td>${chip(a.decision === 'approved' ? 'Approved' : 'Refused', a.decision === 'approved' ? 'ok' : 'needs')}</td><td>${esc(a.decidedBy ?? '')}</td><td>${when(a.decidedAt, d.now)}</td><td>${esc(a.note ?? '')}</td></tr>`);
   const reqRows = d.requests.map((r) => `<tr><td>${esc(r.business)}<span class="sub">${esc(r.sells ?? '')}</span></td><td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(r.channels ?? '')}</td><td>${when(r.createdAt, d.now)}</td><td>${r.told ? chip('Mailed to you', 'ok') : chip('Never reached your mail', 'warn')}</td></tr>`);
   return `<h1>Doors</h1><p class="lede">Who can come in: sign-up, invitations, first connections and the site's trial requests.</p>
 <h2 id="signup">Sign-up</h2>
-<div class="op-cards"><div class="op-card"><h3>Now: ${esc(modes.find((m) => m[0] === mode)?.[1] ?? mode)}</h3><p>${int(d.selfServe)} self-serve workspaces${d.cap !== null ? ` of a cap of ${int(d.cap)}` : ''}.${d.doors.setBy ? ` Last set by ${esc(d.doors.setBy)} ${d.doors.setAt ? when(d.doors.setAt, d.now) : ''}.` : ''}</p>
-<form class="act" method="post" action="${OPERATOR_BASE}/doors/signup"><label>Sign-up<select name="mode">${modes.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><button type="submit">Save</button></form>
-<p class="op-fine">${modes.map(([, l, w]) => `${esc(l)}: ${esc(w)}`).join(' ')}</p></div>
+<div class="op-cards"><div class="op-card"><h3>Now: ${esc(modes.find((m) => m[0] === mode)?.[1] ?? mode)}</h3><p>${int(d.selfServe)} self-serve workspace${d.selfServe === 1 ? '' : 's'}${d.cap !== null ? ` of a cap of ${int(d.cap)}` : ''}.${d.doors.setBy ? ` Last set by ${esc(d.doors.setBy)} ${d.doors.setAt ? when(d.doors.setAt, d.now) : ''}.` : ''}</p>
+<dl class="op-modes">${modes.map(([, l, w]) => `<dt>${esc(l)}</dt><dd>${esc(w)}</dd>`).join('')}</dl>
+<form class="act" method="post" action="${OPERATOR_BASE}/doors/signup"><label>Sign-up<select name="mode">${modes.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><div class="op-btns"><button type="submit">Save</button></div></form></div>
 <div class="op-card"><h3>Make an invitation</h3><p>One link, for one workspace. Say who it is for; they never see your words.</p>
-<form class="act" method="post" action="${OPERATOR_BASE}/doors/invite"><label>For<input name="note" required maxlength="200"></label><label>Days<input name="days" type="number" min="1" max="90" value="14" required></label><button type="submit">Make</button></form></div>
+<form class="act" method="post" action="${OPERATOR_BASE}/doors/invite"><label>For<input name="note" required maxlength="200"></label><label>Days<input name="days" type="number" min="1" max="90" value="14" required></label><div class="op-btns"><button type="submit">Make</button></div></form></div>
 ${ticket}</div>
 <h2 id="invitations">Invitations</h2>${invRows.length ? table(['Link', 'For', 'State', 'Made', 'Until', ''], invRows) : empty('No invitation made yet.')}
 <h2 id="approvals">First connections</h2>
@@ -556,8 +574,8 @@ export function renderInstallation(d: InstallationData): string {
     const w = FLAG_WORDS[flag]!;
     const on = global.has(flag);
     return `<div class="op-card"><h3>${esc(w.name)} ${on ? chip('On for everyone', 'warn') : chip('Off')}</h3><p>${esc(w.does)}</p>${on
-      ? `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/clear">${hidden('flag', flag)}<button type="submit" class="quiet">Switch off</button></form>`
-      : `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/set">${hidden('flag', flag)}<label>Why<input name="reason" required maxlength="500"></label><button type="submit"${flag === 'global_silence' ? ' class="danger"' : ''} onclick="return confirm(this.dataset.confirm)" data-confirm="Switch this on for every workspace?">Switch on for everyone</button></form>`}</div>`;
+      ? `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/clear">${hidden('flag', flag)}<div class="op-btns"><button type="submit" class="quiet">Switch off</button></div></form>`
+      : `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/set">${hidden('flag', flag)}<label>Why<input name="reason" required maxlength="500"></label><div class="op-btns"><button type="submit"${flag === 'global_silence' ? ' class="danger"' : ''} onclick="return confirm(this.dataset.confirm)" data-confirm="Switch this on for every workspace?">Switch on for everyone</button></div></form>`}</div>`;
   };
   const backupRows = d.backups.map((b) => `<tr><td>${esc(b.name)}</td><td>${when(b.takenAt, d.now)}<span class="sub">${esc(utc(b.takenAt))}</span></td><td class="n">${esc(big(b.bytes))}B</td><td class="n">${b.schemaVersion}</td><td>${b.drillPassed ? chip('Restores', 'ok') : chip('Failed its check', 'needs')}</td></tr>`);
   const perWorkspace = d.flags.filter((f) => f.businessId !== null && (f.flag !== 'force_draft' || f.capability === 'greet'));
