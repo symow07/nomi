@@ -8,7 +8,6 @@
  */
 export const HELP_EN = {
   'help.title': 'Help',
-  'help.video': 'Watch it done',
   'help.back': 'Back to the page',
   'help.ask.label': 'Ask a question',
   'help.ask.hint': 'Nothing about your customers is read.',

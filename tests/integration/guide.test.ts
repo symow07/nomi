@@ -2,14 +2,13 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import Fastify from 'fastify';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { readdirSync } from 'node:fs';
 import { t } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**
  * THE GUIDED PATH, through the real routes: the page shows a new workspace's
- * five steps in order with the next one marked; Setup and Today lead to it;
- * its videos and captions are served as what they are, and nothing else is.
+ * five steps in order with the next one marked, and Setup and Today lead to it.
+ * Its old recordings are served no more (rule 81).
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -19,7 +18,6 @@ const RUN = randomUUID().slice(0, 8);
 const BIZ = `9d1d0000-0000-4000-8000-${RUN}0001`;
 const CODE = `guide-${RUN}`;
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
-const RECORDED = (() => { try { return readdirSync(new URL('../../assets/guide/', import.meta.url)); } catch { return []; } })();
 
 d('Guide · the guided path (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () => {
   let app: import('fastify').FastifyInstance;
@@ -68,18 +66,9 @@ d('Guide · the guided path (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () 
     expect([gs.statusCode, gs.headers['location']]).toEqual([302, '/app/assistant/go-live']);
   });
 
-  it('ITS FILES are served as what they are; a name outside the folder\'s shape is not found', async () => {
-    const webm = RECORDED.find((f) => f.endsWith('.webm'));
-    if (webm) {
-      const v = await app.inject({ method: 'GET', url: `/assets/guide/${webm}` });
-      expect(v.statusCode).toBe(200);
-      expect(v.headers['content-type']).toContain('video/webm');
-      const c = await app.inject({ method: 'GET', url: `/assets/guide/${webm.replace(/\.webm$/, '.vtt')}` });
-      expect(c.headers['content-type']).toContain('text/vtt');
-      expect(c.body.startsWith('WEBVTT')).toBe(true);
-    }
-    for (const bad of ['..%2Fpackage.json', 'profile.en.mp4', 'profile.xx.webm']) {
-      expect((await app.inject({ method: 'GET', url: `/assets/guide/${bad}` })).statusCode, bad).toBe(404);
+  it('the old recordings are gone: their addresses are not found', async () => {
+    for (const f of ['profile.en.webm', 'profile.en.vtt', 'profile.en.jpg', '..%2Fpackage.json']) {
+      expect((await app.inject({ method: 'GET', url: `/assets/guide/${f}` })).statusCode, f).toBe(404);
     }
   });
 });

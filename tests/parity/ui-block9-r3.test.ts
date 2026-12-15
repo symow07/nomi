@@ -91,7 +91,7 @@ describe('ui-block9 r3 · 3 · the missing product and the signed-in 404 are the
     }
   });
   it('the design system says what a team member meets, and names the open case', () => {
-    const ds = readFileSync(new URL('../../docs/architecture/design/ui-correction/DESIGN-SYSTEM.md', import.meta.url), 'utf8');
+    const ds = readFileSync(new URL('../../docs/architecture/DESIGN-AS-SHIPPED.md', import.meta.url), 'utf8');
     const s7 = ds.slice(ds.indexOf('## 7 · States'), ds.indexOf('\n## ', ds.indexOf('## 7 · States') + 5));
     expect(s7).not.toContain('answers the not-found page');
     expect(s7).toContain('`staff.notAllowed`: "Only the owner can do that."');

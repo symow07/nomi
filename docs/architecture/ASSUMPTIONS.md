@@ -35,7 +35,7 @@ Review weekly during shadow; move entries to "confirmed" or "fixed".
 | # | Assumption | Reality risk | Detection | Response |
 |---|---|---|---|---|
 | C1 | The pattern list covers the claims models actually make | Models paraphrase: "meets EU standards" ≠ /CE certified/ | **Weekly claim-mining**: run detector over all outbound; human-scan a sample of NON-flagged replies for missed commitments | Grow patterns from misses (same corpus discipline as injection) |
-| C2 | Default-deny won't strangle usefulness | With 4 policy rows, most certification questions → template fallback → robotic | guard rejection rate per kind (now measured per turn) | Onboarding must capture certs/incoterms up front (GTM-READINESS §onboarding) — the fix is data entry, not loosening the guard |
+| C2 | Default-deny won't strangle usefulness | With 4 policy rows, most certification questions → template fallback → robotic | guard rejection rate per kind (now measured per turn) | Onboarding must capture certs/incoterms up front — the fix is data entry, not loosening the guard |
 | C3 | English patterns catch claims in ar/zh replies | "معتمد CE" matches; "食品级" (food-grade) does NOT | Per-language guard-rejection asymmetry | Add zh/ar claim lexemes before cutting over those languages |
 
 ## Latency & cost (measured from today via `timings`/`usage` on every turn)

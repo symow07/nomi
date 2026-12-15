@@ -6,7 +6,6 @@ import Fastify, { type FastifyRequest } from 'fastify';
 import { registerWebApp } from '../../src/api/web/app.js';
 import { shell, esc } from '../../src/api/web/layout.js';
 import { profileMenu } from '../../src/api/web/profileMenu.js';
-import { guideFileAt, hasVideo } from '../../src/api/web/guide.js';
 import { GUIDES, KB_SOURCES, helpFor, pageFrom, guideLines, guideTitle, guideDoor, FROM_MAX, type GuideId } from '../../src/api/web/helpTopics.js';
 import { renderHelp, helpRoutes, topicsFor, type HelpIO, type HelpViewer } from '../../src/api/web/helpPanel.js';
 import { answerHelp, linesOfGuide, helpTokens, notYetIn, NOT_YET } from '../../src/advisor/help.js';
@@ -89,18 +88,11 @@ describe('Block 6.1 · every owner page has a help panel', () => {
     expect(card).toContain(t('en', 'helpHome.all'));
   });
 
-  it('every guide\'s door is a page the app has; every video it names resolves through the guide\'s own file route', async () => {
+  it('every guide\'s door is a page the app has', async () => {
     const routes = await appRoutes();
     for (const g of Object.values(GUIDES)) {
       expect(routes.some((r) => matches(r, g.door)), `${g.id} → ${g.door}`).toBe(true);
-      if (!g.video) continue;
-      expect(hasVideo(g.video, 'en'), `${g.id}: no English video for ${g.video}`).toBe(true);
-      for (const l of LOCALES) {
-        if (!hasVideo(g.video, l)) continue;
-        for (const ext of ['webm', 'vtt', 'jpg']) expect(guideFileAt(`${g.video}.${l}.${ext}`), `${g.video}.${l}.${ext}`).not.toBeNull();
-      }
     }
-    expect(routes).toContain('/assets/guide/:file');
     expect(routes).toContain('/app/help/page');
   });
 
@@ -326,12 +318,12 @@ describe('Block 6.1 · the page, by who reads it', () => {
     expect(books).toContain(t('en', 'help.g.books.title'));
   });
 
-  it('the guides, the videos and the doors are drawn; it is the card the sheet lifts', () => {
+  it('the guides and the doors are drawn, and no video; it is the card the sheet lifts', () => {
     const html = renderHelp('en', { from: '/app/settings/channels', role: 'owner', canAsk: true, canWrite: true });
     expect(html).toContain('data-card-body');
     expect(html).toContain(t('en', 'help.g.channels.title'));
     expect(html).toContain('href="/app/settings/channels"');
-    expect(html).toContain('src="/assets/guide/channels.en.webm"');
+    expect(html).not.toContain('<video');
     expect(html).toContain('href="/app/settings/channels"');
   });
 

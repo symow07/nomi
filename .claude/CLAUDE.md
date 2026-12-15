@@ -98,7 +98,7 @@ Production is `app.nomidoes.com` on Railway; `main` deploys by itself. One works
 (`channels.activated_at is not null`). Treat every production read as read-only and every write as the owner's.
 
 Read next: `docs/product/STATE.md` (one page: what is built, what waits on the owner), `docs/team/prs.md`,
-`docs/team/history.md`. The state of 2026-09-30, as written then: `docs/history/HANDOFF-2026-09-30.md`.
+`docs/team/history.md`.
 
 ## 5 · The product rules
 
@@ -130,7 +130,7 @@ Read next: `AGENTS.md` (the map of the code, and the short guide to each part of
 │  └─ docs/team/rules/<area>.md
 ├─ docs/team/verify.md  (checking and merging)
 ├─ docs/team/mac.md     (the owner's Mac)
-└─ docs/README.md       (Nomi's own documents: architecture, operations, product, guides, history)
+└─ docs/README.md       (Nomi's own documents: architecture, operations, product, guides)
 ```
 
 `node tools/check-agent-map.mjs` (part of `npm run check`) keeps these files short and linked to each other.

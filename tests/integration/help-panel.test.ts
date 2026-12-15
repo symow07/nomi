@@ -121,8 +121,7 @@ d('Block 6.1 · help that answers (requires DATABASE_URL + MIGRATE_DATABASE_URL)
     }
     const h = await app.inject({ method: 'GET', url: '/app/help/page?from=/app/settings/channels', headers: { cookie: owner } });
     expect(h.body).toContain(esc(t('en', 'help.g.channels.title')));
-    expect(h.body).toContain('src="/assets/guide/channels.en.webm"');
-    expect((await app.inject({ method: 'GET', url: '/assets/guide/channels.en.webm' })).statusCode).toBe(200);
+    expect(h.body).not.toContain('<video');
   });
 
   it('the accountant reads the guides, and may neither ask nor write', async () => {

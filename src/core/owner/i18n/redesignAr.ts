@@ -841,7 +841,6 @@ export const REDESIGN_AR: Readonly<Record<string, string>> = {
   "help.g.whatsapp.door": "فتح WhatsApp",
   "help.g.whatsapp.title": "ربط WhatsApp",
   "help.title": "المساعدة",
-  "help.video": "شاهد كيف يتم",
   "help.write.cannot": "مراسلتنا غير مُعدّة هنا بعد.",
   "help.write.empty": "اكتب ما تحتاجه أولًا.",
   "help.write.failed": "لم تُرسل. أعد المحاولة بعد دقيقة.",

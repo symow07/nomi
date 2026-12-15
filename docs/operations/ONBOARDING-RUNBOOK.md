@@ -1,7 +1,7 @@
 # First-Customer Onboarding Runbook
 
 The operator's checklist for taking one factory from handshake to live drafts.
-Owner-facing flow per TRUST-PLAYBOOK Q8; this is the backstage view.
+The owner's own flow is Going live, in the app; this is the backstage view.
 
 ## Before meeting the owner (30 min, us)
 
@@ -37,7 +37,7 @@ Owner-facing flow per TRUST-PLAYBOOK Q8; this is the backstage view.
 
 ## Days 1–14
 
-Run TRUST-PLAYBOOK's day table verbatim. Operator duties: fix every edited
+The assistant drafts and the owner approves; nothing goes alone yet. Operator duties: fix every edited
 draft same-day (style memory), watch approval latency for the rubber-stamp
 signal, never mention promotion before day 4, log every surprise into
 `docs/learnings/` for the weekly triage.
