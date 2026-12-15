@@ -329,6 +329,7 @@ describe('D7 · the owner\'s pages and every file Nomi serves ask no host off th
       'form.getAttribute(\'data-total\')',      // form[data-total]: the invoice form's own total preview (F18), an address the reader checks
       'p.getAttribute(\'data-ap-src\')',        // [data-ap-src]: the file that joins an answer's picture, Nomi's own
       '\'/sw.js\'',                             // the phone's worker, Nomi's own
+      'r',                                      // rule 191: the worker asks again for the page being opened, as the browser asked
     ]);
     const sinks = /\b(fetch|import|register|sendBeacon|importScripts|WebSocket|EventSource|Worker|SharedWorker|XMLHttpRequest)\s*\(/g;
     const args: string[] = [];

@@ -141,7 +141,9 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
     // A2 — "WhatsApp", "Instagram", "TikTok" on the sign-up form are the same names.
     || k.startsWith('business.channel.')
     // The warmth run, phase 9 — the way out on Notifications (Arabic writes it «واتساب» there).
-    || k === 'alerts.way.whatsapp';
+    || k === 'alerts.way.whatsapp'
+    // Rule 191 — the install page's heading for an Android phone is the system's own name.
+    || k === 'install.android.title';
 
   /**
    * Phase 9 (0121) — French shares these words with English: they ARE the
