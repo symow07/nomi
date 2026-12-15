@@ -133,6 +133,10 @@ export const COOKIES: readonly NomiCookie[] = [
     reason: 'The signed sign-in itself (session.ts, SESSION_TTL_MS): without it nobody stays signed in past one page.',
   },
   {
+    name: 'yf_op', purpose: 'legal.privacy.cookies.for.session', lifetimeSec: 8 * 3600, class: 'necessary',
+    reason: 'Rule 195 — the operator console\'s own sign-in, only under /operator and only for the person who runs Nomi (routesOperator.ts): without it the console cannot know its operator.',
+  },
+  {
     name: 'yf_locale', purpose: 'legal.privacy.cookies.for.locale', lifetimeSec: 365 * 24 * 3600, class: 'necessary',
     reason: 'The language chosen before signing in (the switcher\'s /locale): a preference the person set, kept so every page answers in it.',
   },

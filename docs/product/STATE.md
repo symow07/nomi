@@ -16,14 +16,15 @@ past one screen per section; a dated account belongs in `docs/history/`.
 - **Books.** Invoices and credit notes, spending, bank matching, reports, tax, year-end; country packs for Morocco,
   the United Kingdom and the United States.
 - **Around it.** Sign-up and its guards, billing, the public site, backups with a restore drill, error reporting,
-  the operator's tools.
+  the operator's tools, and the operator's console at `/operator` that shows every workspace and does what the
+  tools do, behind its own e-mailed code and a log of every look and action (rule 195).
 
 ## Numbers
 
 | | |
 |---|---|
-| Schema | 275 (`REQUIRED_SCHEMA_VERSION`; next migration 0276) |
-| Product rules | 156 in force, numbered to 155 ([`docs/team/rules.md`](../team/rules.md)) |
+| Schema | 287 (`REQUIRED_SCHEMA_VERSION`; next migration 0288) |
+| Product rules | numbered to 195 ([`docs/team/rules.md`](../team/rules.md)) |
 | Tests | about 10,600 unit, 53 safety scenarios, about 2,900 integration (CI, six shards) |
 | Production | `app.nomidoes.com` on Railway; `main` deploys on merge |
 

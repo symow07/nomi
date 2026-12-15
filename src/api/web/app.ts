@@ -185,6 +185,7 @@ import { registerConnectRoutes } from './routesConnect.js';
 import { registerOutreachRoutes } from './routesOutreach.js';
 import { registerKnowledgeRoutes } from './routesKnowledge.js';
 import { registerTeamRoutes } from './routesTeam.js';
+import { registerOperatorRoutes } from './routesOperator.js';
 
 
 /**
@@ -479,6 +480,8 @@ export type WebDeps = {
    * operator's e-mail). Absent, a crash is only logged, as before.
    */
   readonly reportError?: ReportError;
+  /** Rule 195 — the commit this process runs (`RAILWAY_GIT_COMMIT_SHA`), for the operator console. Absent: not deployed from git. */
+  readonly runningCommit?: string | null;
 };
 
 /**
@@ -1861,4 +1864,5 @@ export function registerWebApp(app: FastifyInstance, deps: WebDeps): void {
   registerOutreachRoutes(app, deps, kit);
   registerKnowledgeRoutes(app, deps, kit);
   registerTeamRoutes(app, deps, kit);
+  registerOperatorRoutes(app, deps, kit);
 }

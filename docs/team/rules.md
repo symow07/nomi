@@ -116,7 +116,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **90** The assistant says "I", and promises only what happens · [`assistant`](rules/assistant.md)
 - **91** A payment lands in a bank or cash account the owner names · [`books`](rules/books.md)
 - **92** Block 1 of the roadmap, items without a migration · [`books`](rules/books.md)
-- **93** Block 1's records: a reply's quote, larger-order discount, practice media, Page unsubscribed · [`books`](rules/books.md)
+- **93** Block 1's records: quote, discount, practice media, Page unsubscribed · [`books`](rules/books.md)
 - **94** The books' country packs: Morocco, the UK, the US · [`books`](rules/books.md)
 - **95** Invoices that go out · [`books`](rules/books.md)
 - **96** Spending: bills, categories, recurring costs · [`books`](rules/books.md)
@@ -166,7 +166,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **138** A team lead, and a role that can change · [`workspaces`](rules/workspaces.md)
 - **140** Help written for each page; the books help by country; counts where work waits · [`pages`](rules/pages.md)
 - **141** Tax that is right in each country · [`books`](rules/books.md)
-- **142** One customer with Sales; invoices that go out with the owner's terms; the new-invoice form · [`books`](rules/books.md)
+- **142** One customer with Sales; invoices with the owner's terms; new-invoice form · [`books`](rules/books.md)
 - **143** Found by what it means: products and taught facts, in every language · [`assistant`](rules/assistant.md)
 - **144** Books switched on mid-year; spending, currencies and reports in the owner's words · [`books`](rules/books.md)
 - **146** The site is pages, and its screens play · [`money`](rules/money.md)
@@ -180,7 +180,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **154** No name of its own to customers: "I'm {business}'s AI assistant" · [`assistant`](rules/assistant.md)
 - **155** The reply box is drawn only for a conversation a person holds · [`inbox`](rules/inbox.md)
 - **156** Help in the profile pop-up; no underlines; pages prepared on hover · [`pages`](rules/pages.md)
-- **157** Leaving unsaved changes asks only on a real change, in Nomi's own dialog where it can · [`settings`](rules/settings.md)
+- **157** Unsaved changes: ask only on a real change, in Nomi's own dialog · [`settings`](rules/settings.md)
 - **158** Assistant setup in Settings; no Assistant in the rail; its daily work on Today · [`settings`](rules/settings.md)
 - **159** The vault: Nomi's know-how on selling, said alone when every model is down · [`assistant`](rules/assistant.md)
 - **160** What Nomi knows: one read-only page for know-how and learned answers · [`assistant`](rules/assistant.md)
@@ -216,6 +216,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **190** Conversation holds still · [`inbox`](rules/inbox.md)
 - **191** Installable app · [`pages`](rules/pages.md)
 - **192** A workspace's own OpenAI or Anthropic key · [`money`](rules/money.md)
+- **195** The operator's console · [`workspaces`](rules/workspaces.md)
 
 ## Read next
 

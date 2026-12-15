@@ -575,7 +575,9 @@ import type { Db } from './client.js';
 // 284 = website support, block 5: the shop's outside helpdesk address for hand-offs (0284; rule 182).
 // 285 = a workspace's own OpenAI or Anthropic key: model_keys, model_keys_book(), model_key_failed/answered(),
 //       claim_model_key_failures(), plans.own_key, hand-off reason own_key_failed (0285; rule 192).
-export const REQUIRED_SCHEMA_VERSION = 285;
+// 287 = the operator's console at /operator: operators, operator_codes, operator_sessions, operator_audit,
+//       operator_gate() and the op_* definer functions it alone may call (0287; rule 195). 286 is the Shopify thread's.
+export const REQUIRED_SCHEMA_VERSION = 287;
 
 export type SchemaState = {
   readonly required: number;
