@@ -67,6 +67,18 @@ export type ShopifyCredential =
   | { readonly way: 'client'; readonly clientId: string; readonly clientSecret: string };
 
 /**
+ * Rule 194 — what the one-button connect keeps: an expiring offline token and what renews it (milliseconds since the
+ * epoch), and the scopes Shopify granted (src/channels/shopify/install.ts).
+ */
+export type ShopifyGrant = {
+  readonly token: string;
+  readonly refreshToken: string;
+  readonly expiresAt: number;
+  readonly refreshExpiresAt: number;
+  readonly scopes: readonly string[];
+};
+
+/**
  * Which way the owner chose: the token alone (A), or the Client ID and secret together (B). The address first, then a
  * field with spaces inside, then the way. Only codes come back — never anything typed but the address.
  */
