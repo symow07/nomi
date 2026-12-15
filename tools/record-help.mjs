@@ -96,16 +96,34 @@ function helpers(page, context, locale, id) {
   const bring = async (el, room = true) => {
     const off = await el.evaluate((e, room) => { const r = e.getBoundingClientRect(); 
       // What floats over the page (a menu, a pop-up) does not move with it.
-      for (let n = e; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return false;
+      for (let n = e; n && n !== document.body; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (n !== e && /(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 4) break;
+        if (cs.position === 'fixed') return false;
+      }
       return room ? !(r.top >= 60 && r.bottom <= innerHeight - 170) : r.top < 0 || r.bottom > innerHeight; }, room);
     if (!off) return;
     mark({ kind: 'cut' });
     await pause(180);
-    await el.evaluate((e) => {
+    // Scrolled here, step by step: a browser without a screen does not always play its own smooth scroll.
+    const by = await el.evaluate((e) => {
       const r = e.getBoundingClientRect();
-      e.scrollIntoView({ block: r.height > innerHeight - 260 ? 'start' : 'center', behavior: 'smooth' });
+      let box = e.parentElement;
+      while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 4)) box = box.parentElement;
+      box = box ?? document.scrollingElement;
+      window.__helpScroller = box;
+      const want = r.height > innerHeight - 260 ? r.top - 90 : r.top + r.height / 2 - (innerHeight - 110) / 2;
+      const room = box.scrollHeight - box.clientHeight;
+      const to = Math.max(0, Math.min(room, box.scrollTop + want));
+      return { from: box.scrollTop, to };
     });
-    await pause(750);
+    const steps = 22;
+    for (let i = 1; i <= steps; i++) {
+      const p = easeInOut(i / steps);
+      await page.evaluate((y) => { window.__helpScroller.scrollTop = y; }, by.from + (by.to - by.from) * p);
+      await pause(30);
+    }
+    await pause(200);
   };
   return {
     page,
