@@ -717,12 +717,14 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
 
   // Shopify's webhooks for the app: uninstalled, and the three privacy requests every Shopify app must answer. Each is
   // signed with the app's secret over the raw body; an unsigned one is refused before anything is read.
-  if (deps.shopifyApp) {
-    const secret = deps.shopifyApp.clientSecret;
+  // Registered always (the public-route list names it); with no Shopify app of this installation, nothing is here.
+  {
+    const secret = deps.shopifyApp?.clientSecret ?? null;
     app.register(async (scope) => {
       scope.removeContentTypeParser('application/json');
       scope.addContentTypeParser('application/json', { parseAs: 'string', bodyLimit: 256 * 1024 }, (_req, b, done) => done(null, b));
       scope.post('/hooks/shopify', async (req, reply) => {
+        if (secret === null) return reply.code(404).send({ error: 'not_found' });
         const raw = typeof req.body === 'string' ? req.body : '';
         if (!shopifyWebhookSigned(raw, req.headers['x-shopify-hmac-sha256'], secret)) return reply.code(401).send({ error: 'signature' });
         const topic = String(req.headers['x-shopify-topic'] ?? '');
