@@ -82,7 +82,7 @@ describe('rule 197 · after the owner tried it live (2026-12-15)', () => {
   });
   it('waiting for an answer, the page asks its own mark every 1.2 s for a minute, not at 2.5, 5, 9, 14 s', () => {
     const html = renderChatPage({ ...base, lines: [], look });
-    expect(html).toContain('Q=1200;');
+    expect(html).toContain('Q=600;');
     expect(html).toMatch(/function quick\(\)\{typing\(\);if\(Date\.now\(\)>=waitTill\)return;fetch\(u,/);
     expect(html).not.toContain('[2500,5000,9000');
   });

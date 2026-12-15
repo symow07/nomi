@@ -102,7 +102,7 @@ import { runCheck } from './pipeline/caseChecks.js';
 import { suggestReply } from './pipeline/suggestReply.js';
 import { askAsCustomer } from './pipeline/askAsCustomer.js';
 import { firstLook } from './pipeline/firstLook.js';
-import { QUEUES, processRoleFrom, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
+import { QUEUES, OUTBOUND_POLL, processRoleFrom, unscheduleRetired, enqueueInbound, inboundGroup, type NotifyJob, type InboundJob, type SequenceSweepJob, type EchoJob } from './queue/boss.js';
 import { AD_SPEND_CRON } from './core/ads/spend.js';
 import { stopClock, type StopClock, runningJobs } from './queue/stopClock.js';
 import { handleEcho, ECHO_SETTLE_SECONDS } from './pipeline/echo.js';
@@ -1585,7 +1585,7 @@ export async function buildProduction(
   // the practice adapter; anything else queued here is refused
   // `channel_unavailable`, where the owner sees it, since nothing can carry it.
   if (channelsHere.length === 0) {
-    await boss.work<DriveJob>(QUEUES.outbound, driveOutbound(async () => ({})));
+    await boss.work<DriveJob>(QUEUES.outbound, OUTBOUND_POLL, driveOutbound(async () => ({})));
     await erasePracticeDaily();
     const app = Fastify({ logger: requestLogger(overrides?.logger ?? true) });
     mountHealth(app, 'disabled');
@@ -1815,7 +1815,7 @@ export async function buildProduction(
     return { headers: unsubscribeHeaders(unsubscribeUrl), tag: token, unsubscribeUrl };
   };
 
-  await boss.work<DriveJob>(QUEUES.outbound, driveOutbound(async (tx, businessId) => {
+  await boss.work<DriveJob>(QUEUES.outbound, OUTBOUND_POLL, driveOutbound(async (tx, businessId) => {
     // C10 — read inside the same transaction as the send it authorises, so a
     // disconnect takes effect on the next reply, not the next boot.
     const metaAccount = await liveMetaAccount(tx, businessId);
