@@ -55,7 +55,10 @@ d('Area 5 truthful dated Books overview',()=>{
   const r=await read(f);expect(r.needsYou.overdueInvoices).toBe(207);expect(r.customerOwed.byCurrency).toEqual(expect.arrayContaining([expect.objectContaining({currency:'USD',owed:'305',count:206}),expect.objectContaining({currency:'EUR',owed:'7',count:1})]));
   const pages=[];for(let page=1;page<=5;page++){const p=await tx(f,t=>overview.readOverviewInvoices(t,f.biz,TODAY,{state:'overdue',page}));expect(p.total).toBe(207);pages.push(...p.rows.map(i=>i.id));}expect(new Set(pages).size).toBe(207);
   expect((await tx(f,t=>overview.readOverviewInvoices(t,f.biz,TODAY,{state:'unpaid',q:'customer',page:999}))).page).toBe(5);
- });
+
+ // 208 invoices drafted and issued one transaction each: this ran past vitest's 5 s default on a
+ // busy CI shard (PR 626, 2026-12-15). The volume is the point of the test, so it gets the time, not fewer invoices.
+ },30_000);
  it('counts posted cash once even after statement matching, distinguishes unpaid profit, and keeps refunds as paid out',async()=>{
   const f=await setup();const id=await invoice(f);let r=await read(f,chosen(f));expect(r.profit.amount).toBe('100');expect(r.cash.received).toBe('0');expect(r.customerOwed.byCurrency[0]?.owed).toBe('100');
   const eid=await pay(f,id,'100');await credit(f,id,TODAY);r=await read(f,chosen(f));expect(r.customerOwed.byCurrency[0]?.refundDue).toBe('100');await pay(f,id,'25',TODAY,true);

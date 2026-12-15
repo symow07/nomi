@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { createHmac } from 'node:crypto';
 import {
@@ -159,5 +160,10 @@ describe('rule 194 · the page', () => {
     const html = renderShopifyOrdersPage('en', view);
     expect(html).not.toContain('/app/connect/shopify/start');
     expect(html).toContain(esc(t('en', 'chs.shop.fold')));
+  });
+
+  it('one app for both (the owner, 2026-12-15): without SHOPIFY_EMBED_APP, the theme embed is the connecting app\'s', () => {
+    const main = readFileSync(new URL('../../src/main.ts', import.meta.url), 'utf8');
+    expect(main).toContain('shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? shopifyAppFrom(process.env)?.clientId ?? null');
   });
 });
