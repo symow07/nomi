@@ -88,4 +88,10 @@ describe('Rule 195 · the operator console, from its source', () => {
     expect(page).toContain('<html lang="en"');
     expect(page).toContain('Nothing yet.');
   });
+  it('console pages send their Origin with their own forms (never no-referrer, which makes it "null")', () => {
+    // 2026-12-15: under `no-referrer` the owner's browser posted `Origin: null` and the Origin check refused his own
+    // "Send me a code". `same-origin` keeps the referrer from other sites and lets the check see this site.
+    expect(ROUTES).not.toMatch(/referrer-policy', 'no-referrer'/);
+    expect(ROUTES).toMatch(/referrer-policy', 'same-origin'/);
+  });
 });
