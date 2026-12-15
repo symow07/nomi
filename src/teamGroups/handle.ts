@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db, type Tx } from '../db/client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import type { AdvisorModel, TeamGroupModel } from '../llm/ports.js';
+import { asWorkspace } from '../llm/ownKey.js';
 import type { Spent } from '../db/usage.js';
 import { answerFollowUp, LANGUAGE } from '../advisor/answer.js';
 import { checkPhrasing } from '../advisor/check.js';
@@ -166,10 +167,12 @@ async function answer(p: GroupPorts, bid: BusinessId, groupId: string, u: GroupM
   // The viewer behind "who needs you": the asker when matched, else the owner's row (only public entries are asked then).
   const viewerId = member.personId ?? (await withTenantTx(p.db, bid, async (tx) =>
     (await sql<{ id: string }>`select id::text from people where business_id = ${bid}::uuid and is_owner and archived_at is null limit 1`.execute(tx)).rows[0]?.id ?? ''));
-  const answered = await answerFollowUp({
+  // Rule 192 — a job runs outside any tenant transaction: the workspace's own key is chosen by naming it here.
+  const group = g.group;
+  const answered = await asWorkspace(bid, () => answerFollowUp({
     db: p.advisorDb, model: p.advisorModel, businessId: bid, viewerId, locale, now,
-    entries: entriesFor(level, g.group.money), ...(level === 'public' || !g.group.money ? { withoutMoney: true } : {}),
-  }, question, []);
+    entries: entriesFor(level, group.money), ...(level === 'public' || !group.money ? { withoutMoney: true } : {}),
+  }, question, []));
   if (answered.spent.llmCalls > 0) await p.spent(bid, answered.spent).catch(() => undefined);
   await withTenantTx(p.db, bid, (tx) => groupEvent(tx, bid, groupId, 'answered', member.displayName, { entry: answered.entry, level }));
   const a = answered.answer;
@@ -190,7 +193,7 @@ async function recapOf(p: GroupPorts, bid: BusinessId, sessionId: string, locale
   let phrased: string | null = null;
   if (!(await p.allowanceUsed(bid).catch(() => true))) {
     try {
-      const r = await p.model.recap({ language: LANGUAGE[locale], lines });
+      const r = await asWorkspace(bid, () => p.model.recap({ language: LANGUAGE[locale], lines }));
       await p.spent(bid, { llmCalls: 1, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, cachedInputTokens: r.usage.cachedInputTokens ?? 0 }).catch(() => undefined);
       // Held to the lines as the advisor's answers are held to their facts: no figure, name or date that was not said.
       const speakers = [...new Set(lines.map((l) => l.slice(0, l.indexOf(':'))))];
@@ -210,7 +213,7 @@ async function proposeFromWords(p: GroupPorts, bid: BusinessId, groupId: string,
   const today = dayKey(now, zone);
   let w: Awaited<ReturnType<TeamGroupModel['understand']>>['write'];
   try {
-    const r = await p.model.understand({ text, today, weekday: formatWeekday('en', today) });
+    const r = await asWorkspace(bid, () => p.model.understand({ text, today, weekday: formatWeekday('en', today) }));
     await p.spent(bid, { llmCalls: 1, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, cachedInputTokens: r.usage.cachedInputTokens ?? 0 }).catch(() => undefined);
     w = r.write;
   } catch { return { text: t(locale, 'tg.write.notUnderstood') }; }

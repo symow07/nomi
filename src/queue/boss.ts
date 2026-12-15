@@ -396,10 +396,11 @@ export type NotifyJob = {
     | 'plan_nearing' | 'plan_extra'
     | 'provider_refusing' | 'provider_answering' | 'provider_balance'
     | 'deploy_behind' | 'deploy_caught_up' | 'deploy_unseen' | 'deploy_seen_again'
-    | 'backup_failed' | 'mailbox_disconnected' | 'comment_asking'
+    | 'backup_failed' | 'mailbox_disconnected' | 'comment_asking' | 'own_key_failing'
     | 'payment_paid_over'
     | 'site_changed'
     | 'replies_waiting' | 'window_closing';   // 0249 — jury fix C4: the desk's batched alerts (with `delivery_failed`)
+   // rule 192 (0285) — own_key_failing: the workspace's own OpenAI or Anthropic key started failing
    // 0280 (rule 175) — site_changed: pages of the business's site changed and were read again; the new lines wait
    // payment links — a link paid more than the invoice still owed; the owner refunds, if anyone does   // 0167 — production an hour behind main, and caught up again; 0217 — a scheduled backup failed, a mailbox's grant died
   conversationId: string | null;
@@ -424,6 +425,8 @@ export type NotifyJob = {
   /** 0217 — `backup_failed`: which run, when (ISO), the step it was on and the job's own words. */
   backupFailure?: { name: string; at: string; step: string; reason: string };
   /** 0217 — `mailbox_disconnected`: the mailbox, and since when (ISO) it cannot send. */
+  /** Rule 192 — `own_key_failing`: whose account (openai | anthropic), why, and since when (ISO). */
+  ownKey?: { provider: 'openai' | 'anthropic'; failure: 'refused' | 'no_credit' | 'limited' | 'other'; since: string };
   mailbox?: { address: string; since: string };
   /** 0167 — `deploy_behind` / `deploy_caught_up`: what production runs, main's head, minutes waited, its first line. */
   deploy?: { running: string; main: string; minutes: number; title: string };

@@ -44,6 +44,17 @@ export type Plan = {
   readonly seats: number | null; readonly assistants: number | null; readonly stripePriceId: string;
   /** 0246 — what one customer past `customersAMonth` costs, in the plan's currency, as Stripe holds it. Null: the month holds there. */
   readonly extraAmountMinor: number | null;
+  /** Rule 192 (0285) — sold to workspaces that answer on their own OpenAI or Anthropic account (the cheaper price). */
+  readonly ownKey?: boolean;
+};
+
+/**
+ * Rule 192 — the plans a workspace is offered: with its own key, the own-key plans (when the operator set any); without
+ * one, the others. A workspace's own plan is shown whatever it is (`ownPlan`).
+ */
+export const plansFor = (plans: readonly Plan[], hasOwnKey: boolean): Plan[] => {
+  const own = plans.filter((p) => p.ownKey);
+  return hasOwnKey && own.length > 0 ? own : plans.filter((p) => !p.ownKey);
 };
 
 export async function billingState(tx: Tx): Promise<BillingState> {
@@ -80,22 +91,22 @@ export async function recordMetaOpen(db: Db, on: Date | null): Promise<void> {
 
 export async function plansOnOffer(tx: Tx | Db): Promise<Plan[]> {
   return (await sql<{ id: string; name: string; amount_minor: number; currency: string; period: 'month' | 'year';
-    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null }>`
+    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null; own_key?: boolean }>`
     select * from plans_on_offer()`.execute(tx)).rows.map((p) => ({
     id: p.id, name: p.name, amountMinor: p.amount_minor, currency: p.currency, period: p.period,
     customersAMonth: p.customers_a_month, seats: p.seats, assistants: p.assistants, stripePriceId: p.stripe_price_id,
-    extraAmountMinor: p.extra_amount_minor ?? null,
+    extraAmountMinor: p.extra_amount_minor ?? null, ownKey: p.own_key === true,
   })).filter((p) => coveredByRefundTerms(p.period));
 }
 
 /** 0246 — the workspace's own plan, on offer or not: one taken off offer still binds (and charges) those on it. */
 export async function ownPlan(tx: Tx): Promise<Plan | null> {
   const p = (await sql<{ id: string; name: string; amount_minor: number; currency: string; period: 'month' | 'year';
-    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null }>`
+    customers_a_month: number; seats: number | null; assistants: number | null; stripe_price_id: string; extra_amount_minor: number | null; own_key?: boolean }>`
     select * from billing_own_plan()`.execute(tx)).rows[0];
   return p ? { id: p.id, name: p.name, amountMinor: p.amount_minor, currency: p.currency, period: p.period,
     customersAMonth: p.customers_a_month, seats: p.seats, assistants: p.assistants, stripePriceId: p.stripe_price_id,
-    extraAmountMinor: p.extra_amount_minor ?? null } : null;
+    extraAmountMinor: p.extra_amount_minor ?? null, ownKey: p.own_key === true } : null;
 }
 
 /** The free trial every new self-serve workspace gets, in days, or null: none set (trials are on request). */
@@ -143,6 +154,9 @@ export async function planLimits(tx: Tx): Promise<{ readonly seats: number | nul
 export async function chooseBilling(tx: Tx, planId: string): Promise<'chosen' | 'no_plan' | 'not_billed'> {
   // Only a plan the page offers: one the refund terms describe.
   if (!(await plansOnOffer(tx)).some((p) => p.id === planId)) return 'no_plan';
+  // Rule 192 — an own-key plan only for a workspace that gave its own key.
+  const own = (await plansOnOffer(tx)).find((p) => p.id === planId)?.ownKey === true;
+  if (own && !(await sql<{ k: boolean }>`select exists (select 1 from model_keys where business_id = current_business_id() and sealed is not null) as k`.execute(tx)).rows[0]?.k) return 'no_plan';
   const r = (await sql<{ r: string }>`select billing_choose(${planId}) as r`.execute(tx)).rows[0]?.r;
   return r === 'chosen' || r === 'no_plan' ? r : 'not_billed';
 }
@@ -257,7 +271,8 @@ export async function claimBillingAlerts(db: Db): Promise<BillingAlert[]> {
 export type SitePricing = { readonly plans: readonly Plan[]; readonly trialDays: number | null; readonly cardFirst: boolean };
 export async function sitePricing(db: Db): Promise<SitePricing | null> {
   try {
-    const plans = await plansOnOffer(db);
+    // Rule 192 — the site shows the plans on Nomi's own account; the own-key price is offered on Billing.
+    const plans = (await plansOnOffer(db)).filter((p) => !p.ownKey);
     if (plans.length === 0) return null;
     const trialDays = await selfServeTrialDays(db);
     const cardFirst = await billingRequiredOn(db);

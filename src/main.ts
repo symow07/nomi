@@ -25,6 +25,7 @@ import { recordSpendAlone } from './db/usage.js';
 import { fallbackSwitchedOn, llmFallbackFrom, llmProviderFrom, requestExtrasFor } from './llm/provider.js';
 import { speaksOpenAi } from './llm/openAiFormat.js';
 import { embeddingsFrom, installEmbeddings } from './llm/embed.js';
+import { ownKeyEmbeddings } from './llm/ownKey.js';
 import { refreshMeanings } from './retrieval/meanings.js';
 import { aiProcessor, processorForLog, HOSTING } from './core/legal/processors.js';
 import { readNewMail } from './channels/email/inboxReader.js';
@@ -121,7 +122,7 @@ import type { ChannelEvent, InboundMessageEvent } from './channels/whatsapp/pars
 import { sendDueSurveys, surveyBusinessesDue } from './db/surveys.js';
 import type { SurveySigned } from './core/conversation/survey.js';
 import { deliverOwnerAlert, sendAlert, lateUrgentAlert, retryUndelivered, type NotifyDeps } from './pipeline/notify.js';
-import { alarmReasons, backupFailureAlerts, mailboxAlerts } from './pipeline/alarms.js';
+import { alarmReasons, backupFailureAlerts, mailboxAlerts, ownKeyAlerts } from './pipeline/alarms.js';
 import type { JobWithMetadata } from 'pg-boss';
 import { parseBusinessId, type BusinessId } from './core/types/ids.js';
 import type { Locale } from './core/owner/i18n/locale.js';
@@ -688,7 +689,7 @@ export async function buildProduction(
   const retired = process.env['CREDENTIAL_KEY_PREVIOUS'];
   acceptRetiredKeys(retired ? [deriveKey(retired)] : []);
   if (retired) console.log('CREDENTIAL_KEY_PREVIOUS is set: tokens sealed with the old key are still opened until tools/rekey.mjs re-seals them. Remove it afterwards (docs/operations/SECRET-ROTATION.md).');
-  const { db, boss, errors, watch, health, modelClient, primaryModel } = await startWorker({
+  const { db, boss, errors, watch, health, modelClient, ownKeys, primaryModel } = await startWorker({
     DATABASE_URL: cfg.DATABASE_URL, ANTHROPIC_API_KEY: cfg.ANTHROPIC_API_KEY,
     // G11 — the worker mints the proof link a quote carries, so it needs the
     // address as much as the web app does.
@@ -697,6 +698,8 @@ export async function buildProduction(
     PILOT_BUSINESS_ID: process.env['PILOT_BUSINESS_ID'] ?? DEMO_PILOT_BUSINESS_ID,
     // THE SPLIT (2026-12-11) — pages only, jobs only, or both (src/queue/boss.ts).
     ROLE: processRoleFrom(process.env),
+    // Rule 192 — opens the workspaces' own keys, sealed with the same key as every other credential.
+    CREDENTIAL_KEY: cfg.CREDENTIAL_KEY,
   }, mediaPorts, overrides?.models ?? {},
     {
       ...(overrides?.autonomyReleased ? { autonomyReleased: overrides.autonomyReleased } : {}),
@@ -760,7 +763,8 @@ export async function buildProduction(
   // B2 (0268, the owner's Q-B2) — the meanings: made by the provider that answers, when that is OpenAI itself, and kept
   // up to date every five minutes (src/retrieval/meanings.ts). With none, every search runs on names, as before.
   const meanings = overrides?.embeddings !== undefined ? overrides.embeddings : embeddingsFrom(process.env);
-  installEmbeddings(meanings);
+  // Rule 192 — a workspace that gave its own OpenAI key has its meanings made on it.
+  installEmbeddings(meanings ? ownKeyEmbeddings({ nomi: meanings, book: ownKeys }) : null);
   if (meanings) {
     await boss.schedule(QUEUES.meanings, '*/5 * * * *', {});
     await boss.work(QUEUES.meanings, async () => {
@@ -1096,6 +1100,8 @@ export async function buildProduction(
       advisorDb,
       advisorModel,
       advisorMemory: advisorHistory,
+      // Rule 192 — the book of workspaces' own keys: a key saved or removed on Billing is used at once here.
+      ownKeys,
       documents: documentStores,
       advisorProvider: { name: legalFacts.processor.name, model: llm.model },
       sessionSecret: webSessionSecret,
@@ -2289,7 +2295,9 @@ export async function buildProduction(
     // KS6 — and each decision on a first connection, told to its owner once.
     // 0217 — a failed backup run, told within five minutes; and every mailbox whose grant died, told to its owner once.
     for (const job of [...await allowanceAlerts(db, new Date()), ...await demotionAlerts(db), ...(breaker ? [breaker] : []), ...await connectionDecisionAlerts(db), ...await billingAlerts(db),
-      ...await backupFailureAlerts(db, PILOT_BUSINESS_ID), ...await mailboxAlerts(db)]) {
+      ...await backupFailureAlerts(db, PILOT_BUSINESS_ID), ...await mailboxAlerts(db),
+      // Rule 192 — a workspace's own key that started failing, told to its owner once.
+      ...await ownKeyAlerts(db)]) {
       await sendAlert(boss, job satisfies NotifyJob);
     }
   });

@@ -336,8 +336,14 @@ export async function listBilling(c) {
 }
 export async function listPlans(c) {
   return (await c.query(`select id, name, stripe_price_id, amount_minor, currency, period, customers_a_month, seats, assistants, active, position,
-                                extra_price_id, extra_amount_minor, extra_meter_event
+                                extra_price_id, extra_amount_minor, extra_meter_event, own_key
                            from plans order by position, amount_minor, id`)).rows;
+}
+/** Rule 192 (0285) — whether a plan is the one sold to workspaces on their own OpenAI or Anthropic key. */
+export async function setPlanOwnKey(c, { id, on, by }) {
+  if (typeof on !== 'boolean' || !by || !String(by).trim()) return 'invalid';
+  const r = await c.query(`update plans set own_key = $2, set_at = now(), set_by = $3 where id = $1`, [id, on, String(by).trim().slice(0, 120)]);
+  return r.rowCount === 1 ? 'set' : 'none';
 }
 const positive = (n) => n === null || n === undefined || (Number.isInteger(n) && n > 0);
 export async function setPlan(c, input) {

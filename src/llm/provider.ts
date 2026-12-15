@@ -216,6 +216,10 @@ export function breaker(ms: number = BREAKER_MS, clock: () => number = Date.now)
  */
 const ANSWERED_BY = Symbol('answeredBy');
 
+/** Rule 192 — marks an answer with the model that wrote it (the workspace's own account's), as the failover does. */
+export const markAnsweredBy = (answer: object, model: string): object =>
+  Object.defineProperty(answer, ANSWERED_BY, { value: model, configurable: true });
+
 /** The model that wrote this answer: the one that answered if a failover client marked it, else the one asked. */
 export const modelOf = (answer: object, asked: string): string =>
   (answer as { readonly [ANSWERED_BY]?: string })[ANSWERED_BY] ?? asked;

@@ -3,6 +3,7 @@ import { parseBusinessId } from '../core/types/ids.js';
 import { backupState, BACKUP_MAX_AGE_HOURS } from '../core/ops/backups.js';
 import { backupTimes, claimBackupFailures, claimMailboxAttention, mailboxState, openUndeliveredAlerts } from '../db/alarms.js';
 import type { NotifyJob } from '../queue/boss.js';
+import { claimOwnKeyFailures } from '../db/modelKeys.js';
 
 /**
  * 0217 — WHAT THE HEARTBEAT MUST NOT STAY GREEN THROUGH (the owner's approval, 2026-10-27).
@@ -49,6 +50,14 @@ export async function backupFailureAlerts(db: Db, operatorBusinessId: string): P
   return (await claimBackupFailures(db)).map((f) => ({
     businessId: operatorBusinessId, kind: 'backup_failed', conversationId: null,
     backupFailure: { name: f.name, at: f.failedAt.toISOString(), step: f.step, reason: f.reason },
+  }));
+}
+
+/** Rule 192 (0285) — each workspace's own key that started failing, told to its owner once (the five-minute sweep). */
+export async function ownKeyAlerts(db: Db): Promise<NotifyJob[]> {
+  return (await claimOwnKeyFailures(db)).map((k) => ({
+    businessId: k.businessId, kind: 'own_key_failing', conversationId: null,
+    ownKey: { provider: k.provider, failure: k.failure, since: k.since.toISOString() },
   }));
 }
 
