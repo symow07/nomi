@@ -22,7 +22,8 @@ describe('Guide · the page', () => {
   });
 });
 
-describe('Guide · no recordings (the owner, 2026-12-16)', () => {
+// The old recordings are deleted and new ones are to be made (the owner, 2026-12-16; rule 81). This changes with them.
+describe('Guide · no recordings until new ones are made', () => {
   it('the folder is gone, no route serves it, and no signed-in page draws a video', () => {
     expect(existsSync(new URL('../../assets/guide/', import.meta.url))).toBe(false);
     for (const f of ['app.ts', 'routesSettings.ts', 'guide.ts', 'goLive.ts', 'helpPanel.ts', 'layout.ts']) {
