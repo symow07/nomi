@@ -77,20 +77,36 @@ function keyFor(spki: Buffer, alg: PasskeyAlg): KeyObject | null {
 
 export type NewPasskey = { readonly credentialId: string; readonly publicKey: string; readonly algorithm: PasskeyAlg; readonly signCount: number };
 
-/** The browser's answer to `navigator.credentials.create`, checked; null if anything does not hold. */
-export function checkRegistration(body: Record<string, unknown>, want: PasskeyExpect): NewPasskey | null {
+/** Why a registration answer was refused: a short word, safe to log and to show the operator. */
+export type RegistrationRefusal = 'shape' | 'algorithm' | 'client_type' | 'challenge' | 'origin' | 'cross_origin'
+  | 'auth_data' | 'rp_id' | 'not_present' | 'not_verified' | 'no_credential' | 'credential_id' | 'key';
+
+/** The browser's answer to `navigator.credentials.create`, checked: the passkey to keep, or the first check that failed. */
+export function registrationVerdict(body: Record<string, unknown>, want: PasskeyExpect):
+    { readonly ok: true; readonly passkey: NewPasskey } | { readonly ok: false; readonly why: RegistrationRefusal; readonly sawOrigin?: string } {
+  const no = (why: RegistrationRefusal, sawOrigin?: string) => ({ ok: false as const, why, ...(sawOrigin !== undefined ? { sawOrigin } : {}) });
   const id = bytes(body['id'], 1400);
   const client = bytes(body['clientDataJSON'], 4000);
   const auth = bytes(body['authenticatorData'], 4000);
   const spki = bytes(body['publicKey'], 2000);
   const alg = Number(body['algorithm']);
-  if (!id || !client || !auth || !spki || !PASSKEY_ALGS.includes(alg as PasskeyAlg)) return null;
-  if (!clientDataOk(client, 'webauthn.create', want)) return null;
+  if (!id || !client || !auth || !spki) return no('shape');
+  if (!PASSKEY_ALGS.includes(alg as PasskeyAlg)) return no('algorithm');
+  let c: { type?: unknown; challenge?: unknown; origin?: unknown; crossOrigin?: unknown };
+  try { c = JSON.parse(client.toString('utf8')) as typeof c; } catch { return no('shape'); }
+  if (c.type !== 'webauthn.create') return no('client_type');
+  if (c.challenge !== want.challenge) return no('challenge');
+  if (c.origin !== want.origin) return no('origin', typeof c.origin === 'string' ? c.origin.slice(0, 200) : '');
+  if (c.crossOrigin === true) return no('cross_origin');
   const a = parseAuthData(auth);
-  if (!a || !same(a.rpIdHash, sha256(want.rpId)) || !(a.flags & UP) || !(a.flags & UV) || !a.credentialId) return null;
-  if (!same(a.credentialId, id)) return null;
-  if (!keyFor(spki, alg as PasskeyAlg)) return null;
-  return { credentialId: id.toString('base64url'), publicKey: spki.toString('base64url'), algorithm: alg as PasskeyAlg, signCount: a.signCount };
+  if (!a) return no('auth_data');
+  if (!same(a.rpIdHash, sha256(want.rpId))) return no('rp_id');
+  if (!(a.flags & UP)) return no('not_present');
+  if (!(a.flags & UV)) return no('not_verified');
+  if (!a.credentialId) return no('no_credential');
+  if (!same(a.credentialId, id)) return no('credential_id');
+  if (!keyFor(spki, alg as PasskeyAlg)) return no('key');
+  return { ok: true, passkey: { credentialId: id.toString('base64url'), publicKey: spki.toString('base64url'), algorithm: alg as PasskeyAlg, signCount: a.signCount } };
 }
 
 /** The credential id a sign-in answer names (to look its key up), or null. */

@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
-import { checkRegistration, checkAssertion, passkeyParty, newPasskeyChallenge, hashPasskeyChallenge } from '../../src/security/passkey.js';
+import { registrationVerdict, checkAssertion, passkeyParty, newPasskeyChallenge, hashPasskeyChallenge } from '../../src/security/passkey.js';
 import { softPasskey } from '../fixtures/softPasskey.js';
 
 /**
  * Rule 195 (0288) — the passkey checks, by hand: what a registration and a sign-in must prove before the database is
  * asked to keep a key or open a session.
  */
+/** The kept passkey, or null when refused. */
+const checkRegistration = (body: Record<string, unknown>, w: typeof want) => { const v = registrationVerdict(body, w); return v.ok ? v.passkey : null; };
 const want = { challenge: newPasskeyChallenge().challenge, origin: 'https://app.nomi.test', rpId: 'app.nomi.test' };
 
 describe('Rule 195 · a passkey opens the operator console', () => {
@@ -42,6 +44,25 @@ describe('Rule 195 · a passkey opens the operator console', () => {
     expect(reg({}, { idInAuth: Buffer.alloc(32, 7) })).toBeNull();
     const weak = generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).publicKey.export({ type: 'spki', format: 'der' }) as Buffer;
     expect(checkRegistration({ ...pk.register(want.challenge, want.origin, want.rpId), publicKey: weak.toString('base64url') }, want)).toBeNull();
+  });
+
+  it('a refused registration names the first check that failed (logged, and shown to the operator)', () => {
+    const pk = softPasskey();
+    const why = (o: Partial<typeof want>, over = {}) => {
+      const v = registrationVerdict(pk.register(o.challenge ?? want.challenge, o.origin ?? want.origin, o.rpId ?? want.rpId, over), want);
+      return v.ok ? 'ok' : v.why;
+    };
+    expect(why({})).toBe('ok');
+    expect(why({ challenge: newPasskeyChallenge().challenge })).toBe('challenge');
+    expect(why({ rpId: 'evil.example' })).toBe('rp_id');
+    expect(why({}, { type: 'webauthn.get' })).toBe('client_type');
+    expect(why({}, { flags: 0x41 })).toBe('not_verified');
+    expect(why({}, { flags: 0x05 })).toBe('no_credential');
+    expect(why({}, { idInAuth: Buffer.alloc(32, 7) })).toBe('credential_id');
+    const o = registrationVerdict(pk.register(want.challenge, 'https://evil.example', want.rpId), want);
+    expect(o).toEqual({ ok: false, why: 'origin', sawOrigin: 'https://evil.example' });
+    expect(registrationVerdict({ ...pk.register(want.challenge, want.origin, want.rpId), algorithm: -8 }, want)).toEqual({ ok: false, why: 'algorithm' });
+    expect(registrationVerdict({ ...pk.register(want.challenge, want.origin, want.rpId), publicKey: '' }, want)).toEqual({ ok: false, why: 'shape' });
   });
 
   it('a sign-in is refused for another key, challenge, origin, rp, type or without user verification', () => {
