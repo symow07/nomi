@@ -15,8 +15,8 @@ import type { SchemaState } from '../../db/schemaVersion.js';
  * data and return a string; they never query.
  */
 
-export type OpTab = 'overview' | 'workspaces' | 'money' | 'trouble' | 'doors' | 'installation' | 'log';
-const TABS: readonly { readonly id: OpTab; readonly label: string; readonly href: string }[] = [
+export type OpTab = 'overview' | 'workspaces' | 'money' | 'trouble' | 'doors' | 'installation' | 'log' | 'passkeys';
+const TABS: readonly { readonly id: Exclude<OpTab, 'passkeys'>; readonly label: string; readonly href: string }[] = [
   { id: 'overview', label: 'Overview', href: OPERATOR_BASE },
   { id: 'workspaces', label: 'Workspaces', href: `${OPERATOR_BASE}/workspaces` },
   { id: 'money', label: 'Money', href: `${OPERATOR_BASE}/money` },
@@ -25,6 +25,12 @@ const TABS: readonly { readonly id: OpTab; readonly label: string; readonly href
   { id: 'installation', label: 'Installation', href: `${OPERATOR_BASE}/installation` },
   { id: 'log', label: 'Log', href: `${OPERATOR_BASE}/log` },
 ];
+
+/** Fields first, then one row of buttons under them, so every card's buttons line up the same way. */
+const btnRow = (inner: string): string => {
+  const at = inner.indexOf('<button');
+  return at < 0 ? inner : `${inner.slice(0, at)}<div class="op-btns">${inner.slice(at)}</div>`;
+};
 
 const OP_CSS = `
   main.op { max-width:var(--measure-column); padding:0 var(--space-16) var(--space-48); }
@@ -39,6 +45,8 @@ const OP_CSS = `
   .op-tabs a[aria-current="page"] { color:var(--color-ink); background:var(--color-surface); box-shadow:var(--shadow-lift1); font-weight:600; }
   .op-who { display:flex; align-items:center; gap:var(--space-8); font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:nowrap; }
   .op-who form { margin:0; }
+  .op-who a { color:var(--color-ink); min-height:36px; display:inline-flex; align-items:center; padding:0 var(--space-8); }
+  .op-who a[aria-current="page"] { font-weight:600; }
   .op-who button, .op-link-btn { background:none; color:var(--color-ink); padding:var(--space-4) var(--space-8); min-height:36px;
                                  font-weight:500; text-decoration:underline; text-underline-offset:0.2em; }
   .op h1 { font-size:var(--font-size-display); margin:var(--space-32) 0 var(--space-4); }
@@ -46,6 +54,7 @@ const OP_CSS = `
   .op .lede { margin:0 0 var(--space-24); }
   .op h2 { font-size:var(--font-size-title); margin:var(--space-40) 0 var(--space-12); }
   .op-tiles { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--space-12); margin:0 0 var(--space-8); }
+  .op-tiles:has(> :nth-child(5):last-child) { grid-template-columns:repeat(5, minmax(0, 1fr)); }
   .op-tile { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16);
              text-decoration:none; color:var(--color-ink); display:block; }
   a.op-tile:hover { box-shadow:var(--shadow-lift1); }
@@ -99,13 +108,22 @@ const OP_CSS = `
              border-radius:var(--radius-card); background:var(--color-surface); }
   .op-days i { flex:1; background:var(--color-ink); border-radius:2px 2px 0 0; min-block-size:1px; }
   .op-days-foot { display:flex; justify-content:space-between; color:var(--color-ink-secondary); font-size:var(--font-size-caption); margin-top:var(--space-4); }
-  .op-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:var(--space-12); }
-  .op-card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16); }
+  .op-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:var(--space-12); }
+  .op-card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16);
+             display:flex; flex-direction:column; }
+  .op-card:only-child { max-inline-size:var(--measure-form); }
+  .op .op-card .act { flex:1; align-content:space-between; padding-top:var(--space-4); }
+  .op .op-card .act:not(:has(label)) { align-content:flex-end; }
+  .op-card .op-bar + h3 { margin-top:var(--space-16); }
   .op-card h3 { margin:0 0 var(--space-4); font-size:var(--font-size-base); }
   .op-card p { margin:0 0 var(--space-12); font-size:var(--font-size-small); }
   .op-card.danger { border-color:var(--color-warn-line); }
-  .op form.act { display:flex; flex-wrap:wrap; gap:var(--space-8); align-items:flex-end; margin:0; }
-  .op form.act label { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); flex:1; min-inline-size:140px; }
+  .op .act { display:flex; flex-wrap:wrap; gap:var(--space-12); align-items:flex-end; margin:0; }
+  .op .act label { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); flex:1 1 140px; }
+  .op-btns { display:flex; flex-wrap:wrap; gap:var(--space-8); flex-basis:100%; }
+  .op-modes { margin:0 0 var(--space-16); display:grid; grid-template-columns:auto 1fr; gap:var(--space-4) var(--space-12); font-size:var(--font-size-small); }
+  .op-modes dt { font-weight:600; color:var(--color-ink); }
+  .op-modes dd { margin:0; color:var(--color-ink-secondary); }
   .op input, .op select { font:inherit; font-size:var(--font-size-small); padding:var(--space-8) var(--space-12); border:1px solid var(--color-control-line);
                           border-radius:var(--radius-control); background:var(--color-surface); color:var(--color-ink); min-height:40px; inline-size:100%; }
   .op button { padding:var(--space-8) var(--space-16); min-height:40px; font-size:var(--font-size-small); }
@@ -114,7 +132,8 @@ const OP_CSS = `
   .op-facts { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:var(--space-12) var(--space-24); margin:0; }
   .op-facts div { margin:0; }
   .op-facts dt { color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
-  .op-facts dd { margin:0; color:var(--color-ink); }
+  .op-facts dd { margin:0; color:var(--color-ink); overflow-wrap:anywhere; }
+  .op-facts .sub { display:block; color:var(--color-ink-secondary); font-size:var(--font-size-small); }
   .op-notice { margin:var(--space-24) 0 0; padding:var(--space-12) var(--space-16); border-radius:var(--radius-card); background:var(--color-ink); color:var(--color-surface); }
   .op-notice.warn { background:var(--color-warn-wash); color:var(--color-ink); border:1px solid var(--color-warn-line); }
   .op-ticket { font-family:ui-monospace, monospace; font-size:var(--font-size-small); word-break:break-all; background:var(--color-sand);
@@ -127,12 +146,18 @@ const OP_CSS = `
   .op-door form { display:flex; flex-direction:column; gap:var(--space-12); margin-top:var(--space-16); }
   .op-door input { font-size:var(--font-size-title); letter-spacing:0.3em; }
   .op-fine { color:var(--color-ink-secondary); font-size:var(--font-size-small); }
+  .op-door .op-pk { display:flex; flex-direction:column; gap:var(--space-12); margin-top:var(--space-16); }
+  .op-door .op-pk .op-notice { margin:0; }
+  .op-door .op-pk + form { margin-top:var(--space-12); }
+  .op-door form + .op-fine { margin-top:var(--space-16); }
+  .op-scroll + .op-fine { margin-top:var(--space-12); }
   @media (max-width: 720px) {
     .op-top { flex-wrap:wrap; gap:var(--space-8); }
     .op-tabs { order:3; flex-basis:100%; margin-inline:calc(var(--space-16) * -1); padding-inline:var(--space-16); }
     .op-who { margin-inline-start:auto; }
+    .op-who > span { display:none; }
     .op h1 { font-size:var(--font-size-title); margin-top:var(--space-24); }
-    .op-tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .op-tiles, .op-tiles:has(> :nth-child(5):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .op-tile b { font-size:var(--font-size-title); }
     .op-cards { grid-template-columns:1fr; }
   }
@@ -182,7 +207,7 @@ export function operatorPage(input: {
 }): string {
   const tabs = input.active === null ? '' : `<nav class="op-tabs" aria-label="Console">${TABS.map((t) =>
     `<a href="${t.href}"${t.id === input.active ? ' aria-current="page"' : ''}>${t.label}</a>`).join('')}</nav>`;
-  const who = input.who ? `<div class="op-who"><span>${esc(input.who)}</span><form method="post" action="${OPERATOR_BASE}/sign-out"><button type="submit">Sign out</button></form></div>` : '';
+  const who = input.who ? `<div class="op-who"><span>${esc(input.who)}</span><a href="${OPERATOR_BASE}/passkeys"${input.active === 'passkeys' ? ' aria-current="page"' : ''}>Passkeys</a><form method="post" action="${OPERATOR_BASE}/sign-out"><button type="submit">Sign out</button></form></div>` : '';
   const notice = input.notice ? `<p class="op-notice${input.notice.tone === 'warn' ? ' warn' : ''}" role="status">${esc(input.notice.text)}</p>` : '';
   return publicFrame({
     locale: 'en', title: `${input.title} · Nomi operator`, noindex: true, mainClass: 'op', extraCss: OP_CSS,
@@ -194,15 +219,45 @@ export const outcomeNotice = (outcome: string | null): { text: string; tone?: 'w
   if (!outcome) return null;
   const text = OUTCOME_WORDS[outcome];
   if (!text) return null;
-  const good = ['suspended', 'restored', 'on', 'off', 'approved', 'refused', 'revoked', 'set', 'granted', 'exempt', 'billed', 'earned', 'unearned'];
+  const good = ['added', 'removed', 'suspended', 'restored', 'on', 'off', 'approved', 'refused', 'revoked', 'set', 'granted', 'exempt', 'billed', 'earned', 'unearned'];
   return good.includes(outcome) ? { text } : { text, tone: 'warn' };
 };
+
+/**
+ * The one script in the console (0288): the passkey ceremonies, which only a browser can run. Same-origin JSON posts;
+ * the server checks every answer (src/security/passkey.ts) and decides where to go.
+ */
+const PASSKEY_SCRIPT = `<script>(()=>{
+const b64=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+const unb=(s)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),(c)=>c.charCodeAt(0));
+const say=(t)=>{const m=document.getElementById('op-pk-msg');if(m){m.textContent=t||'';m.hidden=!t;}};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{}),credentials:'same-origin'}).then((r)=>r.json());
+const why=(e,fallback)=>e&&e.name==='NotAllowedError'?'The passkey was not used. Try again.':(e&&e.message)||fallback;
+const open=document.getElementById('op-pk-open');
+if(open){if(!window.PublicKeyCredential){open.hidden=true;}else open.addEventListener('click',async()=>{say('');open.disabled=true;try{
+const o=await post('${OPERATOR_BASE}/passkey/start');if(!o.ok)throw new Error(o.say);
+const c=await navigator.credentials.get({publicKey:{challenge:unb(o.challenge),rpId:o.rpId,allowCredentials:o.allow.map((id)=>({type:'public-key',id:unb(id)})),userVerification:'required',timeout:120000}});
+const r=c.response;const x=await post('${OPERATOR_BASE}/passkey/open',{id:b64(c.rawId),clientDataJSON:b64(r.clientDataJSON),authenticatorData:b64(r.authenticatorData),signature:b64(r.signature)});
+if(x.ok){location.assign(x.to);return;}throw new Error(x.say);
+}catch(e){say(why(e,'That did not work. Try again, or send yourself a code.'));}finally{open.disabled=false;}});}
+const add=document.getElementById('op-pk-add');
+if(add){if(!window.PublicKeyCredential){add.disabled=true;say('This browser cannot make a passkey.');}else add.addEventListener('click',async()=>{say('');add.disabled=true;try{
+const name=(document.getElementById('op-pk-name')||{}).value||'';
+const o=await post('${OPERATOR_BASE}/passkeys/start');if(!o.ok)throw new Error(o.say);
+const c=await navigator.credentials.create({publicKey:{challenge:unb(o.challenge),rp:{id:o.rpId,name:'Nomi operator'},user:{id:unb(o.userId),name:o.userName,displayName:o.userName},
+pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'preferred',userVerification:'required'},
+excludeCredentials:o.exclude.map((id)=>({type:'public-key',id:unb(id)})),attestation:'none',timeout:120000}});
+const r=c.response;if(!r.getPublicKey||!r.getAuthenticatorData)throw new Error('This browser cannot make a passkey here. Try Safari or Chrome.');
+const x=await post('${OPERATOR_BASE}/passkeys/add',{name,id:b64(c.rawId),clientDataJSON:b64(r.clientDataJSON),authenticatorData:b64(r.getAuthenticatorData()),publicKey:b64(r.getPublicKey()),algorithm:r.getPublicKeyAlgorithm()});
+if(x.ok){location.assign(x.to);return;}throw new Error(x.say);
+}catch(e){say(why(e,'The passkey was not added. Try again.'));}finally{add.disabled=false;}});}
+})();</script>`;
 
 // ── the door ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type DoorState =
   | { readonly kind: 'no_mail' }
-  | { readonly kind: 'ask' ; readonly problem?: 'slowed' | 'not_sent' }
+  | { readonly kind: 'ask' ; readonly problem?: 'slowed' | 'not_sent'; readonly passkey?: boolean }
   | { readonly kind: 'code'; readonly to: string; readonly problem?: 'wrong' | 'expired' };
 
 export function renderDoor(s: DoorState): string {
@@ -211,10 +266,12 @@ export function renderDoor(s: DoorState): string {
       case 'no_mail':
         return `<h1>The console cannot open</h1><p>It opens with a code sent by e-mail, and this server has no mail sender set up.</p>`;
       case 'ask':
-        return `<h1>Operator console</h1><p>Every workspace, from one place. To open it, we send a code to your sign-in address.</p>
+        return `<h1>Operator console</h1><p>Every workspace, from one place. ${s.passkey ? 'Open it with your passkey, or with a code we send to your sign-in address.' : 'To open it, we send a code to your sign-in address.'}</p>
 ${s.problem === 'slowed' ? '<p class="op-notice warn">Too many codes in a short time. Wait fifteen minutes.</p>' : ''}${s.problem === 'not_sent' ? '<p class="op-notice warn">The code could not be sent. Try again in a minute.</p>' : ''}
-<form method="post" action="${OPERATOR_BASE}/code"><button type="submit">Send me a code</button></form>
-<p class="op-fine">The console closes after 30 minutes without use, and after 8 hours in any case. Everything you look at and do here is logged.</p>`;
+${s.passkey ? `<div class="op-pk"><button type="button" id="op-pk-open">Use your passkey</button><p class="op-notice warn" id="op-pk-msg" role="status" hidden></p></div>
+<form method="post" action="${OPERATOR_BASE}/code"><button type="submit" class="quiet">Send me a code instead</button></form>`
+  : `<form method="post" action="${OPERATOR_BASE}/code"><button type="submit">Send me a code</button></form>`}
+<p class="op-fine">The console closes after 30 minutes without use, and after 8 hours in any case. Everything you look at and do here is logged.</p>${s.passkey ? PASSKEY_SCRIPT : ''}`;
       case 'code':
         return `<h1>Enter the code</h1><p>We sent six digits to ${esc(s.to)}. They work for ten minutes.</p>
 ${s.problem === 'wrong' ? '<p class="op-notice warn">That code is not right.</p>' : ''}${s.problem === 'expired' ? '<p class="op-notice warn">That code has expired or was tried too often. Send a new one.</p>' : ''}
@@ -225,6 +282,21 @@ ${s.problem === 'wrong' ? '<p class="op-notice warn">That code is not right.</p>
     }
   })();
   return operatorPage({ title: 'Sign in', active: null, who: null, body: `<section class="op-door">${body}</section>` });
+}
+
+// ── passkeys (0288) ──────────────────────────────────────────────────────────────────────────────────────────────
+
+export function renderPasskeys(keys: readonly { readonly id: string; readonly name: string; readonly createdAt: Date; readonly lastUsedAt: Date | null }[],
+                               now: Date, ready: boolean): string {
+  const rows = keys.map((k) => `<tr><td>${esc(k.name)}</td><td>${when(k.createdAt, now)}</td><td>${when(k.lastUsedAt, now)}</td><td><form class="act" method="post" action="${OPERATOR_BASE}/passkeys/remove">${hidden('id', k.id)}<button type="submit" class="quiet" onclick="return confirm(this.dataset.confirm)" data-confirm="Remove this passkey? It stops opening the console.">Remove</button></form></td></tr>`);
+  const addCard = ready
+    ? `<div class="op-card"><h3>Add a passkey</h3><p>Touch ID, Face ID or your phone opens the console instead of a mailed code. Add one on each device you use.</p>
+<div class="act"><label>Name<input id="op-pk-name" maxlength="60" placeholder="MacBook"></label><div class="op-btns"><button type="button" id="op-pk-add">Add a passkey</button></div></div>
+<p class="op-notice warn" id="op-pk-msg" role="status" hidden></p></div>`
+    : '<div class="op-card"><h3>Add a passkey</h3><p>This server has no https address set (PUBLIC_BASE_URL), so a passkey cannot be made for it.</p></div>';
+  return `<h1>Passkeys</h1><p class="lede">Open the console with a passkey. The code by e-mail still works if a device is lost.</p>
+<div class="op-cards">${addCard}</div>
+<h2>Yours</h2>${rows.length ? table(['Name', 'Added', 'Last used', ''], rows) : empty('No passkey yet.')}${ready ? PASSKEY_SCRIPT : ''}`;
 }
 
 // ── overview ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -337,7 +409,7 @@ const hidden = (name: string, value: string): string => `<input type="hidden" na
 
 export function renderWorkspace(d: WorkspaceDetail): string {
   const { w, now } = d;
-  const act = (path: string, inner: string): string => `<form class="act" method="post" action="${esc(`${wsHref(w.id)}/${path}`)}">${inner}</form>`;
+  const act = (path: string, inner: string): string => `<form class="act" method="post" action="${esc(`${wsHref(w.id)}/${path}`)}">${btnRow(inner)}</form>`;
   const facts: readonly [string, string][] = [
     ['Kind', esc(w.kind ? KIND_WORDS[w.kind] ?? w.kind : '—')], ['Country', esc(w.country ?? '—')],
     ['Joined', `${when(w.signedUpAt ?? w.createdAt, now)}${w.signedUpAt ? '' : ' <span class="sub">made by you</span>'}`],
@@ -440,10 +512,10 @@ ${s.unpricedCalls ? `<p class="op-fine">${int(s.unpricedCalls)} calls were to a 
 <h2>Each day, 30 days</h2><div class="op-days" role="img" aria-label="Model cost each day for 30 days">${bars}</div>
 <div class="op-days-foot"><span>${esc(d.days[0] ?? '')}</span><span>highest ${esc(usd(max))}</span><span>${esc(d.days[d.days.length - 1] ?? '')}</span></div>
 <h2 id="ceiling">Today against the daily ceiling</h2>
-${spend ? `<div class="op-cards"><div class="op-card"><h3>Tokens</h3><p>${int(spend.tokens)} of ${int(spend.maxTokens)}</p>${bar(spend.tokens, spend.maxTokens)}</div>
-<div class="op-card"><h3>Calls</h3><p>${int(spend.calls)} of ${int(spend.maxCalls)}</p>${bar(spend.calls, spend.maxCalls)}</div>
+${spend ? `<div class="op-cards"><div class="op-card"><h3>Tokens</h3><p>${int(spend.tokens)} of ${int(spend.maxTokens)}</p>${bar(spend.tokens, spend.maxTokens)}
+<h3>Calls</h3><p>${int(spend.calls)} of ${int(spend.maxCalls)}</p>${bar(spend.calls, spend.maxCalls)}</div>
 <div class="op-card"><h3>Change the ceiling</h3><p>Past it, workspaces that signed themselves up wait; yours never do.${spend.setBy ? ` Last set by ${esc(spend.setBy)}.` : ''}</p>
-<form class="act" method="post" action="${OPERATOR_BASE}/money/ceiling"><label>Tokens a day<input name="tokens" type="number" min="1" value="${spend.maxTokens}"></label><label>Calls a day<input name="calls" type="number" min="1" value="${spend.maxCalls}"></label><button type="submit">Save</button></form></div></div>` : empty('The ceiling could not be read.')}
+<form class="act" method="post" action="${OPERATOR_BASE}/money/ceiling"><label>Tokens a day<input name="tokens" type="number" min="1" value="${spend.maxTokens}"></label><label>Calls a day<input name="calls" type="number" min="1" value="${spend.maxCalls}"></label><div class="op-btns"><button type="submit">Save</button></div></form></div></div>` : empty('The ceiling could not be read.')}
 <h2>By workspace, 30 days</h2>${byWs.length ? table(['Workspace', 'Cost', 'Calls', 'Tokens'], byWs, [1, 2, 3]) : empty('No model calls in 30 days.')}
 <h2>By model</h2>${byModel.length ? table(['Model', 'Cost', 'Calls', 'Tokens'], byModel, [1, 2, 3]) : empty('None.')}
 <h2>By kind of work</h2>${byKind.length ? table(['Work', 'Cost', 'Calls'], byKind, [1, 2]) : empty('None.')}
@@ -520,16 +592,16 @@ export function renderDoorsPage(d: DoorsData): string {
   const askCard = (a: OpConnectionAsk): string => `<div class="op-card"><h3><a href="${esc(wsHref(a.businessId))}">${esc(a.name)}</a></h3>
 <p>${esc(placeOf(a))}. Asked ${when(a.askedAt, d.now)} to connect ${esc(a.page)}.</p>
 ${a.sells ? `<p>Sells: ${esc(a.sells)}</p>` : ''}${a.website ? `<p>Website: ${esc(a.website)}</p>` : ''}
-<form class="act" method="post" action="${esc(`${wsHref(a.businessId)}/connection`)}">${hidden('back', 'doors')}<label>Note (never shown to them)<input name="note" maxlength="500"></label><button type="submit" name="decision" value="approved">Approve</button><button type="submit" name="decision" value="refused" class="quiet">Refuse</button></form></div>`;
+<form class="act" method="post" action="${esc(`${wsHref(a.businessId)}/connection`)}">${hidden('back', 'doors')}<label>Note (never shown to them)<input name="note" maxlength="500"></label><div class="op-btns"><button type="submit" name="decision" value="approved">Approve</button><button type="submit" name="decision" value="refused" class="quiet">Refuse</button></div></form></div>`;
   const decidedRows = decided.map((a) => `<tr><td>${nameOf(new Map([[a.businessId, a.name]]), a.businessId)}</td><td>${chip(a.decision === 'approved' ? 'Approved' : 'Refused', a.decision === 'approved' ? 'ok' : 'needs')}</td><td>${esc(a.decidedBy ?? '')}</td><td>${when(a.decidedAt, d.now)}</td><td>${esc(a.note ?? '')}</td></tr>`);
   const reqRows = d.requests.map((r) => `<tr><td>${esc(r.business)}<span class="sub">${esc(r.sells ?? '')}</span></td><td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc(r.channels ?? '')}</td><td>${when(r.createdAt, d.now)}</td><td>${r.told ? chip('Mailed to you', 'ok') : chip('Never reached your mail', 'warn')}</td></tr>`);
   return `<h1>Doors</h1><p class="lede">Who can come in: sign-up, invitations, first connections and the site's trial requests.</p>
 <h2 id="signup">Sign-up</h2>
-<div class="op-cards"><div class="op-card"><h3>Now: ${esc(modes.find((m) => m[0] === mode)?.[1] ?? mode)}</h3><p>${int(d.selfServe)} self-serve workspaces${d.cap !== null ? ` of a cap of ${int(d.cap)}` : ''}.${d.doors.setBy ? ` Last set by ${esc(d.doors.setBy)} ${d.doors.setAt ? when(d.doors.setAt, d.now) : ''}.` : ''}</p>
-<form class="act" method="post" action="${OPERATOR_BASE}/doors/signup"><label>Sign-up<select name="mode">${modes.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><button type="submit">Save</button></form>
-<p class="op-fine">${modes.map(([, l, w]) => `${esc(l)}: ${esc(w)}`).join(' ')}</p></div>
+<div class="op-cards"><div class="op-card"><h3>Now: ${esc(modes.find((m) => m[0] === mode)?.[1] ?? mode)}</h3><p>${int(d.selfServe)} self-serve workspace${d.selfServe === 1 ? '' : 's'}${d.cap !== null ? ` of a cap of ${int(d.cap)}` : ''}.${d.doors.setBy ? ` Last set by ${esc(d.doors.setBy)} ${d.doors.setAt ? when(d.doors.setAt, d.now) : ''}.` : ''}</p>
+<dl class="op-modes">${modes.map(([, l, w]) => `<dt>${esc(l)}</dt><dd>${esc(w)}</dd>`).join('')}</dl>
+<form class="act" method="post" action="${OPERATOR_BASE}/doors/signup"><label>Sign-up<select name="mode">${modes.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><div class="op-btns"><button type="submit">Save</button></div></form></div>
 <div class="op-card"><h3>Make an invitation</h3><p>One link, for one workspace. Say who it is for; they never see your words.</p>
-<form class="act" method="post" action="${OPERATOR_BASE}/doors/invite"><label>For<input name="note" required maxlength="200"></label><label>Days<input name="days" type="number" min="1" max="90" value="14" required></label><button type="submit">Make</button></form></div>
+<form class="act" method="post" action="${OPERATOR_BASE}/doors/invite"><label>For<input name="note" required maxlength="200"></label><label>Days<input name="days" type="number" min="1" max="90" value="14" required></label><div class="op-btns"><button type="submit">Make</button></div></form></div>
 ${ticket}</div>
 <h2 id="invitations">Invitations</h2>${invRows.length ? table(['Link', 'For', 'State', 'Made', 'Until', ''], invRows) : empty('No invitation made yet.')}
 <h2 id="approvals">First connections</h2>
@@ -556,8 +628,8 @@ export function renderInstallation(d: InstallationData): string {
     const w = FLAG_WORDS[flag]!;
     const on = global.has(flag);
     return `<div class="op-card"><h3>${esc(w.name)} ${on ? chip('On for everyone', 'warn') : chip('Off')}</h3><p>${esc(w.does)}</p>${on
-      ? `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/clear">${hidden('flag', flag)}<button type="submit" class="quiet">Switch off</button></form>`
-      : `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/set">${hidden('flag', flag)}<label>Why<input name="reason" required maxlength="500"></label><button type="submit"${flag === 'global_silence' ? ' class="danger"' : ''} onclick="return confirm(this.dataset.confirm)" data-confirm="Switch this on for every workspace?">Switch on for everyone</button></form>`}</div>`;
+      ? `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/clear">${hidden('flag', flag)}<div class="op-btns"><button type="submit" class="quiet">Switch off</button></div></form>`
+      : `<form class="act" method="post" action="${OPERATOR_BASE}/installation/flag/set">${hidden('flag', flag)}<label>Why<input name="reason" required maxlength="500"></label><div class="op-btns"><button type="submit"${flag === 'global_silence' ? ' class="danger"' : ''} onclick="return confirm(this.dataset.confirm)" data-confirm="Switch this on for every workspace?">Switch on for everyone</button></div></form>`}</div>`;
   };
   const backupRows = d.backups.map((b) => `<tr><td>${esc(b.name)}</td><td>${when(b.takenAt, d.now)}<span class="sub">${esc(utc(b.takenAt))}</span></td><td class="n">${esc(big(b.bytes))}B</td><td class="n">${b.schemaVersion}</td><td>${b.drillPassed ? chip('Restores', 'ok') : chip('Failed its check', 'needs')}</td></tr>`);
   const perWorkspace = d.flags.filter((f) => f.businessId !== null && (f.flag !== 'force_draft' || f.capability === 'greet'));
