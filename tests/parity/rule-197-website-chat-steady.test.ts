@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderChatPage } from '../../src/api/web/webChat.js';
-import { QUEUES, WOKEN_QUEUES, OUTBOUND_POLL, INBOUND_WORK } from '../../src/queue/boss.js';
+import { OUTBOUND_POLL, INBOUND_WORK } from '../../src/queue/boss.js';
 
 /**
  * Rule 197, after the second live test (the owner, 2026-12-15): in the site's window only the messages scroll, and
- * the customer's message and the reply are not held back by a queue's poll.
+ * the reply is not held back by a slow queue poll.
  */
 const now = new Date('2026-12-15T12:00:00Z');
 const lines = Array.from({ length: 12 }, (_, i) => ({ id: String(i), mine: i % 2 === 0, text: `line ${i}`, at: now }));
@@ -33,19 +33,14 @@ describe('rule 197 · a steady window', () => {
   });
 });
 
-describe('rule 197 · no poll between the customer and the reply', () => {
-  it('the inbound and outbound queues wake their workers by NOTIFY, and only those', () => {
-    expect([...WOKEN_QUEUES].sort()).toEqual([QUEUES.inbound, QUEUES.outbound].sort());
-    const src = readFileSync('src/queue/boss.ts', 'utf8');
-    expect(src).toContain('useListenNotify: takesJobs(role),');
-    expect(src).toContain('...queueSettings(name),');
-    expect(src).toContain('await boss.updateQueue(name, queueSettings(name));');
-  });
-  it('the poll underneath stays every 2 s (pg-boss would relax it to 30 s once NOTIFY is on)', () => {
-    expect(OUTBOUND_POLL).toEqual({ pollingIntervalSeconds: 2, notifyPollingIntervalSeconds: 2 });
-    expect(readFileSync('src/worker/main.ts', 'utf8')).toContain('notifyPollingIntervalSeconds: INBOUND_WORK.pollSeconds,');
-    expect(INBOUND_WORK.pollSeconds).toBe(2);
+describe('rule 197 · the reply leaves quickly', () => {
+  it('the outbound queue is asked every 0.5 s, by both of its registrations', () => {
+    expect(OUTBOUND_POLL).toEqual({ pollingIntervalSeconds: 0.5 });
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main.match(/boss\.work<DriveJob>\(QUEUES\.outbound, OUTBOUND_POLL,/g)).toHaveLength(2);
+  });
+  it('the inbound queue keeps several workers whose 2 s polls are spread apart', () => {
+    expect(INBOUND_WORK.pollSeconds).toBe(2);
+    expect(INBOUND_WORK.workers).toBeGreaterThanOrEqual(3);
   });
 });
