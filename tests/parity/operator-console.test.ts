@@ -53,12 +53,14 @@ describe('Rule 195 · the operator console, from its source', () => {
     const routes = [...ROUTES.matchAll(/app\.(get|post)\(([^,]+),/g)].map((m) => m[2]!.trim());
     expect(routes.length).toBeGreaterThan(20);
     for (const r of routes) expect(r, r).toMatch(/^(OPERATOR_BASE|`\$\{OPERATOR_BASE\}\/)/);
-    const doorOnly = ['sign-in', 'code', 'open', 'sign-out'];
+    // The door: the code, and since 0288 a passkey instead of it (each checks the app sign-in and the operator list).
+    const doorOnly = ['sign-in', 'code', 'open', 'sign-out', 'passkey/start', 'passkey/open'];
     // Nobody reaches any of them without the app's own sign-in (the preHandler, before the door).
     expect(ROUTES).toMatch(/if \(!appPerson\(req\)\) return reply\.redirect\(`\/login/);
     for (const m of ROUTES.matchAll(/app\.(get|post)\(`\$\{OPERATOR_BASE\}\/([^`]+)`,\s*([a-zA-Z]+)/g)) {
       if (doorOnly.includes(m[2]!)) continue;
-      expect(['consolePage', 'consoleAction'], `${m[1]} /operator/${m[2]}`).toContain(m[3]);
+      // consoleJson: the passkey page's script, the same session check answering JSON (0288).
+      expect(['consolePage', 'consoleAction', 'consoleJson'], `${m[1]} /operator/${m[2]}`).toContain(m[3]);
     }
   });
 

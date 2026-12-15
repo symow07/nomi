@@ -578,7 +578,9 @@ import type { Db } from './client.js';
 // 286 = Shopify with one button: way 'oauth', shopify_forget_shop() on uninstall, shopify_erase_shop() on shop/redact (0286; rule 194).
 // 287 = the operator's console at /operator: operators, operator_codes, operator_sessions, operator_audit,
 //       operator_gate() and the op_* definer functions it alone may call (0287; rule 195).
-export const REQUIRED_SCHEMA_VERSION = 287;
+// 288 = a passkey opens the operator's console: operator_passkeys, operator_passkey_challenges and their
+//       functions (0288; rule 195, the owner's "Passkey, code as backup").
+export const REQUIRED_SCHEMA_VERSION = 288;
 
 export type SchemaState = {
   readonly required: number;
