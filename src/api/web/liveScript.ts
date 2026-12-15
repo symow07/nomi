@@ -50,7 +50,7 @@ const ASK_PICTURE_LOADER = `function ap(r){r.querySelectorAll('[data-ap-src]').f
  *      Phase 6: fifteen minutes at most; then the page's own last word (its
  *      `slow` line, where it has one — Billing's) instead of asking forever.
  *   7. Phase 6 — a form on its way: the button that sent it is marked busy
- *      (`aria-busy`, three dots after its word), and a second press does not
+ *      (`aria-busy`; no dots, the owner 2026-12-15), and a second press does not
  *      send it again. A page that stays where it is (a download) gives the
  *      button back after twelve seconds; coming back to a page from history
  *      gives every button back.
