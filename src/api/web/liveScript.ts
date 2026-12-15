@@ -536,12 +536,45 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     }, { passive: false });
   }
 
-  /* C8: the iPhone's home-screen step, until "Not now". */
+  /* Rule 191: Nomi installs from the browser. The worker (offline page, alerts) is
+     registered on every page; the browser's own Install is kept for a button that
+     asks; Today's card on a phone until "Not now"; the install page puts this
+     device's steps first and says when Nomi is already installed. */
+  var installAsk = null;
+  function installed() {
+    try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; }
+  }
   function homeScreen() {
+    try { if (!navigator) return; } catch (e) { return; }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+    var ua = navigator.userAgent, os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
     var c = doc.querySelector('[data-homescreen]'), k = 'nomi-hs';
-    try { if (!c || !/iPhone|iPad/.test(navigator.userAgent) || navigator.standalone || localStorage.getItem(k)) return; } catch (e) { return; }
+    var page = doc.querySelector('[data-install-done]');
+    function offer() {
+      [].forEach.call(doc.querySelectorAll('[data-install-now]'), function (n) {
+        n.hidden = !installAsk;
+        var b = n.tagName === 'BUTTON' ? n : n.querySelector('button');
+        if (b) b.onclick = function () {
+          if (!installAsk) return;
+          installAsk.prompt();
+          installAsk.userChoice.then(function (r) { if (r && r.outcome === 'accepted' && c) c.hidden = true; }).catch(function () {});
+          installAsk = null; offer();
+        };
+      });
+      var how = doc.querySelector('[data-install-how]');
+      if (how) how.hidden = !!installAsk;
+    }
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installAsk = e; offer(); });
+    addEventListener('appinstalled', function () { installAsk = null; if (c) c.hidden = true; offer(); });
+    if (page) {
+      var mine = doc.querySelector('[data-install-os="' + os + '"]');
+      if (mine) mine.setAttribute('data-mine', '');
+      if (installed()) page.hidden = false;
+    }
+    offer();
+    try { if (!c || os === 'desktop' || installed() || localStorage.getItem(k)) return; } catch (e) { return; }
     c.hidden = false;
-    c.querySelector('button').onclick = function () { try { localStorage.setItem(k, 1); } catch (e) {} c.hidden = true; };
+    c.querySelector('[data-homescreen-dismiss]').onclick = function () { try { localStorage.setItem(k, 1); } catch (e) {} c.hidden = true; };
   }
 
   /* Phase 5: the product's own dialog in place of the browser's grey box, for

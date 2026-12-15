@@ -189,10 +189,10 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **163** The price stands in only for a price · [`assistant`](rules/assistant.md)
 - **164** A shop-wide fact licenses its own figures: money as money, days as days · [`assistant`](rules/assistant.md)
 - **165** Products named each as a line of one order are priced together, not asked "which one?" · [`assistant`](rules/assistant.md)
-- **166** Today is the product's face: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
+- **166** Today: a deck of cards, a wave of stages, a line of what happened · [`pages`](rules/pages.md)
 - **167** Voice messages and photos are heard and seen on Telegram, Instagram and Messenger too · [`channels`](rules/channels.md)
-- **168** The customer record tells what happened; Follow-ups and Alerts, one line per person · [`pages`](rules/pages.md)
-- **169** Nomi's own mail leaves as a designed letter beside its unchanged text · [`channels`](rules/channels.md)
+- **168** Customer record tells what happened; Follow-ups, Alerts one line each · [`pages`](rules/pages.md)
+- **169** Nomi's own mail: a designed letter beside the plain text · [`channels`](rules/channels.md)
 - **170** No word is cut: a list's value, a hint, a label, a switch's word · [`pages`](rules/pages.md)
 - **171** Site: the app's pictures (now 183) · [`pages`](rules/pages.md)
 - **172** Team: seats and work; figures for owner and leads · [`workspaces`](rules/workspaces.md)
@@ -214,6 +214,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **188** Site: Coming soon · [`pages`](rules/pages.md)
 - **189** Copilot knows its page · [`assistant`](rules/assistant.md)
 - **190** Conversation holds still · [`inbox`](rules/inbox.md)
+- **191** Installable app · [`pages`](rules/pages.md)
 - **194** Shopify connects with one button · [`channels`](rules/channels.md)
 
 ## Read next

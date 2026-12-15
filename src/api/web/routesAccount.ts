@@ -25,6 +25,7 @@ import { booksMay, validatePerson } from '../../core/conversation/people.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { liveRegion, flashBanner } from './flash.js';
 import { renderAccount, ACCOUNT_SAVE } from './account.js';
+import { renderInstall, INSTALL_PATH } from './installPage.js';
 import { csvFile, csvFilename } from '../../core/owner/csv.js';
 import { recordExport } from './dataExport.js';
 import { loadBuyerCopy } from './buyerCopy.js';
@@ -357,6 +358,10 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
   // The landing page now renders the M16.2a operations snapshot: the read model
   // is the boundary, so this route composes loadOperationsSnapshot +
   // renderSplitToday and queries nothing else. Counts only; no new metrics.
+  // Rule 191 — how to put Nomi on a home screen. Anyone signed in; reads nothing. Alerts are offered where the person has them.
+  app.get(INSTALL_PATH, authed('help', (s, _req, locale) => ({
+    title: t(locale, 'install.title'), bodyHtml: renderInstall(locale, personOf(s).kind !== 'accountant'),
+  })));
   app.get('/app', authed('home', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     const decisionRevision = bid.ok ? await todayDecisionRevision(deps.db, bid.value) : undefined;
