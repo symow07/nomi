@@ -54,9 +54,13 @@ describe('rule 179 · the page the customer was on', () => {
 
   it('the button sends the path into the window, and the window carries it with each message', () => {
     const js = widgetScript('k'.repeat(22), { label: 'Chat', closeLabel: 'Close', corner: 'right', helloAfter: null, hello: 'Hi', hosts: [] });
-    expect(js).toContain("&p='+encodeURIComponent(location.pathname.slice(0,200))");
+    expect(js).toContain("lp=location.pathname.slice(0,200);f.src=o+'/chat/'+k+'?v='+encodeURIComponent(v)+'&w=1&p='+encodeURIComponent(lp)");
+    // Rule 193 — a site that changes page without reloading tells the open window the new path, to the chat's own origin only.
+    expect(js).toContain("f.contentWindow.postMessage({nomiChatPage:q},o)");
     const html = renderChatPage({ locale: 'en', key: 'k'.repeat(22), business: 'Shop', lines: [], mark: '0', now: new Date(), embed: 'v'.repeat(32), framed: true, pagePath: '/products/serum' });
     expect(html).toContain('<input type="hidden" name="p" value="/products/serum" />');
+    // …and the window takes it from its own parent only, as a path, into the field each message carries.
+    expect(html).toContain("e.source===parent&&e.data?e.data.nomiChatPage:null;if(typeof q!=='string'||q.charAt(0)!=='/'||q.length>200)return;");
     const plain = renderChatPage({ locale: 'en', key: 'k'.repeat(22), business: 'Shop', lines: [], mark: '0', now: new Date(), pagePath: '/x' });
     expect(plain).not.toContain('name="p"');
   });

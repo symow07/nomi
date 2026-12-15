@@ -84,6 +84,7 @@ import { deriveKey, acceptRetiredKeys, decryptSecret, encryptSecret, credentialF
 import { shopifyTransport, type ShopifyTransport } from './net/shopifyAdmin.js';
 import { ShopifyPacer } from './net/shopifyOrders.js';
 import { shopifyOrderLookup } from './pipeline/orderLookup.js';
+import { shopifyAppFrom, type ShopifyApp } from './channels/shopify/install.js';
 import { apolloSource } from './connectors/apollo.js';
 import { OPTIONAL_RECIPIENTS, recipientNamed, unnamedRecipientProblems, type OptionalRecipient } from './core/legal/recipients.js';
 import { metaAdapter, metaMediaFetcher, metaAudioFetcher } from './channels/whatsapp/meta.js';
@@ -644,6 +645,8 @@ export async function buildProduction(
     whatsappFetch?: FetchLike;
     /** 5.5 — Shopify as a test sees it: the order lookups and the connect page ask through this. */
     shopifyTransport?: ShopifyTransport;
+    /** Rule 194 — the installation's Shopify app as a test sets it (null: none); absent, read from the environment. */
+    shopifyApp?: ShopifyApp | null;
     /** 0238 — Meta's Marketing API as a test sees it: the ads login and the Insights read go through this. */
     adsFetch?: AdsFetch;
   },
@@ -675,7 +678,8 @@ export async function buildProduction(
       const credentialKey = deriveKey(cfg.CREDENTIAL_KEY);
       const pacer = new ShopifyPacer();
       const transport = overrides?.shopifyTransport ?? shopifyTransport;
-      return ({ db, businessId }) => shopifyOrderLookup({ db, businessId, credentialKey, transport, pacer });
+      const shopifyApp = shopifyAppFrom(process.env);
+      return ({ db, businessId }) => shopifyOrderLookup({ db, businessId, credentialKey, transport, pacer, shopifyApp });
     })(),
     ...(overrides?.media ?? mediaPortsFor({
       ...cfg,
@@ -1130,6 +1134,8 @@ export async function buildProduction(
       publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
       // Rule 182 — the Shopify app whose theme embed carries the website chat, where this installation has one.
       shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? null,
+      // Rule 194 — this installation's own Shopify app: connecting a store is one button. Absent, the pasted ways.
+      shopifyApp: overrides?.shopifyApp !== undefined ? overrides.shopifyApp : shopifyAppFrom(process.env),
       // Phase 5 — which hosts are the public site (nomidoes.com).
       siteHosts: parseSiteHosts(cfg.SITE_HOSTS),
       // G13 — the same fetcher the worker hears with, so she can play a note.
@@ -1488,7 +1494,7 @@ export async function buildProduction(
     // day and place (online store, point of sale, draft, other), for Today. How many and how much only.
     await boss.schedule(QUEUES.shopifySales, '*/30 * * * *', {});
     await boss.work(QUEUES.shopifySales, async () => {
-      const tally = await readAllShopifySales({ db, transport: overrides?.shopifyTransport ?? shopifyTransport, credentialKey }, (raw) => {
+      const tally = await readAllShopifySales({ db, transport: overrides?.shopifyTransport ?? shopifyTransport, credentialKey, shopifyApp: shopifyAppFrom(process.env) }, (raw) => {
         const b = parseBusinessId(raw); return b.ok ? b.value : null;
       });
       if (Object.keys(tally).some((k) => k !== 'ok')) console.log(`[shopify] sales read: ${JSON.stringify(tally)}`);

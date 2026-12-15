@@ -9,6 +9,8 @@ import { zoneOf } from '../db/zone.js';
 import { lookUpShopifyOrder, realClock, type Clock, type ShopifyPacer } from '../net/shopifyOrders.js';
 import type { ShopifyTransport } from '../net/shopifyAdmin.js';
 import { loggableMessage } from '../security/loggable.js';
+import { freshShopifyCiphertext } from './shopifyToken.js';
+import type { ShopifyApp } from '../channels/shopify/install.js';
 
 /**
  * BLOCK 5.5 — THE TURN'S ORDER LOOKUP (`TurnPorts.orderLookup`).
@@ -49,6 +51,8 @@ export type OrderLookupDeps = {
   readonly transport: ShopifyTransport;
   readonly pacer: ShopifyPacer;
   readonly clock?: Clock;
+  /** Rule 194 — this installation's Shopify app, which renews a one-button store's token. */
+  readonly shopifyApp?: ShopifyApp | null;
 };
 
 const OFF: OrderLookupResult = { kind: 'off' };
@@ -79,7 +83,9 @@ export function shopifyOrderLookup(deps: OrderLookupDeps): OrderLookup {
       let order: OrderContext | null = null;
       let version: string | null | undefined;
       try {
-        const credential = openShopifyCredential(ready.ciphertext, deps.credentialKey);
+        const sealed = await freshShopifyCiphertext({ db: deps.db, credentialKey: deps.credentialKey, app: deps.shopifyApp ?? null,
+          transport: deps.transport }, deps.businessId, { id: ready.connectionId, shop: ready.shop, ciphertext: ready.ciphertext });
+        const credential = sealed === null ? null : openShopifyCredential(sealed, deps.credentialKey);
         if (credential) {
           const read = await lookUpShopifyOrder({
             shop: ready.shop, credential, scopes: ready.scopes, orderName, email: ready.customerEmail, zone: ready.zone,

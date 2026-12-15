@@ -1,4 +1,12 @@
 import { registerInstagramCommentRoutes } from './instagramCommentRoutes.js';
+import {
+  exchangeShopifyCode, mintShopifyState, readShopifyState, readStoreName, sameShopifyNonce, shopifyAuthorizeUrl,
+  shopifyQuerySigned, shopifyWebhookSigned,
+} from '../../channels/shopify/install.js';
+import { saveShopifyConnection, sealShopifyGrant } from '../../db/shopifyConnections.js';
+import { readStoreGrant } from '../../net/shopifyOrders.js';
+import { shopifyTransport } from '../../net/shopifyAdmin.js';
+import { SHOPIFY_ORDERS_PAGE } from './shopifyOrders.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { sql } from 'kysely';
 import { withTenantTx } from '../../db/client.js';
@@ -647,4 +655,89 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     facts.evict(s.businessId);
     return channelsFlash(reply, done ? 'connect.meta.flash.disconnected' : 'connect.flash.rejected', undefined, channelScreenHref('meta'));
   });
+
+  // ── Rule 194 — a Shopify store connects with one button (0286) ─────────────────────────────────────────────────
+  // The owner names the store (or Shopify opens this address from the store's admin, signed), approves Nomi's app on
+  // Shopify's own page, and comes back connected: the same row, switch and Disconnect as the pasted ways. Order
+  // questions stay off until the owner turns them on.
+  const SHOPIFY_COOKIE = 'yf_shopify';
+  const shopifyRedirectUri = () => `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/app/connect/shopify/callback`;
+  const shopifyTo = (reply: FastifyReply, key: string, vars?: Record<string, string>) => flashTo(reply, SHOPIFY_ORDERS_PAGE, key as MessageKey, vars);
+  app.get('/app/connect/shopify/start', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', SHOPIFY_ORDERS_PAGE); if (!s) return reply;
+    // G7 — the operator stopped new connections, or (KS6) the first one waits for approval: nothing is asked of Shopify.
+    const refused = await connectionRefusal(s.businessId);
+    if (refused) return shopifyTo(reply, refused);
+    const app_ = deps.shopifyApp ?? null;
+    if (!app_ || !deps.publicBaseUrl || !deps.credentialKey) return shopifyTo(reply, 'connect.flash.not_configured');
+    const q = req.query as Record<string, unknown>;
+    // From the store's admin Shopify signs the address it opens; a typed name carries no signature and needs none.
+    if (typeof q['hmac'] === 'string' && !shopifyQuerySigned(q, app_.clientSecret)) return shopifyTo(reply, 'connect.flash.rejected');
+    const shop = readStoreName(typeof q['shop'] === 'string' ? q['shop'].slice(0, 300) : '');
+    if (!shop) return shopifyTo(reply, 'shopifyOrders.install.refused.name');
+    const nonce = randomBytes(24).toString('base64url');
+    writeCookie(reply, SHOPIFY_COOKIE, mintShopifyState(deps.sessionSecret, { nonce, personId: personOf(s).id, shop }, Date.now()),
+      { path: '/app/connect', maxAgeSec: 600 });
+    return reply.redirect(shopifyAuthorizeUrl(app_, { shop, redirectUri: shopifyRedirectUri(), state: nonce }));
+  });
+
+  app.get('/app/connect/shopify/callback', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', SHOPIFY_ORDERS_PAGE); if (!s) return reply;
+    const cookie = parseCookies(req.headers.cookie)[SHOPIFY_COOKIE];
+    writeCookie(reply, SHOPIFY_COOKIE, '', { path: '/app/connect', maxAgeSec: 0 });
+    const refused = await connectionRefusal(s.businessId);
+    if (refused) return shopifyTo(reply, refused);
+    const app_ = deps.shopifyApp ?? null;
+    const bid = parseBusinessId(s.businessId);
+    if (!app_ || !deps.credentialKey || !bid.ok) return shopifyTo(reply, 'connect.flash.not_configured');
+    const q = req.query as Record<string, unknown>;
+    const state = readShopifyState(deps.sessionSecret, cookie, Date.now());
+    if (!state || state.personId !== personOf(s).id || typeof q['state'] !== 'string' || !sameShopifyNonce(q['state'], state.nonce)) {
+      return shopifyTo(reply, 'connect.flash.expired');
+    }
+    if (typeof q['code'] !== 'string' || q['code'] === '') return shopifyTo(reply, 'connect.flash.denied');
+    // Shopify signed the whole answer, and it is for the store this browser asked about.
+    if (!shopifyQuerySigned(q, app_.clientSecret) || readStoreName(typeof q['shop'] === 'string' ? q['shop'] : '') !== state.shop) {
+      return shopifyTo(reply, 'connect.flash.rejected');
+    }
+    const transport = deps.shopifyTransport ?? shopifyTransport;
+    const got = await exchangeShopifyCode(app_, state.shop, q['code'].slice(0, 512), transport, Date.now());
+    if (!got.ok) return shopifyTo(reply, got.refusal === 'refused' ? 'connect.flash.rejected' : 'shopifyOrders.refused.unavailable');
+    // The same check the pasted ways pass: Shopify answers with this token, and it may read orders.
+    const grant = await readStoreGrant(state.shop, { way: 'token', token: got.grant.token }, transport);
+    if (!grant.ok) return shopifyTo(reply, grant.refusal === 'scope_missing_read_orders' ? 'shopifyOrders.refused.scope_missing_read_orders' : 'shopifyOrders.refused.unavailable');
+    const ciphertext = sealShopifyGrant({ ...got.grant, scopes: grant.scopes }, deps.credentialKey);
+    await withTenantTx(deps.db, bid.value, (tx) => saveShopifyConnection(tx, bid.value, {
+      shop: state.shop, way: 'oauth', ciphertext, scopes: grant.scopes, version: grant.version, by: personOf(s).id,
+    }));
+    // The address still holds Shopify's spent code: it never leaves in a Referer.
+    reply.header('referrer-policy', 'no-referrer');
+    return shopifyTo(reply, 'shopifyOrders.flash.connected');
+  });
+
+  // Shopify's webhooks for the app: uninstalled, and the three privacy requests every Shopify app must answer. Each is
+  // signed with the app's secret over the raw body; an unsigned one is refused before anything is read.
+  // Registered always (the public-route list names it); with no Shopify app of this installation, nothing is here.
+  {
+    const secret = deps.shopifyApp?.clientSecret ?? null;
+    app.register(async (scope) => {
+      scope.removeContentTypeParser('application/json');
+      scope.addContentTypeParser('application/json', { parseAs: 'string', bodyLimit: 256 * 1024 }, (_req, b, done) => done(null, b));
+      scope.post('/hooks/shopify', async (req, reply) => {
+        if (secret === null) return reply.code(404).send({ error: 'not_found' });
+        const raw = typeof req.body === 'string' ? req.body : '';
+        if (!shopifyWebhookSigned(raw, req.headers['x-shopify-hmac-sha256'], secret)) return reply.code(401).send({ error: 'signature' });
+        const topic = String(req.headers['x-shopify-topic'] ?? '');
+        const shop = String(req.headers['x-shopify-shop-domain'] ?? '').toLowerCase();
+        // Nomi keeps no Shopify customer record (a lookup keeps an order's name, and goes with the customer when
+        // they are erased in Nomi), so a customer's data request or erasure has nothing here to send or remove.
+        if (topic === 'shop/redact') {
+          await sql`select shopify_erase_shop(${shop})`.execute(deps.db);
+        } else if (topic === 'app/uninstalled') {
+          await sql`select shopify_forget_shop(${shop})`.execute(deps.db);
+        }
+        return reply.send({ received: true });
+      });
+    });
+  }
 }

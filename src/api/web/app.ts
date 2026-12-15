@@ -1,4 +1,5 @@
 import { type AskAnswer } from '../../pipeline/askAsCustomer.js';
+import type { ShopifyApp } from '../../channels/shopify/install.js';
 import type { FirstLookResult } from '../../pipeline/firstLook.js';
 import type {ConnectConfig,ConnectClient} from '../../payments/stripeConnect.js';
 import { type CatalogueWebDeps } from './waCatalogueRoutes.js';
@@ -292,6 +293,8 @@ export type WebDeps = {
   readonly publicBaseUrl?: string | null;
   /** Rule 182 — the Shopify app (its client ID) whose theme app embed carries the website chat; absent: none. */
   readonly shopifyEmbedApp?: string | null;
+  /** Rule 194 — this installation's own Shopify app: a store connects with one button. Absent: the pasted ways only. */
+  readonly shopifyApp?: ShopifyApp | null;
   /**
    * Phase 5 — the hosts that are the public site (`SITE_HOSTS`, parsed). On
    * one of them `/` is the site and the app's addresses go to
@@ -526,6 +529,7 @@ export const PUBLIC_ROUTES: readonly {
   { method: 'POST', url: '/verify/resend', why: 'A3 — a new code for the same waiting sign-up; six an hour per address, counted in the database' },
   { method: 'GET', url: '/locale', why: 'switching language before signing in' },
   { method: 'GET', url: '/payment/return', why: 'Invoice payment return information only: ignores query values, reveals no invoice or customer, and records no payment' },
+  { method: 'POST', url: '/hooks/shopify', why: 'Rule 194 (0286) — Shopify\'s webhooks for Nomi\'s own app: the raw body\'s signature checked with the app\'s secret first; uninstalled or a store\'s redaction archives that store\'s connection, and nothing is returned' },
   { method: 'POST', url: '/hooks/stripe/connect', why: 'Connected-account event receipt: verifies the separate raw-body signature and mode before retaining minimal event identifiers' },
   { method: 'GET', url: '/p/:token', why: 'M35 — the buyer proof link. The unguessable token IS the credential' },
   { method: 'GET', url: '/pi/:token', why: 'Phase 2c — the proforma link. The unguessable token IS the credential; it opens the one order it names, as a document' },
