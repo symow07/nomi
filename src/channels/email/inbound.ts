@@ -46,6 +46,9 @@ export type InboundMail = {
   readonly authResults: readonly string[];
 };
 
+/** The longest From read: an address is at most 254, and a name beside it never needs this much. */
+export const MAX_HEADER_CHARS = 1_000;
+
 /** The longest body kept. A reply longer than this is a forwarded catalogue. */
 export const MAX_REPLY_CHARS = 20_000;
 
@@ -69,7 +72,7 @@ export function messageIds(raw: unknown): string[] {
 export function parseInboundMail(payload: unknown): InboundMail | null {
   if (typeof payload !== 'object' || payload === null) return null;
   const p = payload as Record<string, unknown>;
-  const from = typeof p['from'] === 'string' ? p['from'].trim() : '';
+  const from = typeof p['from'] === 'string' ? p['from'].slice(0, MAX_HEADER_CHARS).trim() : '';
   // "Ahmed <ahmed@x.com>" as well as a bare address.
   const address = /<([^<>\s]+@[^<>\s]+)>/.exec(from)?.[1] ?? from;
   const [messageId] = messageIds(p['messageId']);

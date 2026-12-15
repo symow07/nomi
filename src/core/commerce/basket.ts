@@ -62,6 +62,7 @@ export const basketContext = (b: Basket): BasketContext => ({
 const PART_BREAK = /\s*(?:[,;，；、\n&+]|\band\b|\by\b|\bet\b|\be\b|\bund\b|和|跟|还有|(?<=\s)و(?=\s))\s*/iu;
 
 export function orderParts(text: string): readonly string[] {
-  const parts = text.split(PART_BREAK).map((p) => p.trim()).filter((p) => p.length >= 2);
+  // Runs of space first made one: the breaks allow space on either side, and a long run was read again from each.
+  const parts = text.replace(/\s+/g, (run) => (run.includes('\n') ? '\n' : ' ')).split(PART_BREAK).map((p) => p.trim()).filter((p) => p.length >= 2);
   return parts.length >= 2 ? parts.slice(0, BASKET_MAX_LINES + 1) : [];
 }

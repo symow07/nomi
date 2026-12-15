@@ -149,7 +149,7 @@ export function normalizeIdentity(
     // Deliberately loose: one @, something either side, a dot in the domain, no
     // spaces. A stricter pattern rejects addresses that exist, and a bounce —
     // which becomes a suppression — is the real check.
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lower) ? ok(lower) : err('not_an_email');
+    return lower.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lower) ? ok(lower) : err('not_an_email');
   }
 
   const digits = normalizePhone(value);
