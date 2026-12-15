@@ -404,9 +404,12 @@ export class FakeAnalyzer implements Analyzer {
   histories: (readonly { direction: string; text: string }[])[] = [];
   /** B9 — the procedure choices it was given with each text (none: an empty list). */
   choices: (readonly string[])[] = [];
+  /** Rule 193 — the customer's page it was given with each text (none: null), and the candidates. */
+  pages: (Parameters<Analyzer['analyze']>[0]['page'] | null)[] = [];
+  candidates: (readonly RetrievedProduct[])[] = [];
   async analyze(input?: Parameters<Analyzer['analyze']>[0]): Promise<{ analysis: Analysis; promptVersion: string; modelId: string; usage: { inputTokens: number; outputTokens: number } }> {
     this.calls++;
-    if (input) { this.texts.push(input.text); this.histories.push(input.recentMessages); this.choices.push(input.procedureChoices ?? []); }
+    if (input) { this.texts.push(input.text); this.histories.push(input.recentMessages); this.choices.push(input.procedureChoices ?? []); this.pages.push(input.page ?? null); this.candidates.push(input.candidates); }
     const analysis = (input && this.byText.get(input.text)) ?? this.next;
     if (!analysis) throw new Error('FakeAnalyzer.next not set');
     return { analysis, promptVersion: 'test@1', modelId: 'fake-model', usage: { inputTokens: 500, outputTokens: 120 } };
