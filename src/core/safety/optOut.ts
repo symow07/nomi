@@ -54,8 +54,25 @@ const bare = (t: string): string =>
   t.replace(/^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/gu, '').replace(/\s+/g, ' ');
 
 /** Politeness round a keyword: "stop please", «توقف من فضلك», "arrêtez s'il vous plaît", "退订谢谢". */
-const POLITE = new RegExp(String.raw`^(?:(?:please|pls|plz|kindly|ok|okay|por\s+favor|porfa|s'il\s+vous\s+pla[iî]t|svp|stp|merci\s+de|请|麻烦|من\s+فضلك|لو\s+سمحت|رجاء|عافاك|يا\s+اخي|يا\s+اخوي)\s*)+|(?:\s*[,.!]?\s*(?:please|pls|plz|thanks|thank\s+you|thx|ty|por\s+favor|porfa|gracias|merci|svp|stp|s'il\s+vous\s+pla[iî]t|s'il\s+te\s+pla[iî]t|obrigad[oa]|pf|pfv|谢谢|谢谢你|谢了|请|شكرا|من\s+فضلك|لو\s+سمحت|عافاك|بارك\s+الله\s+فيك|3afak|afak|now|right\s+now|already|immediately|asap))+$`, 'u');
-const plain = (whole: string): string => bare(whole.replace(POLITE, ''));
+const POLITE_FIRST = new RegExp(String.raw`^(?:(?:please|pls|plz|kindly|ok|okay|por\s+favor|porfa|s'il\s+vous\s+pla[iî]t|svp|stp|merci\s+de|请|麻烦|من\s+فضلك|لو\s+سمحت|رجاء|عافاك|يا\s+اخي|يا\s+اخوي)\s*)+`, 'u');
+const POLITE_LAST = new RegExp(String.raw`\s*(?:[,.!]\s*)?(?:please|pls|plz|thanks|thank\s+you|thx|ty|por\s+favor|porfa|gracias|merci|svp|stp|s'il\s+vous\s+pla[iî]t|s'il\s+te\s+pla[iî]t|obrigad[oa]|pf|pfv|谢谢|谢谢你|谢了|请|شكرا|من\s+فضلك|لو\s+سمحت|عافاك|بارك\s+الله\s+فيك|3afak|afak|now|right\s+now|already|immediately|asap)$`, 'u');
+/** Longer than any one of them, with the space and the mark before it. */
+const POLITE_MAX = 40;
+/**
+ * The message without them: those it opens with, or else those it ends with, one at a time from the end. One pattern
+ * for the whole run read every space in two ways, so "thanks thanks thanks …" doubled the work at each word, and thirty
+ * of them held the whole process for minutes (2026-12-16; tests/parity/hostile-text.test.ts).
+ */
+function plain(whole: string): string {
+  const first = POLITE_FIRST.exec(whole);
+  if (first) return bare(whole.slice(first[0].length));
+  let end = whole.length;
+  for (;;) {
+    const last = POLITE_LAST.exec(whole.slice(Math.max(0, end - POLITE_MAX), end));
+    if (!last) return bare(whole.slice(0, end));
+    end -= last[0].length;
+  }
+}
 
 // ── The whole message is one of these ───────────────────────────────────────
 
@@ -137,7 +154,7 @@ const EN: readonly RegExp[] = [
   // "no more messages", "enough with the texts"
   new RegExp(String.raw`\b(?:no\s+more\s+|enough\s+(?:with\s+)?(?:the\s+|your\s+)?)(?:messages?|msgs?|texts?|e-?mails?|spam|marketing|promotions?|promos?|ads|offers?|newsletters?)\b`),
   // "I don't want any more messages", "I do not want to receive your texts", "I don't want to hear from you"
-  new RegExp(String.raw`\b(?:i|we)\s+(?:do\s+not|don't|dont)\s+want\s+(?:to\s+(?:receive|get|see)\s+)?(?:any\s+(?:more\s+)?|more\s+|your\s+|ur\s+|these\s+|those\s+)*(?:messages?|msgs?|texts?|e-?mails?|spam|marketing|promotions?|ads|offers?|newsletters?)\b`),
+  new RegExp(String.raw`\b(?:i|we)\s+(?:do\s+not|don't|dont)\s+want\s+(?:to\s+(?:receive|get|see)\s+)?(?:any\s+|more\s+|your\s+|ur\s+|these\s+|those\s+)*(?:messages?|msgs?|texts?|e-?mails?|spam|marketing|promotions?|ads|offers?|newsletters?)\b`),
   /\b(?:i|we)\s+(?:do\s+not|don't|dont)\s+want\s+to\s+(?:hear\s+from\s+you|be\s+(?:contacted|messaged|texted|bothered)|receive\s+anything|get\s+anything)\b/,
   /\b(?:i|we)\s+(?:do\s+not|don't|dont)\s+want\s+(?:to\s+be\s+on\s+)?(?:your|this|the)\s+(?:mailing\s+|marketing\s+|broadcast\s+)?list\b/,
   // "leave me alone", "unsubscribe", "opt me out", "lose my number"

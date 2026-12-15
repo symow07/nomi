@@ -24,7 +24,7 @@ export type OrderAsk = { readonly orderName: string; readonly email: string | nu
 
 /** An order number: `#`, then letters, digits, `-` or `_` holding at least one digit; not part of a word or address. */
 const ORDER_TOKEN = /(?<![\p{L}\p{N}_#/&=.-])#([A-Za-z0-9][A-Za-z0-9_-]{0,39})(?![\p{L}\p{N}_-])/gu;
-const EMAIL_TOKEN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+const EMAIL_TOKEN = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 
 /**
  * The customer's order number and e-mail, by fixed rules. Null when there is no single `#` number (none, or two

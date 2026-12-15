@@ -103,7 +103,7 @@ export function validateProfile(
   if (input.postalAddress !== undefined && input.postalAddress.trim().length > CAP.postalAddress) errors.postalAddress = 'tooLong';
 
   const email = input.contactEmail.trim();
-  if (email !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) errors.contactEmail = 'emailShape';
+  if (email !== '' && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) errors.contactEmail = 'emailShape';
   const phone = validateOwnerPhone(input.contactPhone);   // reuse: empty clears, else E.164-ish
   if (!phone.ok) errors.contactPhone = 'phoneShape';
 
