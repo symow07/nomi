@@ -15,8 +15,8 @@ import type { SchemaState } from '../../db/schemaVersion.js';
  * data and return a string; they never query.
  */
 
-export type OpTab = 'overview' | 'workspaces' | 'money' | 'trouble' | 'doors' | 'installation' | 'log';
-const TABS: readonly { readonly id: OpTab; readonly label: string; readonly href: string }[] = [
+export type OpTab = 'overview' | 'workspaces' | 'money' | 'trouble' | 'doors' | 'installation' | 'log' | 'passkeys';
+const TABS: readonly { readonly id: Exclude<OpTab, 'passkeys'>; readonly label: string; readonly href: string }[] = [
   { id: 'overview', label: 'Overview', href: OPERATOR_BASE },
   { id: 'workspaces', label: 'Workspaces', href: `${OPERATOR_BASE}/workspaces` },
   { id: 'money', label: 'Money', href: `${OPERATOR_BASE}/money` },
@@ -45,6 +45,8 @@ const OP_CSS = `
   .op-tabs a[aria-current="page"] { color:var(--color-ink); background:var(--color-surface); box-shadow:var(--shadow-lift1); font-weight:600; }
   .op-who { display:flex; align-items:center; gap:var(--space-8); font-size:var(--font-size-small); color:var(--color-ink-secondary); white-space:nowrap; }
   .op-who form { margin:0; }
+  .op-who a { color:var(--color-ink); min-height:36px; display:inline-flex; align-items:center; padding:0 var(--space-8); }
+  .op-who a[aria-current="page"] { font-weight:600; }
   .op-who button, .op-link-btn { background:none; color:var(--color-ink); padding:var(--space-4) var(--space-8); min-height:36px;
                                  font-weight:500; text-decoration:underline; text-underline-offset:0.2em; }
   .op h1 { font-size:var(--font-size-display); margin:var(--space-32) 0 var(--space-4); }
@@ -110,14 +112,14 @@ const OP_CSS = `
   .op-card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-card); padding:var(--space-16);
              display:flex; flex-direction:column; }
   .op-card:only-child { max-inline-size:var(--measure-form); }
-  .op .op-card form.act { flex:1; align-content:space-between; padding-top:var(--space-4); }
-  .op .op-card form.act:not(:has(label)) { align-content:flex-end; }
+  .op .op-card .act { flex:1; align-content:space-between; padding-top:var(--space-4); }
+  .op .op-card .act:not(:has(label)) { align-content:flex-end; }
   .op-card .op-bar + h3 { margin-top:var(--space-16); }
   .op-card h3 { margin:0 0 var(--space-4); font-size:var(--font-size-base); }
   .op-card p { margin:0 0 var(--space-12); font-size:var(--font-size-small); }
   .op-card.danger { border-color:var(--color-warn-line); }
-  .op form.act { display:flex; flex-wrap:wrap; gap:var(--space-12); align-items:flex-end; margin:0; }
-  .op form.act label { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); flex:1 1 140px; }
+  .op .act { display:flex; flex-wrap:wrap; gap:var(--space-12); align-items:flex-end; margin:0; }
+  .op .act label { display:flex; flex-direction:column; gap:var(--space-4); font-size:var(--font-size-caption); color:var(--color-ink-secondary); flex:1 1 140px; }
   .op-btns { display:flex; flex-wrap:wrap; gap:var(--space-8); flex-basis:100%; }
   .op-modes { margin:0 0 var(--space-16); display:grid; grid-template-columns:auto 1fr; gap:var(--space-4) var(--space-12); font-size:var(--font-size-small); }
   .op-modes dt { font-weight:600; color:var(--color-ink); }
@@ -144,11 +146,16 @@ const OP_CSS = `
   .op-door form { display:flex; flex-direction:column; gap:var(--space-12); margin-top:var(--space-16); }
   .op-door input { font-size:var(--font-size-title); letter-spacing:0.3em; }
   .op-fine { color:var(--color-ink-secondary); font-size:var(--font-size-small); }
+  .op-door .op-pk { display:flex; flex-direction:column; gap:var(--space-12); margin-top:var(--space-16); }
+  .op-door .op-pk .op-notice { margin:0; }
+  .op-door .op-pk + form { margin-top:var(--space-12); }
+  .op-door form + .op-fine { margin-top:var(--space-16); }
   .op-scroll + .op-fine { margin-top:var(--space-12); }
   @media (max-width: 720px) {
     .op-top { flex-wrap:wrap; gap:var(--space-8); }
     .op-tabs { order:3; flex-basis:100%; margin-inline:calc(var(--space-16) * -1); padding-inline:var(--space-16); }
     .op-who { margin-inline-start:auto; }
+    .op-who > span { display:none; }
     .op h1 { font-size:var(--font-size-title); margin-top:var(--space-24); }
     .op-tiles, .op-tiles:has(> :nth-child(5):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .op-tile b { font-size:var(--font-size-title); }
@@ -200,7 +207,7 @@ export function operatorPage(input: {
 }): string {
   const tabs = input.active === null ? '' : `<nav class="op-tabs" aria-label="Console">${TABS.map((t) =>
     `<a href="${t.href}"${t.id === input.active ? ' aria-current="page"' : ''}>${t.label}</a>`).join('')}</nav>`;
-  const who = input.who ? `<div class="op-who"><span>${esc(input.who)}</span><form method="post" action="${OPERATOR_BASE}/sign-out"><button type="submit">Sign out</button></form></div>` : '';
+  const who = input.who ? `<div class="op-who"><span>${esc(input.who)}</span><a href="${OPERATOR_BASE}/passkeys"${input.active === 'passkeys' ? ' aria-current="page"' : ''}>Passkeys</a><form method="post" action="${OPERATOR_BASE}/sign-out"><button type="submit">Sign out</button></form></div>` : '';
   const notice = input.notice ? `<p class="op-notice${input.notice.tone === 'warn' ? ' warn' : ''}" role="status">${esc(input.notice.text)}</p>` : '';
   return publicFrame({
     locale: 'en', title: `${input.title} · Nomi operator`, noindex: true, mainClass: 'op', extraCss: OP_CSS,
@@ -212,15 +219,45 @@ export const outcomeNotice = (outcome: string | null): { text: string; tone?: 'w
   if (!outcome) return null;
   const text = OUTCOME_WORDS[outcome];
   if (!text) return null;
-  const good = ['suspended', 'restored', 'on', 'off', 'approved', 'refused', 'revoked', 'set', 'granted', 'exempt', 'billed', 'earned', 'unearned'];
+  const good = ['added', 'removed', 'suspended', 'restored', 'on', 'off', 'approved', 'refused', 'revoked', 'set', 'granted', 'exempt', 'billed', 'earned', 'unearned'];
   return good.includes(outcome) ? { text } : { text, tone: 'warn' };
 };
+
+/**
+ * The one script in the console (0288): the passkey ceremonies, which only a browser can run. Same-origin JSON posts;
+ * the server checks every answer (src/security/passkey.ts) and decides where to go.
+ */
+const PASSKEY_SCRIPT = `<script>(()=>{
+const b64=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+const unb=(s)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),(c)=>c.charCodeAt(0));
+const say=(t)=>{const m=document.getElementById('op-pk-msg');if(m){m.textContent=t||'';m.hidden=!t;}};
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{}),credentials:'same-origin'}).then((r)=>r.json());
+const why=(e,fallback)=>e&&e.name==='NotAllowedError'?'The passkey was not used. Try again.':(e&&e.message)||fallback;
+const open=document.getElementById('op-pk-open');
+if(open){if(!window.PublicKeyCredential){open.hidden=true;}else open.addEventListener('click',async()=>{say('');open.disabled=true;try{
+const o=await post('${OPERATOR_BASE}/passkey/start');if(!o.ok)throw new Error(o.say);
+const c=await navigator.credentials.get({publicKey:{challenge:unb(o.challenge),rpId:o.rpId,allowCredentials:o.allow.map((id)=>({type:'public-key',id:unb(id)})),userVerification:'required',timeout:120000}});
+const r=c.response;const x=await post('${OPERATOR_BASE}/passkey/open',{id:b64(c.rawId),clientDataJSON:b64(r.clientDataJSON),authenticatorData:b64(r.authenticatorData),signature:b64(r.signature)});
+if(x.ok){location.assign(x.to);return;}throw new Error(x.say);
+}catch(e){say(why(e,'That did not work. Try again, or send yourself a code.'));}finally{open.disabled=false;}});}
+const add=document.getElementById('op-pk-add');
+if(add){if(!window.PublicKeyCredential){add.disabled=true;say('This browser cannot make a passkey.');}else add.addEventListener('click',async()=>{say('');add.disabled=true;try{
+const name=(document.getElementById('op-pk-name')||{}).value||'';
+const o=await post('${OPERATOR_BASE}/passkeys/start');if(!o.ok)throw new Error(o.say);
+const c=await navigator.credentials.create({publicKey:{challenge:unb(o.challenge),rp:{id:o.rpId,name:'Nomi operator'},user:{id:unb(o.userId),name:o.userName,displayName:o.userName},
+pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'preferred',userVerification:'required'},
+excludeCredentials:o.exclude.map((id)=>({type:'public-key',id:unb(id)})),attestation:'none',timeout:120000}});
+const r=c.response;if(!r.getPublicKey||!r.getAuthenticatorData)throw new Error('This browser cannot make a passkey here. Try Safari or Chrome.');
+const x=await post('${OPERATOR_BASE}/passkeys/add',{name,id:b64(c.rawId),clientDataJSON:b64(r.clientDataJSON),authenticatorData:b64(r.getAuthenticatorData()),publicKey:b64(r.getPublicKey()),algorithm:r.getPublicKeyAlgorithm()});
+if(x.ok){location.assign(x.to);return;}throw new Error(x.say);
+}catch(e){say(why(e,'The passkey was not added. Try again.'));}finally{add.disabled=false;}});}
+})();</script>`;
 
 // ── the door ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type DoorState =
   | { readonly kind: 'no_mail' }
-  | { readonly kind: 'ask' ; readonly problem?: 'slowed' | 'not_sent' }
+  | { readonly kind: 'ask' ; readonly problem?: 'slowed' | 'not_sent'; readonly passkey?: boolean }
   | { readonly kind: 'code'; readonly to: string; readonly problem?: 'wrong' | 'expired' };
 
 export function renderDoor(s: DoorState): string {
@@ -229,10 +266,12 @@ export function renderDoor(s: DoorState): string {
       case 'no_mail':
         return `<h1>The console cannot open</h1><p>It opens with a code sent by e-mail, and this server has no mail sender set up.</p>`;
       case 'ask':
-        return `<h1>Operator console</h1><p>Every workspace, from one place. To open it, we send a code to your sign-in address.</p>
+        return `<h1>Operator console</h1><p>Every workspace, from one place. ${s.passkey ? 'Open it with your passkey, or with a code we send to your sign-in address.' : 'To open it, we send a code to your sign-in address.'}</p>
 ${s.problem === 'slowed' ? '<p class="op-notice warn">Too many codes in a short time. Wait fifteen minutes.</p>' : ''}${s.problem === 'not_sent' ? '<p class="op-notice warn">The code could not be sent. Try again in a minute.</p>' : ''}
-<form method="post" action="${OPERATOR_BASE}/code"><button type="submit">Send me a code</button></form>
-<p class="op-fine">The console closes after 30 minutes without use, and after 8 hours in any case. Everything you look at and do here is logged.</p>`;
+${s.passkey ? `<div class="op-pk"><button type="button" id="op-pk-open">Use your passkey</button><p class="op-notice warn" id="op-pk-msg" role="status" hidden></p></div>
+<form method="post" action="${OPERATOR_BASE}/code"><button type="submit" class="quiet">Send me a code instead</button></form>`
+  : `<form method="post" action="${OPERATOR_BASE}/code"><button type="submit">Send me a code</button></form>`}
+<p class="op-fine">The console closes after 30 minutes without use, and after 8 hours in any case. Everything you look at and do here is logged.</p>${s.passkey ? PASSKEY_SCRIPT : ''}`;
       case 'code':
         return `<h1>Enter the code</h1><p>We sent six digits to ${esc(s.to)}. They work for ten minutes.</p>
 ${s.problem === 'wrong' ? '<p class="op-notice warn">That code is not right.</p>' : ''}${s.problem === 'expired' ? '<p class="op-notice warn">That code has expired or was tried too often. Send a new one.</p>' : ''}
@@ -243,6 +282,21 @@ ${s.problem === 'wrong' ? '<p class="op-notice warn">That code is not right.</p>
     }
   })();
   return operatorPage({ title: 'Sign in', active: null, who: null, body: `<section class="op-door">${body}</section>` });
+}
+
+// ── passkeys (0288) ──────────────────────────────────────────────────────────────────────────────────────────────
+
+export function renderPasskeys(keys: readonly { readonly id: string; readonly name: string; readonly createdAt: Date; readonly lastUsedAt: Date | null }[],
+                               now: Date, ready: boolean): string {
+  const rows = keys.map((k) => `<tr><td>${esc(k.name)}</td><td>${when(k.createdAt, now)}</td><td>${when(k.lastUsedAt, now)}</td><td><form class="act" method="post" action="${OPERATOR_BASE}/passkeys/remove">${hidden('id', k.id)}<button type="submit" class="quiet" onclick="return confirm(this.dataset.confirm)" data-confirm="Remove this passkey? It stops opening the console.">Remove</button></form></td></tr>`);
+  const addCard = ready
+    ? `<div class="op-card"><h3>Add a passkey</h3><p>Touch ID, Face ID or your phone opens the console instead of a mailed code. Add one on each device you use.</p>
+<div class="act"><label>Name<input id="op-pk-name" maxlength="60" placeholder="MacBook"></label><div class="op-btns"><button type="button" id="op-pk-add">Add a passkey</button></div></div>
+<p class="op-notice warn" id="op-pk-msg" role="status" hidden></p></div>`
+    : '<div class="op-card"><h3>Add a passkey</h3><p>This server has no https address set (PUBLIC_BASE_URL), so a passkey cannot be made for it.</p></div>';
+  return `<h1>Passkeys</h1><p class="lede">Open the console with a passkey. The code by e-mail still works if a device is lost.</p>
+<div class="op-cards">${addCard}</div>
+<h2>Yours</h2>${rows.length ? table(['Name', 'Added', 'Last used', ''], rows) : empty('No passkey yet.')}${ready ? PASSKEY_SCRIPT : ''}`;
 }
 
 // ── overview ─────────────────────────────────────────────────────────────────────────────────────────────────────

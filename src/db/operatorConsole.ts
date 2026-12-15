@@ -239,3 +239,58 @@ export async function opInviteMake(db: Db, token: string, note: string, days: nu
 export function isSessionRefused(e: unknown): boolean {
   return (e as { code?: unknown } | null)?.code === '42501';
 }
+
+// ── passkeys (0288) ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The credential ids this operator may open the console with (none for someone who is not an operator). */
+export async function operatorPasskeyIds(db: Db, personId: string): Promise<readonly string[]> {
+  return (await sql<{ credential_id: string }>`select credential_id from operator_passkey_ids(${personId}::uuid)`.execute(db)).rows.map((r) => r.credential_id);
+}
+
+export async function issuePasskeyOpenChallenge(db: Db, personId: string, challengeHash: string): Promise<boolean> {
+  return (await sql<{ ok: boolean }>`select operator_passkey_open_challenge(${personId}::uuid, ${challengeHash}) as ok`.execute(db)).rows[0]?.ok === true;
+}
+
+export async function operatorPasskeyKey(db: Db, personId: string, credentialId: string): Promise<{ readonly publicKey: string; readonly algorithm: number; readonly signCount: number } | null> {
+  const r = (await sql<{ public_key: string; algorithm: number; sign_count: string | number }>`
+    select public_key, algorithm, sign_count from operator_passkey_key(${personId}::uuid, ${credentialId})`.execute(db)).rows[0];
+  return r ? { publicKey: r.public_key, algorithm: Number(r.algorithm), signCount: Number(r.sign_count) } : null;
+}
+
+export async function refusedOperatorPasskey(db: Db, personId: string): Promise<void> {
+  await sql`select operator_passkey_refused(${personId}::uuid)`.execute(db);
+}
+
+export type PasskeyOpenOutcome = 'opened' | 'expired' | 'not_operator' | 'unknown_key' | 'replayed';
+export async function openOperatorSessionWithPasskey(db: Db, personId: string, credentialId: string, challengeHash: string,
+                                                     signCount: number, tokenHash: string): Promise<PasskeyOpenOutcome> {
+  const r = (await sql<{ r: PasskeyOpenOutcome }>`
+    select operator_session_open_passkey(${personId}::uuid, ${credentialId}, ${challengeHash}, ${signCount}::bigint, ${tokenHash}) as r`.execute(db)).rows[0];
+  return r?.r ?? 'expired';
+}
+
+export type OpPasskey = { readonly id: string; readonly name: string; readonly createdAt: Date; readonly lastUsedAt: Date | null };
+export async function opPasskeys(db: Db, token: string): Promise<readonly OpPasskey[]> {
+  return (await sql<{ id: string; name: string; created_at: Date; last_used_at: Date | null }>`
+    select id::text as id, name, created_at, last_used_at from op_passkeys(${token})`.execute(db)).rows
+    .map((r) => ({ id: r.id, name: r.name, createdAt: d(r.created_at)!, lastUsedAt: d(r.last_used_at) }));
+}
+
+/** A challenge to add a passkey, with the user handle (the person's id) and name the browser shows; ok false when slowed. */
+export async function opPasskeyAddChallenge(db: Db, token: string, challengeHash: string): Promise<{ readonly personId: string; readonly name: string; readonly ok: boolean } | null> {
+  const r = (await sql<{ person_id: string; name: string; ok: boolean }>`
+    select person_id::text as person_id, name, ok from op_passkey_add_challenge(${token}, ${challengeHash})`.execute(db)).rows[0];
+  return r ? { personId: r.person_id, name: r.name, ok: r.ok === true } : null;
+}
+
+export async function opPasskeyAdd(db: Db, token: string, challengeHash: string,
+                                   k: { readonly credentialId: string; readonly publicKey: string; readonly algorithm: number; readonly signCount: number; readonly name: string }): Promise<'added' | 'expired' | 'taken'> {
+  const r = (await sql<{ r: 'added' | 'expired' | 'taken' }>`
+    select op_passkey_add(${token}, ${challengeHash}, ${k.credentialId}, ${k.publicKey}, ${k.algorithm}::integer, ${k.signCount}::bigint, ${k.name}) as r`.execute(db)).rows[0];
+  return r?.r ?? 'expired';
+}
+
+export async function opPasskeyRemove(db: Db, token: string, id: string): Promise<'removed' | 'not_found'> {
+  const r = (await sql<{ r: 'removed' | 'not_found' }>`select op_passkey_remove(${token}, ${id}::uuid) as r`.execute(db)).rows[0];
+  return r?.r ?? 'not_found';
+}

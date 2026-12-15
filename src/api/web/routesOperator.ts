@@ -12,8 +12,10 @@ import {
   opWorkspaces, opUsage, opSpend, opErrors, opFailedSends, opChannels, opQuiet, opBackups, opFlags, opDoors, opInvitations,
   opConnectionAsks, opSiteRequests, opAudit, opSuspend, opRestore, opFlagSet, opFlagClear, opDecideConnection, opInviteMake,
   opInviteRevoke, opSignupMode, opSpendCeiling, opSendCeiling, opTrialGrant, opExempt, opEarned, type PageToCall,
-  type OperatorSessionRow,
+  type OperatorSessionRow, operatorPasskeyIds, issuePasskeyOpenChallenge, operatorPasskeyKey, refusedOperatorPasskey,
+  openOperatorSessionWithPasskey, opPasskeys, opPasskeyAddChallenge, opPasskeyAdd, opPasskeyRemove,
 } from '../../db/operatorConsole.js';
+import { newPasskeyChallenge, hashPasskeyChallenge, passkeyParty, checkRegistration, checkAssertion, assertionCredential } from '../../security/passkey.js';
 import { providerHealth } from '../../db/providerState.js';
 import { readSchemaState } from '../../db/schemaVersion.js';
 import { decryptSecret } from '../../security/credentials.js';
@@ -21,7 +23,7 @@ import { subscribeMetaPage, unsubscribeMetaPage } from '../../channels/meta/conn
 import { summariseUsage } from './operatorUsage.js';
 import {
   operatorPage, outcomeNotice, renderDoor, renderOverview, renderWorkspaces, renderWorkspace, renderMoney, renderTrouble,
-  renderDoorsPage, renderInstallation, renderLog, parseFilter, filterWorkspaces, type DoorState, type OpTab,
+  renderDoorsPage, renderInstallation, renderLog, renderPasskeys, parseFilter, filterWorkspaces, type DoorState, type OpTab,
 } from './operatorConsole.js';
 import type { WebDeps, WebKit } from './app.js';
 
@@ -145,8 +147,10 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     if (!p) return reply.redirect(`/login?next=${encodeURIComponent(`${OPERATOR_BASE}/sign-in`)}`, 302);
     // Someone who is not an operator is sent back to the app: the console does not say it is here.
     if (!(await isOperator(deps.db, p.id))) return reply.redirect('/app', 302);
-    if (!mail) return html(reply, renderDoor({ kind: 'no_mail' }), 503);
-    return html(reply, renderDoor(problem ?? { kind: 'ask' }));
+    const passkey = party !== null && (await operatorPasskeyIds(deps.db, p.id)).length > 0;
+    if (!mail && !passkey) return html(reply, renderDoor({ kind: 'no_mail' }), 503);
+    const s = problem ?? { kind: 'ask' as const };
+    return html(reply, renderDoor(s.kind === 'ask' ? { ...s, passkey } : s));
   };
   app.get(`${OPERATOR_BASE}/sign-in`, async (req, reply) => {
     const token = tokenHashOf(req);
@@ -182,6 +186,42 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     if (r === 'not_operator') return door(req, reply);
     return html(reply, renderDoor({ kind: 'code', to, problem: r === 'wrong' ? 'wrong' : 'expired' }));
   });
+  // ── a passkey instead of the code (0288; the owner, 2026-12-15: "Passkey, code as backup") ─────────────────────
+  // JSON both ways: the door's one script runs the browser's ceremony. Every answer is checked here before the
+  // database is asked to spend its challenge and open the session.
+  const party = passkeyParty(deps.publicBaseUrl);
+  const json = (reply: FastifyReply, body: Record<string, unknown>) => reply.type('application/json; charset=utf-8').send(body);
+  const nope = (reply: FastifyReply, say: string) => json(reply, { ok: false, say });
+  const challengeOf = (raw: unknown): string | null => {
+    if (typeof raw !== 'string' || raw.length > 4000) return null;
+    try { const c = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { challenge?: unknown }; return typeof c.challenge === 'string' && /^[A-Za-z0-9_-]{43}$/.test(c.challenge) ? c.challenge : null; }
+    catch { return null; }
+  };
+  app.post(`${OPERATOR_BASE}/passkey/start`, async (req, reply) => {
+    const p = appPerson(req);
+    if (!p || !party || !(await isOperator(deps.db, p.id))) return nope(reply, 'Sign in again, then try.');
+    const allow = await operatorPasskeyIds(deps.db, p.id);
+    if (allow.length === 0) return nope(reply, 'You have no passkey yet. Send yourself a code.');
+    const c = newPasskeyChallenge();
+    if (!(await issuePasskeyOpenChallenge(deps.db, p.id, c.hash))) return nope(reply, 'Too many tries in a short time. Wait fifteen minutes.');
+    return json(reply, { ok: true, challenge: c.challenge, rpId: party.rpId, allow });
+  });
+  app.post(`${OPERATOR_BASE}/passkey/open`, async (req, reply) => {
+    const p = appPerson(req);
+    if (!p || !party || !(await isOperator(deps.db, p.id))) return nope(reply, 'Sign in again, then try.');
+    const body = form(req);
+    const credentialId = assertionCredential(body);
+    const challenge = challengeOf(body['clientDataJSON']);
+    const key = credentialId ? await operatorPasskeyKey(deps.db, p.id, credentialId) : null;
+    if (!credentialId || !challenge || !key) { await refusedOperatorPasskey(deps.db, p.id); return nope(reply, 'That passkey does not open this console. Send yourself a code.'); }
+    const ok = checkAssertion(body, { challenge, origin: party.origin, rpId: party.rpId }, key);
+    if (!ok) { await refusedOperatorPasskey(deps.db, p.id); return nope(reply, 'That did not work. Try again, or send yourself a code.'); }
+    const t = newOperatorToken();
+    const r = await openOperatorSessionWithPasskey(deps.db, p.id, credentialId, hashPasskeyChallenge(challenge), ok.signCount, t.hash);
+    if (r === 'opened') { writeOpCookie(reply, t.token); return json(reply, { ok: true, to: OPERATOR_BASE }); }
+    return nope(reply, r === 'replayed' ? 'This passkey looks copied. Send yourself a code, then remove it under Passkeys.' : 'That took too long. Try again.');
+  });
+
   app.post(`${OPERATOR_BASE}/sign-out`, async (req, reply) => {
     const token = tokenHashOf(req);
     if (token) await endOperatorSession(deps.db, token);
@@ -284,6 +324,42 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const reads = (req.query as { reads?: unknown } | undefined)?.reads === '1';
     const [rows, workspaces] = await Promise.all([opAudit(deps.db, token, 200, reads), opWorkspaces(deps.db, token)]);
     return renderLog(rows, namesOf(workspaces), now, reads);
+  }));
+
+  app.get(`${OPERATOR_BASE}/passkeys`, consolePage('passkeys', 'Passkeys', async ({ token, now }) =>
+    renderPasskeys(await opPasskeys(deps.db, token), now, party !== null)));
+
+  /** A console call that answers JSON (the passkey page's script): the session, or a sentence to show. */
+  const consoleJson = (draw: (ctx: Ctx, body: Record<string, unknown>, reply: FastifyReply) => Promise<FastifyReply>) =>
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const token = tokenHashOf(req);
+      const me = token ? await checkOperatorSession(deps.db, token) : null;
+      if (!token || !me || !party) return nope(reply, 'The console closed. Reload the page.');
+      try { return await draw({ token, me, now: new Date() }, (req.body ?? {}) as Record<string, unknown>, reply); }
+      catch (e) { if (isSessionRefused(e)) { writeOpCookie(reply, null); return nope(reply, 'The console closed. Reload the page.'); } throw e; }
+    };
+  app.post(`${OPERATOR_BASE}/passkeys/start`, consoleJson(async ({ token, me }, _b, reply) => {
+    const c = newPasskeyChallenge();
+    const who = await opPasskeyAddChallenge(deps.db, token, c.hash);
+    if (!who?.ok) return nope(reply, 'Too many tries in a short time. Wait fifteen minutes.');
+    return json(reply, {
+      ok: true, challenge: c.challenge, rpId: party!.rpId, userId: Buffer.from(who.personId).toString('base64url'),
+      userName: `${who.name} · Nomi operator`, exclude: await operatorPasskeyIds(deps.db, me.personId),
+    });
+  }));
+  app.post(`${OPERATOR_BASE}/passkeys/add`, consoleJson(async ({ token }, body, reply) => {
+    const challenge = challengeOf(body['clientDataJSON']);
+    const k = challenge ? checkRegistration(body, { challenge, origin: party!.origin, rpId: party!.rpId }) : null;
+    if (!challenge || !k) return nope(reply, 'The passkey could not be checked. Try again.');
+    const name = typeof body['name'] === 'string' ? body['name'] : '';
+    const r = await opPasskeyAdd(deps.db, token, hashPasskeyChallenge(challenge), { ...k, name });
+    if (r === 'added') return json(reply, { ok: true, to: `${OPERATOR_BASE}/passkeys?done=added` });
+    return nope(reply, r === 'taken' ? 'That passkey is already kept.' : 'That took too long. Try again.');
+  }));
+  app.post(`${OPERATOR_BASE}/passkeys/remove`, consoleAction(async ({ token }, f) => {
+    const id = f['id'] ?? '';
+    const r = UUID_RE.test(id) ? await opPasskeyRemove(deps.db, token, id) : 'not_found';
+    return `${OPERATOR_BASE}/passkeys?done=${r}`;
   }));
 
   // ── the actions ────────────────────────────────────────────────────────────────────────────────────────────────
