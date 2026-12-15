@@ -3,7 +3,7 @@ import { readShopifyAddress, type ShopifyGrant } from '../../core/onboard/shopif
 import type { ShopifyTransport } from '../../net/shopifyAdmin.js';
 
 /**
- * Rule 193 — CONNECTING A SHOPIFY STORE WITH ONE BUTTON: Shopify's authorization code grant, with Nomi's own app.
+ * Rule 194 — CONNECTING A SHOPIFY STORE WITH ONE BUTTON: Shopify's authorization code grant, with Nomi's own app.
  *
  * Before this the owner made an app in their own Shopify admin and pasted its token, or its client ID and secret
  * (src/net/shopifyAdmin.ts, Ways A and B). Now, where this installation has a Shopify app of its own

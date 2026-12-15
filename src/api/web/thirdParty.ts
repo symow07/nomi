@@ -186,7 +186,7 @@ export const COOKIES: readonly NomiCookie[] = [
   },
   {
     name: 'yf_shopify', purpose: 'legal.privacy.cookies.for.connect', lifetimeSec: 10 * 60, class: 'necessary',
-    reason: 'Rule 193 — the state of a Shopify store connection in progress, checked when Shopify sends the person back.',
+    reason: 'Rule 194 — the state of a Shopify store connection in progress, checked when Shopify sends the person back.',
   },
   {
     name: 'yf_signup', purpose: 'legal.privacy.cookies.for.signup', lifetimeSec: SIGNUP_MARK_DAYS * 24 * 3600, class: 'necessary',

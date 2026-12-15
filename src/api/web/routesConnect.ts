@@ -656,7 +656,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return channelsFlash(reply, done ? 'connect.meta.flash.disconnected' : 'connect.flash.rejected', undefined, channelScreenHref('meta'));
   });
 
-  // ── Rule 193 — a Shopify store connects with one button (0286) ─────────────────────────────────────────────────
+  // ── Rule 194 — a Shopify store connects with one button (0286) ─────────────────────────────────────────────────
   // The owner names the store (or Shopify opens this address from the store's admin, signed), approves Nomi's app on
   // Shopify's own page, and comes back connected: the same row, switch and Disconnect as the pasted ways. Order
   // questions stay off until the owner turns them on.

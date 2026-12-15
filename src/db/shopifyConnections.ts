@@ -17,7 +17,7 @@ import type { ShopifyGrant } from '../core/onboard/shopifyGraphql.js';
 export type ShopifyConnection = {
   readonly id: string;
   readonly shop: string;
-  /** Rule 193 (0286): `oauth` — connected with one button, through this installation's own Shopify app. */
+  /** Rule 194 (0286): `oauth` — connected with one button, through this installation's own Shopify app. */
   readonly way: 'token' | 'client' | 'oauth';
   readonly scopes: readonly string[];
   /** What Shopify last said it served (`X-Shopify-API-Version`); null when it named none. */
@@ -51,7 +51,7 @@ export function sealShopifyCredential(credential: ShopifyCredential, key: Buffer
   return encryptSecret(plain, key);
 }
 
-/** Rule 193 — an expiring offline token and its refresh token, sealed the same way as the pasted ways. */
+/** Rule 194 — an expiring offline token and its refresh token, sealed the same way as the pasted ways. */
 export function sealShopifyGrant(grant: ShopifyGrant, key: Buffer): string {
   return encryptSecret(JSON.stringify({
     way: 'oauth', token: grant.token, refreshToken: grant.refreshToken, expiresAt: grant.expiresAt,
@@ -178,7 +178,7 @@ export async function recentOrderLookups(tx: Tx, businessId: BusinessId, limit =
 }
 
 /**
- * Rule 193 — a refreshed grant replaces the sealed one. The caller holds the row (`lockShopifyCiphertext`), so two
+ * Rule 194 — a refreshed grant replaces the sealed one. The caller holds the row (`lockShopifyCiphertext`), so two
  * refreshes never race: Shopify's refresh token is single-use, and the loser's would be dead.
  */
 export async function lockShopifyCiphertext(tx: Tx, connectionId: string): Promise<string | null> {

@@ -5,7 +5,7 @@ import { grantFresh, refreshShopifyGrant, type ShopifyApp } from '../channels/sh
 import type { ShopifyTransport } from '../net/shopifyAdmin.js';
 
 /**
- * Rule 193 — A ONE-BUTTON STORE'S TOKEN, FRESH BEFORE IT IS USED.
+ * Rule 194 — A ONE-BUTTON STORE'S TOKEN, FRESH BEFORE IT IS USED.
  *
  * A pasted way's sealed value is returned as it is. A one-button grant still good for five minutes is returned as it
  * is. Otherwise the row is locked, read again (another worker may have refreshed it meanwhile), refreshed with

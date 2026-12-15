@@ -644,7 +644,7 @@ export async function buildProduction(
     whatsappFetch?: FetchLike;
     /** 5.5 — Shopify as a test sees it: the order lookups and the connect page ask through this. */
     shopifyTransport?: ShopifyTransport;
-    /** Rule 193 — the installation's Shopify app as a test sets it (null: none); absent, read from the environment. */
+    /** Rule 194 — the installation's Shopify app as a test sets it (null: none); absent, read from the environment. */
     shopifyApp?: ShopifyApp | null;
     /** 0238 — Meta's Marketing API as a test sees it: the ads login and the Insights read go through this. */
     adsFetch?: AdsFetch;
@@ -1128,7 +1128,7 @@ export async function buildProduction(
       publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
       // Rule 182 — the Shopify app whose theme embed carries the website chat, where this installation has one.
       shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? null,
-      // Rule 193 — this installation's own Shopify app: connecting a store is one button. Absent, the pasted ways.
+      // Rule 194 — this installation's own Shopify app: connecting a store is one button. Absent, the pasted ways.
       shopifyApp: overrides?.shopifyApp !== undefined ? overrides.shopifyApp : shopifyAppFrom(process.env),
       // Phase 5 — which hosts are the public site (nomidoes.com).
       siteHosts: parseSiteHosts(cfg.SITE_HOSTS),

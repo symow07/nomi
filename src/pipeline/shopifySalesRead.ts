@@ -26,7 +26,7 @@ export type ShopifySalesDeps = {
   readonly credentialKey: Buffer | null;
   readonly clock?: Clock;
   readonly now?: () => Date;
-  /** Rule 193 — this installation's Shopify app, which renews a one-button store's token. */
+  /** Rule 194 — this installation's Shopify app, which renews a one-button store's token. */
   readonly shopifyApp?: ShopifyApp | null;
 };
 

@@ -12,7 +12,7 @@ import { t } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**
- * Rule 193 — a Shopify store connects with one button. The flow's own pieces, with no database and no Shopify: the app
+ * Rule 194 — a Shopify store connects with one button. The flow's own pieces, with no database and no Shopify: the app
  * read from the environment, the store's name, the address the owner is sent to, Shopify's two signatures, the state
  * that ties the answer to the person, the grant read from Shopify's answers, the sealed value, and the page.
  * The routes over Postgres are tests/integration/shopify-one-button.test.ts.
@@ -25,7 +25,7 @@ const KEY = deriveKey('11'.repeat(32));
 const sign = (q: Record<string, string>): string => createHmac('sha256', APP.clientSecret)
   .update(Object.keys(q).sort().map((k) => `${k}=${q[k]}`).join('&')).digest('hex');
 
-describe('rule 193 · the app, the name and the address', () => {
+describe('rule 194 · the app, the name and the address', () => {
   it('the app is both values or none; a client ID is 32 hex characters', () => {
     expect(shopifyAppFrom({ SHOPIFY_APP_CLIENT_ID: APP.clientId, SHOPIFY_APP_CLIENT_SECRET: APP.clientSecret })).toEqual(APP);
     expect(shopifyAppFrom({ SHOPIFY_APP_CLIENT_ID: APP.clientId })).toBeNull();
@@ -56,7 +56,7 @@ describe('rule 193 · the app, the name and the address', () => {
   });
 });
 
-describe('rule 193 · Shopify\'s signatures', () => {
+describe('rule 194 · Shopify\'s signatures', () => {
   const q = { code: 'abc', shop: 'verbena-beauty.myshopify.com', state: 'n1', timestamp: '1765780000', host: 'YWRtaW4' };
 
   it('the callback\'s hmac over the sorted query is accepted; any change, a repeat or a missing hmac is refused', () => {
@@ -78,7 +78,7 @@ describe('rule 193 · Shopify\'s signatures', () => {
   });
 });
 
-describe('rule 193 · the state', () => {
+describe('rule 194 · the state', () => {
   it('ties the answer to the person and the store, for ten minutes, and cannot be forged', () => {
     const now = 1_765_780_000_000;
     const s = mintShopifyState('session-secret', { nonce: 'n1', personId: 'p1', shop: SHOP }, now);
@@ -92,7 +92,7 @@ describe('rule 193 · the state', () => {
   });
 });
 
-describe('rule 193 · the grant', () => {
+describe('rule 194 · the grant', () => {
   const now = 1_765_780_000_000;
   const answer = (status: number, body: unknown): ShopifyAnswer => ({ status, location: null, body: JSON.stringify(body) });
   const good = { access_token: 'shpat_x', refresh_token: 'shprt_y', expires_in: 3600, refresh_token_expires_in: 7_776_000, scope: 'read_products,read_orders' };
@@ -143,7 +143,7 @@ describe('rule 193 · the grant', () => {
   });
 });
 
-describe('rule 193 · the page', () => {
+describe('rule 194 · the page', () => {
   const view = { owner: true, connection: null, lookups: [], flash: null } as const;
 
   it('with the app, one field and "Connect with Shopify" lead; the pasted ways fold under "your own app"', () => {

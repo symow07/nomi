@@ -214,7 +214,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **188** Site: Coming soon · [`pages`](rules/pages.md)
 - **189** Copilot knows its page · [`assistant`](rules/assistant.md)
 - **190** Conversation holds still · [`inbox`](rules/inbox.md)
-- **193** Shopify connects with one button · [`channels`](rules/channels.md)
+- **194** Shopify connects with one button · [`channels`](rules/channels.md)
 
 ## Read next
 

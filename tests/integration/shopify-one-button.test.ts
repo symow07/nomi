@@ -13,7 +13,7 @@ import { t } from '../../src/core/owner/i18n/messages.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**
- * Rule 193 (0286) — A SHOPIFY STORE CONNECTS WITH ONE BUTTON, over Postgres, with a fake Shopify that records every
+ * Rule 194 (0286) — A SHOPIFY STORE CONNECTS WITH ONE BUTTON, over Postgres, with a fake Shopify that records every
  * request. The pieces alone are tests/parity/shopify-one-button. Here:
  *
  *   · the page leads with the button where the installation has an app; staff cannot start;
@@ -43,7 +43,7 @@ const BASE = 'https://app.example.test';
 const signQuery = (q: Record<string, string>): string => createHmac('sha256', APP.clientSecret)
   .update(Object.keys(q).sort().map((k) => `${k}=${q[k]}`).join('&')).digest('hex');
 
-d('rule 193 · Shopify with one button over Postgres (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 120_000 }, () => {
+d('rule 194 · Shopify with one button over Postgres (requires DATABASE_URL + MIGRATE_DATABASE_URL)', { timeout: 120_000 }, () => {
   let app: import('fastify').FastifyInstance;
   let db: import('../../src/db/client.js').Db;
   let admin: pg.Client;

@@ -50,7 +50,7 @@ export function renderShopifyOrdersPage(locale: Locale, view: {
   readonly lookups: readonly LookupRecord[];
   readonly flash: Flash | null;
   readonly refused?: { readonly code: ShopifyConnectRefusal; readonly address: string } | null;
-  /** Rule 193 — this installation has its own Shopify app: the store connects with one button. */
+  /** Rule 194 — this installation has its own Shopify app: the store connects with one button. */
   readonly oneButton?: boolean;
 }): string {
   const text = (k: MessageKey, p?: Record<string, string | number>) => sayOnPage(locale, k, p);
@@ -95,7 +95,7 @@ function lookupList(locale: Locale, rows: readonly LookupRecord[]): string {
 }
 
 /**
- * Rule 193 — one field and one button: the store's name, then Shopify's own page to approve on. A GET, so the store
+ * Rule 194 — one field and one button: the store's name, then Shopify's own page to approve on. A GET, so the store
  * name is in the address Shopify comes back to; it changes nothing here until Shopify answers.
  */
 function oneButtonForm(locale: Locale): string {
@@ -121,7 +121,7 @@ function connectForm(locale: Locale, refused: { readonly code: ShopifyConnectRef
   // admin — numbered, with Shopify's own two pages; open when a try was refused, so the reason shows at once.
   const steps = (['s1', 's2', 's3', 's4', 's5'] as const).map((k) => `<li>${text(`chs.shop.${k}`)}</li>`).join('');
   const shopifyDoc = (href: string, key: MessageKey) => `<p>${deeper(href, t(locale, key), '', 'target="_blank" rel="noopener noreferrer"', labelLang(locale, key))}</p>`;
-  // Rule 193 — with the installation's own app, the button leads and the pasted ways fold under "your own app".
+  // Rule 194 — with the installation's own app, the button leads and the pasted ways fold under "your own app".
   const fold = oneButton ? 'shopifyOrders.install.ownApp' : 'chs.shop.fold';
   return `<section class="set-sec" id="connect"><h2 class="set-h">${text('shopifyOrders.connect.title')}</h2>
     ${refused ? `<p class="perr" role="alert">${text(REFUSAL_WORDS[refused.code])}</p>` : ''}${oneButton ? oneButtonForm(locale) : ''}

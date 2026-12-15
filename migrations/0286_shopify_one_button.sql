@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0286 · A SHOPIFY STORE CONNECTS WITH ONE BUTTON (rule 193; the owner, 2026-12-15: "we need to make the connection to
+-- 0286 · A SHOPIFY STORE CONNECTS WITH ONE BUTTON (rule 194; the owner, 2026-12-15: "we need to make the connection to
 -- the current platforms that we use just by one button and not a whole procedure")
 --
 --   · shopify_connections.way may now be 'oauth': the owner named the store, approved Nomi's own Shopify app on
