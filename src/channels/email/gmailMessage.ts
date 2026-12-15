@@ -89,22 +89,50 @@ function firstPart(p: GmailPart | undefined, mime: string): GmailPart | null {
   return null;
 }
 
+/** The HTML read of one message. What is kept is MAX_MAIL_CHARS; a page of markup round it needs no more than this. */
+const MAX_HTML_CHARS = 1_000_000;
+
+/**
+ * An HTML body as text. A stranger writes it, so every step is linear in its length: the parts are cut by `split`, a
+ * tag ends at the next `<` or `>`, and runs of space are made one before anything looks for a line's end. The patterns
+ * it had took the square of the length, and 80,000 spaces held the process for seconds (tests/parity/hostile-text.test.ts).
+ */
 export function stripHtml(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>|<\/tr>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+  return withoutElement(withoutElement(html.slice(0, MAX_HTML_CHARS), 'style'), 'script')
+    .replace(/<br\s{0,9}\/?>|<\/p>|<\/div>|<\/li>|<\/tr>/gi, '\n')
+    .replace(/<[^<>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim();
+    .replace(/[ \t]+/g, ' ').replace(/ \n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** The text with each `<name …>…</name>` made one space; one never closed is left for the tags' own step. */
+function withoutElement(html: string, name: 'style' | 'script'): string {
+  const open = new RegExp(`<${name}`, 'gi');
+  const close = new RegExp(`</${name}>`, 'gi');
+  let out = '';
+  let from = 0;
+  for (;;) {
+    open.lastIndex = from;
+    const start = open.exec(html);
+    if (start) close.lastIndex = start.index;
+    const end = start ? close.exec(html) : null;
+    if (!start || !end) return out + html.slice(from);
+    out += `${html.slice(from, start.index)} `;
+    from = end.index + end[0].length;
+  }
 }
 
 /** "Ahmed <ahmed@x.com>" → the address, lower-cased, and the name if any. */
 export function parseAddress(raw: string | null): { readonly address: string; readonly name: string | null } | null {
   if (!raw) return null;
-  const m = /^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/.exec(raw);
-  const address = (m ? m[2]! : raw).trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return null;
-  const name = m?.[1]?.trim() || null;
+  // A stranger writes this header. The address is what stands between the last `<` and a `>` at the end; the name is
+  // what stands before it. One pattern for both took the cube of its length: 5,000 spaces held the process a minute.
+  const line = raw.slice(0, 1_000).trim();
+  const open = line.endsWith('>') ? line.lastIndexOf('<') : -1;
+  if (open > 0 && line.slice(0, open).includes('<')) return null;   // two addresses: which one wrote cannot be told
+  const address = (open >= 0 ? line.slice(open + 1, -1) : line).trim().toLowerCase();
+  if (address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return null;
+  const name = (open > 0 ? line.slice(0, open).trim().replace(/^"|"$/g, '').trim() : '') || null;
   return { address, name };
 }
 
