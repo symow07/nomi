@@ -3,10 +3,13 @@
  * Rule 195 (0287) — who may open the operator console at /operator. The ONLY writer of `operators`: the app role
  * cannot add anyone, so nothing that faces the internet can make an operator.
  *
- *   railway run --service nomi -- node tools/operators.mjs                                        # who is an operator
- *   railway run --service nomi -- node tools/operators.mjs add <sign-in e-mail> --by "<you>" --yes
- *   railway run --service nomi -- node tools/operators.mjs remove <sign-in e-mail> --by "<you>" --yes
- *   railway run --service nomi -- node tools/operators.mjs log [--all]                            # the console's log
+ *   From a Mac, through the Postgres service's public address (the nomi service's own URL is Railway-internal):
+ *   railway run --service Postgres -- sh -c 'MIGRATE_DATABASE_URL="$DATABASE_PUBLIC_URL" node tools/operators.mjs'
+ *     … then the same with one of:
+ *       add <sign-in e-mail> --by "<you>" --yes
+ *       remove <sign-in e-mail> --by "<you>" --yes
+ *       log [--all]                                                   # the console's log
+ *   Inside Railway (a shell on the nomi service): node tools/operators.mjs <the same>
  *
  * An operator is a person with a Nomi sign-in (any workspace's; normally the installation's own owner). Being an
  * operator is not a workspace role: it opens the console only, after a code sent to that sign-in address. Removing

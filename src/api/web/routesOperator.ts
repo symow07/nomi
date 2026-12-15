@@ -57,8 +57,10 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const raw = parseCookies(req.headers.cookie)[OPERATOR_COOKIE];
     return raw && /^[A-Za-z0-9_-]{40,60}$/.test(raw) ? hashOperatorToken(raw) : null;
   };
+  // `same-origin`, never `no-referrer`: under no-referrer a browser sends `Origin: null` with the console's own forms,
+  // and the Origin check below refuses them (the owner's first sign-in, 2026-12-15). Other sites still get no referrer.
   const html = (reply: FastifyReply, body: string, status = 200) =>
-    reply.code(status).type('text/html; charset=utf-8').header('x-frame-options', 'DENY').header('referrer-policy', 'no-referrer').send(body);
+    reply.code(status).type('text/html; charset=utf-8').header('x-frame-options', 'DENY').header('referrer-policy', 'same-origin').send(body);
   const form = (req: FastifyRequest): Record<string, string> => {
     const b = req.body as Record<string, unknown> | string | undefined;
     if (typeof b === 'string') return Object.fromEntries(new URLSearchParams(b));
