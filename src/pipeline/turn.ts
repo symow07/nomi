@@ -65,6 +65,7 @@ import { closureNote, withheldOf } from '../core/commerce/closures.js';
 import { toConfirmableOrder } from '../core/commerce/confirmable.js';
 import { ORDER_LOOKUP_REFUSAL, orderFactNumbers, readOrderAsk, saysDelivered, type OrderContext } from '../core/commerce/shopifyOrders.js';
 import type { OrderLookup } from './orderLookup.js';
+import { pathLabel, productWords as pageProductWords, type VisitorPageNow } from '../core/conversation/visitorPage.js';
 import { proofUrl } from '../db/proofs.js';
 import {
   guardFallbackReply,
@@ -135,6 +136,11 @@ export type TurnPorts = {
    * mailbox is connected (the owner, 2026-12-14: from the shop's own mailbox only). Absent: never, so no e-mail is asked.
    */
   canMailCustomer?: () => Promise<boolean>;
+  /**
+   * Rule 193 — the website-chat customer's page now (`db/webChatVisits.ts` pageNow). Absent, or null: no page is known,
+   * and the turn is what it was before.
+   */
+  visitorPage?: () => Promise<VisitorPageNow | null>;
 };
 
 export type TurnRequest = {
@@ -454,8 +460,17 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
 
   // 0229 — the owner's live procedures, read once: the analyser is given their titles, the writer one step.
   const procedures = gated ? [] : await tenant.catalog.procedures();
+  /**
+   * Rule 193 — on the website chat, the page the customer is looking at: the products its address names (searched in
+   * her own catalogue, as a customer's words are) and the facts she approved from it. "Is this one in stock?" on a
+   * product's page means that product. Nothing the shop's site says reaches a model.
+   */
+  const page = !gated && state.channel === 'web_chat' && ports.visitorPage ? await ports.visitorPage() : null;
+  const onPage: RetrievedProduct[] = [];
   if (!gated) {
     const tr = Date.now();
+    const pageWords = page ? pageProductWords(page.path) : null;
+    if (pageWords) onPage.push(...(await retriever.byText(pageWords, 2)));
     retrieved = await retriever.byText(modelText, 20);
     for (const part of orderParts(modelText)) {
       for (const r of await retriever.byText(part, 3)) {
@@ -473,7 +488,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     const a = await analyzer.analyze({
       text: modelText,
       state,
-      candidates: [...retrieved, ...alsoNamed],
+      candidates: [...retrieved, ...alsoNamed, ...onPage.filter((p) => !retrieved.some((r) => r.productId === p.productId) && !alsoNamed.some((r) => r.productId === p.productId))],
+      ...(page ? { page: { path: pathLabel(page.path), products: onPage } } : {}),
       // Q1 — what was said before, both sides, as the prompt promises.
       recentMessages: await history(),
       ...(selling.quantityFirst ? {} : { priceFirst: true }),
@@ -507,6 +523,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       c &&
       !retrieved.some((r) => r.productId === c.productId) &&
       !alsoNamed.some((r) => r.productId === c.productId) &&
+      !onPage.some((r) => r.productId === c.productId) &&
       state.product?.productId !== c.productId
     ) {
       analysis = {
@@ -977,6 +994,15 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       knowledge = steer !== null ? [] : await tenant.knowledge.retrieve({
         query: modelText, productId: identifiedProductId, k: 6, meaning: (await retriever.meaningOf?.(modelText)) ?? null,
       });
+      // Rule 193 — the facts she approved from the page the customer is on, after what the search found: they inform
+      // the reply ("this" may be the page's subject) and never answer alone (marked as found by meaning, relevance 0).
+      if (page && steer === null) {
+        const have = new Set(knowledge.map((s) => s.id));
+        knowledge = [...knowledge, ...page.facts.filter((f) => !have.has(f.id)).map((f) => ({
+          id: f.id, productId: null, kind: f.kind as KnowledgeSnippet['kind'], label: f.label, content: f.content,
+          source: f.source as KnowledgeSnippet['source'], relevance: 0, via: 'semantic' as const,
+        }))];
+      }
       searchSpend();
       const knowledgeNumbers = identifiedProductId === null ? [] : knowledge
         .filter((s) => s.productId === identifiedProductId)
