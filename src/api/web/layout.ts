@@ -60,6 +60,7 @@ import { CONVERSATION_DESK_CSS } from './conversationDeskStyle.js';
 import { COMPOSER_CSS } from './composerStyle.js';
 import { SWITCHBOARD_CSS } from './switchboardStyle.js';
 import { COMPOSER_SCRIPT } from './composerScript.js';
+import { TABS_SCRIPT } from './tabsScript.js';
 import { SITE_SCRIPT } from '../site/siteScript.js';
 import { AREAS, sectionSidebar, sectionChooser, isSectionPage, type AreaId } from './sections.js';
 import { mayLoad } from './thirdParty.js';
@@ -3275,6 +3276,8 @@ export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
  * where a page names it (composer.ts). tests/parity/composer-tools.test.ts.
  */
 export const COMPOSER_JS = asset('composer', 'js', COMPOSER_SCRIPT);
+/** Rule 191 — the phone's tab bar: the highlight that slides to the tab pressed (tabsScript.ts). */
+export const TABS_JS = asset('tabs', 'js', TABS_SCRIPT);
 /**
  * THE PUBLIC SITE'S SCRIPT (2026-12-04) — the site's micro motions and its screens of Nomi (`src/api/site/siteScript.ts`).
  * Linked by the site's pages alone, deferred; every page is complete without it.
@@ -3508,7 +3511,7 @@ export function shell(input: {
   // drawn (a fragment, a phone's bar) it stays reachable: the phone's More menu still lists it.
   const me = input.me ?? input.split?.me ?? '';
   const onRail = (n: typeof NAV[number]) => foot.includes(n.id) && !(n.id === 'help' && me.includes('data-profile-menu'));
-  return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter(onRail).map(draw).join('')}${me}</div>${more}`);
+  return shellWith(input, `<div class="navgroup">${visible.filter((n) => !foot.includes(n.id)).map(draw).join('')}</div><div class="navfoot">${visible.filter(onRail).map(draw).join('')}${me}</div>${more}<span hidden data-ap-src="${TABS_JS}"></span>`);
 
 }
 

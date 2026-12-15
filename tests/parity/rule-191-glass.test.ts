@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS_CSS } from '../../src/api/web/glassStyle.js';
+import { TABS_SCRIPT } from '../../src/api/web/tabsScript.js';
 
 // Rule 191, glass on a phone: the bar floats as frosted glass above the home indicator, nothing is drawn under the
 // clock, and a conversation's head holds at the top.
@@ -14,6 +15,18 @@ describe('rule 191 · glass on a phone', () => {
   });
   it("holds a conversation's head at the top", () => {
     expect(GLASS_CSS).toMatch(/\.conv-top \{ position:sticky; inset-block-start:0;/);
+  });
+  it('slides one highlight to the tab pressed, made by the tab script', () => {
+    expect(TABS_SCRIPT).toContain("pill.className = 'tab-pill';");
+    expect(TABS_SCRIPT).toContain("nav.addEventListener('pointerdown'");
+    expect(GLASS_CSS).toMatch(/\.tab-pill:not\(\[data-still\]\) \{ transition:transform var\(--motion-max\) var\(--motion-spring\)/);
+  });
+  it('opens More as a solid card', () => {
+    expect(GLASS_CSS).toMatch(/\.nav-more-menu \{[^}]*background:var\(--color-surface\)/);
+  });
+  it("draws a conversation's head in one row: back, the face, the name, the tools", () => {
+    expect(GLASS_CSS).toMatch(/\.conv-top \{ position:sticky;[^}]*grid-template-columns:auto minmax\(0, 1fr\) auto/);
+    expect(GLASS_CSS).toMatch(/> h1\.who \{ grid-column:2; grid-row:1;[^}]*text-overflow:ellipsis/);
   });
   it('turns the glass solid when less transparency is asked for', () => {
     expect(GLASS_CSS).toContain('(prefers-reduced-transparency:reduce)');
