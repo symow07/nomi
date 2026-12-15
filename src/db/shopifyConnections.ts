@@ -4,6 +4,7 @@ import type { BusinessId } from '../core/types/ids.js';
 import { decryptSecret, encryptSecret } from '../security/credentials.js';
 import type { ShopifyCredential } from '../core/onboard/shopifyGraphql.js';
 import type { OrderOutcome } from '../core/commerce/shopifyOrders.js';
+import type { ShopifyGrant } from '../core/onboard/shopifyGraphql.js';
 
 /**
  * BLOCK 5.5 — a workspace's read-only connection to its own Shopify store (0237), and the audit of its lookups.
@@ -16,7 +17,8 @@ import type { OrderOutcome } from '../core/commerce/shopifyOrders.js';
 export type ShopifyConnection = {
   readonly id: string;
   readonly shop: string;
-  readonly way: 'token' | 'client';
+  /** Rule 194 (0286): `oauth` — connected with one button, through this installation's own Shopify app. */
+  readonly way: 'token' | 'client' | 'oauth';
   readonly scopes: readonly string[];
   /** What Shopify last said it served (`X-Shopify-API-Version`); null when it named none. */
   readonly apiVersionSeen: string | null;
@@ -26,7 +28,7 @@ export type ShopifyConnection = {
 };
 
 type Row = {
-  id: string; shop: string; way: 'token' | 'client'; scopes: string[]; api_version_seen: string | null;
+  id: string; shop: string; way: 'token' | 'client' | 'oauth'; scopes: string[]; api_version_seen: string | null;
   answer_orders: boolean; connected_by: string; connected_at: Date;
 };
 const ofRow = (r: Row): ShopifyConnection => ({
@@ -49,10 +51,35 @@ export function sealShopifyCredential(credential: ShopifyCredential, key: Buffer
   return encryptSecret(plain, key);
 }
 
-/** The credential, opened; null when the value does not open with this key or is not one. */
+/** Rule 194 — an expiring offline token and its refresh token, sealed the same way as the pasted ways. */
+export function sealShopifyGrant(grant: ShopifyGrant, key: Buffer): string {
+  return encryptSecret(JSON.stringify({
+    way: 'oauth', token: grant.token, refreshToken: grant.refreshToken, expiresAt: grant.expiresAt,
+    refreshExpiresAt: grant.refreshExpiresAt, scopes: grant.scopes,
+  }), key);
+}
+
+/** The sealed grant, opened; null when it is not one (a pasted way, or a value this key does not open). */
+export function openShopifyGrant(ciphertext: string, key: Buffer): ShopifyGrant | null {
+  try {
+    const o = JSON.parse(decryptSecret(ciphertext, key).plain) as Record<string, unknown>;
+    if (o['way'] !== 'oauth') return null;
+    const { token, refreshToken, expiresAt, refreshExpiresAt, scopes } = o;
+    if (typeof token !== 'string' || token === '' || typeof refreshToken !== 'string' || refreshToken === '') return null;
+    if (typeof expiresAt !== 'number' || typeof refreshExpiresAt !== 'number') return null;
+    return { token, refreshToken, expiresAt, refreshExpiresAt,
+      scopes: Array.isArray(scopes) ? scopes.filter((x): x is string => typeof x === 'string') : [] };
+  } catch { return null; }
+}
+
+/**
+ * The credential, opened; null when the value does not open with this key or is not one. A one-button grant opens as
+ * its access token (Way A's shape): whoever holds the row asks src/pipeline/shopifyToken.ts for a fresh one first.
+ */
 export function openShopifyCredential(ciphertext: string, key: Buffer): ShopifyCredential | null {
   try {
     const o = JSON.parse(decryptSecret(ciphertext, key).plain) as Record<string, unknown>;
+    if (o['way'] === 'oauth' && typeof o['token'] === 'string' && o['token'] !== '') return { way: 'token', token: o['token'] };
     if (o['way'] === 'token' && typeof o['token'] === 'string' && o['token'] !== '') return { way: 'token', token: o['token'] };
     if (o['way'] === 'client' && typeof o['clientId'] === 'string' && typeof o['clientSecret'] === 'string'
         && o['clientId'] !== '' && o['clientSecret'] !== '') {
@@ -64,7 +91,7 @@ export function openShopifyCredential(ciphertext: string, key: Buffer): ShopifyC
 
 /** A new connection archives the live one first, in the same transaction: one per business. The switch starts off. */
 export async function saveShopifyConnection(tx: Tx, businessId: BusinessId, input: {
-  readonly shop: string; readonly way: 'token' | 'client'; readonly ciphertext: string; readonly scopes: readonly string[];
+  readonly shop: string; readonly way: 'token' | 'client' | 'oauth'; readonly ciphertext: string; readonly scopes: readonly string[];
   readonly version: string | null; readonly by: string;
 }): Promise<string> {
   await disconnectShopify(tx, businessId, input.by);
@@ -148,4 +175,18 @@ export async function recentOrderLookups(tx: Tx, businessId: BusinessId, limit =
     select asked_at, outcome, order_name, conversation_id::text as conversation_id from shopify_order_lookups
      where business_id = ${businessId}::uuid order by asked_at desc limit ${limit}`.execute(tx)).rows
     .map((r) => ({ at: r.asked_at, outcome: r.outcome, orderName: r.order_name, conversationId: r.conversation_id }));
+}
+
+/**
+ * Rule 194 — a refreshed grant replaces the sealed one. The caller holds the row (`lockShopifyCiphertext`), so two
+ * refreshes never race: Shopify's refresh token is single-use, and the loser's would be dead.
+ */
+export async function lockShopifyCiphertext(tx: Tx, connectionId: string): Promise<string | null> {
+  return (await sql<{ c: string | null }>`
+    select credential_ciphertext as c from shopify_connections
+     where id = ${connectionId}::uuid and archived_at is null for update`.execute(tx)).rows[0]?.c ?? null;
+}
+export async function replaceShopifyCiphertext(tx: Tx, connectionId: string, ciphertext: string): Promise<void> {
+  await sql`update shopify_connections set credential_ciphertext = ${ciphertext}
+             where id = ${connectionId}::uuid and archived_at is null`.execute(tx);
 }
