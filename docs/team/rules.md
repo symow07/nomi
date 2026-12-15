@@ -9,10 +9,10 @@ takes the next free number, a line here, and its text in the area's file.
 | Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: disclosure, Stop, ceilings, ramp, send path. |
 | The assistant | [`rules/assistant.md`](rules/assistant.md) | How it answers: honesty, hand-offs, voice, procedures, Copilot. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
-| Pages and design | [`rules/pages.md`](rules/pages.md) | Owner pages: design, values, Today, calendar, navigation, Reports, help. |
+| Pages and design | [`rules/pages.md`](rules/pages.md) | Owner pages: design, Today, calendar, navigation, Reports, help. |
 | Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, conversation page, reply box, customer record. |
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
-| Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; how alerts reach the owner. |
+| Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; alerts. |
 | Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
 | Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator-only work. |
 | Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
@@ -162,7 +162,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **139** Each area holds its own pages; one sending status · [`pages`](rules/pages.md)
 - **130** A teammate is invited by e-mail; the door has one way in · [`workspaces`](rules/workspaces.md)
 - **136** Billing counts what left, stops where the owner says, and the trial waits for Meta · [`money`](rules/money.md)
-- **137** The free first look: the owner's own messages, drafted, before any card or channel · [`assistant`](rules/assistant.md)
+- **137** The free first look: the owner's own messages, drafted · [`assistant`](rules/assistant.md)
 - **138** A team lead, and a role that can change · [`workspaces`](rules/workspaces.md)
 - **140** Help written for each page; the books help by country; counts where work waits · [`pages`](rules/pages.md)
 - **141** Tax that is right in each country · [`books`](rules/books.md)
@@ -172,7 +172,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **146** The site is pages, and its screens play · [`money`](rules/money.md)
 - **147** Today: one band, then what to do, how it goes · [`pages`](rules/pages.md)
 - **148** The customer preview: what a seller wants at a glance, in one calm card · [`inbox`](rules/inbox.md)
-- **149** The assistant writes as the seller, in plain text, and says what it is when asked · [`assistant`](rules/assistant.md)
+- **149** The assistant writes as the seller, in plain text · [`assistant`](rules/assistant.md)
 - **150** One truth per fact, on every page · [`pages`](rules/pages.md)
 - **151** The lift: type, lines, alignment; one state mark; no fold for a short choice · [`pages`](rules/pages.md)
 - **152** Settings is a window over the app; rounder, with no frames · [`settings`](rules/settings.md)
@@ -220,6 +220,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **194** Shopify connects with one button · [`channels`](rules/channels.md)
 - **195** The operator's console · [`workspaces`](rules/workspaces.md)
 - **196** No "?" on pages; Help opens the page's help · [`pages`](rules/pages.md)
+- **197** Website chat window: calm and white · [`channels`](rules/channels.md)
 
 ## Read next
 
