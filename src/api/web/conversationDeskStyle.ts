@@ -41,15 +41,22 @@ export const CONVERSATION_DESK_CSS = `
 }
 ${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { background:var(--color-surface); }
 @media (min-width:1300px) {
-  ${WS} .conversation-tools .ct-head > a.back { inline-size:36px; block-size:36px; min-block-size:36px; inset-block-start:0; inset-inline-end:calc(-1 * var(--space-4));
+  ${WS} .conversation-tools .ct-head > a.back { inline-size:36px; block-size:36px; min-block-size:36px; inset-block-start:var(--space-4); inset-inline-end:calc(-1 * var(--space-4));
     border-radius:var(--radius-control); color:var(--color-ink-secondary); }
   ${WS} .conversation-tools .ct-head > a.back::after { content:""; box-sizing:border-box; inline-size:16px; block-size:14px; border:1.5px solid currentColor; border-radius:calc(var(--radius-control) / 2);
     background:linear-gradient(to left, currentColor 5px, transparent 5px); }
   [dir="rtl"] ${WS} .conversation-tools .ct-head > a.back::after { background:linear-gradient(to right, currentColor 5px, transparent 5px); }
   ${WS} .conversation-tools .ct-head > a.back:hover { background:var(--color-sand); color:var(--color-ink); }
+  /* The owner, 2026-12-15: opening Copilot must not lift its fold-away control. The head's buttons are 44 high from the
+     column's top, so the control (36, set 4 down) and the pane's title (44 high) share their middle line. */
+  ${WS} .conversation-tools .copilot-panel > .cp-head { min-block-size:44px; }
 }
 
 /* 2 · The head, a bar of its own. */
+/* The owner, 2026-12-15: a menu opened from the head fades in and out, and while it fades it is drawn in its own layer;
+   the head is lifted over the thread and the phone's reply bar, so nothing below is ever drawn across it. */
+${WS} .conv-top { position:relative; z-index:4; }
+${WS} .conv-top > .dhead, ${WS} .conv-top .conversation-actions { z-index:2; }
 ${WS} .conv-top { margin-inline:calc(-1 * var(--space-16)); padding-inline:var(--space-16); padding-block-end:var(--space-12); border-block-end:1px solid var(--color-border); }
 @media (min-width:1100px) { ${WS} .conv-top { margin-inline:calc(-1 * var(--space-24)); padding-inline:var(--space-24); } }
 ${WS} .face-link, ${WS} .msg-face { position:relative; }
@@ -274,6 +281,13 @@ ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:lin
   ${WS} > .conversation-tools .copilot-panel .cp-ask { background:transparent; }
   ${WS} > .conversation-tools .copilot-panel .cp-sources { background:var(--color-surface); }
   ${WS}:not([data-tool-open]) > .conversation-tools { margin-inline-end:calc(-340px - var(--space-8)); opacity:0; visibility:hidden; }
+}
+/* The owner, 2026-12-15: Copilot's box says its whole question ("Ask about this customer", and the longer French and
+   Spanish) where the screen has room for it; below 1440 the conversation's head keeps the room instead. */
+@media (min-width:1440px) and (min-height:640px) {
+  ${WS}[data-tool-open] { grid-template-columns:300px minmax(0, 1fr) calc(376px + var(--space-8)); }
+  ${WS} > .conversation-tools, [dir="rtl"] ${WS} > .conversation-tools { inline-size:376px; }
+  ${WS}:not([data-tool-open]) > .conversation-tools { margin-inline-end:calc(-376px - var(--space-8)); }
 }
 
 /* 8 · Set aside, and the team's notes (0245; the owner, 2026-12-01). Snooze and Done stand in the head as words; a note
