@@ -221,6 +221,11 @@ export interface AdvisorModel {
      * the entry it resolved to and what it named — never an answer or a figure (docs/architecture/ADVISOR-MEMORY.md §4).
      */
     earlier?: readonly { readonly question: string; readonly entry: string; readonly params: Readonly<Record<string, string | null>> }[];
+    /**
+     * Rule 189 — the kind of page the owner asks from, in English (src/advisor/here.ts, `HERE_FOR_MODEL`): never an id,
+     * a name or a figure. "this", "here", "these" and a question that names nothing are about it.
+     */
+    page?: string;
   }): Promise<{
     readonly pick: { id: string; period: string | null; customer: string | null; product: string | null; reference: string | null } | null;
     /** A4 — what the call used, for the ledger, whatever came back. */

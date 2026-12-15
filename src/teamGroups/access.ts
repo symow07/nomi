@@ -25,7 +25,8 @@ export const MONEY_ENTRIES: readonly string[] = ['A7', 'D1', 'D5', 'D7', 'D8', '
 /** The catalogue entries a group may be answered from, at its level now. */
 export function entriesFor(level: GroupLevel, money: boolean): readonly string[] {
   if (level === 'public') return PUBLIC_ENTRIES;
-  return CATALOGUE.map((e) => e.id).filter((id) => money || !MONEY_ENTRIES.includes(id));
+  // Rule 189 — P1 is about the app page Copilot is opened over: a group chat has none.
+  return CATALOGUE.map((e) => e.id).filter((id) => id !== 'P1' && (money || !MONEY_ENTRIES.includes(id)));
 }
 
 export type Present = {

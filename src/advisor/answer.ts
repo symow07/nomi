@@ -5,7 +5,8 @@ import type { Locale } from '../core/owner/i18n/locale.js';
 import type { MessageKey } from '../core/owner/i18n/messages.js';
 import { t } from '../api/web/say.js';
 import { CATALOGUE, entryOf } from './catalogue.js';
-import { READS, knownNames, type Door, type ReadCtx, type Sheet, type Params, type Source } from './reads.js';
+import { READS, knownNames, hereFocus, NO_FOCUS, type Door, type ReadCtx, type Sheet, type Params, type Source, type Focus } from './reads.js';
+import { HERE_FOR_MODEL, ABOUT_CUSTOMER, ABOUT_PRODUCT, ABOUT_ORDER, type Here } from './here.js';
 import { messages } from '../core/owner/i18n/messages.js';
 import { checkPhrasing } from './check.js';
 import type { Earlier } from './memory.js';
@@ -55,6 +56,13 @@ export type AskContext = {
   readonly entries?: readonly string[];
   /** Block G — no amount in any line (a group without money on). */
   readonly withoutMoney?: boolean;
+  /**
+   * Rule 189 — the page Copilot was opened over (src/advisor/here.ts); `focus`: the one record on it, once read
+   * (`hereFocus`). The model is told the kind of page only; the record fills what an entry about one customer, one
+   * product or one order leaves unnamed ("this customer", "how much is it?").
+   */
+  readonly here?: Here | null;
+  readonly focus?: Focus;
 };
 
 export const LANGUAGE: Readonly<Record<Locale, string>> = { en: 'English', zh: 'Simplified Chinese', ar: 'Arabic', es: 'Spanish', fr: 'French' };
@@ -101,16 +109,19 @@ export async function answerFollowUp(a: AskContext, question: string, earlier: r
   const known = knownQuestion(question);
   if (known && (!a.entries || a.entries.includes(known.entry))) return answerFromRecords(a, known, NO_PARAMS);
   let asked: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'];
+  // Rule 189 — the record on the page, read once (a failed read is no record: the question is still answered).
+  const at: AskContext = a.here && !a.focus ? { ...a, focus: await hereFocus({ db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now }, a.here).catch(() => NO_FOCUS) } : a;
   try {
     const r = await a.model.recognise({
       question, entries: CATALOGUE.filter((e) => !a.entries || a.entries.includes(e.id)).map((e) => ({ id: e.id, ask: e.ask })),
+      ...(a.here ? { page: HERE_FOR_MODEL[a.here.kind] } : {}),
       // Never an answer: the question, the entry and what it named, of this conversation's last three turns.
       ...(earlier.length ? { earlier: earlier.slice(-3).map((e) => ({ question: e.question, entry: e.entry, params: { ...e.params } })) } : {}),
     });
     counted(r.usage);
     asked = r.pick;
   } catch { return failed(); }
-  return answerPicked(a, question, asked, counted, done);
+  return answerPicked(at, question, asked, counted, done);
 }
 
 /**
@@ -131,12 +142,16 @@ export async function answerPicked(a: AskContext, question: string, asked: Await
   const entry = asked && (!a.entries || a.entries.includes(asked.id)) ? entryOf(asked.id) : undefined;
   if (!asked || !entry) return done({ kind: 'unknown', text: say('advisor.unknown') });
 
+  // Rule 189 — an entry about ONE customer, product or order with none named is about the one on the page.
+  const f = a.focus ?? NO_FOCUS;
   const params: Params = {
     period: asked.period && PERIODS.has(asked.period) ? asked.period as Params['period'] : null,
-    customer: asked.customer, product: asked.product, reference: asked.reference,
+    customer: asked.customer ?? (ABOUT_CUSTOMER.has(entry.id) ? f.customer : null),
+    product: asked.product ?? (ABOUT_PRODUCT.has(entry.id) ? f.product : null),
+    reference: asked.reference ?? (ABOUT_ORDER.has(entry.id) ? f.reference : null),
   };
   const ctx: ReadCtx = { db: a.db, businessId: bid.value, viewerId: a.viewerId, locale: a.locale, now: a.now, params, question,
-    ...(a.withoutMoney ? { withoutMoney: true } : {}) };
+    ...(a.withoutMoney ? { withoutMoney: true } : {}), ...(a.here ? { here: a.here } : {}), ...(a.focus ? { focus: a.focus } : {}) };
 
   if (entry.kind === 'notStored') return done({ kind: 'notStored', text: say(entry.says!) }, entry.id, params);
 
