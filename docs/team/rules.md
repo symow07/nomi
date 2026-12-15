@@ -6,15 +6,15 @@ takes the next free number, a line here, and its text in the area's file.
 
 | Area | File | Read it before touching |
 |---|---|---|
-| Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: the disclosure gate, Stop, ceilings, the ramp, the send path. |
-| The assistant | [`rules/assistant.md`](rules/assistant.md) | How the assistant answers: honesty, hand-offs, voice, procedures, Copilot. |
+| Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: disclosure, Stop, ceilings, ramp, send path. |
+| The assistant | [`rules/assistant.md`](rules/assistant.md) | How it answers: honesty, hand-offs, voice, procedures, Copilot. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
-| Pages and design | [`rules/pages.md`](rules/pages.md) | How owner pages are built: design, values, Today, the calendar, navigation, Reports, help. |
-| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, the conversation page, the reply box, the customer record. |
+| Pages and design | [`rules/pages.md`](rules/pages.md) | Owner pages: design, values, Today, calendar, navigation, Reports, help. |
+| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, conversation page, reply box, customer record. |
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
 | Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; how alerts reach the owner. |
 | Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
-| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, its team, Practice, what only the operator does. |
+| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator-only work. |
 | Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
 | Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Who changes money, billing, the public site, passwords, deletion. |
 | Books | [`rules/books.md`](rules/books.md) | Invoices, spending, bank, reports, tax, country packs. |
@@ -212,6 +212,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **186** Text has room in its box · [`pages`](rules/pages.md)
 - **188** Site: Coming soon · [`pages`](rules/pages.md)
 - **189** Copilot knows its page · [`assistant`](rules/assistant.md)
+- **190** Conversation holds still · [`inbox`](rules/inbox.md)
 
 ## Read next
 
