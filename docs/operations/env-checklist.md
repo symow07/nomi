@@ -132,6 +132,26 @@ media setting to keep in step with it.
 | `PUBLIC_BASE_URL` | starts with `https://`, when set | The address buyers reach this installation at. Every quote carries a proof link built on it (G11). **Unset, no link is attached** and the owner is told why on the conversation. https only: the link is forwarded to a stranger's phone. |
 | `SITE_HOSTS` | comma list of host names, when set | Phase 5 — the hosts that are the public site, e.g. `nomidoes.com,www.nomidoes.com`. On one of them `/` is the site (`src/api/web/site.ts`), `/privacy` `/terms` `/data-deletion` are served as everywhere, and `/app…` `/login` `/signup` `/verify` answer 301 to the same path on `PUBLIC_BASE_URL` (which must then be set; without it they are served in place). The host of `PUBLIC_BASE_URL` is ignored if listed. **Unset, no host is the site** and `/` is the door everywhere. The page can be read on any host at `/site` (noindex). DNS steps: `docs/operations/SITE-DNS.md`. |
 
+### Read by one feature, each optional
+
+Found missing from this page on 2026-12-16: the check that keeps it complete looked for `process.env` only, and these
+are read from an `env` handed to the feature. It looks for both now.
+
+| Variable | Shape | What it is |
+|---|---|---|
+| `LLM_FALLBACK_BASE_URL` · `LLM_FALLBACK_API_KEY` · `LLM_FALLBACK_MODEL` | all three or none: an `https://` address, a key of ≥ 16 chars, a model name | A second model provider. Configured, it is checked every five minutes and `/health` says whether it answers. A half-set trio is warned about and unused. |
+| `LLM_FALLBACK` | `on` | Only with this does the second provider answer customers when the first fails. Unset, it is checked and never used. |
+| `SEARCH_BY_MEANING` | `off` | Switches off the search by meaning, which is on only when the model provider is OpenAI itself. |
+| `ADVISOR_KEY` | 64 hex chars | Seals Copilot's kept conversations (`docs/architecture/ADVISOR-MEMORY.md`, D8). Unset or malformed: Copilot answers, and nothing is kept. |
+| `ADVISOR_KEY_PREVIOUS` | 64 hex chars | Only during a rotation: the key `ADVISOR_KEY` replaced. |
+| `DOCUMENT_STORES` | JSON, e.g. `{"default":"database"}` | Where each residency's papers are kept: `database` or `directory:/path`. Unset: the database. A map that cannot be read stops the boot. |
+| `MONTH_REPORT_MAIL` | `on` | Sends each owner the month's report on the 1st. Unset: not sent. |
+| `OPERATOR_PERSON` | a person's name | Who runs Nomi, named on the legal pages. Unset: they name nobody. |
+| `META_ADS_LOGIN_CONFIG_ID` | digits | The Meta login configuration that asks for `ads_read` alone. Unset: connecting ad spend is not offered. |
+| `META_COMMENTS_LOGIN_CONFIG_ID` | ≥ 5 digits | The Meta login configuration for Instagram comments. Unset: it is not offered. |
+| `SHOPIFY_APP_CLIENT_ID` · `SHOPIFY_APP_CLIENT_SECRET` | both or neither | The Shopify app behind "Connect" for a store. Unset: the one-button connection is not offered. |
+| `SHOPIFY_EMBED_APP` | 32 hex chars | The Shopify app that carries the website chat, when it is not the one above. |
+
 > Until G2b (2026-09-10) the worker was never given these, however the host was
 > configured, so she refused every voice note and every photo in production.
 

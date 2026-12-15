@@ -26,6 +26,8 @@ async function envNames(dir = SRC): Promise<ReadonlySet<string>> {
     else if (entry.name.endsWith('.ts')) {
       const src = await readFile(at, 'utf8');
       for (const m of src.matchAll(/process\.env\[?['"]([A-Z][A-Z0-9_]{2,})['"]\]?/g)) found.add(m[1]!);
+      // `env['LLM_FALLBACK_MODEL']` — read from an environment handed to the function (fifteen were missed, 2026-12-16).
+      for (const m of src.matchAll(/\benv\['([A-Z][A-Z0-9_]{2,})'\]/g)) found.add(m[1]!);
       // `intEnv('DATABASE_POOL_MAX', 10)` — read through a helper, still read.
       for (const m of src.matchAll(/intEnv\(\s*'([A-Z][A-Z0-9_]{2,})'/g)) found.add(m[1]!);
     }
