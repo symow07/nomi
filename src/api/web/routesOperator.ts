@@ -15,7 +15,7 @@ import {
   type OperatorSessionRow, operatorPasskeyIds, issuePasskeyOpenChallenge, operatorPasskeyKey, refusedOperatorPasskey,
   openOperatorSessionWithPasskey, opPasskeys, opPasskeyAddChallenge, opPasskeyAdd, opPasskeyRemove,
 } from '../../db/operatorConsole.js';
-import { newPasskeyChallenge, hashPasskeyChallenge, passkeyParty, checkRegistration, checkAssertion, assertionCredential } from '../../security/passkey.js';
+import { newPasskeyChallenge, hashPasskeyChallenge, passkeyParty, registrationVerdict, checkAssertion, assertionCredential } from '../../security/passkey.js';
 import { providerHealth } from '../../db/providerState.js';
 import { readSchemaState } from '../../db/schemaVersion.js';
 import { decryptSecret } from '../../security/credentials.js';
@@ -349,8 +349,14 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
   }));
   app.post(`${OPERATOR_BASE}/passkeys/add`, consoleJson(async ({ token }, body, reply) => {
     const challenge = challengeOf(body['clientDataJSON']);
-    const k = challenge ? checkRegistration(body, { challenge, origin: party!.origin, rpId: party!.rpId }) : null;
-    if (!challenge || !k) return nope(reply, 'The passkey could not be checked. Try again.');
+    const v = challenge ? registrationVerdict(body, { challenge, origin: party!.origin, rpId: party!.rpId }) : null;
+    if (!challenge || !v || !v.ok) {
+      // The word is the first check that failed, so a refusal can be told apart in the log and on the page.
+      const why = v && !v.ok ? v.why : 'challenge';
+      app.log.warn({ passkey_refused: why, expected_origin: party!.origin, saw_origin: v && !v.ok ? v.sawOrigin : undefined }, 'operator passkey not added');
+      return nope(reply, `The passkey could not be checked (${why}). Try again.`);
+    }
+    const k = v.passkey;
     const name = typeof body['name'] === 'string' ? body['name'] : '';
     const r = await opPasskeyAdd(deps.db, token, hashPasskeyChallenge(challenge), { ...k, name });
     if (r === 'added') return json(reply, { ok: true, to: `${OPERATOR_BASE}/passkeys?done=added` });
