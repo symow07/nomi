@@ -37,6 +37,13 @@ export const BUDGET = {
 
 /** ── Design tokens (the web surface renders FROM these) ────────────────── */
 
+/** One font order per language, led by its own face; the other scripts after it, then the device's. */
+const SANS = {
+  en: `"Inter", "Noto Sans", "Noto Sans SC", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,
+  zh: `"Noto Sans SC", "Inter", "Noto Sans", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,
+  ar: `"Vazirmatn", "Inter", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", system-ui, sans-serif`,
+} as const;
+
 /**
  * Formerly `PWA_TOKENS`, which was the reason nobody noticed the problem: there
  * is no PWA and there never was, so a name promising a future artifact let the
@@ -76,22 +83,13 @@ export const DESIGN_TOKENS = {
     //
     // THE FONT REWORK (rule 184, the owner's pick 2026-12-14: "A: Inter + Newsreader"): Inter leads Latin, Vazirmatn
     // leads Arabic, Noto Sans SC still leads Chinese. The Noto faces stay after them for any character they lack.
-    family: {
-      en: `"Inter", "Noto Sans", "Noto Sans SC", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,
-      zh: `"Noto Sans SC", "Inter", "Noto Sans", "Vazirmatn", "Noto Sans Arabic", system-ui, sans-serif`,
-      ar: `"Vazirmatn", "Inter", "Noto Sans Arabic", "Noto Sans", "Noto Sans SC", system-ui, sans-serif`,
-    },
+    family: SANS,
     /**
-     * The serif voice. Anything a PERSON says is set in this — the assistant's
-     * drafts, a customer's quoted words. Sans is what the PRODUCT says: labels,
-     * nav, counts, buttons. The distinction is the point; do not use it for
-     * emphasis. Arabic speech is Naskh, the hand running text is read in.
+     * The voice: what a PERSON says, the assistant's drafts and a customer's quoted words. It was a serif of its own
+     * until the working app became one sans (2026-11-13); since 2026-12-16 its files are gone and it is the same order
+     * as `family`. The name stays, so the sheets still say which words are a person's.
      */
-    voice: {
-      en: `"Noto Serif", "Noto Serif SC", "Noto Naskh Arabic", Georgia, serif`,
-      zh: `"Noto Serif SC", "Noto Serif", "Noto Naskh Arabic", serif`,
-      ar: `"Noto Naskh Arabic", "Noto Serif", "Noto Serif SC", serif`,
-    },
+    voice: SANS,
     /**
      * Rule 166 (the owner's mockups, 2026-12-11) — Today's display serif: its title, headings and big figures, never
      * a sentence. Newsreader draws Latin and figures only; a Chinese or Arabic word falls to the sans after it.
@@ -165,7 +163,7 @@ export const DESIGN_TOKENS = {
      *   semibold 600  a section heading, a person's name, the primary act, a state
      *   bold 700      a page title, the brand
      *
-     * The voice (Serif) is 400 only, as before.
+     * The voice draws the same files (see `voice`).
      */
     weight: { light: 300, regular: 400, medium: 500, semibold: 600, bold: 700 },
     /**
