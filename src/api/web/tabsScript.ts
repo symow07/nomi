@@ -22,7 +22,8 @@ export const TABS_SCRIPT = `(function () {
     var r = el.getBoundingClientRect();
     pill.style.inlineSize = r.width + 'px';
     pill.style.blockSize = r.height + 'px';
-    pill.style.transform = 'translate(' + (r.left - base.left) + 'px, ' + (r.top - base.top) + 'px)';
+    var x = w.getComputedStyle(nav).direction === 'rtl' ? r.right - base.right : r.left - base.left;
+    pill.style.transform = 'translate(' + x + 'px, ' + (r.top - base.top) + 'px)';
     pill.setAttribute('data-on', '');
   }
   place(here, true);

@@ -66,9 +66,10 @@ export const GLASS_CSS = `
   ${HEAD} .conversation-actions :is(.cp-open, .conv-snooze > summary, .conv-more > summary) { background:transparent; border-color:transparent; box-shadow:none; }
   ${HEAD} .conversation-actions .conv-done { font-size:0; }
   ${HEAD} > .catchup > .cu-line > .cu-fact { display:none; }
-  ${HEAD} > .catchup { grid-column:2; grid-row:1; display:grid; grid-template-columns:36px minmax(0, 1fr); grid-template-rows:auto auto; align-items:center;
+  ${HEAD} > .catchup { grid-column:2; grid-row:1; display:grid; grid-template-columns:36px minmax(0, 1fr); grid-template-rows:auto auto; grid-template-areas:none; align-items:center;
     column-gap:var(--space-8); row-gap:0; margin:0; padding:0; min-inline-size:0; }
   ${HEAD} > .catchup > .face-link { grid-column:1; grid-row:1 / 3; }
+  ${HEAD} > .catchup > .cu-ch { grid-area:auto; grid-column:1; grid-row:1 / 3; align-self:center; inset-block-start:var(--space-12); }
   ${HEAD} > .catchup .face-l { inline-size:36px; block-size:36px; font-size:var(--font-size-small); }
   ${HEAD} > .catchup > h1.who { grid-column:2; grid-row:1; display:block; margin:0; font-size:var(--font-size-base); font-weight:600; line-height:1.25;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -76,7 +77,9 @@ export const GLASS_CSS = `
     overflow:hidden; white-space:nowrap; font-size:var(--font-size-caption); }
   ${HEAD} > .catchup > .cu-line > * { flex:none; margin:0; }
   ${HEAD} > .catchup > .cu-line .pill { padding:0; background:transparent; font-size:var(--font-size-caption); }
-  ${HEAD} > .catchup > :not(.face-link, h1.who, .cu-line, .cu-ch) { display:none; }
+  ${HEAD} > .catchup > :not(.face-link, h1.who, .cu-line, .cu-ch, .cu-who) { display:none; }
+  /* A teammate with this conversation open stays named, on a line of its own under the state. */
+  ${HEAD} > .catchup > .cu-who { grid-column:2; grid-row:3; margin:0; font-size:var(--font-size-caption); }
   /* Its foot bar (Hand to me) fills the room under the status bar and stands clear of the home indicator. */
   .owner-shell .conversation-workspace > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) { min-block-size:calc(100dvh - env(safe-area-inset-top)); }
   .owner-shell .conversation-workspace > .conv:has(> .conv-acts:not([data-band]) > .takeover.dock) > .conv-acts { padding-block-end:max(var(--space-16), env(safe-area-inset-bottom)); }
