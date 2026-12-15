@@ -11,6 +11,7 @@ import { parseCookies } from './session.js';
 import { makeThrottle, callerKey } from './throttle.js';
 import * as show from './values.js';
 import { widgetScript } from '../../channels/web_chat/widget.js';
+import { icon } from './icons.js';
 import { inkOn } from '../../core/channel/webChatLook.js';
 import { chatLogo, loadLook } from '../../db/webChatLook.js';
 import { cleanPagePath, notePage, noteSeen } from '../../db/webChatVisits.js';
@@ -74,49 +75,84 @@ function giveVisitor(reply: FastifyReply, key: string, deps: WebChatDeps): strin
 
 const CSS = `
   main.chat-main { max-width:var(--measure-form); padding:var(--space-24) var(--space-16) var(--space-48); }
-  .chat-win { background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift2); overflow:hidden; display:flex; flex-direction:column; }
-  .chat-head { display:flex; align-items:center; gap:var(--space-12); padding:var(--space-16); background:var(--color-ink); color:var(--color-surface); }
-  .chat-head h1 { margin:0; font-size:var(--font-size-base); line-height:var(--line-height-tight); color:inherit; font-weight:700; flex:1; min-width:0; }
-  .chat-head p { margin:0; font-size:var(--font-size-small); color:inherit; opacity:.8; }
-  .chat-logo { flex:none; width:40px; height:40px; border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
+  .chat-win { background:var(--color-surface); border-radius:var(--radius-hero); box-shadow:var(--shadow-lift2); overflow:hidden; display:flex; flex-direction:column; }
+  .chat-head { display:flex; align-items:center; gap:var(--space-12); padding:var(--space-16) var(--space-12) var(--space-16) var(--space-16); background:var(--color-surface); color:var(--color-ink);
+    border-block-end:1px solid var(--color-border); }
+  .chat-head h1 { margin:0; font-size:var(--font-size-base); line-height:var(--line-height-tight); color:inherit; font-weight:600; }
+  .chat-head p { display:flex; align-items:center; gap:var(--space-8); margin:var(--space-4) 0 0; font-size:var(--font-size-caption); line-height:var(--line-height-tight); color:var(--color-ink-secondary); }
+  .chat-head p.ok::before { content:""; flex:none; width:7px; height:7px; border-radius:var(--radius-chip); background:var(--color-ok); box-shadow:0 0 0 3px var(--color-ok-wash); }
+  .chat-logo { flex:none; width:36px; height:36px; border-radius:var(--radius-control); background:var(--color-ink); color:var(--color-surface); display:flex; align-items:center; justify-content:center;
+    font-size:var(--font-size-small); font-weight:600; overflow:hidden; }
+  .chat-logo.pic { background:var(--color-surface); box-shadow:inset 0 0 0 1px var(--color-border); }
   .chat-logo img { width:100%; height:100%; object-fit:contain; }
+  .chat-av { width:26px; height:26px; border-radius:var(--radius-control); font-size:var(--font-size-caption); }
   .chat-who-is { flex:1; min-width:0; }
-  .chat-close { flex:none; min-height:44px; min-width:44px; padding:0; border-radius:var(--radius-chip); background:transparent; color:inherit; font-size:var(--font-size-title); line-height:1; }
-  .chat-body { padding:var(--space-16); background:var(--color-paper); }
+  .chat-close { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:0; border-radius:var(--radius-chip); background:transparent; color:var(--color-ink); }
+  .chat-close span { display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:var(--radius-chip); background:var(--color-paper); }
+  .chat-close:hover span { background:var(--color-border); }
+  .chat-body { padding:var(--space-16); background:var(--color-surface); }
   .chat-thread { margin:0; }
-  .chat-empty { margin:0; max-width:85%; padding:var(--space-8) var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border); color:var(--color-ink); }
+  .chat-empty { position:relative; margin:0 0 0 calc(26px + var(--space-8)); max-width:85%; width:fit-content; padding:var(--space-8) var(--space-12); border-radius:var(--radius-panel) var(--radius-panel) var(--radius-panel) var(--space-4);
+    background:var(--color-paper); color:var(--color-ink); }
   .chat-lines { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-8); }
-  .chat-line { max-width:85%; margin:0; padding:var(--space-8) var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border);
+  .chat-line { max-width:85%; margin:0; padding:var(--space-8) var(--space-12); border-radius:var(--radius-panel) var(--radius-panel) var(--radius-panel) var(--space-4); background:var(--color-paper);
     white-space:pre-wrap; overflow-wrap:break-word; color:var(--color-ink); }
-  .chat-line.mine { align-self:flex-end; background:var(--color-ink); border-color:transparent; color:var(--color-surface); }
-  .chat-who { display:block; font-size:var(--font-size-caption); opacity:.75; white-space:normal; }
-  .chat-state { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); font-size:var(--font-size-caption); white-space:normal; }
-  .chat-line.failed { border-color:var(--color-warn); }
-  .chat-line.failed .chat-state { color:var(--color-surface); }
-  .chat-retry { min-height:44px; padding:0 var(--space-12); font:inherit; font-weight:600; background:var(--color-surface); color:var(--color-ink); }
-  .chat-typing { align-self:flex-start; display:flex; gap:var(--space-4); padding:var(--space-12); border-radius:var(--radius-card); background:var(--color-surface); border:1px solid var(--color-border); list-style:none; margin:0; }
+  .chat-line:not(.mine) { position:relative; margin-inline-start:calc(26px + var(--space-8)); }
+  .chat-line > .chat-av, .chat-empty > .chat-av { position:absolute; inset-inline-start:calc(-26px - var(--space-8)); bottom:0; }
+  .chat-line.mine { align-self:flex-end; background:var(--color-ink); color:var(--color-surface); border-radius:var(--radius-panel) var(--radius-panel) var(--space-4) var(--radius-panel); }
+  .chat-who { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .chat-state { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); font-size:var(--font-size-caption); white-space:normal; opacity:.75; }
+  .chat-line.failed { box-shadow:0 0 0 2px var(--color-warn); }
+  .chat-line.failed .chat-state { color:var(--color-surface); opacity:1; }
+  .chat-retry { min-height:44px; padding:0 var(--space-12); font:inherit; font-weight:600; background:var(--color-surface); color:var(--color-ink); border-radius:var(--radius-chip); }
+  .chat-typing { align-self:flex-start; display:flex; gap:var(--space-4); margin:0 0 0 calc(26px + var(--space-8)); padding:var(--space-12) var(--space-16);
+    border-radius:var(--radius-panel) var(--radius-panel) var(--radius-panel) var(--space-4); background:var(--color-paper); list-style:none; }
   .chat-typing i { width:6px; height:6px; border-radius:var(--radius-chip); background:var(--color-ink-secondary); opacity:.5; }
-  .chat-asks { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-8); margin-top:var(--space-12); }
+  .chat-asks { display:flex; flex-direction:column; margin:var(--space-8) 0 0 calc(26px + var(--space-8)); border-radius:var(--radius-panel); background:var(--color-surface);
+    border:1px solid var(--color-border); box-shadow:var(--shadow-lift1); overflow:hidden; }
   .chat-ask { margin:0; }
-  .chat-ask button { min-height:44px; padding:0 var(--space-16); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-ink); font-weight:500; }
+  .chat-ask + .chat-ask { border-block-start:1px solid var(--color-border); }
+  .chat-ask button { display:flex; align-items:center; gap:var(--space-12); width:100%; min-height:48px; padding:var(--space-12) var(--space-12) var(--space-12) var(--space-16); border:0; border-radius:0;
+    background:transparent; color:var(--color-ink); font:inherit; font-size:var(--font-size-small); font-weight:500; text-align:start; }
+  .chat-ask button:hover { background:var(--color-paper); }
+  .chat-ask button span { flex:1; }
+  .chat-ask svg { flex:none; width:18px; height:18px; color:var(--color-ink); }
+  .chat-close svg { width:18px; height:18px; }
+  .chat-send svg { width:18px; height:18px; }
+  :dir(rtl) .chat-ask svg, [dir=rtl] .chat-ask svg { transform:scaleX(-1); }
   .chat-again { margin:var(--space-8) 0 0; font-size:var(--font-size-small); }
   .chat-again a { display:inline-flex; align-items:center; min-height:44px; }
   .js .chat-again { display:none; }
-  .chat-form { display:flex; align-items:flex-end; gap:var(--space-8); padding:var(--space-8) var(--space-8) var(--space-8) var(--space-16); border-block-start:1px solid var(--color-border); background:var(--color-surface); flex-wrap:wrap; }
-  .chat-form p[role=alert] { flex-basis:100%; margin:0; font-size:var(--font-size-small); }
+  .chat-form { display:flex; flex-direction:column; gap:var(--space-8); padding:var(--space-8) var(--space-12) var(--space-4); background:var(--color-surface); }
+  .chat-form p[role=alert] { margin:0; padding:0 var(--space-4); font-size:var(--font-size-small); }
   .chat-form label { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .chat-pill { display:flex; align-items:flex-end; gap:var(--space-8); padding:0 var(--space-4) 0 var(--space-16); border-radius:var(--radius-hero);
+    background:var(--color-paper); box-shadow:inset 0 0 0 1px var(--color-border); transition:box-shadow var(--motion-fast) var(--motion-ease); }
+  .chat-pill:focus-within { box-shadow:inset 0 0 0 1.5px var(--color-ink); background:var(--color-surface); }
   .chat-form textarea { flex:1; min-width:0; min-height:44px; max-height:8em; font:inherit; padding:var(--space-12) 0; border:0; background:transparent; color:var(--color-ink); resize:none; }
-  .chat-form textarea:focus { outline:none; }
+  /* the box shows focus on its pill edge (below), so the text field draws no glow of its own */
+  .chat-form textarea:focus, .chat-form textarea:focus-visible { outline:none; box-shadow:none !important; }
   .chat-send { display:flex; }
-  .chat-form button { min-height:44px; padding:0 var(--space-16); font:inherit; font-weight:600; border-radius:var(--radius-chip); }
+  .chat-form button { min-height:44px; min-width:44px; padding:0; border:0; font:inherit; background:transparent; }
+  .chat-send button { display:flex; align-items:center; justify-content:center; border-radius:var(--radius-chip); color:var(--color-surface); }
+  .chat-send i { display:flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:var(--radius-chip); background:var(--color-ink);
+    transition:opacity var(--motion-fast) var(--motion-ease); }
+  .chat-form:has(textarea:placeholder-shown) .chat-send i { opacity:.25; }
+  .chat-send button span { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .chat-status { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  .chat-foot { margin:0; padding:0 var(--space-16) var(--space-8); font-size:var(--font-size-caption); color:var(--color-ink-secondary); background:var(--color-surface); }
+  .chat-foot { margin:0; padding:var(--space-4) var(--space-16) var(--space-12); font-size:var(--font-size-caption); color:var(--color-ink-secondary); background:var(--color-surface); }
+  .chat-foot a { color:inherit; }
   main.chat-main.framed { max-width:100%; height:100vh; height:100dvh; padding:0; }
   .framed .chat-win { height:100%; border-radius:0; box-shadow:none; }
   .framed .chat-body { flex:1; min-height:0; overflow:auto; }
   @keyframes chat-dot { to { opacity:1; transform:translateY(var(--travel-rise)); } }
   @media (prefers-reduced-motion:no-preference) { .chat-typing i { animation:chat-dot var(--motion-normal) var(--motion-ease) infinite alternate; } .chat-typing i + i { animation-delay:var(--motion-fast); } }
 `;
+
+/** Rule 197 — the window's three small drawings, from the one icon family: close (a chevron down), a one-tap question's arrow, send (an arrow up). */
+const CHEVRON = icon('pick');
+const ARROW = icon('go');
+const SEND = icon('send');
 
 /** A value placed in the script: JSON, and never able to close the script element. */
 const js = (v: unknown): string => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -188,14 +224,16 @@ export type ChatPageLook = {
 const NO_LOOK: ChatPageLook = { tone: null, greeting: null, questions: [], logo: null };
 
 /**
- * Rule 173 — a colour the owner picked, drawn: the head, the customer's own bubbles and the buttons. Written as plain
+ * Rule 173 — a colour the owner picked, drawn (where, since rule 197: below). Written as plain
  * rules with the colour itself (a validated #rrggbb, never a custom property: the page owns no token for a business's
  * colour), and the words on it light or dark, whichever reads.
  */
 function toneCss(tone: string | null): string {
   if (!tone || !/^#[0-9a-f]{6}$/.test(tone)) return '';
   const words = inkOn(tone) === 'light' ? 'var(--color-surface)' : 'var(--color-ink)';
-  return `\n  .chat-head, .chat-line.mine, .chat-form button { background:${tone}; color:${words}; }\n  .chat-logo { color:${tone}; }\n  .chat-ask button { border-color:${tone}; color:${tone}; }`;
+  // Rule 197 — the colour sits only where the customer acts or wrote: their own bubbles, the send button, the shop's
+  // mark (when it has no logo) and the one-tap questions' arrows. The window itself stays white.
+  return `\n  .chat-line.mine, .chat-send i, .chat-logo:not(.pic) { background:${tone}; color:${words}; }\n  .chat-ask svg { color:${tone}; }`;
 }
 
 export function renderChatPage(o: {
@@ -215,21 +253,25 @@ export function renderChatPage(o: {
   const framed = o.framed === true && embed !== null;
   const q = embed ? `?v=${esc(embed)}${framed ? '&amp;w=1' : ''}` : '';
   const self = `/chat/${esc(o.key)}${q}`;
-  const line = (x: ChatLine, i: number) => `<li class="chat-line${x.mine ? ' mine' : ''}"${i === o.lines.length - 1 ? ' id="latest"' : ''}><span class="chat-who">${esc(x.mine ? t(l, 'chat.you') : o.business)} · ${esc(show.when(l, x.at, o.now))}</span><div dir="auto">${esc(x.text)}</div></li>`;
+  // Rule 197 — the shop's small mark beside what the shop said (its logo, or its first letter), as on the head.
+  const initial = [...o.business.trim()][0] ?? '';
+  const mark = (cls: string) => look.logo
+    ? `<span class="chat-logo pic ${cls}" aria-hidden="true"><img src="${esc(look.logo)}" alt="" /></span>`
+    : `<span class="chat-logo ${cls}" aria-hidden="true">${esc(initial.toLocaleUpperCase(l))}</span>`;
+  const line = (x: ChatLine, i: number) => `<li class="chat-line${x.mine ? ' mine' : ''}"${i === o.lines.length - 1 ? ' id="latest"' : ''}>${x.mine ? '' : mark('chat-av')}<span class="chat-who">${esc(x.mine ? t(l, 'chat.you') : o.business)} · ${esc(show.when(l, x.at, o.now))}</span><div dir="auto">${esc(x.text)}</div></li>`;
   const notice = o.notice ? `<p role="alert">${esc(t(l, o.notice === 'off' ? 'chat.off' : 'chat.tooLong'))}</p>` : '';
   const pageField = framed && o.pagePath ? `<input type="hidden" name="p" value="${esc(o.pagePath)}" />` : '';
   const hidden = (n: string) => `<input type="hidden" name="n" value="${esc(n)}" />${embed ? `<input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '<input type="hidden" name="w" value="1" />' : ''}${pageField}`;
   // Rule 173 — the head is the business's: its logo (or the first letter of its name) and its name; nothing says Nomi.
-  const initial = [...o.business.trim()][0] ?? '';
-  const logo = look.logo ? `<span class="chat-logo"><img src="${esc(look.logo)}" alt="" /></span>` : `<span class="chat-logo" aria-hidden="true">${esc(initial.toLocaleUpperCase(l))}</span>`;
-  const head = `<header class="chat-head">${logo}<div class="chat-who-is"><h1><bdi>${esc(o.business)}</bdi></h1><p>${esc(t(l, 'chat.lede', { business: o.business }))}</p></div>${framed ? `<button class="chat-close" type="button" data-close aria-label="${esc(t(l, 'webChat.close'))}">×</button>` : ''}</header>`;
+  const logo = mark('chat-mark');
+  const head = `<header class="chat-head">${logo}<div class="chat-who-is"><h1><bdi>${esc(o.business)}</bdi></h1><p class="ok">${esc(t(l, 'chat.lede', { business: o.business }))}</p></div>${framed ? `<button class="chat-close" type="button" data-close aria-label="${esc(t(l, 'webChat.close'))}"><span>${CHEVRON}</span></button>` : ''}</header>`;
   const first = look.greeting ?? t(l, framed ? 'webChat.hello' : 'chat.empty');
   // The one-tap questions: before the first message only. Each is its own small form, so they work with no script.
   const asks = !o.lines.length && look.questions.length
-    ? `<div class="chat-asks">${look.questions.map((x) => `<form class="chat-ask" method="post" action="/chat/${esc(o.key)}">${hidden(nonce())}<input type="hidden" name="text" value="${esc(x)}" /><button type="submit" dir="auto">${esc(x)}</button></form>`).join('')}</div>` : '';
+    ? `<div class="chat-asks">${look.questions.map((x) => `<form class="chat-ask" method="post" action="/chat/${esc(o.key)}">${hidden(nonce())}<input type="hidden" name="text" value="${esc(x)}" /><button type="submit"><span dir="auto">${esc(x)}</span>${ARROW}</button></form>`).join('')}</div>` : '';
   const body = `<div class="chat-win">${head}
     <div class="chat-body">
-    <div class="chat-thread" id="chat-thread" data-mark="${esc(o.mark)}">${o.lines.length ? `<ol class="chat-lines">${o.lines.map(line).join('')}</ol>` : `<p class="chat-empty" dir="auto">${esc(first)}</p>`}</div>
+    <div class="chat-thread" id="chat-thread" data-mark="${esc(o.mark)}">${o.lines.length ? `<ol class="chat-lines">${o.lines.map(line).join('')}</ol>` : `<p class="chat-empty" dir="auto">${mark('chat-av')}${esc(first)}</p>`}</div>
     ${asks}
     <p class="chat-again"><a href="${self}#latest">${esc(t(l, 'chat.refresh'))}</a></p>
     </div>
@@ -237,8 +279,8 @@ export function renderChatPage(o: {
     <form class="chat-form" method="post" action="/chat/${esc(o.key)}">
       ${notice}<input type="hidden" name="n" value="${esc(nonce())}" />${embed ? `\n      <input type="hidden" name="v" value="${esc(embed)}" />` : ''}${framed ? '\n      <input type="hidden" name="w" value="1" />' : ''}${pageField}
       <label for="chat-text">${esc(t(l, 'chat.label'))}</label>
-      <textarea id="chat-text" name="text" required maxlength="${MAX}" dir="auto" rows="1" placeholder="${esc(t(l, 'webChat.placeholder'))}"></textarea>
-      <div class="chat-send"><button type="submit">${esc(t(l, 'chat.send'))}</button></div>
+      <div class="chat-pill"><textarea id="chat-text" name="text" required maxlength="${MAX}" dir="auto" rows="1" placeholder="${esc(t(l, 'webChat.placeholder'))}"></textarea>
+      <div class="chat-send"><button type="submit"><i>${SEND}</i><span>${esc(t(l, 'chat.send'))}</span></button></div></div>
     </form>
     <p class="chat-foot">${esc(t(l, 'chat.kept', { business: o.business }))} <a href="/privacy"${embed ? ' target="_blank" rel="noopener"' : ''}>${esc(t(l, 'chat.privacy'))}</a></p>
     </div>
