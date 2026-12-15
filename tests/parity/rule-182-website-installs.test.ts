@@ -68,9 +68,9 @@ describe('rule 182 · the WordPress plugin', () => {
   });
   it('the plugin and the page never say "Nomi" (no word of ours where the shop\'s people read)', () => {
     for (const f of wordpressPluginFiles(CHAT, '1.0.0')!) expect(f.text.toLowerCase()).not.toContain('nomi');
-    const liquid = readFileSync('integrations/shopify-theme/blocks/website-chat.liquid', 'utf8');
+    const liquid = readFileSync('integrations/shopify-app/extensions/website-chat/blocks/website-chat.liquid', 'utf8');
     expect(liquid.toLowerCase()).not.toContain('nomi');
-    expect(readFileSync('integrations/shopify-theme/locales/en.default.json', 'utf8').toLowerCase()).not.toContain('nomi');
+    expect(readFileSync('integrations/shopify-app/extensions/website-chat/locales/en.default.json', 'utf8').toLowerCase()).not.toContain('nomi');
   });
   it('the download is the owner\'s, a GET that changes nothing', () => {
     const src = webAppSource();
@@ -92,12 +92,12 @@ describe('rule 182 · the Shopify theme embed', () => {
     expect(shopifyEmbedLink('https://verbena.myshopify.com', 'not-an-app')).toBeNull();
   });
   it('the embed is a body block with one field, and draws the line only for an https chat address', () => {
-    const liquid = readFileSync('integrations/shopify-theme/blocks/website-chat.liquid', 'utf8');
+    const liquid = readFileSync('integrations/shopify-app/extensions/website-chat/blocks/website-chat.liquid', 'utf8');
     expect(liquid).toContain('"target": "body"');
     expect(liquid).toContain('"id": "chat_address"');
     expect(liquid).toContain("{%- if starts == 'https://' and parts.size == 2 -%}");
     expect(liquid).toContain('<script src="{{ chat | escape }}/widget.js" async></script>');
-    expect(readFileSync(`integrations/shopify-theme/blocks/${SHOPIFY_EMBED_HANDLE}.liquid`, 'utf8')).toBe(liquid);
+    expect(readFileSync(`integrations/shopify-app/extensions/website-chat/blocks/${SHOPIFY_EMBED_HANDLE}.liquid`, 'utf8')).toBe(liquid);
   });
   it('with the app: the chat address, Copy and "Turn on in your theme"; without: the line by hand only', () => {
     const base = { look: { ...DEFAULT_LOOK, platform: 'shopify' as const }, business: 'Verbena', logo: null };

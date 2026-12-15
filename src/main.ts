@@ -216,7 +216,7 @@ export type ProdConfig = {
   PUBLIC_BASE_URL?: string;
   /**
    * Rule 182 — the client ID of the Shopify app that carries the website chat's theme app embed
-   * (integrations/shopify-theme). Optional: absent, the Shopify steps say to paste the line by hand, as before.
+   * (integrations/shopify-app/extensions/website-chat). Optional: absent, the Shopify steps say to paste the line by hand, as before.
    */
   SHOPIFY_EMBED_APP?: string;
   /**

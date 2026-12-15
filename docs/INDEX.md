@@ -253,6 +253,7 @@ Notes that sit beside the code they describe.
 - [`assets/vendor/thinking-orbs/0.3.2/README.md`](../assets/vendor/thinking-orbs/0.3.2/README.md): thinking-orbs 0.3.2: the drawing core only.
 - [`backup/README.md`](../backup/README.md): The scheduled backup.
 - [`docs/README.md`](../docs/README.md): The documents.
-- [`integrations/shopify-theme/README.md`](../integrations/shopify-theme/README.md): The website chat's Shopify theme app embed (rule 182).
+- [`integrations/shopify-app/extensions/website-chat/README.md`](../integrations/shopify-app/extensions/website-chat/README.md): The website chat's Shopify theme app embed (rule 182).
+- [`integrations/shopify-app/README.md`](../integrations/shopify-app/README.md): Nomi's Shopify app.
 - [`PRODUCT.md`](../PRODUCT.md): Product.
 - [`README.md`](../README.md): Nomi.

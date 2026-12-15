@@ -1,5 +1,5 @@
 /**
- * Rule 182 — the website chat as a Shopify theme app embed (integrations/shopify-theme/blocks/website-chat.liquid).
+ * Rule 182 — the website chat as a Shopify theme app embed (integrations/shopify-app/extensions/website-chat/blocks/website-chat.liquid).
  *
  * Where this installation has a Shopify app carrying the embed (`SHOPIFY_EMBED_APP`, its client ID) and the shop's
  * store is connected, the Shopify steps open the store's theme editor with the embed already switched on; the owner

@@ -11,7 +11,7 @@ line on every page of the store. No theme code is edited.
 
 ## Turning it on for this installation
 
-1. In a Shopify Partner account, create an app and add this folder as its theme extension (`shopify app deploy`).
+1. This folder is the theme extension of Nomi's one Shopify app (`../../README.md`); `shopify app deploy` from there.
 2. Use the same app that connects stores with one button (rule 194; the owner, 2026-12-15: one app for both): its
    `SHOPIFY_APP_CLIENT_ID` is then read as the embed's app too. `SHOPIFY_EMBED_APP` is needed only for a separate app.
 3. On Settings, Channels, Your website, a shop whose Shopify store is connected then gets **Turn on in your theme**:

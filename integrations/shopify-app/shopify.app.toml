@@ -1,0 +1,23 @@
+# Nomi's one Shopify app (rules 182 and 194; the owner, 2026-12-15: one app for the chat embed and for connecting).
+# Deployed from the owner's Mac with Shopify's CLI (README.md here). The client ID is not a secret; the secret never
+# goes in this file: it lives in Railway as SHOPIFY_APP_CLIENT_SECRET.
+name = "nomi"
+client_id = "PUT_THE_CLIENT_ID_HERE"
+application_url = "https://app.nomidoes.com/app/connect/shopify/start"
+# Nomi opens in its own tab; its sign-in is Shopify's authorization code grant (src/channels/shopify/install.ts).
+embedded = false
+
+[access_scopes]
+scopes = "read_orders,read_products"
+
+[auth]
+redirect_urls = ["https://app.nomidoes.com/app/connect/shopify/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+# One address for all four; Nomi checks Shopify's signature first (src/api/web/routesConnect.ts).
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled"]
+compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+uri = "https://app.nomidoes.com/hooks/shopify"
