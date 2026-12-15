@@ -297,19 +297,20 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     const visitor = visitorOf(req) ?? giveVisitor(reply, key, deps);
     const n = typeof b.n === 'string' && NONCE.test(b.n) ? b.n : nonce();
     const id = `wc:${visitor.slice(0, 8)}:${n}`;
-    const r = await deps.ingest({
-      kind: 'message', eventId: id, dedupKey: id, waId: visitor, profileName: null, phoneNumberId: key,
-      occurredAt: new Date(), messageType: 'text', received: 'text', text, mediaId: null,
-    });
-    if (r === 'refused') return page(req, reply, 'off');
     const embed = embeddedOf(req);
     const framed = embed !== null && b.w === '1';
-    // Rule 179 — the shop's page they wrote from, for the team's brief (the path only).
+    // Rule 179 — the shop's page they wrote from, for the team's brief (the path only). Rule 193 — noted BEFORE the
+    // message goes in, so the turn that answers it knows the page the customer is looking at.
     const path = framed ? cleanPagePath((b as { p?: unknown }).p) : null;
     if (path !== null) {
       const bid = await chatPageBusiness(deps.db, key);
       if (bid) await withTenantTx(deps.db, bid, (tx) => notePage(tx, bid, visitor, path));
     }
+    const r = await deps.ingest({
+      kind: 'message', eventId: id, dedupKey: id, waId: visitor, profileName: null, phoneNumberId: key,
+      occurredAt: new Date(), messageType: 'text', received: 'text', text, mediaId: null,
+    });
+    if (r === 'refused') return page(req, reply, 'off');
     const back = path !== null ? `&p=${encodeURIComponent(path)}` : '';
     return reply.redirect(`/chat/${key}${embed ? `?v=${embed}${framed ? `&w=1${back}` : ''}` : ''}#latest`, 303);
   });

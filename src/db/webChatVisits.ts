@@ -2,6 +2,9 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { VISITOR } from './webChat.js';
+import { isThisPage, pageIsFresh, type VisitorPageNow } from '../core/conversation/visitorPage.js';
+import { clashWith } from '../core/owner/siteClash.js';
+import { taughtFacts } from './siteReading.js';
 
 /**
  * RULE 179 — A WEBSITE-CHAT VISITOR'S PAGE AND PRESENCE (0283), and what was mailed to them.
@@ -113,3 +116,37 @@ export async function conversationOfVisitor(tx: Tx, businessId: BusinessId, visi
      where c.business_id = ${businessId}::uuid and c.channel = 'web_chat'
      order by c.created_at desc limit 1`.execute(tx)).rows[0]?.id ?? null;
 }
+
+/**
+ * Rule 193 — the page a website-chat customer is looking at now: the path the widget sent with their latest message,
+ * when it is recent (`pageIsFresh`), and the facts the owner approved from that very page of her own site (rule 175),
+ * less any that disagree with what she taught. Null on any other channel, or with no recent page.
+ */
+export async function pageNow(tx: Tx, businessId: BusinessId, conversationId: string, now: Date): Promise<VisitorPageNow | null> {
+  const r = (await sql<{ p: string; at: Date; hosts: string[] | null }>`
+    select v.page_path as p, v.page_at as at, l.site_hosts as hosts
+      from conversations c
+      join client_channels cc on cc.client_id = c.client_id and cc.channel = 'web_chat' and cc.business_id = c.business_id
+      join web_chat_visits v on v.business_id = c.business_id and v.identity = cc.channel_user_id
+      left join web_chat_look l on l.business_id = c.business_id
+     where c.id = ${conversationId}::uuid and c.business_id = ${businessId}::uuid and c.channel = 'web_chat'
+       and v.page_path is not null and v.page_at is not null
+     order by v.page_at desc limit 1`.execute(tx)).rows[0];
+  if (!r || !pageIsFresh(new Date(r.at), now)) return null;
+  const hosts = (r.hosts ?? []).map((h) => h.toLowerCase());
+  if (hosts.length === 0) return { path: r.p, facts: [] };
+  const lines = (await sql<{ id: string; kind: string; label: string; content: string; source: string; page: string }>`
+    select k.id::text as id, k.kind, k.label, k.content, k.source, p.source as page
+      from product_knowledge k join knowledge_proposals p on p.id = k.from_proposal and p.business_id = k.business_id
+     where k.business_id = ${businessId}::uuid and k.status = 'active' and k.product_id is null
+       and p.source ~ '^https?://'
+       and lower(substring(p.source from '^https?://(?:www\\.)?([^/:?#]+)')) = any(${sql.val(hosts.map((h) => h.replace(/^www\./, '')))}::text[])
+     order by k.created_at desc limit 200`.execute(tx)).rows.filter((l) => isThisPage(l.page, r.p, hosts));
+  if (lines.length === 0) return { path: r.p, facts: [] };
+  // Rule 175 — what she taught wins: a line from the page that disagrees with it is left out.
+  const taught = await taughtFacts(tx, businessId);
+  const facts = lines.filter((l) => clashWith(l.content, taught) === null).slice(0, 8)
+    .map((l) => ({ id: l.id, kind: l.kind, label: l.label, content: l.content, source: l.source }));
+  return { path: r.p, facts };
+}
+
