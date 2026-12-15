@@ -250,7 +250,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       var raw = atob(on.getAttribute('data-push-key').replace(/-/g, '+').replace(/_/g, '/'));
       var key = new Uint8Array(raw.length);
       for (var i = 0; i < raw.length; i++) key[i] = raw.charCodeAt(i);
-      navigator.serviceWorker.register('/sw.js').then(function () { return navigator.serviceWorker.ready; })
+      navigator.serviceWorker.register(worker()).then(function () { return navigator.serviceWorker.ready; })
         .then(function (reg) { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); })
         .then(function (sub) {
           var form = new URLSearchParams();
@@ -536,17 +536,17 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     }, { passive: false });
   }
 
-  /* Rule 191: Nomi installs from the browser. The worker (offline page, alerts) is
-     registered on every page; the browser's own Install is kept for a button that
-     asks; Today's card on a phone until "Not now"; the install page puts this
-     device's steps first and says when Nomi is already installed. */
+  /* Rule 191: the worker (offline page in this page's language, alerts) on every
+     page; the browser's own Install for a button; Today's card on a phone until
+     "Not now"; the install page puts this device's steps first. */
   var installAsk = null;
+  function worker() { return '/sw.js?l=' + (doc.documentElement || {}).lang; }
   function installed() {
     try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; }
   }
   function homeScreen() {
     try { if (!navigator) return; } catch (e) { return; }
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register(worker()).catch(function () {});
     var ua = navigator.userAgent, os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop';
     var c = doc.querySelector('[data-homescreen]'), k = 'nomi-hs';
     var page = doc.querySelector('[data-install-done]');

@@ -16,7 +16,9 @@ import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
  * is opened with no connection, the worker shows `/offline` instead of the browser's own error. It keeps ONE thing,
  * that page, which reads nothing and names no workspace, fetched when the worker is installed. A page of the app is
  * always asked of the network first and never kept, so nothing a person signed in to can reach is ever stored, and
- * nothing one person saw can be shown to the next on the same phone. Anything that is not opening a page (a form,
+ * nothing one person saw can be shown to the next on the same phone. The page's script registers the worker as
+ * `/sw.js?l=<the page's language>`, so the kept page is in the language the person chose (their cookie is not
+ * sent for it); a change of language is a new worker, which keeps the page again in that language. Anything that is not opening a page (a form,
  * a script, a picture, a live answer) is not touched at all.
  */
 export const OFFLINE_PATH = '/offline';
@@ -24,7 +26,8 @@ const OFFLINE_KEPT = 'nomi-offline-1';
 
 export const SERVICE_WORKER = `/* Nomi: the phone's own worker (G5b). Shows the alert Nomi sends; a tap opens the conversation. Rule 191: no connection, the offline page. */
 'use strict';
-var KEPT = '${OFFLINE_KEPT}', OFFLINE = '${OFFLINE_PATH}';
+var LANG = /^\\?l=[a-z]{2}$/.test(self.location.search || '') ? self.location.search : '';
+var KEPT = '${OFFLINE_KEPT}' + LANG, OFFLINE = '${OFFLINE_PATH}' + LANG;
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(KEPT).then(function (c) { return c.add(new Request(OFFLINE, { cache: 'reload', credentials: 'omit' })); }).then(function () { return self.skipWaiting(); }));
 });
