@@ -39,7 +39,9 @@ export function registerPaymentRoutes(app:FastifyInstance,c:Context):void{
   const refuse=(req:FastifyRequest,reply:FastifyReply,why:string)=>c.redirect(reply,'paymentLinks.flash.refused',{why:paymentReason(c.locale(req),why)});
   const allowed=async(req:FastifyRequest,reply:FastifyReply)=>{
     const o=await c.owner(req,reply);if(!o)return null;
-    const b=await withTenantTx(c.db,o.businessId,async tx=>(await sql<{country:string;practice:boolean;books:boolean}>`select country,practice_of is not null as practice,books_area as books from businesses where id=${o.businessId}::uuid`.execute(tx)).rows[0]);
+    const b=await withTenantTx(c.db,o.businessId,async tx=>(await sql<{country:string;practice:boolean;books:boolean;showcase:boolean}>`select country,practice_of is not null as practice,books_area as books,showcase from businesses where id=${o.businessId}::uuid`.execute(tx)).rows[0]);
+    // Rule 204 — a showcase never asks Stripe anything: no link made, sent, expired or read.
+    if(b?.showcase){refuse(req,reply,'showcase');return null;}
     if(!b||!b.books||b.practice||!['GB','US'].includes(b.country)||!deps){refuse(req,reply,'country');return null;}
     return o;
   };

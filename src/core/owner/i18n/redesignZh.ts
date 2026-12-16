@@ -1190,6 +1190,7 @@ export const REDESIGN_ZH: Readonly<Record<string, string>> = {
   "paymentLinks.reason.no_rate": "付款日期需要你在账簿中填写汇率。填好后再核对。",
   "paymentLinks.reason.not_from_nomi": "这超过了仍在 Stripe 中的 Nomi 付款。其余的钱需由你记录。",
   "paymentLinks.reason.not_ready": "Stripe 还没有确认这个账户可以收款。",
+  "paymentLinks.reason.showcase": "这是演示工作区：不会联系 Stripe，也不会发出任何付款链接。",
   "paymentLinks.reason.other": "无法完成。重试前请复核记录。",
   "paymentLinks.reason.payments_outstanding": "确认打款前，请先处理未结的付款、手续费或退款。",
   "paymentLinks.reason.payout_failed": "Stripe 显示这笔打款失败。修正账簿前，请复核在途分录和任何银行入账。",

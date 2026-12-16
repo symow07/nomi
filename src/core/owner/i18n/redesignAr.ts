@@ -1190,6 +1190,7 @@ export const REDESIGN_AR: Readonly<Record<string, string>> = {
   "paymentLinks.reason.no_rate": "يحتاج تاريخ الدفع إلى سعر الصرف الخاص بك في الدفاتر. أضفه، ثم تحقق مجددًا.",
   "paymentLinks.reason.not_from_nomi": "هذا أكثر من دفعات Nomi التي ما زالت في Stripe. المال الآخر تسجيله عليك.",
   "paymentLinks.reason.not_ready": "لم يؤكد Stripe أن هذا الحساب يستطيع استلام الدفعات.",
+  "paymentLinks.reason.showcase": "هذه مساحة عرض: لا يُسأل Stripe أبدًا، ولا يخرج منها أي رابط دفع.",
   "paymentLinks.reason.other": "تعذّر إتمام هذا. راجع السجلات قبل إعادة المحاولة.",
   "paymentLinks.reason.payments_outstanding": "عالج الدفعات أو الرسوم أو الاستردادات المعلّقة قبل تأكيد التحويل.",
   "paymentLinks.reason.payout_failed": "يفيد Stripe بأن هذا التحويل فشل. راجع قيد العبور وأي إيداع بنكي قبل تصحيح الدفاتر.",

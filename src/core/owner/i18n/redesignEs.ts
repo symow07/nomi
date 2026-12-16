@@ -1190,6 +1190,7 @@ export const REDESIGN_ES: Readonly<Record<string, string>> = {
   "paymentLinks.reason.no_rate": "La fecha del pago necesita tu tipo de cambio en Contabilidad. Añádelo y vuelve a comprobar.",
   "paymentLinks.reason.not_from_nomi": "Esto es más que los pagos de Nomi que siguen en Stripe. El resto del dinero te toca registrarlo.",
   "paymentLinks.reason.not_ready": "Stripe no ha confirmado que esta cuenta pueda cobrar.",
+  "paymentLinks.reason.showcase": "Es un espacio de demostración: nunca se consulta a Stripe y ningún enlace de pago sale de aquí.",
   "paymentLinks.reason.other": "No se pudo completar. Revisa los registros antes de volver a intentarlo.",
   "paymentLinks.reason.payments_outstanding": "Resuelve los pagos, comisiones o reembolsos pendientes antes de confirmar una transferencia.",
   "paymentLinks.reason.payout_failed": "Stripe indica que esta transferencia falló. Revisa el asiento de tránsito y cualquier ingreso bancario antes de corregir la contabilidad.",
