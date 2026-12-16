@@ -13,6 +13,8 @@ import { withTenantTx } from '../../db/client.js';
 import { renderMetaPagePicker } from './metaConnect.js';
 import { completeTikTokConnection, disconnectTikTokAccount } from '../../channels/tiktok/connect.js';
 import { tiktokAuthorizeUrl } from '../../channels/tiktok/api.js';
+import { completeTikTokShopConnection, disconnectTikTokShopAccount } from '../../channels/tiktok_shop/connect.js';
+import { tiktokShopAuthorizeUrl } from '../../channels/tiktok_shop/api.js';
 import { renderWhatsAppNumberPicker } from './whatsappConnect.js';
 import { completeWhatsAppConnection, disconnectWhatsAppAccount, whatsAppAccountToken, type WaConnectOutcome } from '../../channels/whatsapp/connect.js';
 import { submitReopenTemplate, reopenTemplateStatuses } from '../../channels/whatsapp/templates.js';
@@ -78,6 +80,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     sessionOf,
     takeFlash,
     tiktokReady,
+    tiktokShopReady,
     waReady,
     writeCookie,
   } = kit;
@@ -645,6 +648,57 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     facts.evict(s.businessId);
     return channelsFlash(reply, !done ? 'connect.flash.rejected' : done.givenBack ? 'connect.tiktok.flash.disconnected' : 'connect.tiktok.flash.disconnectedHere',
       undefined, channelScreenHref('tiktok'));
+  });
+
+  /**
+   * Rule 201 — a business connects its OWN TikTok Shop (docs/guides/TIKTOK-CHANNEL.md, surface B): owner only, under the
+   * same decision as activating messaging, behind the operator's stop and the first-connection approval. TikTok Shop's
+   * own page asks for the permissions; the state cookie ties the callback to the person who pressed Connect. TikTok
+   * Shop sends her back to the redirect address set on the app's page in Partner Center (this callback).
+   */
+  const TIKTOK_SHOP_COOKIE = 'yf_tiktok_shop';
+  const TTS_HOME = channelScreenHref('tiktok_shop');
+  app.get('/app/connect/tiktok-shop/start', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', TTS_HOME); if (!s) return reply;
+    const refused = await connectionRefusal(s.businessId);
+    if (refused) return channelsFlash(reply, refused, undefined, TTS_HOME);
+    const tc = tiktokShopReady();
+    if (!tc || !tc.app) return channelsFlash(reply, 'connect.flash.not_configured', undefined, TTS_HOME);
+    const nonce = randomBytes(24).toString('base64url');
+    writeCookie(reply, TIKTOK_SHOP_COOKIE, mintOAuthState(deps.sessionSecret, { provider: 'google', verifier: '', nonce, personId: personOf(s).id }, Date.now()),
+      { path: '/app/connect/tiktok-shop', maxAgeSec: 600 });
+    return reply.redirect(tiktokShopAuthorizeUrl(tc.app, nonce));
+  });
+  app.get('/app/connect/tiktok-shop/callback', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', TTS_HOME); if (!s) return reply;
+    const q = req.query as { code?: string; state?: string; error?: string };
+    const cookie = parseCookies(req.headers.cookie)[TIKTOK_SHOP_COOKIE];
+    writeCookie(reply, TIKTOK_SHOP_COOKIE, '', { path: '/app/connect/tiktok-shop', maxAgeSec: 0 });   // used once, whatever happens
+    // Stopped while she was on TikTok Shop's page (or not approved): nothing is connected.
+    const refused = await connectionRefusal(s.businessId);
+    if (refused) return channelsFlash(reply, refused, undefined, TTS_HOME);
+    const state = readOAuthState(deps.sessionSecret, cookie, Date.now());
+    if (!state || state.personId !== personOf(s).id || typeof q.state !== 'string' || !sameNonce(q.state, state.nonce)) {
+      return channelsFlash(reply, 'connect.flash.expired', undefined, TTS_HOME);
+    }
+    if (q.error || typeof q.code !== 'string' || !q.code) return channelsFlash(reply, 'connect.flash.denied', undefined, TTS_HOME);
+    const tc = tiktokShopReady();
+    const bid = parseBusinessId(s.businessId);
+    if (!tc || !bid.ok) return channelsFlash(reply, 'connect.flash.not_configured', undefined, TTS_HOME);
+    const r = await completeTikTokShopConnection(tc, { businessId: bid.value, by: personOf(s).name, code: q.code.slice(0, 2048) });
+    facts.evict(s.businessId);   // a place customers write: a setup step
+    // The address still holds TikTok Shop's code (spent above, once): it never leaves in a Referer.
+    reply.header('referrer-policy', 'no-referrer');
+    return r.outcome === 'connected' ? channelsFlash(reply, 'connect.tiktok_shop.flash.connected', undefined, TTS_HOME)
+      : r.outcome === 'rejected' ? channelsFlash(reply, 'connect.flash.rejected', undefined, TTS_HOME)
+      : channelsFlash(reply, `connect.tiktok_shop.flash.${r.outcome}`, undefined, TTS_HOME);
+  });
+  app.post('/app/connect/tiktok-shop/disconnect', async (req, reply) => {
+    const s = await ownerOnly(req, reply, 'messaging_activation', TTS_HOME); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId);
+    const done = deps.tiktokShopConnect && bid.ok ? await disconnectTikTokShopAccount(deps.tiktokShopConnect, { businessId: bid.value, by: personOf(s).name }) : false;
+    facts.evict(s.businessId);
+    return channelsFlash(reply, done ? 'connect.tiktok_shop.flash.disconnected' : 'connect.flash.rejected', undefined, TTS_HOME);
   });
 
   app.post('/app/connect/meta/disconnect', async (req, reply) => {

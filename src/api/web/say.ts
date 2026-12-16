@@ -68,7 +68,7 @@ export type RequestScope = {
    * can connect today. Each has a page and a menu item only while it can; otherwise it is a row on Channels that says
    * "Not set up here yet". The same facts the channel screens read (`served`).
    */
-  readonly channelsHere?: { readonly chat: boolean; readonly telegram: boolean; readonly tiktok: boolean };
+  readonly channelsHere?: { readonly chat: boolean; readonly telegram: boolean; readonly tiktok: boolean; readonly tiktokShop?: boolean };
   /** Jury fix E11: payment links are listed only where they run live (Stripe Connect in live mode). */
   readonly paymentLinks?: boolean;
   /**
@@ -148,6 +148,8 @@ export const outreachShown = (): boolean => scope.getStore()?.outreach ?? false;
 export const webChatConnectable = (): boolean => scope.getStore()?.channelsHere?.chat ?? false;
 export const telegramConnectable = (): boolean => scope.getStore()?.channelsHere?.telegram ?? false;
 export const tiktokConnectable = (): boolean => scope.getStore()?.channelsHere?.tiktok ?? false;
+/** Rule 201 — TikTok Shop, where this installation has the Partner Center app. */
+export const tiktokShopConnectable = (): boolean => scope.getStore()?.channelsHere?.tiktokShop ?? false;
 /** Jury fix E11 — a page whose whole content is "not yet" is not listed: payment links appear once they run live. */
 export const paymentLinksShown = (): boolean => scope.getStore()?.paymentLinks ?? false;
 /** Jury fix E15 — the sending state read for this page, or null where the page does not show it. */

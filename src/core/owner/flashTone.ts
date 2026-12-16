@@ -67,6 +67,9 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'invoice.flash.no_address', 'invoice.flash.no_proforma', 'invoice.flash.no_channel', 'invoice.flash.off',
   // 0215 — TikTok's connect refusals
   'connect.tiktok.flash.scopes_missing', 'connect.tiktok.flash.account_taken', 'connect.tiktok.flash.unavailable', 'connect.tiktok.flash.not_configured',
+  // Rule 201 — TikTok Shop's connect refusals
+  'connect.tiktok_shop.flash.scopes_missing', 'connect.tiktok_shop.flash.no_shop', 'connect.tiktok_shop.flash.shop_taken',
+  'connect.tiktok_shop.flash.unavailable', 'connect.tiktok_shop.flash.not_configured',
   // HS — saved with no line ticked: nothing was written. D8 — saved, but the answer makes a promise that is off, so
   // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
   'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong', 'pr.b12.flash.badDays',
@@ -262,7 +265,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'books.flash.booksStarted',
   'books.flash.fecFilenameSaved',
   'books.flash.workbookReadHistory',
-  'books.flash.readLeftThere', 'channels.chat.flash.on', 'channels.chat.flash.off', 'channels.telegram.flash.on', 'channels.telegram.flash.off', 'surveys.flash.on', 'surveys.flash.off', 'surveys.flash.closedOn', 'surveys.flash.closedOff', 'knowledge.given.flash.taught', 'knowledge.given.flash.dismissed', 'savedReplies.flash.inserted', 'turn.flash.on', 'turn.flash.off', 'sees.flash.on', 'sees.flash.off', 'turn.flash.saved', 'ws.flash.saved', 'labels.flash.put', 'labels.flash.already', 'labels.flash.off', 'labels.flash.renamed', 'labels.flash.archived', 'labels.flash.restored', 'savedReplies.flash.added', 'savedReplies.flash.saved', 'savedReplies.flash.archived', 'savedReplies.flash.restored', 'books.flash.xeroConnected', 'books.flash.xeroDisconnected', 'books.flash.quickbooksConnected', 'books.flash.quickbooksDisconnected', 'books.flash.quickbooksDisconnectedThere', 'books.flash.connectedStale', 'books.flash.sheetsConnectedStale', 'connect.tiktok.flash.connected', 'connect.tiktok.flash.disconnected', 'connect.tiktok.flash.disconnectedHere', 'books.flash.disconnectedStale', 'books.flash.staleEnded', 'books.flash.fieldAdded', 'books.flash.fieldRetired', 'books.flash.fieldInUse',
+  'books.flash.readLeftThere', 'channels.chat.flash.on', 'channels.chat.flash.off', 'channels.telegram.flash.on', 'channels.telegram.flash.off', 'connect.tiktok_shop.flash.connected', 'connect.tiktok_shop.flash.disconnected', 'surveys.flash.on', 'surveys.flash.off', 'surveys.flash.closedOn', 'surveys.flash.closedOff', 'knowledge.given.flash.taught', 'knowledge.given.flash.dismissed', 'savedReplies.flash.inserted', 'turn.flash.on', 'turn.flash.off', 'sees.flash.on', 'sees.flash.off', 'turn.flash.saved', 'ws.flash.saved', 'labels.flash.put', 'labels.flash.already', 'labels.flash.off', 'labels.flash.renamed', 'labels.flash.archived', 'labels.flash.restored', 'savedReplies.flash.added', 'savedReplies.flash.saved', 'savedReplies.flash.archived', 'savedReplies.flash.restored', 'books.flash.xeroConnected', 'books.flash.xeroDisconnected', 'books.flash.quickbooksConnected', 'books.flash.quickbooksDisconnected', 'books.flash.quickbooksDisconnectedThere', 'books.flash.connectedStale', 'books.flash.sheetsConnectedStale', 'connect.tiktok.flash.connected', 'connect.tiktok.flash.disconnected', 'connect.tiktok.flash.disconnectedHere', 'books.flash.disconnectedStale', 'books.flash.staleEnded', 'books.flash.fieldAdded', 'books.flash.fieldRetired', 'books.flash.fieldInUse',
   'books.flash.statementRead', 'books.flash.matched', 'books.flash.unmatched', 'books.flash.written',
   // EXT — lines read more closely.
   'import.flash.extracted',

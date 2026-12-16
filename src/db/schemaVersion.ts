@@ -580,7 +580,9 @@ import type { Db } from './client.js';
 //       operator_gate() and the op_* definer functions it alone may call (0287; rule 195).
 // 288 = a passkey opens the operator's console: operator_passkeys, operator_passkey_challenges and their
 //       functions (0288; rule 195, the owner's "Passkey, code as backup").
-export const REQUIRED_SCHEMA_VERSION = 288;
+// 290 = TikTok Shop chat: 'tiktok_shop' on the six channel lists, tiktok_shop_accounts, tiktok_shop_note_removed()
+//       (0290; rule 201). 289 is the Books packs thread's.
+export const REQUIRED_SCHEMA_VERSION = 290;
 
 export type SchemaState = {
   readonly required: number;

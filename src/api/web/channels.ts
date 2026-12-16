@@ -778,20 +778,21 @@ export type InboundLink = {
  * notice sent there still lands; every action lands on the screen of its
  * control.
  */
-export type ChannelScreen = 'whatsapp' | 'meta' | 'email' | 'alerts' | 'chat' | 'telegram' | 'tiktok';
-export const CHANNEL_SCREENS: readonly ChannelScreen[] = ['whatsapp', 'meta', 'email', 'alerts', 'chat', 'telegram', 'tiktok'];
+export type ChannelScreen = 'whatsapp' | 'meta' | 'email' | 'alerts' | 'chat' | 'telegram' | 'tiktok' | 'tiktok_shop';
+export const CHANNEL_SCREENS: readonly ChannelScreen[] = ['whatsapp', 'meta', 'email', 'alerts', 'chat', 'telegram', 'tiktok', 'tiktok_shop'];
 export const CHANNELS_HOME = '/app/settings/channels';
 /** F47 — a channel this installation does not offer: a state of its own, and where the others are. */
 const notOffered = (locale: Locale, why: string): string =>
   stateBlock('unavailable', { heading: t(locale, 'state.channel.h'), body: why, nextHtml: stateNext(CHANNELS_HOME, t(locale, 'nav.channels')) });
-export const channelScreenHref = (s: ChannelScreen): string => s==='alerts'?'/app/settings/personal/notifications#whatsapp':`/app/settings/channels/${s}`;
+export const channelScreenHref = (s: ChannelScreen): string => s==='alerts'?'/app/settings/personal/notifications#whatsapp'
+  : s==='tiktok_shop'?'/app/settings/channels/tiktok-shop':`/app/settings/channels/${s}`;
 /** The screen a channel's own controls are on. */
 export const screenOfChannel = (c: OutreachChannel): ChannelScreen =>
   c === 'email' ? 'email' : c === 'instagram' || c === 'messenger' ? 'meta' : c === 'web_chat' ? 'chat' : c === 'telegram' ? 'telegram'
-    : c === 'tiktok' ? 'tiktok' : 'whatsapp';
+    : c === 'tiktok' ? 'tiktok' : c === 'tiktok_shop' ? 'tiktok_shop' : 'whatsapp';
 const CHANNEL_SCREEN_TITLE: Readonly<Record<ChannelScreen, MessageKey>> = {
   whatsapp: 'reach.channel.whatsapp', meta: 'meta.panel.title', email: 'reach.channel.email', alerts: 'channels.alerts.title',
-  chat: 'ws.title', telegram: 'reach.channel.telegram', tiktok: 'reach.channel.tiktok',
+  chat: 'ws.title', telegram: 'reach.channel.telegram', tiktok: 'reach.channel.tiktok', tiktok_shop: 'reach.channel.tiktok_shop',
 };
 /** Each screen's heading — the home's row for it says the same words, and so does the tab. */
 export const channelScreenTitle = (locale: Locale, s: ChannelScreen): string => t(locale, CHANNEL_SCREEN_TITLE[s]);
@@ -821,6 +822,11 @@ export type ChannelScreenParts = {
     readonly served: boolean;
     readonly account: { readonly username: string; readonly needsAttention: boolean; readonly euMessages: number; readonly euLastAt: Date | null } | null;
   };
+  /** Rule 201 — TikTok Shop: whether this host offers it, and the shop she connected (null: none). */
+  readonly tiktokShop?: {
+    readonly served: boolean;
+    readonly account: { readonly shopName: string; readonly region: string; readonly needsAttention: 'revoked' | 'refused' | 'removed' | null } | null;
+  };
 };
 
 /**
@@ -846,6 +852,32 @@ function tiktokScreen(locale: Locale, viewer: Viewer, p: NonNullable<ChannelScre
   return `${lede}${state}${eu}
     <p class="caption">${esc(t(locale, 'channels.tiktok.needs'))}</p>
     <p class="caption">${esc(t(locale, 'channels.tiktok.rules'))}</p>
+    ${control}`;
+}
+
+/**
+ * Rule 201 — TikTok Shop's screen (docs/guides/TIKTOK-CHANNEL.md, surface B): what it does, whose account connects, the
+ * buyer-writes-first rule, the shop connected (or that TikTok Shop no longer accepts the access, or the seller removed
+ * the app), and the owner's Connect / Disconnect. Staff see the same and that the owner decides. Where this host has
+ * no TikTok Shop app, it says so and offers nothing.
+ */
+function tiktokShopScreen(locale: Locale, viewer: Viewer, p: NonNullable<ChannelScreenParts['tiktokShop']>): string {
+  const name = assistantName(locale);
+  const lede = `<p class="lede">${esc(t(locale, 'channels.tiktok_shop.lede', { name }))}</p>`;
+  if (!p.served) return `${lede}${notOffered(locale, t(locale, 'channels.tiktok_shop.notHere'))}`;
+  const a = p.account;
+  const shown = a ? [a.shopName, a.region].filter(Boolean).join(' · ') : '';
+  const state = !a ? `<p><span class="pill">${esc(t(locale, 'connect.state.notConnected'))}</span></p>`
+    : a.needsAttention ? `<p role="status"><span class="pill warn">${esc(t(locale, 'connect.state.attention'))}</span> ${
+      esc(t(locale, a.needsAttention === 'removed' ? 'channels.tiktok_shop.removed' : 'channels.tiktok_shop.attention'))}</p>`
+      : `<p><span class="pill ok">${esc(t(locale, 'connect.state.connected'))}</span>${shown ? ` <bdi>${esc(shown)}</bdi>` : ''}</p>`;
+  const control = !viewer.isOwner ? `<p class="caption">${esc(t(locale, 'staff.ownerDecides'))}</p>`
+    : !a || a.needsAttention
+      ? `<form method="get" action="/app/connect/tiktok-shop/start" class="inline"><button class="btn send" type="submit">${esc(t(locale, a ? 'channels.tiktok_shop.again' : 'channels.tiktok_shop.connect'))}</button></form>`
+      : `<form method="post" action="/app/connect/tiktok-shop/disconnect" class="inline"><button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'channels.tiktok_shop.disconnectAsk'))}">${esc(t(locale, 'channels.tiktok_shop.disconnect'))}</button></form>`;
+  return `${lede}${state}
+    <p class="caption">${esc(t(locale, 'channels.tiktok_shop.needs'))}</p>
+    <p class="caption">${esc(t(locale, 'channels.tiktok_shop.rules', { name }))}</p>
     ${control}`;
 }
 
@@ -1090,6 +1122,7 @@ export function renderChannelScreen(
     case 'chat': return body(chatScreen(locale, viewer, parts.chatPage ?? { url: null, served: false }, 'chat', parts.website));
     case 'telegram': return body(chatScreen(locale, viewer, parts.telegram ?? { url: null, served: false }, 'telegram'));
     case 'tiktok': return body(tiktokScreen(locale, viewer, parts.tiktok ?? { served: false, account: null }));
+    case 'tiktok_shop': return body(tiktokShopScreen(locale, viewer, parts.tiktokShop ?? { served: false, account: null }));
   }
 }
 

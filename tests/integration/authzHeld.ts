@@ -95,6 +95,7 @@ export const SEALED_COLUMNS: readonly { readonly table: string; readonly column:
   { table: 'meta_accounts', column: 'token_ciphertext', kind: 'credential' },
   { table: 'shopify_connections', column: 'credential_ciphertext', kind: 'credential' },
   { table: 'tiktok_accounts', column: 'token_ciphertext', kind: 'credential' },
+  { table: 'tiktok_shop_accounts', column: 'token_ciphertext', kind: 'credential' },
   { table: 'whatsapp_accounts', column: 'pin_ciphertext', kind: 'credential' },
   { table: 'whatsapp_accounts', column: 'token_ciphertext', kind: 'credential' },
   { table: 'advisor_threads', column: 'title_ciphertext', kind: 'advisor' },

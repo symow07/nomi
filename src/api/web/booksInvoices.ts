@@ -119,7 +119,7 @@ function sendingBlock(locale: Locale, v: InvoiceView, s: InvoiceSendingView, opt
 /** The channel's name as the conversation page says it (inbox.ts `channelName`), or the code where none is. */
 const channelName = (locale: Locale, channel: string): string =>
   CHANNEL_NAME_KEYS.has(channel) ? t(locale, `conv.channel.${channel}` as MessageKey) : channel;
-const CHANNEL_NAME_KEYS = new Set(['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok']);
+const CHANNEL_NAME_KEYS = new Set(['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop']);
 export type InvoiceListOptions = {
   readonly q?: string; readonly state?: string; readonly returnHref?: string;
   readonly page?: { readonly from: number; readonly to: number; readonly total: number; readonly next: string | null; readonly prev: string | null };

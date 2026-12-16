@@ -20,7 +20,7 @@
 export type OptionalRecipient = {
   readonly id: 'stripe' | 'webPush' | 'httpsMail' | 'd360' | 'smtp' | 'apollo'
     // A5 (Phase 5, PHASE-5.md §6.3) — the books' new processors, none named yet.
-    | 'googleSheets' | 'odoo' | 'xero' | 'intuit' | 'documentReader' | 'telegram' | 'tiktok';
+    | 'googleSheets' | 'odoo' | 'xero' | 'intuit' | 'documentReader' | 'telegram' | 'tiktok' | 'tiktokShop';
   readonly name: string;
   /** The variables that switch it on, as the boot reads them; none for one switched on inside the product. */
   readonly switchedOnBy: (env: Readonly<Record<string, string | undefined>>) => readonly string[];
@@ -61,6 +61,9 @@ export const OPTIONAL_RECIPIENTS: readonly OptionalRecipient[] = [
   // written (`legal.privacy.who.tiktok`, five languages) and waits for the owner's read with counsel's: until it is
   // named here, the boot refuses TikTok's variables and nothing reaches TikTok (docs/guides/TIKTOK-CHANNEL.md §4).
   { id: 'tiktok', name: 'TikTok', switchedOnBy: (env) => set(env, 'TIKTOK_APP_ID', 'TIKTOK_APP_SECRET', 'TIKTOK_AUTH_URL'), named: false },
+  // Rule 201 (0290, 2026-12-16) — a business's own TikTok Shop carries its buyers' chat messages. Its privacy line is
+  // written (`legal.privacy.who.tiktok_shop`, five languages) and waits for the owner's read with counsel's, as TikTok's.
+  { id: 'tiktokShop', name: 'TikTok Shop', switchedOnBy: (env) => set(env, 'TIKTOK_SHOP_APP_KEY', 'TIKTOK_SHOP_APP_SECRET', 'TIKTOK_SHOP_AUTH_URL'), named: false },
 ];
 
 /** What the boot refuses: each service switched on that the privacy page does not name. */

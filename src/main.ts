@@ -114,6 +114,12 @@ import { telegramFrom, type TelegramFetch } from './channels/telegram/adapter.js
 import { tiktokAppFrom, openTikTokGrant, packTikTokGrant, refreshTikTokGrant, TIKTOK_ACCESS_MARGIN_MS, type TikTokApp, type TikTokFetch } from './channels/tiktok/api.js';
 import { tiktokDelivery, tiktokIngressAdapter, tiktokSendAdapter } from './channels/tiktok/messaging.js';
 import { liveTikTokAccount, markTikTokNeedsAttention, rotateTikTokGrant, type TikTokAccount } from './db/tiktokAccounts.js';
+import {
+  openTikTokShopGrant, packTikTokShopGrant, refreshTikTokShopGrant, tiktokShopAppFrom, TIKTOK_SHOP_ACCESS_MARGIN_MS,
+  type TikTokShopApp, type TikTokShopFetch,
+} from './channels/tiktok_shop/api.js';
+import { tiktokShopDelivery, tiktokShopIngressAdapter, tiktokShopSendAdapter } from './channels/tiktok_shop/messaging.js';
+import { liveTikTokShopAccount, markTikTokShopNeedsAttention, rotateTikTokShopGrant, type TikTokShopAccount } from './db/tiktokShopAccounts.js';
 import { START_CODE, telegramRoute } from './db/telegram.js';
 import { GREETING_SIGNED, greetingFor, type GreetingSigned } from './core/conversation/greeting.js';
 import { autonomyReleasedFor, disclosureFor, withDisclosure } from './core/conversation/disclosure.js';
@@ -606,6 +612,8 @@ export async function buildProduction(
      * reads TIKTOK_* only once the privacy page names TikTok (D18); tests stand in a fake here.
      */
     tiktok?: { readonly app: TikTokApp; readonly fetch: TikTokFetch };
+    /** Rule 201 — tests only: TikTok Shop's Partner Center app and its API, instead of the environment and the network. */
+    tiktokShop?: { readonly app: TikTokShopApp; readonly fetch: TikTokShopFetch };
     /** S7 — tests only: the /start greeting, and (S6) the survey's thank-you, as if their readers had signed them. */
     greetingSigned?: GreetingSigned;
     surveyThanksSigned?: SurveySigned;
@@ -968,6 +976,14 @@ export async function buildProduction(
   const tiktokApp: TikTokApp | null = overrides?.tiktok?.app ?? (recipientNamed('tiktok') ? tiktokAppFrom(process.env) : null);
   const tiktokFetch: TikTokFetch = overrides?.tiktok?.fetch ?? (fetch as unknown as TikTokFetch);
   const tiktokIngress = tiktokApp ? tiktokIngressAdapter(tiktokApp.appSecret) : null;
+  /**
+   * Rule 201 — TikTok Shop chat (docs/guides/TIKTOK-CHANNEL.md, surface B): the installation's Partner Center app, from
+   * the environment, and only while the privacy page names TikTok Shop (D18). Each business connects its own shop; the
+   * app's key and secret check every delivery to /webhook/tiktok-shop.
+   */
+  const tiktokShopApp: TikTokShopApp | null = overrides?.tiktokShop?.app ?? (recipientNamed('tiktokShop') ? tiktokShopAppFrom(process.env) : null);
+  const tiktokShopFetch: TikTokShopFetch = overrides?.tiktokShop?.fetch ?? (fetch as unknown as TikTokShopFetch);
+  const tiktokShopIngress = tiktokShopApp ? tiktokShopIngressAdapter(tiktokShopApp) : null;
 
   const whatsappHere = overrides?.adapter !== undefined || cfg.provider !== 'disabled';
   const channelsHere: readonly string[] = [
@@ -975,6 +991,7 @@ export async function buildProduction(
     ...Object.keys(socialIngress),
     ...(telegramBot ? ['telegram'] : []),
     ...(tiktokIngress ? ['tiktok'] : []),
+    ...(tiktokShopIngress ? ['tiktok_shop'] : []),
   ];
 
   const webSessionSecret = createHmac('sha256', cfg.CREDENTIAL_KEY).update('yf-web-session').digest('hex');
@@ -1015,6 +1032,8 @@ export async function buildProduction(
     ...((process.env['TELEGRAM_BOT_TOKEN'] ?? '').trim() ? { telegram: true } : {}),
     // 0215 — TikTok is named only where this installation has the app (and only once the page names it: D18).
     ...(tiktokApp ? { tiktok: true } : {}),
+    // Rule 201 — TikTok Shop, the same way.
+    ...(tiktokShopApp ? { tiktokShop: true } : {}),
     // MAIL — the dedicated sender, named by the provider that carries the codes, links and owner alerts (D18).
     ...(dedicatedConfig && !overrides?.systemMail ? { mailSender: MAIL_PROVIDER_NAMES[dedicatedConfig.provider] } : {}),
   };
@@ -1202,6 +1221,8 @@ export async function buildProduction(
     },
     // 0215 — a business connects its OWN TikTok account (Business Messaging), when this installation has the app.
     ...(tiktokApp ? { tiktokConnect: { db, credentialKey: deriveKey(cfg.CREDENTIAL_KEY), app: tiktokApp, fetchImpl: tiktokFetch } } : {}),
+    // Rule 201 — and its OWN TikTok Shop, when this installation has the Partner Center app.
+    ...(tiktokShopApp ? { tiktokShopConnect: { db, credentialKey: deriveKey(cfg.CREDENTIAL_KEY), app: tiktokShopApp, fetchImpl: tiktokShopFetch } } : {}),
     // WA — a business connects its OWN WhatsApp number (Embedded Signup).
     waLogin,
     waConnect: {
@@ -1771,9 +1792,39 @@ export async function buildProduction(
     };
   };
 
+  /**
+   * Rule 201 — the TikTok Shop adapter for ONE business, from the shop it connected itself, as TikTok's above: the grant
+   * opened for the send, renewed first when its access token is near its end and kept at once; a grant TikTok Shop
+   * refuses is recorded once, and a shop that needs her sends nothing.
+   */
+  const tiktokShopAdapterFor = (businessId: BusinessId, account: TikTokShopAccount | null): Partial<Record<string, ChannelAdapter | undefined>> => {
+    if (!account || !tiktokShopApp || account.needsAttention) return { tiktok_shop: undefined };
+    const dead = () => withTenantTx(db, businessId, (tx) => markTikTokShopNeedsAttention(tx, account.id, 'revoked'));
+    return {
+      tiktok_shop: tiktokShopSendAdapter({
+        app: tiktokShopApp, shopCipher: account.shopCipher, fetchImpl: tiktokShopFetch, onDead: dead,
+        accessToken: async () => {
+          let secret: string;
+          try { secret = decryptSecret(account.ciphertext, credentialKey).plain; } catch { return { token: null, retryable: false }; }
+          const grant = openTikTokShopGrant(secret);
+          if (!grant) return { token: null, retryable: false };
+          if (grant.ae - Date.now() > TIKTOK_SHOP_ACCESS_MARGIN_MS) return { token: grant.a };
+          const renewed = await refreshTikTokShopGrant(tiktokShopApp, grant, tiktokShopFetch);
+          if (!renewed.ok) {
+            if (renewed.reason === 'rejected') await dead().catch(() => undefined);
+            return { token: null, retryable: renewed.reason === 'unavailable' };
+          }
+          const packed = packTikTokShopGrant(renewed.grant);
+          await withTenantTx(db, businessId, (tx) => rotateTikTokShopGrant(tx, account.id, encryptSecret(packed, credentialKey), credentialFingerprint(packed)));
+          return { token: renewed.grant.a };
+        },
+      }),
+    };
+  };
+
   const adaptersFor = (
     businessId: BusinessId, metaAccount: MetaAccount | null = null, waAccount: WhatsAppAccount | null = null,
-    waNumber: string | null = null, tiktokAccount: TikTokAccount | null = null,
+    waNumber: string | null = null, tiktokAccount: TikTokAccount | null = null, tiktokShopAccount: TikTokShopAccount | null = null,
   ) => {
     const email = emailAdapter({
       transport: overrides?.mailTransport ?? (smtpConfig
@@ -1792,6 +1843,7 @@ export async function buildProduction(
       ...metaAdaptersFor(businessId, metaAccount),
       ...waAdaptersFor(businessId, waAccount),
       ...tiktokAdapterFor(businessId, tiktokAccount),
+      ...tiktokShopAdapterFor(businessId, tiktokShopAccount),
       ...(waAccount === null && installationNumber !== null && waNumber !== installationNumber ? { whatsapp: undefined } : {}),
     };
     return (channel: string): ChannelAdapter | undefined => byChannel[channel];
@@ -1830,8 +1882,10 @@ export async function buildProduction(
     const waNumber = waAccount ? null : await activeWhatsAppNumber(tx, businessId);
     // 0215 — and its own TikTok account, read the same way.
     const tiktokAccount = await liveTikTokAccount(tx, businessId);
+    // Rule 201 — and its own TikTok Shop.
+    const tiktokShopAccount = await liveTikTokShopAccount(tx, businessId);
     return {
-      ...(adapter ? { adapter } : {}), adapters: adaptersFor(businessId, metaAccount, waAccount, waNumber, tiktokAccount),
+      ...(adapter ? { adapter } : {}), adapters: adaptersFor(businessId, metaAccount, waAccount, waNumber, tiktokAccount, tiktokShopAccount),
       mailHeaders: mailHeadersFor(businessId),
       // F1 — a picture is sent only from Nomi's own public address.
       mediaOrigin: cfg.PUBLIC_BASE_URL ?? null,
@@ -2350,7 +2404,7 @@ export async function buildProduction(
   // recorded an Instagram message as theirs.
   const inboundAdapters: Record<string, ChannelAdapter> = Object.fromEntries(
     [...(adapter ? [adapter] : []), ...Object.values(socialIngress), ...(telegramBot ? [telegramBot.adapter] : []),
-      ...(tiktokIngress ? [tiktokIngress] : [])].map((a) => [a.kind, a]),
+      ...(tiktokIngress ? [tiktokIngress] : []), ...(tiktokShopIngress ? [tiktokShopIngress] : [])].map((a) => [a.kind, a]),
   );
   const providerOf: Record<string, string> = Object.fromEntries(
     Object.values(inboundAdapters).map((a) => [a.kind, a.provider]),
@@ -2468,7 +2522,8 @@ export async function buildProduction(
       } else if (e.kind === 'echo') {
         // CH3 — read a little later, so a send of ours has written its id first. 0215 — TikTok's echoes too: a message
         // the owner typed in TikTok's app or on the web is the owner answering (messaging.ts names the sources).
-        if (channel !== 'instagram' && channel !== 'messenger' && channel !== 'tiktok') return;
+        // Rule 201 — and TikTok Shop's: a message the shop's team typed in Seller Center.
+        if (channel !== 'instagram' && channel !== 'messenger' && channel !== 'tiktok' && channel !== 'tiktok_shop') return;
         await boss.send(QUEUES.echo, {
           businessId: bid, channel, mid: e.eventId, customer: e.waId, account: e.phoneNumberId,
           text: e.text, received: e.received, appId: e.appId, occurredAt: e.occurredAt.toISOString(),
@@ -2559,6 +2614,15 @@ export async function buildProduction(
         observe: async (payload: unknown) => {
           const d = tiktokDelivery(payload);
           if (d && (d.username || d.eu)) await sql`select tiktok_note_delivery(${d.openId}, ${d.username}, ${d.eu})`.execute(db);
+        },
+      }] : []),
+      // Rule 201 — TikTok Shop signs with the app's key and secret (`Authorization`); the seller removing the app in
+      // Seller Center is noted on the shop (`tiktok_shop_note_removed`, definer: no tenant is known yet).
+      ...(tiktokShopIngress ? [{
+        path: '/webhook/tiktok-shop', adapter: tiktokShopIngress, signatureHeader: 'authorization',
+        observe: async (payload: unknown) => {
+          const d = tiktokShopDelivery(payload);
+          if (d?.deauthorized) await sql`select tiktok_shop_note_removed(${d.shopId})`.execute(db);
         },
       }] : []),
     ],

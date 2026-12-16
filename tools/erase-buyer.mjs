@@ -389,6 +389,7 @@ export const RULES = Object.freeze({
   ig_comment_alerts: { do: 'erase' },
   ig_comment_tombstones: { do: 'unrelated' },
   tiktok_accounts: { do: 'unrelated' },   // 0215 — a business's own TikTok account; no customer in it
+  tiktok_shop_accounts: { do: 'unrelated' },   // 0290 — a business's own TikTok Shop; no customer in it
   shopify_connections: { do: 'unrelated' },   // 0237 — a business's own Shopify store and its sealed credential; no customer in it
   // 0237 — that a customer's Shopify order was looked up: when, the outcome, the verified order's name. Theirs.
   shopify_order_lookups: { do: 'erase' },
