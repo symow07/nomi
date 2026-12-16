@@ -46,7 +46,7 @@ describe('F46 · the checklist, read from what is saved', () => {
     expect(steps(empty).some(([, d]) => d)).toBe(false);
     for (const k of ['Not chosen yet', 'Not set yet', 'No business identifier saved yet', 'No account marked as holding money yet']) expect(empty).toContain(k);
     // A first day with no fiscal year is not a year; a country without its books' pack is not chosen for the books.
-    const half = withoutIsolates(booksSetupCard('en', { ...EMPTY, country: 'FR', start: '2026-01-01', years: 0 }));
+    const half = withoutIsolates(booksSetupCard('en', { ...EMPTY, country: 'DE', start: '2026-01-01', years: 0 }));
     expect(steps(half).some(([, d]) => d)).toBe(false);
     expect(steps(booksSetupCard('en', { ...FULL, money: 0 }))[4]).toEqual(['/app/settings/books/accounts#money', false]);
     expect(withoutIsolates(booksSetupCard('en', ALMOST))).toContain('Accounts that hold money: 3');

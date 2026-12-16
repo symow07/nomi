@@ -580,6 +580,8 @@ import type { Db } from './client.js';
 //       operator_gate() and the op_* definer functions it alone may call (0287; rule 195).
 // 288 = a passkey opens the operator's console: operator_passkeys, operator_passkey_challenges and their
 //       functions (0288; rule 195, the owner's "Passkey, code as backup").
+// 289 = Books country packs for France, Spain and China: the fr-pcg, es-pgc-pymes and cn-small charts, China's thirty
+//       years in books_retention, and the SIREN / NIF / 统一社会信用代码 and FR / ES VAT numbers on businesses (0289; rule 200).
 // 291 = the shop's own Yonyou and Kingdee among the books' connected systems (0291; rule 202).
 export const REQUIRED_SCHEMA_VERSION = 291;
 

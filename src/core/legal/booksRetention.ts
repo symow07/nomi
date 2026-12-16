@@ -15,7 +15,7 @@ export type BooksRetention = {
   /** The privacy page's line for it, in every language. */
   readonly key:
     | 'legal.privacy.books.years.gb' | 'legal.privacy.books.years.fr' | 'legal.privacy.books.years.ma'
-    | 'legal.privacy.books.years.es' | 'legal.privacy.books.years.us' | 'legal.privacy.books.years.other';
+    | 'legal.privacy.books.years.es' | 'legal.privacy.books.years.us' | 'legal.privacy.books.years.cn' | 'legal.privacy.books.years.other';
 };
 
 export const BOOKS_RETENTION: readonly BooksRetention[] = [
@@ -25,5 +25,7 @@ export const BOOKS_RETENTION: readonly BooksRetention[] = [
   { country: 'ES', years: 10, key: 'legal.privacy.books.years.es' },
   // 0225 (Block 2 PR 1) — seven years, Nomi's own choice: the period commonly cited for US federal tax records.
   { country: 'US', years: 7, key: 'legal.privacy.books.years.us' },
+  // 0289 (rule 200) — thirty years: 会计档案管理办法 (2015), art. 14, for accounting vouchers and books.
+  { country: 'CN', years: 30, key: 'legal.privacy.books.years.cn' },
   { country: '*', years: 10, key: 'legal.privacy.books.years.other' },
 ];

@@ -50,6 +50,8 @@ describe('A6 · the books on /privacy and /data-deletion, in every language', ()
       GB: ['Finance Act 1998', 'Value Added Tax Act 1994'], FR: ['L123-22'], MA: ['211'], ES: ['Ley General Tributaria', '66 bis'],
       // 0225 — the United States: seven years, Nomi's own choice; no law to name
       US: ['Nomi'], '*': [],
+      // 0289 (rule 200) — China: thirty years, the accounting archives rules
+      CN: ['2015'],
     };
     expect(BOOKS_RETENTION.map((r) => r.country).sort()).toEqual(Object.keys(LAWS).sort());
     for (const l of LOCALES) {

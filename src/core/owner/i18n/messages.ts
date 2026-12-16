@@ -27,6 +27,7 @@ import { WEBSITE_INSTALLS_EN, WEBSITE_INSTALLS_ZH, WEBSITE_INSTALLS_AR, WEBSITE_
 import { WEBSITE_SUPPORT_EN, WEBSITE_SUPPORT_ZH, WEBSITE_SUPPORT_AR, WEBSITE_SUPPORT_ES, WEBSITE_SUPPORT_FR } from './websiteSupport.js';
 import { CUSTOMER_PREVIEW_EN, CUSTOMER_PREVIEW_ZH, CUSTOMER_PREVIEW_AR, CUSTOMER_PREVIEW_ES, CUSTOMER_PREVIEW_FR } from './customerPreview.js';
 import { BOOKS_JURY3_EN, BOOKS_JURY3_ZH, BOOKS_JURY3_AR, BOOKS_JURY3_ES, BOOKS_JURY3_FR } from './booksJury3.js';
+import { BOOKS_PACKS_EN, BOOKS_PACKS_ZH, BOOKS_PACKS_AR, BOOKS_PACKS_ES, BOOKS_PACKS_FR } from './booksPacks.js';
 import { CASES_ZH, CASES_AR, CASES_ES, CASES_FR } from './cases.js';
 import { JURY_ONBOARDING_EN, JURY_ONBOARDING_ZH, JURY_ONBOARDING_AR, JURY_ONBOARDING_ES, JURY_ONBOARDING_FR } from './juryOnboarding.js';
 import { JURY_NAVIGATION_EN, JURY_NAVIGATION_ZH, JURY_NAVIGATION_AR, JURY_NAVIGATION_ES, JURY_NAVIGATION_FR } from './juryNavigation.js';
@@ -73,6 +74,7 @@ const EN = {
   ...BOOKS_JURY2_EN,
   ...INVOICE_LOOK_EN,
   ...BOOKS_JURY3_EN,
+  ...BOOKS_PACKS_EN,
   ...TODAY_DAY_EN,
   ...TODAY_FACE_EN,
   ...TEAM_SEATS_EN,
@@ -1684,7 +1686,7 @@ const EN = {
   'books.country.lede': "The country the books are kept in decides the chart of accounts, the tax codes and how long the records are kept. Choose it once; the rest is loaded for you. Nothing is sent to any authority.",
   'books.country.country': "Country",
   'books.country.countryWhy': "Loads the chart of accounts and the tax codes used there. Once an entry is posted, the country stays.",
-  'books.country.notYet': "Books for {country} are not ready yet. Nomi keeps books for Morocco, the United Kingdom and the United States for now.",
+  'books.country.notYet': "Books for {country} are not ready yet. Nomi keeps books for Morocco, the United Kingdom, the United States, France, Spain and China for now.",
   'books.country.none': "Not chosen",
   'books.country.currency': "Currency",
   'books.country.currencyWhy': "The workspace’s currency, as the whole workspace uses it.",
@@ -6137,6 +6139,7 @@ const ZH: Record<MessageKey, string> = {
   ...BOOKS_JURY2_ZH,
   ...INVOICE_LOOK_ZH,
   ...BOOKS_JURY3_ZH,
+  ...BOOKS_PACKS_ZH,
   ...TODAY_DAY_ZH,
   ...TODAY_FACE_ZH,
   ...TEAM_SEATS_ZH,
@@ -7821,7 +7824,7 @@ const ZH: Record<MessageKey, string> = {
   'books.country.lede': "账簿所在的国家决定科目表、税码和账簿保存的年限。选一次，其余由 Nomi 加载。不会向任何机关提交任何内容。",
   'books.country.country': "国家",
   'books.country.countryWhy': "加载该国使用的科目表和税码。一旦有分录已过账，国家就不能再改。",
-  'books.country.notYet': "暂不支持在{country}记账。目前 Nomi 支持摩洛哥、英国和美国。",
+  'books.country.notYet': "暂不支持在{country}记账。目前 Nomi 支持摩洛哥、英国、美国、法国、西班牙和中国。",
   'books.country.none': "尚未选择",
   'books.country.currency': "货币",
   'books.country.currencyWhy': "整个工作区使用的货币。",
@@ -12227,6 +12230,7 @@ const AR: Record<MessageKey, string> = {
   ...BOOKS_JURY2_AR,
   ...INVOICE_LOOK_AR,
   ...BOOKS_JURY3_AR,
+  ...BOOKS_PACKS_AR,
   ...TODAY_DAY_AR,
   ...TODAY_FACE_AR,
   ...TEAM_SEATS_AR,
@@ -13909,7 +13913,7 @@ const AR: Record<MessageKey, string> = {
   'books.country.lede': "البلد الذي تُمسك فيه الدفاتر يحدد مخطط الحسابات ورموز الضريبة ومدة الاحتفاظ بالسجلات. يُختار مرة واحدة، ويُحمَّل ما تبقى من أجلك. لا يُرسل شيء إلى أي جهة رسمية.",
   'books.country.country': "البلد",
   'books.country.countryWhy': "يحمّل مخطط الحسابات ورموز الضريبة المستعملة هناك. بعد ترحيل أول قيد يبقى البلد دون تغيير.",
-  'books.country.notYet': "الدفاتر في {country} غير متاحة بعد. يمسك Nomi الدفاتر حاليًا للمغرب والمملكة المتحدة والولايات المتحدة.",
+  'books.country.notYet': "الدفاتر في {country} غير متاحة بعد. يمسك Nomi الدفاتر حاليًا للمغرب والمملكة المتحدة والولايات المتحدة وفرنسا وإسبانيا والصين.",
   'books.country.none': "لم يُختر",
   'books.country.currency': "العملة",
   'books.country.currencyWhy': "عملة مساحة العمل كلها.",
@@ -18319,6 +18323,7 @@ const ES: Record<MessageKey, string> = {
   ...BOOKS_JURY2_ES,
   ...INVOICE_LOOK_ES,
   ...BOOKS_JURY3_ES,
+  ...BOOKS_PACKS_ES,
   ...TODAY_DAY_ES,
   ...TODAY_FACE_ES,
   ...TEAM_SEATS_ES,
@@ -19993,7 +19998,7 @@ const ES: Record<MessageKey, string> = {
   'books.country.lede': "El país donde se llevan los libros decide el plan de cuentas, los códigos de impuesto y cuánto tiempo se guardan los registros. Se elige una vez; el resto se carga solo. No se envía nada a ninguna administración.",
   'books.country.country': "País",
   'books.country.countryWhy': "Carga el plan de cuentas y los códigos de impuesto que se usan allí. Una vez contabilizado un asiento, el país ya no cambia.",
-  'books.country.notYet': "Los libros para {country} aún no están listos. Por ahora Nomi lleva libros para Marruecos, el Reino Unido y Estados Unidos.",
+  'books.country.notYet': "Los libros para {country} aún no están listos. Por ahora Nomi lleva libros para Marruecos, el Reino Unido, Estados Unidos, Francia, España y China.",
   'books.country.none': "Sin elegir",
   'books.country.currency': "Moneda",
   'books.country.currencyWhy': "La moneda de todo el espacio de trabajo.",
@@ -24351,6 +24356,7 @@ const FR: Record<MessageKey, string> = {
   ...BOOKS_JURY2_FR,
   ...INVOICE_LOOK_FR,
   ...BOOKS_JURY3_FR,
+  ...BOOKS_PACKS_FR,
   ...TODAY_DAY_FR,
   ...TODAY_FACE_FR,
   ...TEAM_SEATS_FR,
@@ -26026,7 +26032,7 @@ const FR: Record<MessageKey, string> = {
   'books.country.lede': "Le pays où les livres sont tenus décide du plan de comptes, des codes de taxe et de la durée de conservation. On le choisit une fois ; le reste se charge tout seul. Rien n’est transmis à aucune administration.",
   'books.country.country': "Pays",
   'books.country.countryWhy': "Charge le plan de comptes et les codes de taxe en usage là-bas. Dès qu’une écriture est validée, le pays ne change plus.",
-  'books.country.notYet': "Les livres pour {country} ne sont pas encore prêts. Pour l’instant, Nomi tient les livres pour le Maroc, le Royaume-Uni et les États-Unis.",
+  'books.country.notYet': "Les livres pour {country} ne sont pas encore prêts. Pour l’instant, Nomi tient les livres pour le Maroc, le Royaume-Uni, les États-Unis, la France, l’Espagne et la Chine.",
   'books.country.none': "Non choisi",
   'books.country.currency': "Devise",
   'books.country.currencyWhy': "La devise de tout l’espace de travail.",
