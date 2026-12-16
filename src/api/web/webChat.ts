@@ -388,8 +388,12 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     if (!bid) return reply.code(404).header('cache-control', 'no-store').send('');
     const locale = deps.localeOf(req);
     const look = await withTenantTx(deps.db, bid, (tx) => loadLook(tx, bid));
-    return reply.type('text/javascript; charset=utf-8').header('cache-control', 'public, max-age=300')
-      .send(widgetScript(key, {
+    // Rule 199 — a hard refresh asks past the cache (Cache-Control or Pragma no-cache; a normal refresh does not): this
+    // script then starts the visitor fresh, and is never kept, so the next page of the visit keeps the new chat.
+    const askedPastCache = (h: unknown) => typeof h === 'string' && /no-cache/i.test(h);
+    const fresh = askedPastCache(req.headers['cache-control']) || askedPastCache(req.headers['pragma']);
+    return reply.type('text/javascript; charset=utf-8').header('cache-control', fresh ? 'no-store' : 'public, max-age=300')
+      .send(widgetScript(key, { fresh,
         label: t(locale, 'chat.open'), closeLabel: t(locale, 'webChat.close'), corner: look.corner,
         helloAfter: look.helloAfter, hello: look.greeting ?? t(locale, 'webChat.hello'), hosts: look.siteHosts,
       }));

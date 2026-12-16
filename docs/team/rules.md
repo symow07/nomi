@@ -222,6 +222,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **196** No "?" on pages; Help opens the page's help · [`pages`](rules/pages.md)
 - **197** Website chat window: calm and white · [`channels`](rules/channels.md)
 - **198** Today's pipeline stages centred · [`pages`](rules/pages.md)
+- **199** Website chat starts fresh each visit · [`channels`](rules/channels.md)
 
 ## Read next
 
