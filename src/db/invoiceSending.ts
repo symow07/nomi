@@ -6,6 +6,7 @@ import { addDecimal, type Decimal } from '../core/types/decimal.js';
 import type { InvoicePdfView } from '../core/books/invoicePdf.js';
 import { invoiceLanguageOf, pdfWordsOf } from '../core/books/invoiceWords.js';
 import { logoForPdf } from '../net/pdfImage.js';
+import { invoiceMentions, registryNameOf } from '../core/books/countryPacks.js';
 
 /** Jury fix I3 (BOOKS-M17) — the paper an invoice is drawn on: the owner's choice, else Letter in the United States, A4 elsewhere. */
 export const paperOf = (chosen: string | null, country: string | null): 'a4' | 'letter' =>
@@ -158,7 +159,7 @@ export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId
     ...(b.ice ? [`ICE ${b.ice}`] : []), ...(b.tax_id ? [`IF ${b.tax_id}`] : []),
     ...(b.rc ? [`RC ${b.rc}${b.court ? ` (${b.court})` : ''}`] : []),
     // Jury fix I1 (BOOKS-18): a UK VAT invoice carries the seller's VAT number; the company number and EIN where held
-    ...(b.vat_number ? [`VAT ${b.vat_number}`] : []), ...(b.company_number ? [`Company number ${b.company_number}`] : []), ...(b.ein ? [`EIN ${b.ein}`] : []),
+    ...(b.vat_number ? [`VAT ${b.vat_number}`] : []), ...(b.company_number ? [`${registryNameOf(b.country)} ${b.company_number}`] : []), ...(b.ein ? [`EIN ${b.ein}`] : []),
   ];
   const bt = v.billedTo;
   const partyLines = [
@@ -173,7 +174,9 @@ export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId
     // Jury fix I3 (rule 142): the customer's language where the PDF's font draws it, the country's paper, the owner's
     // payment details, the order number and terms; a draft marked as one.
     words: pdfWordsOf(invoiceLanguageOf(v.partyLanguage)),
-    paper: paperOf(b.paper, b.country), paymentDetails: b.payment, poNumber: v.poNumber ?? null, terms: v.terms ?? null,
+    paper: paperOf(b.paper, b.country), paymentDetails: b.payment, poNumber: v.poNumber ?? null,
+    // Rule 200: the law's words for an exempt line (France, Spain) and China's "not a fapiao", after the owner's terms
+    terms: [v.terms, ...invoiceMentions(b.country, v.lines.map((l) => l.taxCode))].filter((x): x is string => !!x).join(' · ') || null,
     draft: v.status === 'draft',
     // 0275 — the business's logo at the head of the page, where it uploaded one.
     logo: b.logo_type && b.logo_bytes ? logoForPdf(b.logo_type, new Uint8Array(b.logo_bytes)) : null,

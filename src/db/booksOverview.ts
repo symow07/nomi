@@ -104,12 +104,12 @@ export async function readOverviewBankLines(tx:Tx,businessId:string,o:OverviewPa
 
 type Scope={state:'available'|'needs_setup'|'unavailable';ids:string[];transfers:string[];defaulted?:boolean};
 /** Block 2 PR 4 — nothing chosen: the chart's own bank and cash accounts (0225's `holds_money`, or rule 91's words in the
- * name), the receivable account never among them; for suppliers, the pack's creditors account (4411 / 2000). The home
+ * name), the receivable account never among them; for suppliers, the pack's creditors account (4411 / 2000 / 401 / 400 / 2202). The home
  * then shows its figures without a choice; the chooser still overrides for one view. None in the chart: `needs_setup`. */
 /** The chart's own bank and cash accounts (Block 2 PR 5 reads them too). */
 export const moneyAccountIds=(tx:Tx,businessId:string):Promise<string[]>=>defaultScope(tx,businessId,'cash');
 async function defaultScope(tx:Tx,businessId:string,kind:'cash'|'payable'):Promise<string[]> {
- if(kind==='payable')return (await sql<{id:string}>`select id::text as id from accounts where business_id=${businessId}::uuid and is_active and kind='liability' and code in ('4411','2000') order by case code when '4411' then 0 else 1 end limit 1`.execute(tx)).rows.map(r=>r.id);
+ if(kind==='payable')return (await sql<{id:string}>`select id::text as id from accounts where business_id=${businessId}::uuid and is_active and kind='liability' and code in ('4411', '2000', '401', '400', '2202') order by case code when '4411' then 0 else 1 end limit 1`.execute(tx)).rows.map(r=>r.id);
  const rows=(await sql<{id:string;code:string;name:string;holds_money:boolean}>`select a.id::text as id,a.code,a.name,a.holds_money from accounts a where a.business_id=${businessId}::uuid and a.is_active and a.kind='asset'
   and not exists(select 1 from accounts c where c.parent_id=a.id) and not exists(select 1 from books_settings b where b.business_id=a.business_id and b.receivable_account_id=a.id) order by a.code,a.id`.execute(tx)).rows;
  return rows.filter(a=>a.holds_money||holdsMoney(a.code,a.name)).map(a=>a.id);

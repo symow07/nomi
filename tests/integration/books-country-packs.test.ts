@@ -11,7 +11,7 @@ import { asTenant, purgeBusinesses, type Q } from './books-db.js';
  *   · Morocco — the CGNC chart (as `applyCgncChart` adds it), the TVA codes on 4455 and 34552, the identifiers on the
  *     profile, ten years; and the FEC still passes its checks (books-morocco.test.ts's expectations). A country change
  *     after an entry is posted is refused in one sentence.
- *   · the United Kingdom — a workspace that signed up in France: the page says not yet; saving GB loads the plain
+ *   · the United Kingdom — a workspace that signed up in Germany: the page says not yet; saving GB loads the plain
  *     chart and the VAT codes (VAT0 collected at 0, EXEMPT exempt), keeps the company number by R3's rule, says six
  *     years and keeps six; `holds_money` on the bank and cash accounts, and "Barclays Current" offered to a payment
  *     when marked, not when the owner unticks it.
@@ -65,9 +65,9 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
   beforeAll(async () => {
     admin = new pg.Client({ connectionString: ADMIN_URL }); await admin.connect();
     tenant = new pg.Client({ connectionString: DATABASE_URL }); await tenant.connect();
-    // Morocco from sign-up; a French sign-up that will keep its books in the UK; a sign-up with no country yet
+    // Morocco from sign-up; a German sign-up that will keep its books in the UK; a sign-up with no country yet
     await admin.query(`insert into businesses (id, name, engine, country, currency, books_area, timezone) values ($1, $2, 'service', 'MA', 'MAD', true, 'Africa/Casablanca')`, [BIZ.MA, `Country MA ${RUN}`]);
-    await admin.query(`insert into businesses (id, name, engine, country, currency, books_area, timezone) values ($1, $2, 'service', 'FR', 'GBP', true, 'Europe/London')`, [BIZ.GB, `Country GB ${RUN}`]);
+    await admin.query(`insert into businesses (id, name, engine, country, currency, books_area, timezone) values ($1, $2, 'service', 'DE', 'GBP', true, 'Europe/London')`, [BIZ.GB, `Country GB ${RUN}`]);
     await admin.query(`insert into businesses (id, name, engine, country, currency, books_area, timezone) values ($1, $2, 'service', null, 'USD', true, 'America/New_York')`, [BIZ.US, `Country US ${RUN}`]);
     const { createDb } = await import('../../src/db/client.js');
     const { registerWebApp } = await import('../../src/api/web/app.js');
@@ -101,7 +101,7 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     await admin?.end();
   });
 
-  it('THE PAGE: the owner\'s; staff and the accountant are sent away; a country the packs do not cover is named with the three', async () => {
+  it('THE PAGE: the owner\'s; staff and the accountant are sent away; a country the packs do not cover is named with the six', async () => {
     const page = await get('MA', '/app/settings/books/country');
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('<option value="MA" selected>');
@@ -115,10 +115,10 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     expect([index.statusCode, index.headers['location']]).toEqual([302, '/app/books']);
     expect((await get('MA', '/app/settings/books/accounts')).body).toContain('href="/app/settings/books/country"');
     const fr = (await get('GB', '/app/settings/books/country')).body;
-    expect(fr).toContain('Books for France are not ready yet.');
-    expect(fr).toContain('Morocco, the United Kingdom and the United States');
+    expect(fr).toContain('Books for Germany are not ready yet.');
+    expect(fr).toContain('Morocco, the United Kingdom, the United States, France, Spain and China');
     // and saving it as it is loads nothing
-    expect(await notice('GB', await post('GB', '/app/books/country', { country: 'FR', period: 'month', year_start: `${year()}-01-01` }))).toContain('Nothing was changed.');
+    expect(await notice('GB', await post('GB', '/app/books/country', { country: 'DE', period: 'month', year_start: `${year()}-01-01` }))).toContain('Nothing was changed.');
     expect((await as('GB', (q) => q(`select count(*)::int as n from accounts`))).rows[0].n).toBe(0);
   });
 
@@ -185,12 +185,12 @@ d('0225 · the books\' country packs: MA, GB, US (requires DATABASE_URL + MIGRAT
     expect((await as('MA', (q) => q(`select count(*)::int as n from accounts`))).rows[0].n).toBe(871);
   });
 
-  it('THE UNITED KINGDOM: from France to GB with nothing posted; the plain chart, the VAT codes, the company number padded by R3\'s rule, quarters, six years', async () => {
+  it('THE UNITED KINGDOM: from Germany to GB with nothing posted; the plain chart, the VAT codes, the company number padded by R3\'s rule, quarters, six years', async () => {
     const bad = await post('GB', '/app/books/country', { country: 'GB', period: 'quarter', year_start: '2026-04-06', company_number: 'ABC' });
     expect(bad.statusCode).toBe(422);
     expect(bad.body).toContain('A company number is eight digits, or two letters and six digits.');
     expect(bad.body).toContain('value="ABC"');
-    expect(await business('GB')).toEqual({ country: 'FR', company_number: null, ein: null });
+    expect(await business('GB')).toEqual({ country: 'DE', company_number: null, ein: null });
     expect((await as('GB', (q) => q(`select count(*)::int as n from accounts`))).rows[0].n).toBe(0);
     // jury fix I1 (BOOKS-18): a VAT number that is not one is refused under its field, and nothing is written
     const badVat = await post('GB', '/app/books/country', { country: 'GB', period: 'quarter', year_start: '2026-04-06', company_number: '1234567', vat_number: 'GB12' });

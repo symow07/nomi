@@ -35,7 +35,7 @@ export async function spendingChoices(tx: Tx, businessId: string): Promise<Spend
   const q = <T>(s: ReturnType<typeof sql<T>>) => s.execute(tx).then((r) => r.rows);
   const journals = await q(sql<{ id: string; kind: string }>`select id::text as id, kind from journals where business_id = ${businessId}::uuid order by code`);
   const payable = await q(sql<{ id: string }>`select id::text as id from accounts where business_id = ${businessId}::uuid and is_active
-    and code in ('4411', '2000') order by case code when '4411' then 0 else 1 end limit 1`);
+    and code in ('4411', '2000', '401', '400', '2202') order by case code when '4411' then 0 else 1 end limit 1`);
   return {
     bookCurrency: (await q(sql<{ c: string }>`select books_currency(${businessId}::uuid) as c`))[0]!.c,
     purchasesJournal: journals.find((j) => j.kind === 'purchases')?.id ?? journals[0]?.id ?? null,
