@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { renderSurveys } from '../../src/api/web/surveys.js';
+import { renderSurveys, renderSurveySettings } from '../../src/api/web/surveys.js';
 
 /**
  * Jury fixes, A5 — ON AND OFF, ONE WAY EACH (DESIGN-22; `docs/architecture/UI-PATTERNS.md` §2). The shape says when a change counts:
@@ -19,11 +19,13 @@ describe('A5 · one switch', () => {
 
   it('feedback is turned on and off by the switch; staff read the state', () => {
     const facts = { on: false, asked: 0, answered: 0, average: null, business: 'Shop' } as unknown as Parameters<typeof renderSurveys>[1];
-    const owner = renderSurveys('en', facts, [], { isOwner: true } as unknown as Parameters<typeof renderSurveys>[3], new Date());
+    // Rule 203: the switches live on Settings › Feedback questions; Customers › Feedback shows their state.
+    const owner = renderSurveySettings('en', facts, { isOwner: true } as unknown as Parameters<typeof renderSurveySettings>[2]);
     expect(owner).toMatch(/<form method="post" action="\/app\/surveys" class="set-act"><input type="hidden" name="on" value="1" \/><button class="set-switch" type="submit" role="switch" aria-checked="false"/);
     expect(owner).not.toContain('Turn on</button>');
-    const staff = renderSurveys('en', facts, [], { isOwner: false } as unknown as Parameters<typeof renderSurveys>[3], new Date());
+    const staff = renderSurveySettings('en', facts, { isOwner: false } as unknown as Parameters<typeof renderSurveySettings>[2]);
     expect(staff).not.toContain('role="switch"');
+    expect(renderSurveys('en', facts, [], { isOwner: true } as unknown as Parameters<typeof renderSurveys>[3], new Date())).not.toContain('role="switch"');
     expect(staff).toContain('class="pill"');
   });
 });

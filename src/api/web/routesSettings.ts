@@ -118,6 +118,9 @@ import {
   missingPage,
 } from './layout.js';
 import { saidFlash, flashBanner, type Flash } from './flash.js';
+import { AD_SPEND_PAGE } from './adSpend.js';
+import { pageHead } from './settingsPage.js';
+import { esc } from './layout.js';
 import { validateOwnerPhone } from '../../pipeline/notify.js';
 import { loadBusinessKind, saveBusinessKind, businessKindProblem, businessKindUnchanged } from './businessKind.js';
 import { rotationOf, setPersonTurn, setRotationOn } from '../../db/rotation.js';
@@ -154,6 +157,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     CHECKS,
     UUID,
     WORDS,
+    adSpendSettings,
     authed,
     booksSetupOf,
     checkFirst,
@@ -342,6 +346,12 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
   // Jury fix E8: one page for everything that is not a channel. A team member and the accountant are sent away, as
   // from any other owner-only Settings page.
+  // Rule 203 — the ad account, set up in Settings (Apps and connections opens it); the figures stay in Reports.
+  app.get(AD_SPEND_PAGE, authed('settings', async (s, req, locale, reply) => {
+    const body = await adSpendSettings(s, locale);
+    if (body === null) return { title: t(locale, 'adSpend.title'), bodyHtml: `${pageHead(t(locale, 'adSpend.title'))}<p class="muted">${esc(t(locale, 'adSpend.flash.notConfigured'))}</p>` };
+    return { title: t(locale, 'adSpend.title'), bodyHtml: `${flashBanner(takeFlash(req, reply))}${body}` };
+  }));
   app.get(APPS_PAGE, authed('settings', async (_s, _req, locale) => ({ title: t(locale, 'side.apps'), bodyHtml: renderAppsPage(locale) })));
   // Rule 104: the older group addresses show the one Settings menu page.
   app.get('/app/settings/personal', authed('settings',async (s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));

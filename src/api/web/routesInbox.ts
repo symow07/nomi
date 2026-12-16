@@ -72,7 +72,7 @@ import { renderSavedReplies, renderSavedReply } from './savedReplies.js';
 import { renderLabels } from './labels.js';
 import { teachSuggestion } from '../../db/answerSuggestions.js';
 import { latestSurveyAnswers, setSurveysAfterClose, setSurveysOn, surveyFacts } from '../../db/surveys.js';
-import { renderSurveys } from './surveys.js';
+import { renderSurveys, renderSurveySettings, FEEDBACK_SETTINGS_PAGE } from './surveys.js';
 import { listLabels, putLabel, renameLabel, setLabelArchived, takeOffLabel } from '../../db/labels.js';
 import { addSavedReply, buyerLanguageOf, listSavedReplies, savedReplyOf, setSavedReplyArchived, updateSavedReply } from '../../db/savedReplies.js';
 import { SAVED_REPLY_LANGUAGES, boxWithSaved, savedReplyFor, savedReplyTexts } from '../../core/owner/savedReplies.js';
@@ -889,20 +889,30 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'surveys.title'), active: 'customers',
       bodyHtml: customerArea(`${flashBanner(takeFlash(req, reply))}${renderSurveys(locale, facts, answers, personOf(s), now)}`, locale, 'feedback') }));
   });
+  // Rule 203 — the questions' switches, in Settings.
+  app.get(FEEDBACK_SETTINGS_PAGE, async (req, reply) => {
+    const s = sessionOf(req); if (!s) return reply.redirect('/login');
+    const locale = localeOf(req);
+    if (personOf(s).kind === 'accountant') return reply.redirect('/app/settings');
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect('/app');
+    const facts = await withTenantTx(deps.db, bid.value, (tx) => surveyFacts(tx, bid.value, new Date()));
+    return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'settings.feedback.title'), active: 'settings',
+      bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderSurveySettings(locale, facts, personOf(s))}` }));
+  });
   app.post('/app/surveys', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/surveys'); if (!s) return reply;
-    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect('/app/surveys');
+    const s = await ownerOnly(req, reply, 'messaging_activation', FEEDBACK_SETTINGS_PAGE); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(FEEDBACK_SETTINGS_PAGE);
     const on = (req.body as { on?: unknown } | undefined)?.on === '1';
     await withTenantTx(deps.db, bid.value, (tx) => setSurveysOn(tx, bid.value, on));
-    return flashTo(reply, '/app/surveys', on ? 'surveys.flash.on' : 'surveys.flash.off');
+    return flashTo(reply, FEEDBACK_SETTINGS_PAGE, on ? 'surveys.flash.on' : 'surveys.flash.off');
   });
   // Jury fix K4 (0260) — the after-close switch: the owner's, like the order's (rule 11).
   app.post('/app/surveys/after-close', async (req, reply) => {
-    const s = await ownerOnly(req, reply, 'messaging_activation', '/app/surveys'); if (!s) return reply;
-    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect('/app/surveys');
+    const s = await ownerOnly(req, reply, 'messaging_activation', FEEDBACK_SETTINGS_PAGE); if (!s) return reply;
+    const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(FEEDBACK_SETTINGS_PAGE);
     const on = (req.body as { on?: unknown } | undefined)?.on === '1';
     await withTenantTx(deps.db, bid.value, (tx) => setSurveysAfterClose(tx, bid.value, on));
-    return flashTo(reply, '/app/surveys', on ? 'surveys.flash.closedOn' : 'surveys.flash.closedOff');
+    return flashTo(reply, FEEDBACK_SETTINGS_PAGE, on ? 'surveys.flash.closedOn' : 'surveys.flash.closedOff');
   });
   app.get('/app/customers/labels', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');

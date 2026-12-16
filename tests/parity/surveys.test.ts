@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 import { SURVEY_LOCALES, SURVEY_SIGNED, freeToAsk, surveyFor, surveyScore, surveyText } from '../../src/core/conversation/survey.js';
-import { renderSurveys } from '../../src/api/web/surveys.js';
+import { renderSurveys, renderSurveySettings } from '../../src/api/web/surveys.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 
 /**
@@ -57,13 +57,16 @@ describe('S6 · the page, and where it is wired', () => {
   const answers = [{ conversationId: '00000000-0000-4000-8000-000000000001', buyer: 'Amal', score: 5, answeredAt: at(9) }];
   it('in every language: the owner\'s switch, the languages none of which is ready, the answers; staff see, never switch', () => {
     for (const l of LOCALES) {
-      const own = renderSurveys(l, facts, answers, { isOwner: true }, at(12));
+      // Rule 203: the switch is on Settings › Feedback questions; Customers › Feedback holds the answers.
+      const own = renderSurveySettings(l, facts, { isOwner: true });
       expect(own, l).toContain('action="/app/surveys"');
-      expect(own, l).toContain('<bdi>Amal</bdi>');
       expect(own, l).toContain('Atlas Bags');
       expect(own, l).not.toContain('{business}');
-      const theirs = renderSurveys(l, facts, answers, { isOwner: false }, at(12));
-      expect(theirs, l).not.toContain('<form');
+      const answersPage = renderSurveys(l, facts, answers, { isOwner: true }, at(12));
+      expect(answersPage, l).toContain('<bdi>Amal</bdi>');
+      expect(answersPage, l).toContain('href="/app/assistant/feedback"');
+      expect(answersPage, l).not.toContain('<form');
+      expect(renderSurveySettings(l, facts, { isOwner: false }), l).not.toContain('<form');
     }
   });
   it('the switch is the owner\'s (going live: it lets the assistant write to buyers alone)', () => {
@@ -95,9 +98,9 @@ describe('K4 · asked after a conversation is closed: built in every language, o
   it('the page: the owner\'s own switch posting to its route, the "none signed" line; staff see the state, never a form', () => {
     const facts = { on: false, afterClose: false, business: 'Atlas Bags', asked: 0, answered: 0, average: null };
     for (const l of LOCALES) {
-      const own = renderSurveys(l, facts, [], { isOwner: true }, at(12));
+      const own = renderSurveySettings(l, facts, { isOwner: true });
       expect(own, l).toContain('action="/app/surveys/after-close"');
-      const theirs = renderSurveys(l, facts, [], { isOwner: false }, at(12));
+      const theirs = renderSurveySettings(l, facts, { isOwner: false });
       expect(theirs, l).not.toContain('/app/surveys/after-close');
     }
   });

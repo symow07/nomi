@@ -3,7 +3,7 @@ import { renderContacts, renderSuppressConfirm, renderWriteFirst, type ContactsV
 import { renderProspects, filterFromQuery, queryOf } from '../../src/api/web/prospects.js';
 import { renderSequenceList, renderSequenceDetail } from '../../src/api/web/sequences.js';
 import { renderLabels } from '../../src/api/web/labels.js';
-import { renderSurveys } from '../../src/api/web/surveys.js';
+import { renderSurveys, renderSurveySettings } from '../../src/api/web/surveys.js';
 import type { ContactRow } from '../../src/db/contacts.js';
 import type { SequenceDetail } from '../../src/db/sequences.js';
 
@@ -79,7 +79,10 @@ describe('Customers tools canonical GET navigation and preserved commands', () =
     expect(h).toContain('data-confirm=');
     const f = { on: false, afterClose: false, business: 'Example', asked: 0, answered: 0, average: null };
     expect(renderSurveys('en', f, [], { isOwner: true }, NOW)).toContain('<h1 class="page">Feedback</h1>');
-    expect(renderSurveys('en', f, [], { isOwner: true }, NOW)).toContain('action="/app/surveys"');
-    expect(renderSurveys('en', f, [], { isOwner: false }, NOW)).not.toContain('<form');
+    // Rule 203: the switches moved to Settings › Feedback questions; this page opens it.
+    expect(renderSurveys('en', f, [], { isOwner: true }, NOW)).toContain('href="/app/assistant/feedback"');
+    expect(renderSurveys('en', f, [], { isOwner: true }, NOW)).not.toContain('<form');
+    expect(renderSurveySettings('en', f, { isOwner: true })).toContain('action="/app/surveys"');
+    expect(renderSurveySettings('en', f, { isOwner: false })).not.toContain('<form');
   });
 });
