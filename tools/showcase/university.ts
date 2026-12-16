@@ -9,6 +9,8 @@
  * documents follow the university's 2026 admissions guide as published by a third party (China Admissions,
  * 2026-03-01) and are SAMPLE figures to check with the office before any real use.
  */
+import { facesSql } from './halden-catalogue.js';
+
 const NS = '2e5a0000';
 const id = (kind: string, n: number): string => `${NS}-0000-4000-8000-${kind}${String(n).padStart(12 - kind.length, '0')}`;
 const B = id('b', 1);
@@ -390,6 +392,6 @@ function teamSql(): string {
   return out.join('\n');
 }
 
-export function showcaseSql(): string {
-  return [officeSql(), talksSql(), knowledgeSql(), teamSql()].join('\n');
+export function showcaseSql(photos: ReadonlyMap<string, Uint8Array> = new Map()): string {
+  return [officeSql(), talksSql(), knowledgeSql(), teamSql(), facesSql('university', NS, photos)].join('\n');
 }

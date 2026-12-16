@@ -53,6 +53,9 @@ function render(name) {
     import { readdirSync, readFileSync } from 'node:fs';
     import { showcaseSql } from '${root}/${s.module}';
     const files = new Map(readdirSync('${dir}').filter((f) => f.endsWith('.jpg')).map((f) => [f, readFileSync('${dir}/' + f)]));
+    // The showcases' own photos (tools/showcase/photos/<name>/…), keyed by their path under that folder.
+    const own = '${root}/tools/showcase/photos';
+    for (const f of readdirSync(own, { recursive: true })) if (String(f).endsWith('.jpg')) files.set(String(f), readFileSync(own + '/' + f));
     process.stdout.write(showcaseSql(files));
   `], { encoding: 'utf8', cwd: root, maxBuffer: 256 * 1024 * 1024 });
 }
@@ -163,7 +166,7 @@ async function importRows(file, into, confirm, yes) {
         for (const raw of t.rows) {
           const r = JSON.parse(map(JSON.stringify(raw)));
           if (r.id === owner.id) {
-            await c.query(`update people p set (name, title, languages, kind) = (select j.name, j.title, j.languages, 'team' from jsonb_populate_record(null::people, $1) j) where p.id = $2`, [r, owner.id]);
+            await c.query(`update people p set (name, title, languages, kind, photo_type, photo_bytes, photo_at) = (select j.name, j.title, j.languages, 'team', j.photo_type, j.photo_bytes, j.photo_at from jsonb_populate_record(null::people, $1) j) where p.id = $2`, [r, owner.id]);
           } else {
             await c.query(`insert into people select * from jsonb_populate_record(null::people, $1)`, [r]);
             put += 1;

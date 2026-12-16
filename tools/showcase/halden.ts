@@ -11,6 +11,7 @@
  * reserved `.example` names, so nothing here can reach a real person. Built LOCALLY (tools/showcase.mjs build), then
  * copied into a showcase workspace, where nothing is sent anywhere.
  */
+import { catalogueSql, facesSql } from './halden-catalogue.js';
 import { siteDemoSql, siteDemoPhotoSql, SITE_DEMO_BUSINESS_ID } from '../site-demo.js';
 
 const NS = '5d0e0000';
@@ -367,5 +368,5 @@ export function haldenAroundSql(): string {
 
 export function showcaseSql(photos: ReadonlyMap<string, Uint8Array>): string {
   return [haldenBaseSql(photos), haldenProfileSql(), haldenWorkSql(), haldenTeamSql(), haldenCustomersSql(),
-    haldenConnectionsSql(), haldenKnowledgeSql(), haldenAroundSql()].join('\n');
+    haldenConnectionsSql(), haldenKnowledgeSql(), haldenAroundSql(), catalogueSql(photos), facesSql('halden', '5d0e0000', photos)].join('\n');
 }
