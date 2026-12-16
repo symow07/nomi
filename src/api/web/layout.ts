@@ -3318,7 +3318,9 @@ export function hubFor(path: string, active: string): string {
     // Rule 158 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
     ['settings', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
-      '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
+      '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready',
+      // Rule 203: installing Nomi is a row of Settings › You, so its page is drawn in the Settings window.
+      '/app/install']],
     ['settings', ['/app/settings']],
     ['books', ['/app/books']],
   ];

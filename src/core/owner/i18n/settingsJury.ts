@@ -26,6 +26,9 @@ export const SETTINGS_JURY_EN = {
   'settings.desc.booksInvoices': 'How your invoices look and are numbered',
   'settings.desc.booksConnections': 'Accounting tools and exports',
   'settings.desc.booksFields': 'Your own fields on invoices and bills',
+  'settings.desc.website': 'The chat on your own website: its look, how to add it, and hand-offs',
+  'settings.desc.ownKey': 'Answer on your own OpenAI or Anthropic account and pay less',
+  'settings.desc.install': 'Put Nomi on your phone or computer like an app',
 } as const;
 
 type Key = keyof typeof SETTINGS_JURY_EN;
@@ -53,6 +56,9 @@ export const SETTINGS_JURY_ZH: Record<Key, string> = {
   'settings.desc.booksInvoices': '你的发票样式和编号',
   'settings.desc.booksConnections': '会计软件和导出',
   'settings.desc.booksFields': '发票和账单上你自己的栏目',
+  'settings.desc.website': '你网站上的聊天窗口：外观、添加方法和转交',
+  'settings.desc.ownKey': '用你自己的 OpenAI 或 Anthropic 账户回复，费用更低',
+  'settings.desc.install': '把 Nomi 像应用一样放到手机或电脑上',
 };
 
 export const SETTINGS_JURY_AR: Record<Key, string> = {
@@ -78,6 +84,9 @@ export const SETTINGS_JURY_AR: Record<Key, string> = {
   'settings.desc.booksInvoices': 'شكل فواتيرك وترقيمها',
   'settings.desc.booksConnections': 'برامج المحاسبة والتصدير',
   'settings.desc.booksFields': 'حقولك الخاصة على الفواتير والمصاريف',
+  'settings.desc.website': 'الدردشة على موقعك: شكلها وطريقة إضافتها والتحويل',
+  'settings.desc.ownKey': 'الرد عبر حسابك الخاص في OpenAI أو Anthropic بتكلفة أقل',
+  'settings.desc.install': 'تثبيت Nomi على هاتفك أو حاسوبك مثل أي تطبيق',
 };
 
 export const SETTINGS_JURY_ES: Record<Key, string> = {
@@ -103,6 +112,9 @@ export const SETTINGS_JURY_ES: Record<Key, string> = {
   'settings.desc.booksInvoices': 'Cómo se ven y se numeran tus facturas',
   'settings.desc.booksConnections': 'Programas de contabilidad y exportaciones',
   'settings.desc.booksFields': 'Tus propios campos en facturas y gastos',
+  'settings.desc.website': 'El chat de tu sitio web: su aspecto, cómo añadirlo y los traspasos',
+  'settings.desc.ownKey': 'Responder con tu propia cuenta de OpenAI o Anthropic y pagar menos',
+  'settings.desc.install': 'Nomi en tu teléfono u ordenador, como una app',
 };
 
 export const SETTINGS_JURY_FR: Record<Key, string> = {
@@ -128,4 +140,7 @@ export const SETTINGS_JURY_FR: Record<Key, string> = {
   'settings.desc.booksInvoices': 'L’aspect et la numérotation de vos factures',
   'settings.desc.booksConnections': 'Logiciels comptables et exports',
   'settings.desc.booksFields': 'Vos propres champs sur les factures et les dépenses',
+  'settings.desc.website': 'Le chat de votre site : son allure, son installation et les transferts',
+  'settings.desc.ownKey': 'Répondre avec votre propre compte OpenAI ou Anthropic et payer moins',
+  'settings.desc.install': 'Nomi sur votre téléphone ou ordinateur, comme une application',
 };

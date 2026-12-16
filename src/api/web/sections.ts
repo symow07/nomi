@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
 import { GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
-import { t, tn, booksShown, viewerRole, outreachShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds } from './say.js';
+import { t, tn, booksShown, viewerRole, outreachShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds, webChatConnectable } from './say.js';
 import { railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 
@@ -180,13 +180,20 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     // One entry: each place on the board (switchboard.ts) opens its own page, a sub-page of Channels.
     { id: 'reach', label: 'settings.group.reach', show: notAccountant, items: [
       { label: 'side.channelsAll', href: '/app/settings/channels' },
-      // Jury fix E8: everything that is not a channel — Shopify, payment links, the books' connections, ad spend.
-      { label: 'side.apps', href: '/app/settings/apps', also: ['/app/settings/business/shopify'] },
+      // Rule 203 (the owner, 2026-12-16: what was added lately must be found in Settings, not behind another page) —
+      // the website chat (its look, install and helpdesk) and Shopify each have a row of their own, where this
+      // workspace can use them. The board still opens both.
+      { label: 'ws.title', href: '/app/settings/channels/chat', show: webChatConnectable },
+      { label: 'side.shopify', href: '/app/settings/business/shopify', show: owner },
+      // Jury fix E8: everything that is not a channel — payment links, the books' connections, ad spend (and Shopify again).
+      { label: 'side.apps', href: '/app/settings/apps' },
     ] },
     // Jury fix E12: a group of one is merged — Team sits with the plan and the data, the workspace's own.
     { id: 'plan', label: 'settings.group.plan', show: owner, items: [
       { label: 'settingsArea.team', href: '/app/settings/team' },
       { label: 'settingsArea.billing', href: '/app/settings/billing' },
+      // Rule 203 — the workspace's own OpenAI or Anthropic account, a place on Plan and billing.
+      { label: 'ownKey.title', href: '/app/settings/billing#own-key' },
       { label: 'settingsArea.data', href: '/app/settings/business/data', also: [`${ASSISTANT_SETTINGS}/history-policy`, '/app/settings/personal/advisor-history'] },
     ] },
     { id: 'books', label: 'settingsArea.books', show: () => owner() && booksShown(), items: [
@@ -210,6 +217,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { id: 'you', label: 'side.you', items: [
       { label: 'settingsArea.account', href: '/app/settings/personal/account', also: ['/app/settings/personal/language'] },
       { label: 'alerts.title', href: '/app/settings/personal/notifications', show: notAccountant },
+      // Rule 203 — how to put Nomi on a phone's home screen or a computer (rule 191), beside the profile pop-up's row.
+      { label: 'install.title', href: '/app/install' },
     ] },
   ],
 };
@@ -292,7 +301,8 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/settings/channels': 'dialog', '/app/settings/channels/whatsapp': 'chat-round-line', '/app/settings/channels/meta': 'chat-square',
   '/app/settings/channels/email': 'letter', '/app/settings/channels/chat': 'chat-round-dots', '/app/settings/channels/telegram': 'send-square',
   '/app/settings/channels/tiktok': 'music-note', '/app/settings/team': 'users-group-two-rounded', '/app/settings/billing': 'card',
-  '/app/settings/business/data': 'folder', '/app/settings/personal/account': 'key', '/app/settings/personal/notifications': 'bell',
+  '/app/settings/business/data': 'folder', '/app/settings/personal/account': 'user', '/app/settings/personal/notifications': 'bell',
+  '/app/settings/billing#own-key': 'key', '/app/install': 'download-minimalistic',
 };
 /** The books' reports, listed under Reports too: the same chart as under Books would read as a second copy. */
 const iconOf = (area: AreaId, item: Item): Shape =>
@@ -317,12 +327,18 @@ const itemIcon = (area: AreaId, item: Item, key = ''): string => {
  * count) and Books' overdue invoices, unmatched bank lines and receipts to check (`sideCounts`, read on Books' pages).
  * Nothing waiting draws nothing; the number is also in the link's name for a screen reader.
  */
+/** Rule 203 — an item named by a brand alone (Shopify) reads the same in every language: set apart left to right, so
+ * an Arabic page keeps its order around it. Any other label is the catalogue's words, as `wordsHtml` gives them. */
+const labelHtml = (locale: Locale, key: MessageKey): string => {
+  const words = t(locale, key);
+  return locale !== 'en' && /^[A-Za-z][A-Za-z0-9 .&-]*$/.test(words) ? `<bdi dir="ltr">${esc(words)}</bdi>` : wordsHtml(locale, key);
+};
 const countOf = (item: Item): number => item.href === '/app/inbox?filter=pending' ? needsYouCount() ?? 0 : sideCounts()[item.href] ?? 0;
 const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): string => {
   const n = countOf(item);
   const badge = n > 0 ? `<span class="sect-count" aria-hidden="true">${esc(railFigure(locale, n))}</span>` : '';
   const aria = n > 0 ? ` aria-label="${esc(t(locale, item.label))}, ${esc(tn(locale, 'side.waiting', n))}"` : '';
-  return `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}${aria}>${itemIcon(area, item)}<span>${wordsHtml(locale, item.label)}</span>${badge}</a>`;
+  return `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}${aria}>${itemIcon(area, item)}<span>${labelHtml(locale, item.label)}</span>${badge}</a>`;
 };
 
 /**
@@ -377,7 +393,7 @@ export function sectionChooser(locale: Locale, area: AreaId, path: string, bodyH
     ? `<form class="sect-search ac-find" method="get" action="/app/settings" role="search"><label>${solarSvg('sect-ic', 'magnifier', 20)}`
       + `<span class="sr">${esc(t(locale, 'ss.label'))}</span><input class="bare" type="search" name="q" maxlength="80" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'ss.label'))}" /></label></form>`
     : '';
-  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${wordsHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
+  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${labelHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
 }
 
 /** Is this address one of the area's own entries (so it needs no "‹ back" link: the sidebar is the way)? */
@@ -403,7 +419,7 @@ export function settingsMenu(locale: Locale, states: Readonly<Record<string, Set
   const row = (i: Item): string => {
     const st = states[i.href] ?? {};
     const mark = st.mark ? `<span class="sr-value sa-mark${MARK_TONE[st.mark]}"><bdi>${esc(t(locale, MARK_WORD[st.mark]))}</bdi></span>` : '';
-    return `<li><a href="${esc(i.href)}"><span class="sa-menu-name">${itemIcon('settings', i, '-menu')}<span class="sa-menu-words"><span>${wordsHtml(locale, i.label)}</span>`
+    return `<li><a href="${esc(i.href)}"><span class="sa-menu-name">${itemIcon('settings', i, '-menu')}<span class="sa-menu-words"><span>${labelHtml(locale, i.label)}</span>`
       + `${st.desc ? `<span class="sa-menu-desc">${esc(st.desc)}</span>` : ''}</span></span><span class="sa-menu-end">${mark}${GO}</span></a></li>`;
   };
   const section = (id: string | undefined, label: MessageKey | null, items: readonly Item[]): string => items.length === 0 ? ''
