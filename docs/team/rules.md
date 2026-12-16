@@ -10,13 +10,13 @@ takes the next free number, a line here, and its text in the area's file.
 | The assistant | [`rules/assistant.md`](rules/assistant.md) | How it answers: honesty, hand-offs, voice, procedures, Copilot. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
 | Pages and design | [`rules/pages.md`](rules/pages.md) | Owner pages: design, Today, calendar, navigation, Reports, help. |
-| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | The Inbox, conversation page, reply box, customer record. |
+| Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | Inbox, conversation, reply box, customer record. |
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
 | Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; alerts. |
 | Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
 | Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator work. |
 | Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
-| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Money, billing, the public site, passwords, deletion. |
+| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Money, billing, public site, passwords, deletion. |
 | Books | [`rules/books.md`](rules/books.md) | Invoices, spending, bank, reports, tax, country packs. |
 
 ## Every rule, by number
@@ -117,7 +117,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **91** A payment lands in a bank or cash account the owner names · [`books`](rules/books.md)
 - **92** Block 1 of the roadmap, items without a migration · [`books`](rules/books.md)
 - **93** Block 1's records: quote, discount, practice media, Page unsubscribed · [`books`](rules/books.md)
-- **94** The books' country packs: Morocco, the UK, the US · [`books`](rules/books.md)
+- **94** Books country packs: MA, GB, US · [`books`](rules/books.md)
 - **95** Invoices that go out · [`books`](rules/books.md)
 - **96** Spending: bills, categories, recurring costs · [`books`](rules/books.md)
 - **97** The Books home is wired to the rows behind it · [`books`](rules/books.md)
@@ -223,6 +223,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **197** Website chat window: calm and white · [`channels`](rules/channels.md)
 - **198** Today's pipeline stages centred · [`pages`](rules/pages.md)
 - **199** Website chat starts fresh each visit · [`channels`](rules/channels.md)
+- **200** Books country packs: FR, ES, CN · [`books`](rules/books.md)
 - **201** TikTok Shop customer chat · [`channels`](rules/channels.md)
 
 ## Read next

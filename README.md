@@ -46,7 +46,8 @@ asks for a person gets one, and the assistant stays silent while they hold it.
 recorded, and reversible in one tap.
 
 Beside the conversations sit **Books**: invoices, credit notes, payments, spending, bank matching and reports, with
-country packs for Morocco, the United Kingdom and the United States. A confirmed order drafts its own invoice.
+country packs for Morocco, the United Kingdom, the United States, France, Spain and China. A confirmed order drafts its
+own invoice.
 
 ### What the owner sees
 

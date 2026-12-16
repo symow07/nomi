@@ -42,7 +42,7 @@ What Nomi is and where it stands.
 - [`docs/product/kb/10-buyer-privacy.md`](../docs/product/kb/10-buyer-privacy.md): 客户会知道在跟谁聊吗.
 - [`docs/product/LEARNING-PLAN.md`](../docs/product/LEARNING-PLAN.md): 30-day learning plan — no new features, maximum evidence.
 - [`docs/product/LEGAL.md`](../docs/product/LEGAL.md): The legal pages, and what they oblige the operator to do.
-- [`docs/product/NATIVE-REVIEW-UI.md`](../docs/product/NATIVE-REVIEW-UI.md): Native review — reworded UI strings (zh, ar). **Long** (819 KB).
+- [`docs/product/NATIVE-REVIEW-UI.md`](../docs/product/NATIVE-REVIEW-UI.md): Native review — reworded UI strings (zh, ar). **Long** (820 KB).
 - [`docs/product/POSITIONING-INVENTORY.md`](../docs/product/POSITIONING-INVENTORY.md): Positioning inventory: words that assume export trade. **Long** (82 KB).
 - [`docs/product/STATE.md`](../docs/product/STATE.md): Where Nomi stands.
 

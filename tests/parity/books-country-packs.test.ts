@@ -25,10 +25,10 @@ const templateRows = (template: string) => [...m0225.matchAll(new RegExp(`\\('${
   .map((m) => ({ code: m[1]!, name: m[2]!.replace(/''/g, "'"), kind: m[3]!, holdsMoney: m[4] === 'true' }));
 
 describe('the three packs, as defined', () => {
-  it('Morocco, the United Kingdom and the United States; nobody else is a books country', () => {
-    expect(BOOKS_COUNTRIES).toEqual(['MA', 'GB', 'US']);
-    for (const c of ['FR', 'ES', 'CN', '', null, undefined]) expect(isBooksCountry(c)).toBe(false);
-    expect(Object.keys(COUNTRY_PACKS).sort()).toEqual(['GB', 'MA', 'US']);
+  it('Morocco, the United Kingdom, the United States and (rule 200) France, Spain, China; nobody else is a books country', () => {
+    expect(BOOKS_COUNTRIES).toEqual(['MA', 'GB', 'US', 'FR', 'ES', 'CN']);
+    for (const c of ['DE', 'IT', 'PT', '', null, undefined]) expect(isBooksCountry(c)).toBe(false);
+    expect(Object.keys(COUNTRY_PACKS).sort()).toEqual(['CN', 'ES', 'FR', 'GB', 'MA', 'US']);
   });
 
   it('every tax code has a shape the database takes, is unique in its pack, and an exempt code alone has no account', () => {
@@ -205,13 +205,13 @@ describe('the page, drawn for each country', () => {
     expect(ma).toMatch(/<option value="cash" selected>When I am paid \(the usual choice\)<\/option>/);
   });
 
-  it('a country the packs do not cover is named, with the three Nomi keeps books for; the currency is read here and changed on its own page', () => {
-    const fr = draw(view({ country: 'FR', currency: 'EUR' }));
-    expect(fr).toContain('Books for France are not ready yet.');
-    expect(fr).toContain('Morocco, the United Kingdom and the United States');
-    expect(fr).toContain('href="/app/settings/business/currency"');
-    expect(fr).toContain('<option value="FR" selected>');
-    expect(fr).not.toContain('name="company_number"');
+  it('a country the packs do not cover is named, with the six Nomi keeps books for; the currency is read here and changed on its own page', () => {
+    const de = draw(view({ country: 'DE', currency: 'EUR' }));
+    expect(de).toContain('Books for Germany are not ready yet.');
+    expect(de).toContain('Morocco, the United Kingdom, the United States, France, Spain and China');
+    expect(de).toContain('href="/app/settings/business/currency"');
+    expect(de).toContain('<option value="DE" selected>');
+    expect(de).not.toContain('name="company_number"');
   });
 
   it('what is decided once is drawn as a value, not a control: the period and the first year', () => {

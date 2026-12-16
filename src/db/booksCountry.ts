@@ -77,10 +77,13 @@ export async function loadCountryPack(tx: Tx, businessId: string, pack: CountryP
   const chart = pack.chart === 'cgnc-normal' ? await applyCgncChart(tx, businessId) : await applyPlainChart(tx, businessId, pack);
   let taxCodes = 0;
   for (const c of pack.taxCodes) {
-    const r = await sql`insert into tax_codes (business_id, code, label, rate, kind, account_id, valid_from)
+    // A code whose law ended before the books start is not loaded at all (rule 200: China's temporary 1 %).
+    const r = await sql`insert into tax_codes (business_id, code, label, rate, kind, account_id, valid_from, valid_to)
       select ${businessId}::uuid, ${c.code}, ${c.label}, ${c.rate}::numeric, ${c.kind},
-             ${c.account === null ? sql`null` : sql`(select id from accounts where business_id = ${businessId}::uuid and code = ${c.account})`}, ${validFrom}::date
-       where not exists (select 1 from tax_codes where business_id = ${businessId}::uuid and code = ${c.code})
+             ${c.account === null ? sql`null` : sql`(select id from accounts where business_id = ${businessId}::uuid and code = ${c.account})`}, ${validFrom}::date,
+             ${c.validTo ?? null}::date
+       where (${c.validTo ?? null}::date is null or ${c.validTo ?? null}::date > ${validFrom}::date)
+         and not exists (select 1 from tax_codes where business_id = ${businessId}::uuid and code = ${c.code})
          and (${c.account === null} or exists (select 1 from accounts where business_id = ${businessId}::uuid and code = ${c.account}))`.execute(tx);
     taxCodes += Number(r.numAffectedRows ?? 0);
   }
