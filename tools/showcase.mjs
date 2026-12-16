@@ -14,10 +14,9 @@
  *                                                     sign-ins, owner, billing and operator records, and marks it a
  *                                                     showcase (sends go nowhere, no outside service is asked).
  *                                                     Without --yes: a dry run that counts and changes nothing.
- *   copilot --into <business uuid> --confirm "<name>" [--yes]
- *                                                     Writes the owner's Copilot history, sealed with this
- *                                                     installation's ADVISOR_KEY (it must be set), from the stored
- *                                                     answers of the questions Copilot knows.
+ *
+ * Copilot's history is never written here: it is sealed with a key no tool holds. The owner asks Copilot
+ * in the demo itself, and the questions it knows are answered from the records with no model asked.
  *
  * Connection: MIGRATE_DATABASE_URL (the admin role). Invented data only; nothing here sends anything.
  */
@@ -195,56 +194,9 @@ async function importRows(file, into, confirm, yes) {
   } finally { await c.end().catch(() => undefined); }
 }
 
-/**
- * The owner's Copilot history: the questions Copilot answers from the records alone (no model asked, nothing spent),
- * asked over the last weeks, each answered from the workspace's own figures as they stood that day, and kept the
- * way Copilot keeps them: sealed with this installation's ADVISOR_KEY (rule 0145's history). The workspace's switch
- * and the owner's yes are recorded first, as the page records them.
- */
-async function copilot(into, confirm, yes) {
-  const { advisorKeysFrom } = await import(join(root, 'dist/advisor/seal.js'));
-  const keys = advisorKeysFrom(process.env);
-  if (!keys.current) die(`ADVISOR_KEY is ${keys.problem}: Copilot history is sealed with it`);
-  const { createDb } = await import(join(root, 'dist/db/client.js'));
-  const { advisorMemory } = await import(join(root, 'dist/advisor/memory.js'));
-  const { answerFromRecords, KNOWN_QUESTIONS } = await import(join(root, 'dist/advisor/answer.js'));
-  const { t } = await import(join(root, 'dist/api/web/say.js'));
-  const c = toolClient(adminUrl, { replyTimeoutMs: 60_000 });
-  await c.connect();
-  const b = (await c.query(`select name, showcase from businesses where id = $1`, [into])).rows[0] ?? die(`no workspace ${into}`);
-  if (b.name !== confirm) die(`refusing: --confirm must be the workspace's current name ('${b.name}')`);
-  if (!b.showcase) die('refusing: only a showcase workspace gets made-up history (import it first)');
-  const owner = (await c.query(`select id::text as id from people where business_id = $1 and is_owner order by created_at limit 1`, [into])).rows[0]?.id ?? die('no owner');
-  await c.end();
-  if (!yes) { console.log(`dry run: would keep Copilot history for the owner of '${b.name}'`); return; }
-  const db = createDb(adminUrl);
-  const memory = advisorMemory(db, keys);
-  await memory.workspace(into, owner, true);
-  await memory.consent(into, owner, 'granted', 'en');
-  const asks = [[26, 'advisor.example.2'], [26, 'advisor.example.4'], [19, 'advisor.example.3'], [12, 'advisor.example.2'], [12, 'advisor.example.5'],
-    [5, 'advisor.example.1'], [5, 'advisor.example.4'], [1, 'advisor.example.3'], [0, 'advisor.example.1'], [0, 'advisor.example.2']];
-  let thread = null, last = null, kept = 0;
-  for (const [daysAgo, key] of asks) {
-    const now = new Date(Date.now() - daysAgo * 86_400_000 - (kept % 2) * 120_000 - 3_600_000);
-    if (last !== daysAgo) thread = null;
-    const question = t('en', key);
-    const r = await answerFromRecords({ db, businessId: into, viewerId: owner, locale: 'en', now }, KNOWN_QUESTIONS[key]);
-    const a = r.answer;
-    thread = await memory.keep(into, owner, thread, {
-      question, entry: r.entry, params: r.params, kind: a.kind, text: a.text, lines: 'lines' in a ? a.lines : [], based: [],
-      phrased: false, door: 'door' in a && a.door ? { href: a.door.href, label: a.door.label } : null,
-      subjects: r.subjects, provider: null, model: null,
-    }, now);
-    last = daysAgo;
-    if (thread) kept += 1;
-  }
-  await db.destroy();
-  console.log(`kept ${kept} Copilot turns for the owner of '${b.name}'`);
-}
 
 if (cmd === 'build') await build(args[1]);
 else if (cmd === 'setup') await setupLocal(args[1]);
 else if (cmd === 'export') await exportRows(args[1], flag('out') ?? die('--out is required'));
 else if (cmd === 'import') await importRows(flag('file') ?? die('--file is required'), flag('into') ?? die('--into is required'), flag('confirm') ?? die('--confirm is required'), has('yes'));
-else if (cmd === 'copilot') await copilot(flag('into') ?? die('--into is required'), flag('confirm') ?? die('--confirm is required'), has('yes'));
 else die('usage: node tools/showcase.mjs build|export|import … (see the header)');
