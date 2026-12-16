@@ -7,8 +7,9 @@ refuses its variables until the owner reads its privacy line (§4). What was bui
 TikTok is in 100% (PHASE-5.md decision 8, the owner's override of 2026-10-23).
 
 **Decided (the owner, 2026-10-26): the DIRECT-MESSAGE path only (surface A).**
-- **TikTok Shop chat (B) is OUT:** its Customer Service API is partner-gated (1,000 authorised sellers), and Morocco
-  is not a TikTok Shop market.
+- **TikTok Shop chat (B), first OUT, is BUILT (the owner, 2026-12-16; 0290, rule 201) against a recorded fake (§7).**
+  Its Customer Service API is still partner-gated (1,000 authorised sellers, or 1 million API calls a day); nothing
+  has met TikTok Shop.
 - **Comment replies (C) are not in this plan either.**
 - The owner is taking the access steps (§4) personally. When the data security and privacy review is reached,
   its answers are drafted from this page and from the code, for the owner to read and submit.
@@ -178,3 +179,37 @@ direct-message path only; item 1 of three).
   - The count's guard switched off fails its test.
 - **Not built:** reading images (`/media/download/`); assigning a conversation at TikTok; anything for surfaces B
   and C (out).
+
+## 7 · TikTok Shop chat, built (0290, rule 201, 2026-12-16)
+
+Against a recorded fake of TikTok Shop's documented answers (`tests/channels/tiktok-shop-fake.ts`), from its Partner
+Center pages and open client libraries for API version 202309. What it does is rule 201
+(`docs/team/rules/channels.md`). What was read, and what is **NOT CONFIRMED**:
+
+- **Token:** `GET https://auth.tiktok-shops.com/api/v2/token/get` (`app_key`, `app_secret`, `auth_code`,
+  `grant_type=authorized_code`); refresh with `/api/v2/token/refresh` (`grant_type=refresh_token`). Both answer with
+  the ends as epoch seconds, `open_id`, `seller_name` and `granted_scopes`. No revoke call.
+- **Signed calls** on `https://open-api.tiktokglobalshop.com`: `app_key` and `timestamp` in the query; `sign` = hex
+  HMAC-SHA256, under the app secret, of secret + path + each query key and value in key order (not `sign`, not
+  `access_token`) + body + secret; the token in `x-tts-access-token`; `shop_cipher` on shop calls.
+- **Shops:** `GET /authorization/202309/shops`. **Send:** `POST /customer_service/202309/conversations/{id}/messages`,
+  body `{"type":"TEXT","content":"{\"content\":\"…\"}"}`, answered with `message_id`. Longest text 2,000
+  characters: NOT CONFIRMED.
+- **Webhook:** `Authorization` = hex HMAC-SHA256(app key + raw body, app secret); envelope `type`, `shop_id`,
+  `timestamp`, `data`. NEW_MESSAGE is type 14 (`conversation_id`, `message_id`, `type`, `content` as a JSON string,
+  `sender.role` BUYER / SHOP / CUSTOMER_SERVICE / SYSTEM / ROBOT, `is_visible`); SELLER_DEAUTHORIZATION is type 6.
+  TikTok Shop retries a failed delivery several times over about 12 hours.
+
+**The owner's steps** (none taken):
+1. A TikTok Shop Partner Center account and an app; request the Customer Service scope (`seller.customer_service`).
+   TikTok grants it to partners with 1,000+ authorised sellers or 1M API calls a day, and asks that the Order,
+   Fulfilment and After-sales APIs already be integrated. A seller's own app ("TikTok Shop Seller" category) may get a
+   special approval.
+2. The app's redirect URL: `<PUBLIC_BASE_URL>/app/connect/tiktok-shop/callback`. Its webhook URL:
+   `<PUBLIC_BASE_URL>/webhook/tiktok-shop`, subscribed to NEW_MESSAGE and SELLER_DEAUTHORIZATION.
+3. Read `legal.privacy.who.tiktok_shop` (and counsel), then switch `named` on in `src/core/legal/recipients.ts`.
+4. Set `TIKTOK_SHOP_APP_KEY`, `TIKTOK_SHOP_APP_SECRET` and `TIKTOK_SHOP_AUTH_URL` (the authorization link copied
+   from Partner Center) on Railway. Then connect one test shop and send it one message.
+
+**Not built:** images and other files (named and handed to a person); several shops per workspace; TikTok Shop's
+order and after-sales data in the reply.

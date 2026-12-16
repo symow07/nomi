@@ -12,7 +12,7 @@ export type ChannelKind =
   | 'whatsapp'
   // future — types only, no fake integrations:
   | 'instagram' | 'messenger' | 'wechat' | 'rednote'
-  | 'telegram' | 'line' | 'email' | 'web_chat' | 'tiktok';
+  | 'telegram' | 'line' | 'email' | 'web_chat' | 'tiktok' | 'tiktok_shop';
 
 export type SendResult =
   | { readonly ok: true; readonly providerMessageId: string; readonly recipientId?: string }

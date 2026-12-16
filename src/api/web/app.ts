@@ -39,6 +39,8 @@ import { invoiceConversation, sendInvoice } from '../../outbound/invoiceSend.js'
 import { metaLinkStatus } from './metaChannels.js';
 import { type TikTokConnectDeps } from '../../channels/tiktok/connect.js';
 import { liveTikTokAccount } from '../../db/tiktokAccounts.js';
+import { type TikTokShopConnectDeps } from '../../channels/tiktok_shop/connect.js';
+import { liveTikTokShopAccount } from '../../db/tiktokShopAccounts.js';
 import { type WaConnectDeps } from '../../channels/whatsapp/connect.js';
 import { type WaLogin } from '../../channels/whatsapp/embeddedSignup.js';
 import { reopenFor } from '../../db/whatsappTemplates.js';
@@ -394,6 +396,8 @@ export type WebDeps = {
   readonly adsFetch?: AdsFetch;
   /** 0215 — a business connects its own TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A), where this host has the app. */
   readonly tiktokConnect?: TikTokConnectDeps;
+  /** Rule 201 — a business connects its own TikTok Shop (docs/guides/TIKTOK-CHANNEL.md, surface B), where this host has the app. */
+  readonly tiktokShopConnect?: TikTokShopConnectDeps;
   /** WA — Embedded Signup: a business connects its own WhatsApp number. Absent: not offered. */
   readonly waLogin?: WaLogin | null;
   /** EXT — the page reader can read a PDF (the model provider takes documents: Anthropic's does). Absent: it cannot. */
@@ -930,7 +934,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const viewerRole = who.isOwner ? 'owner' as const : who.kind === 'accountant' ? 'accountant' as const : 'team' as const;
     const withNeeds = (f0: WorkspaceFacts & { readonly business: string | null; readonly exportTrade?: boolean }) => {
       const f = { ...f0, viewerRole, ads: adsReady() !== null,
-        channelsHere: { chat: deps.chatIngest !== undefined, telegram: deps.telegramBot !== undefined, tiktok: tiktokReady() !== null },
+        channelsHere: { chat: deps.chatIngest !== undefined, telegram: deps.telegramBot !== undefined, tiktok: tiktokReady() !== null, tiktokShop: tiktokShopReady() !== null },
         paymentLinks: deps.stripeConnect?.config.live === true };
       // An accountant has no "Needs you": the books' rail does not count customers, and the database shows them none.
       if (req.method !== 'GET' || req.url.startsWith('/app/live') || viewerRole === 'accountant') return withWorkspace(f, done);
@@ -1536,7 +1540,15 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const tgOn = b.ok && deps.telegramBot ? (await withTenantTx(deps.db, b.value, (tx) => telegramCode(tx, b.value))) !== null : false;
     // 0215 — TikTok: offered where this host has the app (and the privacy page names TikTok); hers once connected.
     const tt = b.ok && tiktokReady() ? await withTenantTx(deps.db, b.value, (tx) => liveTikTokAccount(tx, b.value)).catch(() => null) : null;
+    // Rule 201 — TikTok Shop, the same way: offered where this host has the app; hers once connected.
+    const tts = b.ok && tiktokShopReady() ? await withTenantTx(deps.db, b.value, (tx) => liveTikTokShopAccount(tx, b.value)).catch(() => null) : null;
     return new Map<OutreachChannel, InboundLink>([
+      ['tiktok_shop', {
+        configured: tiktokShopReady() !== null, connected: tts !== null,
+        ...(tiktokShopReady() ? { connectHref: '/app/connect/tiktok-shop/start' } : {}),
+        ...(tts?.shopName ? { connectedAs: tts.shopName } : {}),
+        ...(tts?.needsAttention ? { needsAttention: true } : {}),
+      }],
       ['tiktok', {
         configured: tiktokReady() !== null, connected: tt !== null,
         ...(tiktokReady() ? { connectHref: '/app/connect/tiktok/start' } : {}),
@@ -1725,6 +1737,9 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   function tiktokReady(): TikTokConnectDeps | null {
     return deps.tiktokConnect?.app && deps.tiktokConnect.credentialKey && deps.publicBaseUrl ? deps.tiktokConnect : null;
   }
+  function tiktokShopReady(): TikTokShopConnectDeps | null {
+    return deps.tiktokShopConnect?.app && deps.tiktokShopConnect.credentialKey && deps.publicBaseUrl ? deps.tiktokShopConnect : null;
+  }
 
   /**
    * C5 — prospecting. The key is hers (owner-only, on the `outreach` action: it
@@ -1850,6 +1865,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     technicalFor,
     technicalParts,
     tiktokReady,
+    tiktokShopReady,
     toldOfSignup,
     waReady,
     whatsappConfigured,

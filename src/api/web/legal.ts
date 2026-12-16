@@ -157,6 +157,8 @@ export type LegalFacts = {
   readonly telegram?: boolean;
   /** 0215 — businesses here can connect their own TikTok account: TikTok carries those direct messages, and is named. */
   readonly tiktok?: boolean;
+  /** Rule 201 — businesses here can connect their own TikTok Shop: TikTok carries those chats, and is named. */
+  readonly tiktokShop?: boolean;
   /**
    * MAIL (D18, 2026-10-30) — the dedicated sender (Resend or Postmark) carrying Nomi's own mail here, by name:
    * named in the "who" list, and in the business section in place of Google. Absent, Google carries it.
@@ -297,6 +299,7 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
       <li>${esc(t(l, 'legal.privacy.who.meta'))}</li>
       ${facts.telegram ? `<li>${esc(t(l, 'legal.privacy.who.telegram'))}</li>` : ''}
       ${facts.tiktok ? `<li>${esc(t(l, 'legal.privacy.who.tiktok'))}</li>` : ''}
+      ${facts.tiktokShop ? `<li>${esc(t(l, 'legal.privacy.who.tiktok_shop'))}</li>` : ''}
       <li>${esc(t(l, 'legal.privacy.who.ai', { processor: processorLabel(facts.processor, l) }))}</li>
       ${facts.fallback ? `<li>${esc(t(l, 'legal.privacy.who.aiFallback', { processor: processorLabel(facts.fallback, l), primary: facts.processor.name }))}</li>` : ''}
       ${/* The advisor batch (2026-10-06) — the advisor's answers are phrased by the same provider: said before it goes live.

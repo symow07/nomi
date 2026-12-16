@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
  * (2026-11-11); walking the source found the chat page, Telegram and WhatsApp's reconnect did not either.
  *
  * The walk: every route registered in the web app whose handler calls a WRITER (the functions that write a
- * `channels`, `meta_accounts`, `mail_accounts`, `whatsapp_accounts` or `tiktok_accounts` row, or finish a login
+ * `channels`, `meta_accounts`, `mail_accounts`, `whatsapp_accounts`, `tiktok_accounts` or `tiktok_shop_accounts` row, or finish a login
  * that does), and every `/start` door that sends the owner to a provider, must call `connectionRefusal` before it.
  * A new writer is added to WRITERS; the completeness check fails a db function that writes a channel row and is
  * called from no route the walk knows.
@@ -25,6 +25,7 @@ const src = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 const WRITERS = [
   'connectMetaChannel', 'connectConfiguredNumber', 'reconnectChannel', 'setChatPage', 'setTelegram',
   'completeMailConnection', 'completeMetaConnection', 'completeWhatsAppConnection', 'completeTikTokConnection',
+  'completeTikTokShopConnection',
   'completeCommentLogin',
 ] as const;
 
@@ -50,6 +51,7 @@ describe('4.1 fix D3 · every door that connects a channel asks connectionRefusa
       '/app/connect/meta/start', '/app/connect/meta/callback', '/app/connect/meta/choose',
       '/app/connect/whatsapp/start', '/app/connect/whatsapp/callback', '/app/connect/whatsapp/choose',
       '/app/connect/tiktok/start', '/app/connect/tiktok/callback', '/app/connect/meta-ads/start',
+      '/app/connect/tiktok-shop/start', '/app/connect/tiktok-shop/callback',
       '${ROOT}/callback',
     ]) expect(paths, p).toContain(p);
   });
@@ -75,15 +77,16 @@ describe('4.1 fix D3 · every door that connects a channel asks connectionRefusa
     const known: Record<string, string> = {
       'src/db/mailAccounts.ts': 'connectMailAccount', 'src/db/metaAccounts.ts': 'connectMetaAccount|linkMetaCredentials',
       'src/db/whatsappAccounts.ts': 'connectWhatsAppAccount|linkWhatsAppCredentials', 'src/db/tiktokAccounts.ts': 'connectTikTokAccount|linkTikTokCredential',
+      'src/db/tiktokShopAccounts.ts': 'connectTikTokShopAccount|linkTikTokShopCredential',
       'src/db/telegram.ts': 'setTelegram', 'src/db/webChat.ts': 'setChatPage',
       'src/api/web/channels.ts': 'connectConfiguredNumber|reconnectChannel', 'src/api/web/metaChannels.ts': 'connectMetaChannel',
     };
-    const anywhere = execFileSync('git', ['grep', '-lE', "insert into (channels|meta_accounts|mail_accounts|whatsapp_accounts|tiktok_accounts)[ (]|update channels set status = 'connected'", '--', 'src'],
+    const anywhere = execFileSync('git', ['grep', '-lE', "insert into (channels|meta_accounts|mail_accounts|whatsapp_accounts|tiktok_accounts|tiktok_shop_accounts)[ (]|update channels set status = 'connected'", '--', 'src'],
       { cwd: new URL('../../', import.meta.url), encoding: 'utf8' }).trim().split('\n').filter((f) => f && f !== 'src/trust/practiceSandbox.ts');
     expect(anywhere.sort(), 'a new file writes a channel row: add it here and its door to the walk').toEqual(Object.keys(known).sort());
     for (const [file, fns] of Object.entries(known)) {
       const text = src(file);
-      const writes = [...text.matchAll(/insert into (?:channels|meta_accounts|mail_accounts|whatsapp_accounts|tiktok_accounts)\b|update channels set status = 'connected'/g)];
+      const writes = [...text.matchAll(/insert into (?:channels|meta_accounts|mail_accounts|whatsapp_accounts|tiktok_accounts|tiktok_shop_accounts)\b|update channels set status = 'connected'/g)];
       expect(writes.length, file).toBeGreaterThan(0);
       for (const w of writes) {
         const before = text.slice(0, w.index);

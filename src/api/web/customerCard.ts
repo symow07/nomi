@@ -54,8 +54,8 @@ export function renderCustomerPreview(p: CustomerPreview, locale: Locale, now: D
   const record = `/app/customers/${encodeURIComponent(c.clientId)}`;
   const channel = c.channels[0] ?? null;
   // Its own gradient key: lifted into a page whose rows already draw the same logo, a shared id would point at theirs.
-  const mark = !channel ? '' : ['whatsapp', 'instagram', 'messenger', 'telegram', 'tiktok'].includes(channel)
-    ? brandSvg('pv-ch', channel as BrandLogo, 16, `-pv-${channel}`) : channelMark(channel, 'pv-ch');
+  const mark = !channel ? '' : ['whatsapp', 'instagram', 'messenger', 'telegram', 'tiktok', 'tiktok_shop'].includes(channel)
+    ? brandSvg('pv-ch', (channel === 'tiktok_shop' ? 'tiktok' : channel) as BrandLogo, 16, `-pv-${channel}`) : channelMark(channel, 'pv-ch');
   const sub = [countryName(locale, c.country ?? null) ?? '', p.language ? languageName(locale, p.language) : '',
     c.channels.length > 1 || !mark ? c.channels.map((ch) => channelName(locale, ch)).join(' · ') : channelName(locale, channel!)]
     .filter(Boolean).map((s) => `<span>${esc(s)}</span>`).join('');

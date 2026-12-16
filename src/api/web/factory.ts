@@ -28,7 +28,7 @@ import { tenantRepos } from '../../db/repos.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { claimName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, tn, assistantName, webChatConnectable, telegramConnectable, tiktokConnectable } from './say.js';
+import { t, tn, assistantName, webChatConnectable, telegramConnectable, tiktokConnectable, tiktokShopConnectable } from './say.js';
 import { sendingMarkHere } from './sendingStatus.js';
 
 import { esc, deeper, back, signalMark, todoMark, ASSISTANT_HOME } from './layout.js';
@@ -116,7 +116,7 @@ export type FactoryPromises = {
  * two pages cannot disagree.
  */
 export type ReachChannel = {
-  readonly channel: 'instagram' | 'messenger' | 'email' | 'web_chat' | 'telegram' | 'tiktok';
+  readonly channel: 'instagram' | 'messenger' | 'email' | 'web_chat' | 'telegram' | 'tiktok' | 'tiktok_shop';
   readonly state: 'connected' | 'not_connected' | 'attention';
   /** The Page, the handle or the mailbox address it is connected as. */
   readonly as?: string;
@@ -141,7 +141,7 @@ export function otherChannels(
 ): readonly ReachChannel[] {
   const out: ReachChannel[] = [];
   // S7 — the chat page and Telegram, beside the Page's two.
-  for (const ch of ['instagram', 'messenger', 'web_chat', 'telegram', 'tiktok'] as const) {
+  for (const ch of ['instagram', 'messenger', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop'] as const) {
     const link = offer.inbound.get(ch);
     // Shown where it can be connected HERE (connect.ts's rule), or where it already is.
     const here = CHANNEL_REGISTRY[ch].availableHere && link?.configured === true;
@@ -899,6 +899,8 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     { at: s.rank('instagram', 1), node: place('instagram', label('instagram'), { logo: 'instagram' }, 'meta', other('instagram'), false, true) },
     { at: s.rank('messenger', 2), node: place('messenger', label('messenger'), { logo: 'messenger' }, 'meta', other('messenger'), false, true) },
     { at: s.rank('tiktok', 3), node: place('tiktok', label('tiktok'), { logo: 'tiktok' }, 'tiktok', other('tiktok'), tiktokConnectable()) },
+    // Rule 201 — the shop's own chat on TikTok Shop, beside the account's direct messages.
+    { at: s.rank('tiktok_shop', 3.5), node: place('tiktok_shop', label('tiktok_shop'), { logo: 'tiktok' }, 'tiktok_shop', other('tiktok_shop'), tiktokShopConnectable()) },
     { at: s.rank('telegram', 4), node: place('telegram', label('telegram'), { logo: 'telegram' }, 'telegram', other('telegram'), telegramConnectable()) },
     { at: s.rank('email', 5), node: place('email', label('email'), { glyph: 'letter' }, 'email', other('email')) },
     { at: s.rank('web_chat', 6), node: place('web_chat', label('web_chat'), { glyph: 'chat-round-dots' }, 'chat', other('web_chat'), webChatConnectable()) },
