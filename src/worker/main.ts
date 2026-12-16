@@ -10,7 +10,7 @@ import { disclosesFirst } from '../db/opsFlags.js';
 import { assistantNameOfConversation } from '../db/assistants.js';
 import { hybridRetriever } from '../retrieval/hybrid.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
-import { decideBatch } from '../core/conversation/batching.js';
+import { batchConfigForChannel, decideBatch } from '../core/conversation/batching.js';
 import {
   recordFragment, pendingFragments, markFragmentsProcessed, batchConfigFor, stillWaiting, turnRecorded,
 } from '../db/fragments.js';
@@ -942,7 +942,10 @@ export async function startWorker(
              and (${job.id ?? null}::uuid is null or j.id <> ${job.id ?? null}::uuid)
              and not exists (select 1 from message_fragments f where f.id = j.data->>'messageId')`
           .execute(tx)).rows[0]?.n ?? 0;
-        return { pending, unrecorded, config: await batchConfigFor(tx, businessId.value) };
+        // Rule 199 — the website chat is answered without the messaging apps' quiet wait.
+        const channel = (await sql<{ channel: string }>`select channel from conversations where id = ${conversationId.value}::uuid`
+          .execute(tx)).rows[0]?.channel ?? null;
+        return { pending, unrecorded, config: batchConfigForChannel(await batchConfigFor(tx, businessId.value), channel) };
       });
       if (!decision) return;
 

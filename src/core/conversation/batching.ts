@@ -34,6 +34,15 @@ export const DEFAULT_BATCH_CONFIG: BatchConfig = {
   maxFragments: 8,
 };
 
+/**
+ * Rule 199 — on the website chat a visitor writes a whole thought and presses Enter, and is watching the window for
+ * the answer: the 6 s quiet the messaging apps get (where people send fragments) is only a delay there. A web chat
+ * message is answered at once; messages already waiting in the queue still join it (the worker's own check).
+ */
+export function batchConfigForChannel(config: BatchConfig, channel: string | null | undefined): BatchConfig {
+  return channel === 'web_chat' ? { ...config, debounceMs: 0 } : config;
+}
+
 export type BatchDecision =
   | { readonly action: 'wait'; readonly checkAgainAt: Date }
   | {
