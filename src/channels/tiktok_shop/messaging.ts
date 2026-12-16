@@ -77,12 +77,15 @@ export function parseTikTokShopWebhook(payload: unknown): ChannelEvent[] {
 }
 
 /** What a delivery says about the SHOP itself, read before any tenant is known: whether the seller removed the app. */
-export function tiktokShopDelivery(payload: unknown): { readonly shopId: string; readonly deauthorized: boolean } | null {
+export function tiktokShopDelivery(payload: unknown): { readonly shopId: string; readonly deauthorized: boolean; readonly at: number | null } | null {
   try {
     const body = obj(payload);
     const shopId = idOf(body['shop_id']);
     if (!shopId) return null;
-    return { shopId, deauthorized: body['type'] === TIKTOK_SHOP_DEAUTHORIZED };
+    // When TikTok Shop says it happened (epoch seconds): a removal older than the shop's current connection (a retry
+    // or a replay after the seller connected again) changes nothing. No time, nothing is noted.
+    const ts = typeof body['timestamp'] === 'number' && Number.isFinite(body['timestamp']) && body['timestamp'] > 0 ? Math.floor(body['timestamp']) : null;
+    return { shopId, deauthorized: body['type'] === TIKTOK_SHOP_DEAUTHORIZED, at: ts };
   } catch {
     return null;
   }

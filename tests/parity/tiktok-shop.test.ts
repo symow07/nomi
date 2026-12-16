@@ -53,8 +53,10 @@ describe('rule 201 · what a delivery becomes', () => {
   });
   it('every other event is nothing; the seller removing the app is noted on the shop; malformed is nothing, never a throw', () => {
     for (const type of [1, 13, 33, 6]) expect(parse(type, buyerSays({ conversation: 'c', text: 'x' })), String(type)).toEqual([]);
-    expect(tiktokShopDelivery(JSON.parse(signed(TIKTOK_SHOP_APP, 6, SHOP, {}).body))).toEqual({ shopId: SHOP, deauthorized: true });
-    expect(tiktokShopDelivery(JSON.parse(signed(TIKTOK_SHOP_APP, 14, SHOP, {}).body))).toEqual({ shopId: SHOP, deauthorized: false });
+    expect(tiktokShopDelivery(JSON.parse(signed(TIKTOK_SHOP_APP, 6, SHOP, {}, 1_800_000_000).body))).toEqual({ shopId: SHOP, deauthorized: true, at: 1_800_000_000 });
+    expect(tiktokShopDelivery(JSON.parse(signed(TIKTOK_SHOP_APP, 14, SHOP, {}, 1_800_000_000).body))).toEqual({ shopId: SHOP, deauthorized: false, at: 1_800_000_000 });
+    // no time given: nothing can be weighed against the connection, so the caller notes nothing
+    expect(tiktokShopDelivery({ type: 6, shop_id: SHOP })?.at).toBeNull();
     expect(parseTikTokShopWebhook({ type: 14, shop_id: SHOP, data: { conversation_id: 'c', message_id: '1', type: 'TEXT', content: '{not json', sender: { role: 'BUYER' } } }))
       .toMatchObject([{ messageType: 'unsupported', text: null }]);
     expect(parseTikTokShopWebhook(null)).toEqual([]);

@@ -2622,7 +2622,7 @@ export async function buildProduction(
         path: '/webhook/tiktok-shop', adapter: tiktokShopIngress, signatureHeader: 'authorization',
         observe: async (payload: unknown) => {
           const d = tiktokShopDelivery(payload);
-          if (d?.deauthorized) await sql`select tiktok_shop_note_removed(${d.shopId})`.execute(db);
+          if (d?.deauthorized && d.at !== null) await sql`select tiktok_shop_note_removed(${d.shopId}, ${d.at}::bigint)`.execute(db);
         },
       }] : []),
     ],

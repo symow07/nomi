@@ -50,9 +50,9 @@ d('0290 · TikTok Shop customer chat, in the production composition (requires DA
       await new Promise((r) => setTimeout(r, 200));
     }
   };
-  const deliver = (type: number, data: Record<string, unknown>, o: { secret?: string; shopId?: string } = {}) => {
+  const deliver = (type: number, data: Record<string, unknown>, o: { secret?: string; shopId?: string; at?: number } = {}) => {
     const app = o.secret ? { ...TIKTOK_SHOP_APP, appSecret: o.secret } : TIKTOK_SHOP_APP;
-    const dl = tiktokShopDelivery(app, type, o.shopId ?? SHOP, data);
+    const dl = tiktokShopDelivery(app, type, o.shopId ?? SHOP, data, o.at);
     return prod.app.inject({ method: 'POST', url: '/webhook/tiktok-shop', headers: { 'content-type': 'application/json', authorization: dl.signature }, payload: dl.body });
   };
   const said = (text: string) => q((tx) => sql<{ n: number }>`select count(*)::int as n from messages m join conversations c on c.id = m.conversation_id
@@ -200,6 +200,12 @@ d('0290 · TikTok Shop customer chat, in the production composition (requires DA
 
   it('THE SELLER REMOVES THE APP (SELLER_DEAUTHORIZATION): noted on the shop; unsigned, it changes nothing', async () => {
     expect((await deliver(6, {}, { secret: 'forged' })).statusCode).toBe(401);
+    // a removal from before this connection (retried or replayed after the seller connected again) changes nothing
+    const nowS = Math.floor(Date.now() / 1000);
+    await q((tx) => sql`update tiktok_shop_accounts set needs_attention_at = null, last_error = null where shop_id = ${SHOP} and archived_at is null`.execute(tx));
+    expect((await deliver(6, {}, { at: nowS - 86_400 })).statusCode).toBe(200);
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await account())?.needsAttention).toBeNull();
     expect((await deliver(6, {})).statusCode).toBe(200);
     await until(async () => ((await account())?.needsAttention === 'removed' ? true : undefined), 'the shop, noted as removed');
   });

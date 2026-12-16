@@ -90,14 +90,16 @@ end $$;
 
 -- The seller removed Nomi's app in Seller Center (webhook type 6): noted on the live shop BEFORE any tenant is known —
 -- so security definer, and it does only this. The webhook is signed with the app's secret before it is read.
-create or replace function tiktok_shop_note_removed(p_shop_id text) returns void
+-- p_at: when TikTok Shop says the seller removed the app (epoch seconds). A removal from before the live connection
+-- (a delivery retried or replayed after the seller connected again; the signature carries no time) changes nothing.
+create or replace function tiktok_shop_note_removed(p_shop_id text, p_at bigint) returns void
 language sql security definer set search_path = public, pg_temp as $$
   update tiktok_shop_accounts
      set needs_attention_at = coalesce(needs_attention_at, now()), last_error = 'removed'
-   where shop_id = p_shop_id and archived_at is null
+   where shop_id = p_shop_id and archived_at is null and connected_at <= to_timestamp(p_at)
 $$;
-revoke all on function tiktok_shop_note_removed(text) from public;
-grant execute on function tiktok_shop_note_removed(text) to nomi_app;
+revoke all on function tiktok_shop_note_removed(text, bigint) from public;
+grant execute on function tiktok_shop_note_removed(text, bigint) to nomi_app;
 
 -- Owner and staff may see it (connecting is the owner's: messaging_activation); the accountant sees none (0177).
 drop policy if exists not_for_accountants on tiktok_shop_accounts;

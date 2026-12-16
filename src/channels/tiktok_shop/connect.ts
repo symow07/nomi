@@ -5,7 +5,7 @@ import {
 import { credentialFingerprint, encryptSecret } from '../../security/credentials.js';
 import type { BusinessId } from '../../core/types/ids.js';
 import {
-  authorizedTikTokShops, exchangeTikTokShopCode, packTikTokShopGrant, TIKTOK_SHOP_CHAT_SCOPE,
+  authorizedTikTokShops, exchangeTikTokShopCode, packTikTokShopGrant, TIKTOK_SHOP_CHAT_SCOPE, TIKTOK_SHOP_LIST_SCOPES,
   type TikTokShopApp, type TikTokShopFetch,
 } from './api.js';
 
@@ -47,7 +47,8 @@ export async function completeTikTokShopConnection(
   if (!deps.app || !deps.credentialKey) return { outcome: 'not_configured' };
   const t = await exchangeTikTokShopCode(deps.app, input.code, deps.fetchImpl);
   if (!t.ok) return { outcome: t.reason };
-  if (!t.scopes.includes(TIKTOK_SHOP_CHAT_SCOPE)) return { outcome: 'scopes_missing' };
+  // The chat itself, and one permission that lists the seller's shops: either missing, nothing is asked further.
+  if (!t.scopes.includes(TIKTOK_SHOP_CHAT_SCOPE) || !TIKTOK_SHOP_LIST_SCOPES.some((x) => t.scopes.includes(x))) return { outcome: 'scopes_missing' };
   const shops = await authorizedTikTokShops(deps.app, t.grant.a, deps.fetchImpl);
   if (!shops.ok) return { outcome: shops.reason };
   const shop = shops.shops[0];

@@ -107,6 +107,10 @@ d('0290 · connecting a TikTok Shop (requires DATABASE_URL + MIGRATE_DATABASE_UR
     tts.grant(['seller.authorization.info']);
     expect(await notice(await connect())).toContain('the permission to read and answer customer chats was not granted');
     expect(await live()).toBeNull();
+    // the chat alone: the seller's shops cannot be listed, so it is refused before asking for them
+    tts.grant(['seller.customer_service']);
+    expect(await notice(await connect())).toContain('the permission to read and answer customer chats was not granted');
+    expect(await live()).toBeNull();
     tts.grant(ALL);
   });
 

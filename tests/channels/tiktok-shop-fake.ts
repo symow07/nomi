@@ -84,7 +84,7 @@ export function tiktokShopFake(app: TikTokShopApp = TIKTOK_SHOP_APP): TikTokShop
     if (!signedOk(u, body)) return no(106001, 'sign');
     const openId = access.get(init.headers['x-tts-access-token'] ?? '');
     if (dead || !openId) return no(105002, 'expired credentials');
-    if (u.pathname === '/authorization/202309/shops' && init.method === 'GET') return ok({ shops: shopList.map((s) => ({ ...s, seller_type: 'LOCAL', code: 'GBLC1' })) });
+    if (u.pathname === '/authorization/202309/shops' && init.method === 'GET') return !scopes.includes('seller.authorization.info') ? no(105005, 'scope') : ok({ shops: shopList.map((s) => ({ ...s, seller_type: 'LOCAL', code: 'GBLC1' })) });
     const m = /^\/customer_service\/202309\/conversations\/([^/]+)\/messages$/.exec(u.pathname);
     if (m && init.method === 'POST') {
       const cipher = q.get('shop_cipher') ?? '';

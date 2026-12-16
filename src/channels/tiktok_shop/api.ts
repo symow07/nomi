@@ -35,6 +35,8 @@ const TIMEOUT_MS = 15_000;
 export const TIKTOK_SHOP_ACCESS_MARGIN_MS = 10 * 60 * 1000;
 /** The one permission the chat calls need. */
 export const TIKTOK_SHOP_CHAT_SCOPE = 'seller.customer_service';
+/** Listing the seller's shops (Get Authorized Shops) needs one of these; without one, the connect cannot find the shop. */
+export const TIKTOK_SHOP_LIST_SCOPES: readonly string[] = ['seller.authorization.info', 'seller.fs.order&fulfillment.management'];
 
 export type TikTokShopApp = {
   readonly appKey: string;
