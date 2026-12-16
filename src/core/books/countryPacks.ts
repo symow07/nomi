@@ -22,8 +22,8 @@
  *     intra-EU goods, art. 262 ter I; reverse charge, "Autoliquidation"); the SIREN and the TVA number; due on the
  *     invoice by default (goods), or on payment (services) by the owner's choice; ten years (Code de commerce L123-22).
  *   · Spain (rule 200, 0289) — `es-pgc-pymes`, the PGC de PYMES' own numbers (RD 1515/2007); IVA repercutido on 477 at
- *     21, 10 and 4 %, soportado on 472; the recargo de equivalencia (5.2, 1.4, 0.5 %) a seller adds for a retailer in
- *     that scheme, on 477; exempt and inversión del sujeto pasivo; the NIF and the VAT number (ES and the NIF); on the
+ *     21, 10 and 4 %, soportado on 472; IVA with the recargo de equivalencia (5.2, 1.4, 0.5 % on top) in one code each, for a
+ *     retailer in that scheme, on 477; exempt and inversión del sujeto pasivo; the NIF and the VAT number (ES and the NIF); on the
  *     invoice (devengo) by default, or on payment (régimen especial del criterio de caja) by the owner's choice; ten
  *     years (the table's, 0218).
  *   · China (rule 200, 0289) — `cn-small`, the 小企业会计准则 (2011) chart's own numbers, with 应交增值税 split under
@@ -91,6 +91,8 @@ export type PackTaxCode = {
   readonly kind: 'collected' | 'deductible' | 'exempt';
   /** The account's code in the pack's chart; none for an exempt code. */
   readonly account: string | null;
+  /** The first day the code no longer holds (exclusive, as `tax_codes.valid_to`); none while the law sets no end. */
+  readonly validTo?: string;
 };
 
 export type CountryPack = {
@@ -158,10 +160,11 @@ export const COUNTRY_PACKS: Readonly<Record<BooksCountry, CountryPack>> = {
     drafts: { salesJournal: 'VE', receivable: '430', sales: '700', fxLoss: '668', fxGain: '768' },
     taxCodes: [
       ...esIva('21'), ...esIva('10'), ...esIva('4'),
-      // the recargo de equivalencia: added by the seller to a retailer in that scheme, beside the IVA (Ley 37/1992, art. 161)
-      { code: 'RE5_2', label: 'Recargo de equivalencia 5,2 %', rate: '5.2', kind: 'collected', account: '477' },
-      { code: 'RE1_4', label: 'Recargo de equivalencia 1,4 %', rate: '1.4', kind: 'collected', account: '477' },
-      { code: 'RE0_5', label: 'Recargo de equivalencia 0,5 %', rate: '0.5', kind: 'collected', account: '477' },
+      // the recargo de equivalencia: charged by the seller to a retailer in that scheme ON TOP OF the IVA, on the same base
+      // (Ley 37/1992, arts. 156 and 161). An invoice line holds one tax code, so each code carries both, both on 477.
+      { code: 'IVA21_RE', label: 'IVA 21 % + recargo de equivalencia 5,2 %', rate: '26.2', kind: 'collected', account: '477' },
+      { code: 'IVA10_RE', label: 'IVA 10 % + recargo de equivalencia 1,4 %', rate: '11.4', kind: 'collected', account: '477' },
+      { code: 'IVA4_RE', label: 'IVA 4 % + recargo de equivalencia 0,5 %', rate: '4.5', kind: 'collected', account: '477' },
       { code: 'EXENTO', label: 'Operación exenta de IVA', rate: '0', kind: 'exempt', account: null },
       { code: 'ISP', label: 'Inversión del sujeto pasivo', rate: '0', kind: 'exempt', account: null },
     ],
@@ -173,7 +176,8 @@ export const COUNTRY_PACKS: Readonly<Record<BooksCountry, CountryPack>> = {
     taxCodes: [
       ...cnVat('13'), ...cnVat('9'), ...cnVat('6'),
       { code: 'VAT0', label: '零税率', rate: '0', kind: 'collected', account: '222101' },
-      { code: 'SS1', label: '小规模纳税人 减按1%征收（至2027年12月31日）', rate: '1', kind: 'collected', account: '222103' },
+      // the 1 % ends on 2027-12-31 (MOF/STA): the code closes on 2028-01-01 and invoices dated later cannot use it
+      { code: 'SS1', label: '小规模纳税人 减按1%征收（至2027年12月31日）', rate: '1', kind: 'collected', account: '222103', validTo: '2028-01-01' },
       { code: 'SS3', label: '小规模纳税人 征收率3%', rate: '3', kind: 'collected', account: '222103' },
       { code: 'MIANSHUI', label: '免征增值税', rate: '0', kind: 'exempt', account: null },
     ],
@@ -219,7 +223,7 @@ export const registryNameOf = (country: string | null): string =>
   country === 'FR' ? 'SIREN' : country === 'ES' ? 'NIF' : country === 'CN' ? 'Unified social credit code' : 'Company number';
 /** The exempt codes whose label is the law's own words, printed on the invoice when a line uses one (rule 200). */
 const PRINTED_MENTIONS: Readonly<Partial<Record<BooksCountry, readonly string[]>>> = {
-  FR: ['FRANCHISE', 'INTRACOM', 'AUTOLIQ'], ES: ['EXENTO', 'ISP'],
+  FR: ['FRANCHISE', 'INTRACOM', 'AUTOLIQ'], ES: ['IVA21_RE', 'IVA10_RE', 'IVA4_RE', 'EXENTO', 'ISP'],
 };
 /**
  * Rule 200 — the sentences an invoice of this country carries for the codes its lines use: France's « TVA non

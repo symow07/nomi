@@ -106,7 +106,7 @@ d('0289 · the books\' country packs: FR, ES, CN (requires DATABASE_URL + MIGRAT
     expect(await notice('ES', saved)).toContain('Saved: Spain. Added 45 accounts, 7 journals and 11 tax codes.');
     expect(await business('ES')).toEqual({ country: 'ES', company_number: 'B12345674', vat_number: 'ESB12345674' });
     expect(await drafts('ES')).toEqual({ journal: 'VE', receivable: '430', sales: '700', loss: '668', gain: '768' });
-    expect(await codes('ES')).toEqual(expect.arrayContaining([['IVA21', '21.0000', 'collected', '477'], ['IVA21_D', '21.0000', 'deductible', '472'], ['RE5_2', '5.2000', 'collected', '477']]));
+    expect(await codes('ES')).toEqual(expect.arrayContaining([['IVA21', '21.0000', 'collected', '477'], ['IVA21_D', '21.0000', 'deductible', '472'], ['IVA21_RE', '26.2000', 'collected', '477']]));
     expect(await basis('ES')).toBeNull();   // the invoice is Spain's default: kept as no choice
     const page = (await get('ES', '/app/settings/books/country')).body;
     expect(page).toContain('Nomi is not a VERI*FACTU invoicing system');

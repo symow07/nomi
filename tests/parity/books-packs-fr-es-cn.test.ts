@@ -74,7 +74,7 @@ describe('the tax codes', () => {
     expect(COUNTRY_PACKS.FR.taxCodes.find((t) => t.code === 'FRANCHISE')?.label).toBe('TVA non applicable, art. 293 B du CGI');
   });
   it('Spain: IVA 21, 10, 4 on 477 and 472; the recargo de equivalencia collected on 477; exento and inversión del sujeto pasivo', () => {
-    expect(by('ES', 'collected')).toEqual([['IVA21', '21', '477'], ['IVA10', '10', '477'], ['IVA4', '4', '477'], ['RE5_2', '5.2', '477'], ['RE1_4', '1.4', '477'], ['RE0_5', '0.5', '477']]);
+    expect(by('ES', 'collected')).toEqual([['IVA21', '21', '477'], ['IVA10', '10', '477'], ['IVA4', '4', '477'], ['IVA21_RE', '26.2', '477'], ['IVA10_RE', '11.4', '477'], ['IVA4_RE', '4.5', '477']]);
     expect(by('ES', 'deductible')).toEqual([['IVA21_D', '21', '472'], ['IVA10_D', '10', '472'], ['IVA4_D', '4', '472']]);
     expect(by('ES', 'exempt').map(([c]) => c)).toEqual(['EXENTO', 'ISP']);
   });
@@ -83,6 +83,8 @@ describe('the tax codes', () => {
       ['SS1', '1', '222103'], ['SS3', '3', '222103']]);
     expect(by('CN', 'deductible')).toEqual([['VAT13_D', '13', '222102'], ['VAT9_D', '9', '222102'], ['VAT6_D', '6', '222102']]);
     expect(by('CN', 'exempt').map(([c]) => c)).toEqual(['MIANSHUI']);
+    // the temporary 1 % closes when its announcement ends; no other code carries an end
+    expect(COUNTRY_PACKS.CN.taxCodes.filter((c) => c.validTo).map((c) => [c.code, c.validTo])).toEqual([['SS1', '2028-01-01']]);
   });
   it('the order\'s draft: France TVA20, Spain IVA21, China none (small-scale or general, the owner picks); prices hold the tax; who chooses when it is due', () => {
     expect([defaultSalesTaxCode('FR'), defaultSalesTaxCode('ES'), defaultSalesTaxCode('CN')]).toEqual(['TVA20', 'IVA21', null]);
@@ -141,7 +143,7 @@ describe('the page, for each new country', () => {
     expect(fr).toContain('name="company_number"');
     expect(fr).toContain('name="vat_number"');
     expect(fr).toContain('name="tax_basis"');
-    expect(fr).toContain('Services: it is due when you are paid');
+    expect(fr).toContain('Services: when you are paid');
     expect(fr).toContain('id="limits"');
     expect(fr).toContain('Nomi is not a plateforme agréée');
     expect(fr).toContain('1 September 2027');

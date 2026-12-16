@@ -5,7 +5,7 @@
  */
 export const BOOKS_PACKS_EN = {
   'books.country.tax.FR': 'TVA at 20%, 10%, 5.5% and 2.1% on sales and purchases, plus exempt codes that print the law’s words (franchise en base, intra-EU goods, reverse charge), added with the chart.',
-  'books.country.tax.ES': 'IVA at 21%, 10% and 4% on sales and purchases, the recargo de equivalencia (5.2%, 1.4%, 0.5%), plus exempt and reverse-charge codes, added with the chart.',
+  'books.country.tax.ES': 'IVA at 21%, 10% and 4% on sales and purchases, IVA with the recargo de equivalencia added (5.2%, 1.4%, 0.5% on top), plus exempt and reverse-charge codes, added with the chart.',
   'books.country.tax.CN': 'VAT at 13%, 9%, 6% and 0% on sales and purchases, the small-scale rates (1% until 31 December 2027, and 3%), plus an exempt code, added with the chart.',
   'booksPack.id.FR': 'SIREN',
   'booksPack.id.ES': 'NIF',
@@ -22,7 +22,7 @@ export const BOOKS_PACKS_EN = {
   'booksPack.idBad.CN': 'This is not a unified social credit code: it is eighteen characters and its last one is a check. Copy it from your business licence.',
   'booksPack.vatBad.FR': 'A French TVA number is FR, two characters and the nine digits of the SIREN above.',
   'booksPack.vatBad.ES': 'A Spanish VAT number is ES followed by the NIF above.',
-  'booksPack.basisWhy.FR': 'Goods: TVA is due when you invoice. Services: it is due when you are paid, unless you opted to pay it on your invoices (débits).',
+  'booksPack.basisWhy.FR': 'Goods: TVA is due when you invoice. Services: when you are paid, unless you opted for débits. One choice covers every sale: choose payment only if you sell services alone.',
   'booksPack.basisWhy.ES': 'IVA is due when you invoice, unless you joined the régimen especial del criterio de caja, which counts it when you are paid.',
   'booksPack.limits.title': 'What Nomi does not do here',
   'booksPack.limits.FR.einvoice': 'Nomi is not a plateforme agréée. From 1 September 2026 every business must be able to receive e-invoices; large and mid-size businesses must issue them, and small ones from 1 September 2027. Invoices to French businesses then go through a plateforme agréée, and sales to consumers are e-reported there. Nomi’s PDF is not that e-invoice.',
@@ -41,7 +41,7 @@ export const BOOKS_PACKS_EN = {
 
 export const BOOKS_PACKS_ZH: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'books.country.tax.FR': '销售和采购的增值税（TVA）20%、10%、5.5%、2.1%，另加会印出法定字样的免税税码（起征免税、欧盟内货物、反向征收），随科目表一起添加。',
-  'books.country.tax.ES': '销售和采购的增值税（IVA）21%、10%、4%，等值附加税（5.2%、1.4%、0.5%），另加免税和反向征收税码，随科目表一起添加。',
+  'books.country.tax.ES': '销售和采购的增值税（IVA）21%、10%、4%，含等值附加税的增值税（另加 5.2%、1.4%、0.5%），另加免税和反向征收税码，随科目表一起添加。',
   'books.country.tax.CN': '销售和采购的增值税 13%、9%、6%、0%，小规模纳税人征收率（减按 1% 至 2027 年 12 月 31 日，以及 3%），另加一个免税税码，随科目表一起添加。',
   'booksPack.id.FR': 'SIREN',
   'booksPack.id.ES': 'NIF',
@@ -58,7 +58,7 @@ export const BOOKS_PACKS_ZH: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'booksPack.idBad.CN': '这不是统一社会信用代码：统一社会信用代码有十八位，最后一位是校验码。请从营业执照上照抄。',
   'booksPack.vatBad.FR': '法国 TVA 税号是 FR、两位字符和上面 SIREN 的九位数字。',
   'booksPack.vatBad.ES': '西班牙增值税号是 ES 加上面的 NIF。',
-  'booksPack.basisWhy.FR': '货物：开票时缴纳 TVA。服务：收款时缴纳，除非您选择了按开票缴纳（débits）。',
+  'booksPack.basisWhy.FR': '货物：开票时缴纳 TVA。服务：收款时缴纳，除非您选择了 débits。一个选择适用于所有销售：只卖服务时才选收款。',
   'booksPack.basisWhy.ES': '开票时缴纳 IVA，除非您加入了收付实现制特别制度（criterio de caja），按收款计算。',
   'booksPack.limits.title': 'Nomi 在这里不做的事',
   'booksPack.limits.FR.einvoice': 'Nomi 不是经认证的电子发票平台（plateforme agréée）。自 2026 年 9 月 1 日起，所有企业都须能接收电子发票；大中型企业须开具电子发票，小企业自 2027 年 9 月 1 日起。届时开给法国企业的发票须经认证平台传递，面向消费者的销售也在那里申报。Nomi 的 PDF 不是这种电子发票。',
@@ -77,7 +77,7 @@ export const BOOKS_PACKS_ZH: Record<keyof typeof BOOKS_PACKS_EN, string> = {
 
 export const BOOKS_PACKS_AR: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'books.country.tax.FR': 'ضريبة القيمة المضافة (TVA) بنسب 20% و10% و5.5% و2.1% على المبيعات والمشتريات، مع رموز إعفاء تطبع نص القانون (الإعفاء الأساسي، السلع داخل الاتحاد الأوروبي، التحويل العكسي)، تُضاف مع المخطط.',
-  'books.country.tax.ES': 'ضريبة القيمة المضافة (IVA) بنسب 21% و10% و4% على المبيعات والمشتريات، ورسم المعادلة (5.2% و1.4% و0.5%)، مع رموز للإعفاء والتحويل العكسي، تُضاف مع المخطط.',
+  'books.country.tax.ES': 'ضريبة القيمة المضافة (IVA) بنسب 21% و10% و4% على المبيعات والمشتريات، وIVA مع رسم المعادلة (5.2% و1.4% و0.5% إضافية)، مع رموز للإعفاء والتحويل العكسي، تُضاف مع المخطط.',
   'books.country.tax.CN': 'ضريبة القيمة المضافة بنسب 13% و9% و6% و0% على المبيعات والمشتريات، ونسب المكلّفين الصغار (1% حتى 31 ديسمبر 2027، و3%)، مع رمز للإعفاء، تُضاف مع المخطط.',
   'booksPack.id.FR': 'SIREN',
   'booksPack.id.ES': 'NIF',
@@ -94,7 +94,7 @@ export const BOOKS_PACKS_AR: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'booksPack.idBad.CN': 'هذا ليس رمزًا موحدًا للائتمان الاجتماعي: يتكوّن الرمز من ثمانية عشر رمزًا آخرها رمز تحقق. يُنقل حرفيًا من رخصة النشاط.',
   'booksPack.vatBad.FR': 'رقم TVA الفرنسي: FR ثم رمزان ثم أرقام SIREN التسعة أعلاه.',
   'booksPack.vatBad.ES': 'رقم ضريبة القيمة المضافة الإسباني: ES ثم رقم NIF أعلاه.',
-  'booksPack.basisWhy.FR': 'السلع: تُستحق TVA عند الفوترة. الخدمات: تُستحق عند القبض، ما لم يُختر دفعها على الفواتير (débits).',
+  'booksPack.basisWhy.FR': 'السلع: تُستحق TVA عند الفوترة. الخدمات: عند القبض، ما لم يُختر خيار débits. اختيار واحد يشمل كل المبيعات: القبض يناسب بيع الخدمات وحدها فقط.',
   'booksPack.basisWhy.ES': 'تُستحق IVA عند الفوترة، ما لم يكن النشاط منضمًّا إلى معيار الصندوق الخاص (criterio de caja) الذي يحسبها عند القبض.',
   'booksPack.limits.title': 'ما لا يقوم به Nomi هنا',
   'booksPack.limits.FR.einvoice': 'Nomi ليس منصة معتمدة (plateforme agréée). ابتداءً من 1 سبتمبر 2026 يجب على كل الشركات أن تستقبل الفواتير الإلكترونية، وعلى الكبيرة والمتوسطة أن تصدرها، وعلى الصغيرة ابتداءً من 1 سبتمبر 2027. عندها تمر الفواتير الموجهة إلى الشركات الفرنسية عبر منصة معتمدة، ويُصرّح هناك بالمبيعات للمستهلكين. ملف PDF من Nomi ليس تلك الفاتورة الإلكترونية.',
@@ -113,7 +113,7 @@ export const BOOKS_PACKS_AR: Record<keyof typeof BOOKS_PACKS_EN, string> = {
 
 export const BOOKS_PACKS_ES: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'books.country.tax.FR': 'TVA al 20%, 10%, 5,5% y 2,1% en ventas y compras, más códigos exentos que imprimen las palabras de la ley (franquicia, bienes intracomunitarios, autoliquidación), añadidos con el plan.',
-  'books.country.tax.ES': 'IVA al 21%, 10% y 4% en ventas y compras, el recargo de equivalencia (5,2%, 1,4%, 0,5%), más códigos de exención e inversión del sujeto pasivo, añadidos con el plan.',
+  'books.country.tax.ES': 'IVA al 21%, 10% y 4% en ventas y compras, IVA con recargo de equivalencia (5,2%, 1,4%, 0,5% además), más códigos de exención e inversión del sujeto pasivo, añadidos con el plan.',
   'books.country.tax.CN': 'IVA al 13%, 9%, 6% y 0% en ventas y compras, los tipos de pequeño contribuyente (1% hasta el 31 de diciembre de 2027, y 3%), más un código exento, añadidos con el plan.',
   'booksPack.id.FR': 'SIREN',
   'booksPack.id.ES': 'NIF',
@@ -130,7 +130,7 @@ export const BOOKS_PACKS_ES: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'booksPack.idBad.CN': 'No es un código unificado de crédito social: tiene dieciocho caracteres y el último es de control. Cópialo de tu licencia de actividad.',
   'booksPack.vatBad.FR': 'Un número de TVA francés es FR, dos caracteres y las nueve cifras del SIREN de arriba.',
   'booksPack.vatBad.ES': 'Un NIF-IVA español es ES seguido del NIF de arriba.',
-  'booksPack.basisWhy.FR': 'Bienes: la TVA se devenga al facturar. Servicios: al cobrar, salvo que hayas optado por pagarla según las facturas (débits).',
+  'booksPack.basisWhy.FR': 'Bienes: la TVA se devenga al facturar. Servicios: al cobrar, salvo opción por débits. Una sola elección para todas las ventas: elige el cobro solo si vendes únicamente servicios.',
   'booksPack.basisWhy.ES': 'El IVA se devenga al facturar, salvo que te acojas al régimen especial del criterio de caja, que lo cuenta al cobrar.',
   'booksPack.limits.title': 'Lo que Nomi no hace aquí',
   'booksPack.limits.FR.einvoice': 'Nomi no es una plateforme agréée. Desde el 1 de septiembre de 2026 toda empresa debe poder recibir facturas electrónicas; las grandes y medianas deben emitirlas, y las pequeñas desde el 1 de septiembre de 2027. Entonces las facturas a empresas francesas pasan por una plateforme agréée, y las ventas a consumidores se declaran allí. El PDF de Nomi no es esa factura electrónica.',
@@ -149,7 +149,7 @@ export const BOOKS_PACKS_ES: Record<keyof typeof BOOKS_PACKS_EN, string> = {
 
 export const BOOKS_PACKS_FR: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'books.country.tax.FR': 'TVA à 20 %, 10 %, 5,5 % et 2,1 % sur les ventes et les achats, plus des codes exonérés qui impriment les mentions légales (franchise en base, livraisons intracommunautaires, autoliquidation), ajoutés avec le plan.',
-  'books.country.tax.ES': 'IVA à 21 %, 10 % et 4 % sur les ventes et les achats, le recargo de equivalencia (5,2 %, 1,4 %, 0,5 %), plus des codes d’exonération et d’autoliquidation, ajoutés avec le plan.',
+  'books.country.tax.ES': 'IVA à 21 %, 10 % et 4 % sur les ventes et les achats, la TVA avec recargo de equivalencia (5,2 %, 1,4 %, 0,5 % en plus), plus des codes d’exonération et d’autoliquidation, ajoutés avec le plan.',
   'books.country.tax.CN': 'TVA à 13 %, 9 %, 6 % et 0 % sur les ventes et les achats, les taux des petits contribuables (1 % jusqu’au 31 décembre 2027, et 3 %), plus un code exonéré, ajoutés avec le plan.',
   'booksPack.id.FR': 'SIREN',
   'booksPack.id.ES': 'NIF',
@@ -166,7 +166,7 @@ export const BOOKS_PACKS_FR: Record<keyof typeof BOOKS_PACKS_EN, string> = {
   'booksPack.idBad.CN': 'Ce n’est pas un code unifié de crédit social : ce code compte dix-huit caractères, dont le dernier est une clé de contrôle. Recopiez-le de votre licence.',
   'booksPack.vatBad.FR': 'Un numéro de TVA français, c’est FR, deux caractères et les neuf chiffres du SIREN ci-dessus.',
   'booksPack.vatBad.ES': 'Un numéro de TVA espagnol, c’est ES suivi du NIF ci-dessus.',
-  'booksPack.basisWhy.FR': 'Biens : la TVA est due à la facturation. Services : à l’encaissement, sauf option pour le paiement d’après les débits.',
+  'booksPack.basisWhy.FR': 'Biens : la TVA est due à la facturation. Services : à l’encaissement, sauf option pour les débits. Un seul choix pour toutes les ventes : l’encaissement seulement si vous ne vendez que des services.',
   'booksPack.basisWhy.ES': 'L’IVA est due à la facturation, sauf si vous avez adhéré au régime spécial du critère de caisse (criterio de caja), qui la compte à l’encaissement.',
   'booksPack.limits.title': 'Ce que Nomi ne fait pas ici',
   'booksPack.limits.FR.einvoice': 'Nomi n’est pas une plateforme agréée. À partir du 1er septembre 2026, toute entreprise doit pouvoir recevoir des factures électroniques ; les grandes entreprises et les ETI doivent les émettre, les PME et microentreprises à partir du 1er septembre 2027. Les factures à des entreprises françaises passent alors par une plateforme agréée, et les ventes aux particuliers y font l’objet d’un e-reporting. Le PDF de Nomi n’est pas cette facture électronique.',
