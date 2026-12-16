@@ -25,7 +25,7 @@
  *   node tools/record-help.mjs --lessons welcome --locales en
  *   node tools/record-help.mjs --lessons profile --dry /tmp/walk           # the walk only: a picture of each part
  *
- * Output: `assets/help/<lesson>.<locale>.mp4` (H.264 + AAC) and `<lesson>.<locale>.jpg` (its poster).
+ * Output: `assets/help/lessons/<lesson>.<locale>.mp4` (H.264 + AAC) and `<lesson>.<locale>.jpg` (its poster).
  */
 import { chromium } from 'playwright';
 import { mkdir, writeFile, readFile, access } from 'node:fs/promises';
@@ -39,7 +39,7 @@ const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 const BASE = (opt('base') ?? 'http://127.0.0.1:8787').replace(/\/$/, '');
 const CODE = opt('code') ?? process.env.OWNER_ACCESS_CODE ?? 'smoke-code';
-const OUT = path.resolve(opt('out') ?? path.join(ROOT, 'assets', 'help'));
+const OUT = path.resolve(opt('out') ?? path.join(ROOT, 'assets', 'help', 'lessons'));
 const VOICES = path.resolve(opt('voice') ?? path.join(ROOT, 'assets', 'help', 'voice'));
 const LOCALES = (opt('locales') ?? 'en').split(',');
 const DRY = opt('dry');
