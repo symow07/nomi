@@ -164,4 +164,11 @@ nav.side .active .ni-solid .ni-here, nav.side [aria-current="page"] .ni-solid .n
 .gs-results > .gs-group + .gs-group { margin-block-start:var(--space-24); }
 .help-home .help-new { margin-block-start:var(--space-8); }
 .help-home .help-new time { color:var(--color-ink-secondary); }
+.help-course > h2 { margin-block-end:var(--space-4); }
+.help-course > p { margin-block:0 var(--space-16); }
+.lessons { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-24) var(--space-16); }
+.lesson video { display:block; inline-size:100%; aspect-ratio:16 / 9; border-radius:var(--radius-card); background:var(--color-ink); box-shadow:var(--shadow-lift1); }
+.lesson h3 { margin:var(--space-8) 0 0; font-size:var(--font-size-small); font-weight:600; line-height:1.35; }
+.lesson-lang { color:var(--color-ink-secondary); font-size:var(--font-size-caption); }
+@media (max-width:720px) { .lessons { grid-template-columns:minmax(0, 1fr); } }
 `;
