@@ -159,7 +159,8 @@ d('S7 · the chat page, end to end (requires DATABASE_URL)', { timeout: 180_000 
     expect(js.statusCode).toBe(200);
     expect(String(js.headers['content-type'])).toContain('text/javascript');
     expect(js.body).toContain(JSON.stringify(key));
-    expect(js.body).toContain("localStorage");
+    expect(js.body).toContain("sessionStorage.setItem(s,v)");
+    expect(js.body).not.toContain("localStorage.setItem");
     expect(js.body).not.toMatch(/fetch\(|XMLHttpRequest|https?:\/\//);
     const v = 'Fr4med-visitor_0123456789abcdefg';
     expect(v).toMatch(/^[A-Za-z0-9_-]{32}$/);
