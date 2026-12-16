@@ -111,6 +111,15 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   { method: 'POST', url: '/app/books/quickbooks/disconnect', action: 'post' },
   { method: 'POST', url: '/app/books/quickbooks/again', action: 'post' },
   { method: 'POST', url: '/app/books/quickbooks/stale', action: 'post' },
+  // Rule 202 — the shop's own Yonyou and Kingdee, connected with a key as Odoo is: the owner's.
+  { method: 'POST', url: '/app/books/yonyou/connect', action: 'post' },
+  { method: 'POST', url: '/app/books/yonyou/read', action: 'post' },
+  { method: 'POST', url: '/app/books/yonyou/write', action: 'post' },
+  { method: 'POST', url: '/app/books/yonyou/disconnect', action: 'post' },
+  { method: 'POST', url: '/app/books/kingdee/connect', action: 'post' },
+  { method: 'POST', url: '/app/books/kingdee/read', action: 'post' },
+  { method: 'POST', url: '/app/books/kingdee/write', action: 'post' },
+  { method: 'POST', url: '/app/books/kingdee/disconnect', action: 'post' },
   // C0 — the day a tax took effect, where its system gave none: the owner's.
   { method: 'POST', url: '/app/books/taxes/start', action: 'post' },
   // C1 — entries: the list and each one are the books' to see; drafting, posting, discarding, reversing the owner's.
@@ -230,6 +239,9 @@ export type BooksSystems = {
   /** 0212 — `stale`: when each grant Nomi no longer uses, and the system has not confirmed given back, was set aside. */
   readonly xero?: { readonly offered: boolean; readonly connection: BooksConnection | null; readonly silent?: Date | null; readonly stale?: readonly Date[] };
   readonly quickbooks?: { readonly offered: boolean; readonly connection: BooksConnection | null; readonly silent?: Date | null; readonly stale?: readonly Date[] };
+  /** Rule 202 — the shop's own Yonyou or Kingdee: offered only once this installation switched it on (recipients.ts). */
+  readonly yonyou?: { readonly offered: boolean; readonly connection: BooksConnection | null; readonly silent?: Date | null };
+  readonly kingdee?: { readonly offered: boolean; readonly connection: BooksConnection | null; readonly silent?: Date | null };
 };
 
 /** Focused destination for the existing import and connector controls. */
@@ -241,6 +253,7 @@ export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly k
   if(systems.odoo)methods.push([odooBlock(locale,systems.odoo),state(systems.odoo)]);
   if(systems.xero)methods.push([ledgerBlock(locale,'xero',systems.xero),state(systems.xero)]);
   if(systems.quickbooks)methods.push([ledgerBlock(locale,'quickbooks',systems.quickbooks),state(systems.quickbooks)]);
+  for(const c of CHINA_LEDGERS){const x=systems[c];if(x?.offered)methods.push([chinaBlock(locale,c,x),state(x)]);}
  }
  const shown=methods.filter(([html])=>html!=='');
  const owner=booksMay({id:viewer.id??'',name:'',...viewer},'post');
@@ -252,6 +265,8 @@ export function renderBooksConnections(locale:Locale,viewer:Viewer & {readonly k
   {id:'odoo',name:t(locale,'books.odoo.title'),state:state(systems.odoo),drawn:!!systems.odoo?.offered},
   {id:'xero',name:t(locale,'books.xero.title'),state:state(systems.xero),drawn:!!systems.xero},
   {id:'quickbooks',name:t(locale,'books.quickbooks.title'),state:state(systems.quickbooks),drawn:!!systems.quickbooks},
+  // Rule 202 — a row only where this installation switched the system on: a shop elsewhere is not shown a door it cannot open.
+  ...CHINA_LEDGERS.filter(c=>systems[c]?.offered).map(c=>({id:c,name:t(locale,`books.${c}.title` as MessageKey),state:state(systems[c]),drawn:true})),
  ];
  const table=rows.length===0?'':`<table class="team-table bk-sources" id="sources"><thead><tr><th scope="col">${esc(t(locale,'setBooks.conn.source'))}</th><th scope="col">${esc(t(locale,'setBooks.conn.state'))}</th><th scope="col"><span class="sr">${esc(t(locale,'setBooks.conn.open'))}</span></th></tr></thead><tbody>${rows.map(r=>sourceRow(locale,r)).join('')}</tbody></table>`;
  return `<h1 class="page">${esc(t(locale,'booksArea.connections'))}</h1><p class="lede set-lede">${esc(t(locale,'booksArea.connectionsHint'))}</p>${table}${shown.map(([html])=>asSection(html)).join('')}`;
@@ -313,6 +328,57 @@ function odooBlock(locale: Locale, o: NonNullable<BooksSystems['odoo']>): string
       <p class="caption muted">${esc(t(locale, 'books.workbook.asDrafts'))}</p>` : form}
       <form method="post" action="/app/books/odoo/disconnect" class="pform">
         <button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'books.odoo.disconnectAsk'))}">${esc(t(locale, 'books.sheets.disconnect'))}</button></form>
+    </div>`;
+}
+
+/** Rule 202 — the shop's own Yonyou (YonSuite) and Kingdee (Cloud Galaxy), both connected with a key. */
+export const CHINA_LEDGERS = ['yonyou', 'kingdee'] as const;
+export type ChinaLedger = (typeof CHINA_LEDGERS)[number];
+export const CHINA_LEDGER_NAME: Record<ChinaLedger, string> = { yonyou: 'Yonyou', kingdee: 'Kingdee' };
+/** Why Yonyou or Kingdee refused, in the owner's words: the three that name a field of the form have their own sentence. */
+export const chinaWhy = (locale: Locale, system: ChinaLedger, reason: string): string =>
+  (reason === 'source_missing' || reason === 'not_an_address' || reason === 'wrong_database'
+    ? t(locale, `books.china.why.${reason}` as MessageKey)
+    : t(locale, `books.connection.${reason}` as MessageKey, { system: CHINA_LEDGER_NAME[system] }));
+
+/**
+ * Rule 202 — the shop's own Yonyou or Kingdee, the owner's: the form that connects it (each key named, and where the
+ * shop's administrator makes it), or which book it is, when it was last read, a way to read it in and to save posted
+ * entries there as vouchers for the shop's accountant to audit, and a disconnect that asks first.
+ */
+function chinaBlock(locale: Locale, system: ChinaLedger, x: NonNullable<BooksSystems['yonyou']>): string {
+  const key = (k: string) => `books.${system}.${k}` as MessageKey;
+  const name = CHINA_LEDGER_NAME[system];
+  const head = `<h2>${esc(t(locale, key('title')))}</h2><p>${esc(t(locale, key('explain')))}</p>
+    <p class="caption muted">${esc(t(locale, 'books.china.currency'))}</p>`;
+  const text = (n: string, label: MessageKey) => `<label class="pq"><span>${esc(t(locale, label))}</span><input type="text" name="${n}" required autocomplete="off" autocapitalize="off" spellcheck="false" /></label>`;
+  const secret = (n: string, label: MessageKey) => `<label class="pq"><span>${esc(t(locale, label))}</span><input type="password" name="${n}" required autocomplete="off" /></label>`;
+  const fields = system === 'yonyou'
+    ? `${secret('appKey', key('appKey'))}${secret('appSecret', key('appSecret'))}<p class="caption muted">${esc(t(locale, key('keyHelp')))}</p>${text('book', key('book'))}`
+    : `<label class="pq"><span>${esc(t(locale, key('url')))}</span><input type="url" name="url" placeholder="https://" inputmode="url" autocomplete="off" /></label>
+      <p class="caption muted">${esc(t(locale, 'books.kingdee.urlHelp'))}</p>
+      ${text('acctId', key('acctId'))}${text('user', key('user'))}${secret('appId', key('appId'))}${secret('appSecret', key('appSecret'))}
+      <p class="caption muted">${esc(t(locale, key('keyHelp')))}</p>${text('book', key('book'))}`;
+  const form = `<form method="post" action="/app/books/${system}/connect" class="pform">${fields}
+      <button class="btn" type="submit">${esc(t(locale, key('connect')))}</button></form>`;
+  const c = x.connection;
+  if (!c || c.state === 'disconnected') return `<div class="block" id="${system}">${head}${form}</div>`;
+  if (c.state !== 'connected') {
+    return `<div class="block" id="${system}">${head}
+      <p role="status"><span class="pill warn">${esc(t(locale, 'books.sheets.needsAgain'))}</span> ${esc(chinaWhy(locale, system, c.reason ?? 'revoked'))}</p>
+      ${form}</div>`;
+  }
+  const where = system === 'kingdee' ? `${c.settings['base'] ?? ''} · ${c.settings['acctId'] ?? ''} · ${c.settings['book'] ?? ''}` : `${c.settings['book'] ?? ''}`;
+  return `<div class="block" id="${system}">${head}
+      <p><bdi>${esc(where)}</bdi></p>
+      ${silentLine(locale, name, x.silent)}
+      ${c.lastOkAt ? `<p class="caption muted">${esc(t(locale, 'books.sheets.lastRead', { date: show.dateYear(locale, new Date(c.lastOkAt)) }))}</p>` : ''}
+      ${c.reason === 'unreachable' ? `<p class="caption muted">${esc(t(locale, 'books.connection.unreachable', { system: name }))}</p>` : ''}
+      <form method="post" action="/app/books/${system}/read" class="pform"><button class="btn" type="submit">${esc(t(locale, 'books.sheets.read'))}</button></form>
+      <form method="post" action="/app/books/${system}/write" class="pform"><button class="btn ghost" type="submit">${esc(t(locale, key('write')))}</button></form>
+      <p class="caption muted">${esc(t(locale, 'books.china.audit'))}</p>
+      <form method="post" action="/app/books/${system}/disconnect" class="pform">
+        <button class="btn ghost" type="submit" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, key('disconnectAsk')))}">${esc(t(locale, 'books.sheets.disconnect'))}</button></form>
     </div>`;
 }
 
@@ -479,14 +545,14 @@ export function taxStartForm(locale: Locale, system: 'odoo' | 'xero', taxes: rea
  * C4 — a write-back that waits: what in the spreadsheet Nomi has not read (the owner's own edits), or which of Nomi's
  * entries Odoo could not take and why. Nothing was written over anything; the owner decides, then writes again.
  */
-export function renderWriteConflicts(locale: Locale, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks', r: {
+export function renderWriteConflicts(locale: Locale, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks' | 'yonyou' | 'kingdee', r: {
   readonly sheets?: readonly { kind: string; key: string; how: 'changed' | 'removed' }[]; readonly odoo?: readonly { key: string; reason: string; detail: string }[]; readonly written: number;
 }): string {
   const items = system === 'sheets'
     ? (r.sheets ?? []).map((c) => esc(t(locale, c.how === 'removed' ? 'books.conflict.sheetsRemoved' : 'books.conflict.sheetsRecord', { kind: t(locale, `books.conflict.kind.${c.kind}` as MessageKey), key: c.key })))
     : (r.odoo ?? []).map((c) => esc(t(locale, `books.conflict.${system}.${c.reason}` as MessageKey, { key: c.key, detail: c.detail })));
   return `<h1 class="page">${esc(t(locale, 'books.conflict.title'))}</h1>
-    <p class="lede" role="alert">${esc(t(locale, system === 'sheets' ? 'books.conflict.sheetsLede' : system === 'xero' ? 'books.conflict.xeroLede' : system === 'quickbooks' ? 'books.conflict.quickbooksLede' : 'books.conflict.odooLede', { n: r.written }))}</p>
+    <p class="lede" role="alert">${esc(t(locale, system === 'sheets' ? 'books.conflict.sheetsLede' : system === 'xero' ? 'books.conflict.xeroLede' : system === 'quickbooks' ? 'books.conflict.quickbooksLede' : system === 'yonyou' ? 'books.conflict.yonyouLede' : system === 'kingdee' ? 'books.conflict.kingdeeLede' : 'books.conflict.odooLede', { n: r.written }))}</p>
     <ul class="rows">${items.slice(0, 200).map((x) => `<li class="row"><span>${x}</span></li>`).join('')}</ul>
     <p><a class="deeper" href="/app/books#${system}">${esc(t(locale, 'books.workbook.again'))}</a></p>`;
 }

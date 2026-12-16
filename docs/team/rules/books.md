@@ -79,6 +79,14 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - **Way back:** the templates are unused by an older build; the two widened constraints can be narrowed once no FR/ES/CN identifier is stored. Nothing is deleted.
    - Tests: `tests/parity/books-packs-fr-es-cn.test.ts`, `tests/integration/books-packs-fr-es-cn.test.ts`, `tests/parity/books-country-packs.test.ts`, `tests/integration/books-country-packs.test.ts` (the "not yet" country is now Germany), `books-retention-country`.
 
+202. **The shop's own Yonyou and Kingdee (2026-12-16; migration 0291 `china_ledgers`).**
+   - **What.** Two more Books connectors, both key-based like Odoo: Yonyou YonSuite (a self-built app's AppKey and AppSecret, and the accounting book's code) and Kingdee Cloud Galaxy (the shop's address or Kingdee's public gateway, data centre ID, integration user, app ID, app secret, book number). Read in: chart of accounts, customers, suppliers and vouchers, whole each time, through the same read-in; an account's kind comes from its code (Ministry of Finance charts, `chinaLedger.ts`). Write back: Nomi's posted entries SAVED there as vouchers (记), never audited by Nomi: the shop's accountant audits them. One journal each (`YONYOU` / `KINGDEE`); only book-currency entries; taxes are not read.
+   - **Switched off.** Offered only where the installation wired it: `YONYOU_BOOKS` / `KINGDEE_BOOKS`, which the boot refuses until `recipients.ts` names each (`legal.privacy.books.yonyou` / `.kingdee` are written in five languages and wait for the owner's read with counsel). Both run in China: a shop's books then go there, which is the shop's own choice of system; the privacy line says so.
+   - **Safety.** Kingdee goes through the public-internet post (never a private address); Yonyou calls only its own https hosts (`yonyouOwn`). The keys are sealed like every grant; refusal reasons come from the closed list, never the vendor's text.
+   - **Not confirmed live yet** (docs/guides/BOOKS-CHINA-LEDGERS.md): Yonyou's gateway lookup, query and list paths, field names and voucher status codes; Kingdee's answers on a real data centre.
+   - **The way back.** 0291 only widens three check constraints. Undo: disconnect any connection, then put the constraints back without the two names.
+   - Tests: `tests/books-connectors/kingdee.test.ts`, `tests/books-connectors/yonyou.test.ts`, `tests/integration/books-china-ledgers.test.ts`, `tests/parity/data-protection-pages.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)

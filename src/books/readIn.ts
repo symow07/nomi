@@ -12,6 +12,8 @@ import type { XeroDeps } from './connectors/xero.js';
 import { qboAccessLocked, xeroAccessLocked } from './grantLock.js';
 import { qboWithAccess, type QboDeps } from './connectors/quickbooks.js';
 import { sentTo } from './writeBack.js';
+import { yonyouSourceOf, type YonyouDeps } from './connectors/yonyou.js';
+import { kingdeeSourceOf } from './connectors/kingdee.js';
 
 /**
  * B5 (Phase 5; item 13, part 1) — READING CHANGES FROM A CONNECTED SYSTEM, the one way: the owner's "Read it in" and
@@ -31,6 +33,9 @@ export type ReadDeps = {
   readonly odoo?: { readonly post: PublicPost; readonly today: () => string };
   readonly xero?: XeroDeps;
   readonly quickbooks?: QboDeps;
+  /** Rule 202 — offered only where the installation switched each on (src/core/legal/recipients.ts). */
+  readonly yonyou?: YonyouDeps;
+  readonly kingdee?: { readonly post: PublicPost };
 };
 
 export type ReadResult =
@@ -78,6 +83,18 @@ export async function readConnectedSystem(deps: ReadDeps, businessIdRaw: string,
       qboAccessLocked(qbo, { db: deps.db, credentialKey: deps.credentialKey, businessId: bid.value, by }));
     if (got.kind === 'refused') return refuse(got.reason);
     read = got;
+  } else if (system === 'yonyou' || system === 'kingdee') {
+    // Rule 202 — a key the shop gave, used as it is: nothing to refresh, nothing rotated.
+    if (!conn.grant) return refuse('revoked');
+    if (system === 'yonyou') {
+      const source = yonyouSourceOf(conn.settings, conn.grant.secret);
+      if (!deps.yonyou || !source) return { kind: 'refused', reason: 'source_missing' };
+      read = await booksConnector('yonyou', { bookCurrency, yonyou: deps.yonyou })!.changedSince(source, conn.cursor);
+    } else {
+      const source = kingdeeSourceOf(conn.settings, conn.grant.secret);
+      if (!deps.kingdee || !source) return { kind: 'refused', reason: 'source_missing' };
+      read = await booksConnector('kingdee', { bookCurrency, kingdee: deps.kingdee })!.changedSince(source, conn.cursor);
+    }
   } else {
     if (!deps.odoo) return { kind: 'refused', reason: 'unreachable' };
     const odoo = booksConnector('odoo', { bookCurrency, odoo: deps.odoo })!;
@@ -87,7 +104,7 @@ export async function readConnectedSystem(deps: ReadDeps, businessIdRaw: string,
     read = await odoo.changedSince({ origin: conn.settings['url'] ?? '', database: conn.settings['database'] ?? '', key: conn.grant.secret }, conn.cursor);
   }
   if (read.kind === 'refused') return refuse(read.reason);
-  if (system === 'odoo' || system === 'xero' || system === 'quickbooks') {
+  if (system !== 'sheets') {
     // C4: a move (a manual journal) Nomi sent there is Nomi's own entry, already in these books — never a new one
     const sent = await withTenantTx(deps.db, bid.value, (tx) => sentTo(tx, bid.value, system));
     read = { ...read, data: { ...read.data, entries: read.data.entries.filter((e) => !sent.names.has(e.key) && !sent.refs.has(e.label) && !sent.refs.has(e.key)) } };

@@ -14,7 +14,7 @@ import type { ConnectRefusalReason, Grant, RevokeOutcome } from '../core/books/c
  * Sheets since 0213). Its
  * row says so (`stale_since`), the books' page shows it, and src/books/staleGrants.ts tries again every hour.
  */
-export type ConnectedSystem = 'sheets' | 'odoo' | 'xero' | 'quickbooks';
+export type ConnectedSystem = 'sheets' | 'odoo' | 'xero' | 'quickbooks' | 'yonyou' | 'kingdee';
 export type BooksConnection = {
   readonly system: ConnectedSystem;
   readonly state: 'connected' | 'connect_again' | 'stopped' | 'disconnected';

@@ -1,3 +1,4 @@
+import { recipientNamed } from '../../core/legal/recipients.js';
 import { createHash } from 'node:crypto';
 import { t } from './say.js';
 import { TERMS_KEYS } from '../../core/legal/terms.js';
@@ -348,6 +349,7 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
          leaves with their copy (0172, 0205). Google Sheets, Xero and QuickBooks are not named: D18 holds them off. */ ''}<h2 id="books">${esc(t(l, 'legal.privacy.books.title'))}</h2>
     <p>${esc(t(l, 'legal.privacy.books.what'))}</p>
     <p>${esc(t(l, 'legal.privacy.books.odoo'))}</p>
+    ${/* Rule 202 — the shop's own Yonyou and Kingdee: each line shows only once recipients.ts names it (D18). */ ''}${(['yonyou', 'kingdee'] as const).filter((r) => recipientNamed(r)).map((r) => `<p>${esc(t(l, `legal.privacy.books.${r}`))}</p>`).join('')}
     <p>${esc(t(l, 'legal.privacy.books.reader', { processor: processorsOf(l, facts) }))}</p>
     <p>${esc(t(l, 'legal.privacy.books.kept'))}</p>
     ${/* 0218 — how long, by country: the page's copy of books_retention (src/core/legal/booksRetention.ts). */ ''}<p>${esc(t(l, 'legal.privacy.books.years.lead'))}</p>

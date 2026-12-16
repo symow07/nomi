@@ -584,7 +584,8 @@ import type { Db } from './client.js';
 //       years in books_retention, and the SIREN / NIF / 统一社会信用代码 and FR / ES VAT numbers on businesses (0289; rule 200).
 // 290 = TikTok Shop chat: 'tiktok_shop' on the six channel lists, tiktok_shop_accounts, tiktok_shop_note_removed()
 //       (0290; rule 201).
-export const REQUIRED_SCHEMA_VERSION = 290;
+// 291 = the shop's own Yonyou and Kingdee among the books' connected systems (0291; rule 202).
+export const REQUIRED_SCHEMA_VERSION = 291;
 
 export type SchemaState = {
   readonly required: number;
