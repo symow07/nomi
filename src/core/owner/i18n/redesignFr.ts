@@ -1190,6 +1190,7 @@ export const REDESIGN_FR: Readonly<Record<string, string>> = {
   "paymentLinks.reason.no_rate": "La date du paiement demande votre taux de change dans la comptabilité. Ajoutez-le, puis vérifiez à nouveau.",
   "paymentLinks.reason.not_from_nomi": "C’est plus que les paiements Nomi encore détenus dans Stripe. Le reste de l’argent est à enregistrer par vous.",
   "paymentLinks.reason.not_ready": "Stripe n’a pas confirmé que ce compte peut encaisser.",
+  "paymentLinks.reason.showcase": "C’est un espace de démonstration : Stripe n’est jamais sollicité et aucun lien de paiement n’en sort.",
   "paymentLinks.reason.other": "Impossible d’aller au bout. Vérifiez les enregistrements avant de réessayer.",
   "paymentLinks.reason.payments_outstanding": "Réglez les paiements, frais ou remboursements en suspens avant de confirmer un virement.",
   "paymentLinks.reason.payout_failed": "Stripe indique que ce virement a échoué. Vérifiez l’écriture de transit et tout encaissement bancaire avant de corriger la comptabilité.",

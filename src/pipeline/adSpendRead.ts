@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../db/client.js';
+import { withoutShowcases } from '../db/showcase.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { decryptSecret } from '../security/credentials.js';
 import { readInsights, type AdsFetch, type InsightsRead } from '../channels/meta/adSpend.js';
@@ -85,7 +86,8 @@ export async function readAdSpendFor(deps: AdSpendReadDeps, businessId: Business
 export async function readAllAdSpend(deps: AdSpendReadDeps, parse: (raw: string) => BusinessId | null): Promise<Record<string, number>> {
   const tally: Record<string, number> = {};
   if (!deps.fetchImpl || !deps.credentialKey) return tally;
-  const due = (await sql<{ business_id: string }>`select business_id::text as business_id from ad_spend_workspaces()`.execute(deps.db)).rows;
+  // Rule 204 — Meta is never asked about a showcase's ad account.
+  const due = await withoutShowcases(deps.db, (await sql<{ business_id: string }>`select business_id::text as business_id from ad_spend_workspaces()`.execute(deps.db)).rows);
   for (const d of due) {
     const b = parse(d.business_id);
     if (!b) continue;

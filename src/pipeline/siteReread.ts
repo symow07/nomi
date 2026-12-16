@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../db/client.js';
+import { withoutShowcases } from '../db/showcase.js';
 import type { BusinessId } from '../core/types/ids.js';
 import type { StoreFetcher } from '../net/publicFetch.js';
 import type { PageFactsReader } from '../llm/ports.js';
@@ -80,7 +81,8 @@ export async function lookAtSite(deps: SiteRereadDeps, businessId: BusinessId): 
 
 /** The daily job: every workspace due its weekly look. One site's failure never stops the next. */
 export async function lookAtEverySite(deps: SiteRereadDeps, parse: (raw: string) => BusinessId | null): Promise<{ readonly sites: number; readonly reread: number; readonly failed: number }> {
-  const due = (await sql<{ business_id: string }>`select business_id::text as business_id from site_reading_workspaces()`.execute(deps.db)).rows;
+  // Rule 204 — a showcase's website is never fetched.
+  const due = await withoutShowcases(deps.db, (await sql<{ business_id: string }>`select business_id::text as business_id from site_reading_workspaces()`.execute(deps.db)).rows);
   let sites = 0; let reread = 0; let failed = 0;
   for (const d of due) {
     const b = parse(d.business_id);

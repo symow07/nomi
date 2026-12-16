@@ -227,6 +227,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **201** TikTok Shop customer chat · [`channels`](rules/channels.md)
 - **202** The shop's own Yonyou and Kingdee · [`books`](rules/books.md)
 - **203** Every setting is found in Settings · [`settings`](rules/settings.md)
+- **204** A showcase workspace sends nothing out · [`workspaces`](rules/workspaces.md)
 
 ## Read next
 

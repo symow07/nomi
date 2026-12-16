@@ -585,7 +585,8 @@ import type { Db } from './client.js';
 // 290 = TikTok Shop chat: 'tiktok_shop' on the six channel lists, tiktok_shop_accounts, tiktok_shop_note_removed()
 //       (0290; rule 201).
 // 291 = the shop's own Yonyou and Kingdee among the books' connected systems (0291; rule 202).
-export const REQUIRED_SCHEMA_VERSION = 291;
+// 292 = a showcase workspace: businesses.showcase; its sends go nowhere and no outside service is asked about it (0292; rule 204).
+export const REQUIRED_SCHEMA_VERSION = 292;
 
 export type SchemaState = {
   readonly required: number;

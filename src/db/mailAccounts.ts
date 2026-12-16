@@ -96,6 +96,8 @@ export async function rotateMailAccountToken(
  */
 export async function businessesReadingInbox(db: Db, limit: number): Promise<readonly string[]> {
   const r = await sql<{ business_id: string }>`
-    select business_id::text as business_id from inboxes_to_read() limit ${limit}`.execute(db);
+    select i.business_id::text as business_id from inboxes_to_read() i
+     where i.business_id not in (select business_id from showcase_workspaces())   -- rule 204: never a showcase's
+     limit ${limit}`.execute(db);
   return r.rows.map((x) => x.business_id);
 }

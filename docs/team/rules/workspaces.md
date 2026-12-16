@@ -111,6 +111,8 @@ the number is its name everywhere in code, tests and pull requests. Never renumb
    - English only. Money is an estimate from list prices, never the provider's invoice.
    - Tests: `tests/integration/operator-console.test.ts`, `tests/parity/operator-console.test.ts`.
 
+204. **A showcase workspace (the owner, 2026-12-16: two demo accounts "as if they are using Nomi to the max"; migration 0292 `showcase`; `src/db/showcase.ts`, `src/channels/showcase.ts`, `tools/showcase.mjs`).** `businesses.showcase` marks a workspace whose data is invented, for showing Nomi. Only the operator's tool sets it, on the admin connection. In a showcase: every send through a channel (WhatsApp, Instagram, Messenger, e-mail, Telegram, TikTok, the helpdesk and web chat mail) goes to the showcase adapter, which records the message as sent and hands nothing to any outside service; the website chat itself stays live, since it never leaves Nomi. No background job asks an outside service about it: Shopify order lookups and sales reads, ad spend, accounting read-ins, site re-reads, mailbox reads, Stripe payment checks, faces looks and stale-grant checks all skip it. Payment-link routes refuse it with their own reason. Its channel rows hold no working credential. Tests: `tests/parity/showcase.test.ts`.
+
 ## Read next
 
 - The index of every rule: [`../rules.md`](../rules.md)

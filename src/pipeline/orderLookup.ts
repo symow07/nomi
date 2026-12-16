@@ -6,6 +6,7 @@ import {
   claimOrderLookup, finishOrderLookup, lookupReadiness, noteVersionSeen, openShopifyCredential,
 } from '../db/shopifyConnections.js';
 import { zoneOf } from '../db/zone.js';
+import { isShowcase } from '../db/showcase.js';
 import { lookUpShopifyOrder, realClock, type Clock, type ShopifyPacer } from '../net/shopifyOrders.js';
 import type { ShopifyTransport } from '../net/shopifyAdmin.js';
 import { loggableMessage } from '../security/loggable.js';
@@ -62,10 +63,13 @@ export function shopifyOrderLookup(deps: OrderLookupDeps): OrderLookup {
   const clock = deps.clock ?? realClock;
   return {
     async ready(conversationId) {
-      return withTenantTx(deps.db, deps.businessId, async (tx) => (await lookupReadiness(tx, deps.businessId, conversationId)) !== null);
+      // Rule 204 — a showcase's store is never asked.
+      return withTenantTx(deps.db, deps.businessId, async (tx) => !(await isShowcase(tx, deps.businessId))
+        && (await lookupReadiness(tx, deps.businessId, conversationId)) !== null);
     },
     async look({ conversationId, orderName, email }) {
       const ready = await withTenantTx(deps.db, deps.businessId, async (tx) => {
+        if (await isShowcase(tx, deps.businessId)) return null;   // rule 204
         const r = await lookupReadiness(tx, deps.businessId, conversationId);
         if (!r) return null;
         const typed = email === null ? null : parseEmail(email);

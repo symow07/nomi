@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../db/client.js';
+import { withoutShowcases } from '../db/showcase.js';
 import { parseBusinessId } from '../core/types/ids.js';
 import type { BooksProblem } from '../core/books/interchange.js';
 import type { ConnectRefusalReason } from '../core/books/connector.js';
@@ -137,8 +138,9 @@ export function silentSince(c: { readonly state: string; readonly lastOkAt: stri
  * problem reads nothing, a refusal is written down for the page to say.
  */
 export async function readEveryConnectedSystem(deps: ReadDeps): Promise<{ readonly read: number; readonly refused: number; readonly problems: number }> {
-  const due = (await sql<{ business_id: string; system: ConnectedSystem }>`
-    select business_id::text as business_id, system from books_connections_due()`.execute(deps.db)).rows;
+  // Rule 204 — no system is asked about a showcase's books.
+  const due = await withoutShowcases(deps.db, (await sql<{ business_id: string; system: ConnectedSystem }>`
+    select business_id::text as business_id, system from books_connections_due()`.execute(deps.db)).rows);
   const tally = { read: 0, refused: 0, problems: 0 };
   for (const d of due) {
     const r = await readConnectedSystem(deps, d.business_id, d.system, 'nomi').catch((): ReadResult => ({ kind: 'refused', reason: 'unreachable' }));

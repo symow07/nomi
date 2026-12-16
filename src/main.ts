@@ -30,6 +30,8 @@ import { refreshMeanings } from './retrieval/meanings.js';
 import { aiProcessor, processorForLog, HOSTING } from './core/legal/processors.js';
 import { readNewMail, type InboxSeen } from './channels/email/inboxReader.js';
 import { businessesReadingInbox, liveMailAccount } from './db/mailAccounts.js';
+import { isShowcase, withoutShowcases } from './db/showcase.js';
+import { showcaseAdapters } from './channels/showcase.js';
 import { invoiceLinkToken, resolveInvoiceLink } from './db/invoiceLinks.js';
 import { invoicePdfViewOf } from './db/invoiceSending.js';
 import { invoicePdf, invoicePdfFilename } from './core/books/invoicePdf.js';
@@ -1570,7 +1572,8 @@ export async function buildProduction(
         ...(recipientNamed('googleSheets') && sheetsId && sheetsSecret ? { sheets: { client: { clientId: sheetsId, clientSecret: sheetsSecret }, fetch: oauthFetch } } : {}),
         ...(recipientNamed('xero') && xeroId && xeroSecret ? { xero: { client: { clientId: xeroId, clientSecret: xeroSecret }, fetch: oauthFetch } } : {}),
         ...(recipientNamed('intuit') && qboId && qboSecret ? { quickbooks: { client: { clientId: qboId, clientSecret: qboSecret }, fetch: oauthFetch } } : {}) };
-      const due = (await sql<{ business_id: string }>`select business_id::text as business_id from stale_grant_workspaces()`.execute(db)).rows;
+      // Rule 204 — a showcase holds no grant anyone gave, so no system is asked to take one back.
+      const due = await withoutShowcases(db, (await sql<{ business_id: string }>`select business_id::text as business_id from stale_grant_workspaces()`.execute(db)).rows);
       let given = 0; let left = 0; let ended = 0;
       for (const d of due) {
         const r = await retryStaleGrants(grantDeps, d.business_id, 'nomi');
@@ -1608,7 +1611,8 @@ export async function buildProduction(
     await boss.schedule(QUEUES.stripePayments,'*/5 * * * *',{});
     await boss.work<{businessId?:string}>(QUEUES.stripePayments,async jobs=>{
       for(const job of jobs){
-        const ids=job.data.businessId?[{business_id:job.data.businessId}]:(await sql<{business_id:string}>`select business_id::text from stripe_pending_workspaces()`.execute(db)).rows;
+        // Rule 204 — Stripe is never asked about a showcase.
+        const ids=await withoutShowcases(db,job.data.businessId?[{business_id:job.data.businessId}]:(await sql<{business_id:string}>`select business_id::text from stripe_pending_workspaces()`.execute(db)).rows);
         for(const row of ids){const bid=parseBusinessId(row.business_id);if(bid.ok)await reconcileStripePayments({db,client:stripeConnect.client,live:stripeConnect.config.live,now:()=>new Date(),publicBaseUrl:cfg.PUBLIC_BASE_URL,
           alert:async(b)=>{await sendAlert(boss,{businessId:b,kind:'payment_paid_over',conversationId:null});}},bid.value);}
       }
@@ -1884,6 +1888,8 @@ export async function buildProduction(
   };
 
   await boss.work<DriveJob>(QUEUES.outbound, OUTBOUND_POLL, driveOutbound(async (tx, businessId) => {
+    // Rule 204 — a showcase workspace sends through nothing: each message is recorded as sent and goes nowhere.
+    const showcase = await isShowcase(tx, businessId);
     // C10 — read inside the same transaction as the send it authorises, so a
     // disconnect takes effect on the next reply, not the next boot.
     const metaAccount = await liveMetaAccount(tx, businessId);
@@ -1896,7 +1902,9 @@ export async function buildProduction(
     // Rule 201 — and its own TikTok Shop.
     const tiktokShopAccount = await liveTikTokShopAccount(tx, businessId);
     return {
-      ...(adapter ? { adapter } : {}), adapters: adaptersFor(businessId, metaAccount, waAccount, waNumber, tiktokAccount, tiktokShopAccount),
+      ...(adapter && !showcase ? { adapter } : {}),
+      adapters: showcase ? showcaseAdapters(adaptersFor(businessId)('web_chat'))
+        : adaptersFor(businessId, metaAccount, waAccount, waNumber, tiktokAccount, tiktokShopAccount),
       mailHeaders: mailHeadersFor(businessId),
       // F1 — a picture is sent only from Nomi's own public address.
       mediaOrigin: cfg.PUBLIC_BASE_URL ?? null,
@@ -1922,7 +1930,8 @@ export async function buildProduction(
     if (!job) return;
     const bid = parseBusinessId(job.data.businessId);
     if (!bid.ok) return;
-    const email = adaptersFor(bid.value)('email');
+    // Rule 204 — a showcase's website chat follows nobody by e-mail.
+    const email = (await withTenantTx(db, bid.value, (tx) => isShowcase(tx, bid.value)) ? showcaseAdapters() : adaptersFor(bid.value))('email');
     const r = await mailUnseenReplies({
       db, businessId: bid.value, visitor: job.data.visitor, now: new Date(), publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
       send: async (m) => email?.sendMail ? email.sendMail({ ...m, headers: {}, tag: null }) : { ok: false },
@@ -1941,7 +1950,8 @@ export async function buildProduction(
     if (!job) return;
     const bid = parseBusinessId(job.data.businessId);
     if (!bid.ok) return;
-    const email = adaptersFor(bid.value)('email');
+    // Rule 204 — and a showcase's hand-off reaches no helpdesk.
+    const email = (await withTenantTx(db, bid.value, (tx) => isShowcase(tx, bid.value)) ? showcaseAdapters() : adaptersFor(bid.value))('email');
     const r = await sendHelpdeskCase({
       db, businessId: bid.value, conversationId: job.data.conversationId, sign: helpdeskSigner(credentialKey),
       send: async (m) => email?.sendMail ? email.sendMail({ ...m, headers: {}, tag: null }) : { ok: false },
@@ -2263,6 +2273,8 @@ export async function buildProduction(
       look: async (due) => {
         const bid = parseBusinessId(due.businessId);
         if (!bid.ok) return { state: 'failed' };
+        // Rule 204 — a showcase's customers are invented: Meta is never asked for their photos.
+        if (await withTenantTx(db, bid.value, (tx) => isShowcase(tx, bid.value))) return { state: 'failed' };
         const account = await withTenantTx(db, bid.value, (tx) => liveMetaAccount(tx, bid.value));
         const token = account && !account.needsAttention ? metaAccountToken(account, credentialKey) : null;
         if (!token) return { state: 'failed' };

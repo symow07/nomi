@@ -87,6 +87,7 @@ export const PAYMENT_LINKS_EN={
  'paymentLinks.reason.not_from_nomi':'This is more than the Nomi payments still held in Stripe. The other money is yours to record.',
  'paymentLinks.reason.dispute_review':'A disputed payment needs your review in Stripe and Books. No entry has been reversed.',
  'paymentLinks.reason.refund_review':'A refund needs your review. Check its credit note and the refund record before changing the books.',
+ 'paymentLinks.reason.showcase':'This is a showcase workspace: Stripe is never asked, and no payment link leaves it.',
  'paymentLinks.reason.other':'This could not be completed. Review the records before trying again.',
  'paymentLinks.return.title':'Your payment',
  'paymentLinks.return.text':'This return page does not confirm a payment. Keep the receipt from Stripe; the seller’s invoice is updated only after payment is confirmed.',
