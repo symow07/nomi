@@ -1,6 +1,7 @@
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { t } from './say.js';
 import { esc, deeper } from './layout.js';
+import { pageHead } from './settingsPage.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import * as show from './values.js';
 import { CHANNEL_OF, isNamedPlatform, monthDays, nextReadDue } from '../../core/ads/spend.js';
@@ -42,20 +43,17 @@ export function adsAsked(raw: unknown): { readonly month: string; readonly platf
 
 const figure = (locale: Locale, amount: string, currency: string): string => show.isolate(locale, `${currency} ${amount}`);
 
-export function renderAdSpendCard(locale: Locale, v: AdSpendView): string {
-  const head = `<h2 id="ad-spend-h">${esc(t(locale, 'adSpend.title'))}</h2>`;
-  const wrap = (body: string) => `<section class="results-section" id="ad-spend" aria-labelledby="ad-spend-h">${head}${body}</section>`;
-  if (v.kind === 'staff') return wrap(`<p class="muted">${esc(t(locale, 'adSpend.staff'))}</p>`);
-  if (v.kind === 'off') {
-    return wrap(`<p class="muted">${esc(t(locale, 'adSpend.off'))}</p>
-      <form method="get" action="/app/connect/meta-ads/start"><button type="submit" class="btn">${esc(t(locale, 'adSpend.turnOn'))}</button></form>`);
-  }
+/** Rule 203 (the owner, 2026-12-16): the ad account is set up in Settings (a place under Apps and connections). */
+export const AD_SPEND_PAGE = '/app/settings/ad-spend';
+
+/** What is said of the connection itself: the account, whether Meta still lets it be read, and the last read. */
+function connectionLines(locale: Locale, v: Extract<AdSpendView, { kind: 'on' }>, reconnect: boolean): string[] {
   const c = v.connection;
   const parts: string[] = [];
   parts.push(`<p>${esc(t(locale, 'adSpend.account', { name: c.name || c.adAccountId, currency: c.currency }))}</p>`);
   if (c.state !== 'active') {
-    parts.push(`<p role="status">${esc(t(locale, c.state === 'refused' ? 'adSpend.state.refused' : 'adSpend.state.permission'))}</p>
-      <form method="get" action="/app/connect/meta-ads/start"><button type="submit" class="btn">${esc(t(locale, 'adSpend.reconnect'))}</button></form>`);
+    parts.push(`<p role="status">${esc(t(locale, c.state === 'refused' ? 'adSpend.state.refused' : 'adSpend.state.permission'))}</p>`
+      + (reconnect ? `<form method="get" action="/app/connect/meta-ads/start"><button type="submit" class="btn">${esc(t(locale, 'adSpend.reconnect'))}</button></form>` : ''));
   }
   if (v.lastRead) {
     parts.push(`<p class="caption muted">${esc(t(locale, 'adSpend.lastRead', { when: show.when(locale, v.lastRead.at, v.now) }))}</p>`);
@@ -72,6 +70,32 @@ export function renderAdSpendCard(locale: Locale, v: AdSpendView): string {
   if (c.timezone !== v.workspaceZone) {
     parts.push(`<p class="caption">${esc(t(locale, 'adSpend.zone', { zone: c.timezone, workspace: v.workspaceZone }))}</p>`);
   }
+  return parts;
+}
+
+/** Settings › Apps and connections › Ad spend: connect, reconnect or disconnect the ad account. The figures stay in Reports. */
+export function renderAdSpendSettings(locale: Locale, v: AdSpendView): string {
+  const head = pageHead(t(locale, 'adSpend.title'), t(locale, 'settings.ads.lede'));
+  if (v.kind === 'staff') return `${head}<p class="muted">${esc(t(locale, 'adSpend.staff'))}</p>`;
+  if (v.kind === 'off') {
+    return `${head}<p class="muted">${esc(t(locale, 'adSpend.off'))}</p>
+      <form method="get" action="/app/connect/meta-ads/start"><button type="submit" class="btn">${esc(t(locale, 'adSpend.turnOn'))}</button></form>`;
+  }
+  return `${head}${connectionLines(locale, v, true).join('')}
+    <p>${deeper('/app/results#ad-spend', t(locale, 'settings.ads.figures'))}</p>
+    <form method="post" action="/app/connect/meta-ads/disconnect">
+    <button type="submit" class="btn ghost" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'adSpend.disconnectAsk'))}">${esc(t(locale, 'adSpend.disconnect'))}</button></form>`;
+}
+
+/** Reports' section: the month's spend beside the orders. Connecting and disconnecting are Settings' (rule 203). */
+export function renderAdSpendCard(locale: Locale, v: AdSpendView): string {
+  const head = `<h2 id="ad-spend-h">${esc(t(locale, 'adSpend.title'))}</h2>`;
+  const wrap = (body: string) => `<section class="results-section" id="ad-spend" aria-labelledby="ad-spend-h">${head}${body}</section>`;
+  if (v.kind === 'staff') return wrap(`<p class="muted">${esc(t(locale, 'adSpend.staff'))}</p>`);
+  const door = `<p>${deeper(AD_SPEND_PAGE, t(locale, 'settings.ads.door'))}</p>`;
+  if (v.kind === 'off') return wrap(`<p class="muted">${esc(t(locale, 'adSpend.off'))}</p>${door}`);
+  const parts = connectionLines(locale, v, false);
+  parts.push(door);
   const months = v.months.includes(v.month) ? v.months : [v.month, ...v.months];
   parts.push(`<form method="get" action="/app/results#ad-spend" data-apply><label>${esc(t(locale, 'adSpend.month'))}
       <select name="month">${months.map((m) => `<option value="${esc(m)}"${m === v.month ? ' selected' : ''}>${esc(show.month(locale, `${m}-01`))}</option>`).join('')}</select></label>
@@ -102,8 +126,6 @@ export function renderAdSpendCard(locale: Locale, v: AdSpendView): string {
     });
     parts.push(rows.join(''));
   }
-  parts.push(`<form method="post" action="/app/connect/meta-ads/disconnect">
-    <button type="submit" class="btn ghost" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'adSpend.disconnectAsk'))}">${esc(t(locale, 'adSpend.disconnect'))}</button></form>`);
   return wrap(parts.join(''));
 }
 

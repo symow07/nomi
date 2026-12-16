@@ -155,6 +155,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'settingsArea.permissions', href: ASSISTANT_SETTINGS, also: [`${ASSISTANT_SETTINGS}/alone`] },
       { label: 'settingsArea.identity', href: '/app/assistant/name' },
       { label: 'assistantArea.activity', href: '/app/assistant/activity', also: [`${ASSISTANT_SETTINGS}/history`] },
+      // Rule 203 — the questions customers are asked about how it went (their switches left Customers › Feedback).
+      { label: 'settings.feedback.title', href: '/app/assistant/feedback' },
     ] },
     { id: 'teach', label: 'side.teach', show: notAccountant, items: [
       { label: 'assistantArea.knowledge', href: '/app/assistant/knowledge', also: ['/app/knowledge'] },
@@ -186,7 +188,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'ws.title', href: '/app/settings/channels/chat', show: webChatConnectable },
       { label: 'side.shopify', href: '/app/settings/business/shopify', show: owner },
       // Jury fix E8: everything that is not a channel — payment links, the books' connections, ad spend (and Shopify again).
-      { label: 'side.apps', href: '/app/settings/apps' },
+      { label: 'side.apps', href: '/app/settings/apps', also: ['/app/settings/ad-spend'] },
     ] },
     // Jury fix E12: a group of one is merged — Team sits with the plan and the data, the workspace's own.
     { id: 'plan', label: 'settings.group.plan', show: owner, items: [
@@ -302,7 +304,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/settings/channels/email': 'letter', '/app/settings/channels/chat': 'chat-round-dots', '/app/settings/channels/telegram': 'send-square',
   '/app/settings/channels/tiktok': 'music-note', '/app/settings/team': 'users-group-two-rounded', '/app/settings/billing': 'card',
   '/app/settings/business/data': 'folder', '/app/settings/personal/account': 'user', '/app/settings/personal/notifications': 'bell',
-  '/app/settings/billing#own-key': 'key', '/app/install': 'download-minimalistic',
+  '/app/settings/billing#own-key': 'key', '/app/install': 'download-minimalistic', '/app/assistant/feedback': 'quote',
 };
 /** The books' reports, listed under Reports too: the same chart as under Books would read as a second copy. */
 const iconOf = (area: AreaId, item: Item): Shape =>

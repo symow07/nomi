@@ -29,6 +29,13 @@ export const SETTINGS_JURY_EN = {
   'settings.desc.website': 'The chat on your own website: its look, how to add it, and hand-offs',
   'settings.desc.ownKey': 'Answer on your own OpenAI or Anthropic account and pay less',
   'settings.desc.install': 'Put Nomi on your phone or computer like an app',
+  'settings.ads.lede': 'The Meta ad account whose spend Reports shows beside your orders',
+  'settings.ads.door': 'Your ad account',
+  'settings.ads.figures': 'What you spent',
+  'settings.feedback.title': 'Feedback questions',
+  'settings.feedback.lede': 'The short questions customers are asked about how it went, and when.',
+  'settings.desc.feedback': 'When customers are asked how it went',
+  'settings.feedback.door': 'Turn these questions on or off',
 } as const;
 
 type Key = keyof typeof SETTINGS_JURY_EN;
@@ -59,6 +66,13 @@ export const SETTINGS_JURY_ZH: Record<Key, string> = {
   'settings.desc.website': '你网站上的聊天窗口：外观、添加方法和转交',
   'settings.desc.ownKey': '用你自己的 OpenAI 或 Anthropic 账户回复，费用更低',
   'settings.desc.install': '把 Nomi 像应用一样放到手机或电脑上',
+  'settings.ads.lede': '在报告中与订单并列显示花费的 Meta 广告账户',
+  'settings.ads.door': '你的广告账户',
+  'settings.ads.figures': '花费明细',
+  'settings.feedback.title': '反馈问题',
+  'settings.feedback.lede': '向客户询问体验的简短问题，以及何时询问。',
+  'settings.desc.feedback': '何时询问客户的体验',
+  'settings.feedback.door': '开启或关闭这些问题',
 };
 
 export const SETTINGS_JURY_AR: Record<Key, string> = {
@@ -87,6 +101,13 @@ export const SETTINGS_JURY_AR: Record<Key, string> = {
   'settings.desc.website': 'الدردشة على موقعك: شكلها وطريقة إضافتها والتحويل',
   'settings.desc.ownKey': 'الرد عبر حسابك الخاص في OpenAI أو Anthropic بتكلفة أقل',
   'settings.desc.install': 'تثبيت Nomi على هاتفك أو حاسوبك مثل أي تطبيق',
+  'settings.ads.lede': 'حساب إعلانات Meta الذي تعرض التقارير إنفاقه بجانب طلباتك',
+  'settings.ads.door': 'حساب الإعلانات',
+  'settings.ads.figures': 'الإنفاق',
+  'settings.feedback.title': 'أسئلة الرأي',
+  'settings.feedback.lede': 'الأسئلة القصيرة التي تُطرح على العملاء عن تجربتهم، ومتى تُطرح.',
+  'settings.desc.feedback': 'متى يُسأل العملاء عن تجربتهم',
+  'settings.feedback.door': 'تشغيل الأسئلة أو إيقافها',
 };
 
 export const SETTINGS_JURY_ES: Record<Key, string> = {
@@ -115,6 +136,13 @@ export const SETTINGS_JURY_ES: Record<Key, string> = {
   'settings.desc.website': 'El chat de tu sitio web: su aspecto, cómo añadirlo y los traspasos',
   'settings.desc.ownKey': 'Responder con tu propia cuenta de OpenAI o Anthropic y pagar menos',
   'settings.desc.install': 'Nomi en tu teléfono u ordenador, como una app',
+  'settings.ads.lede': 'La cuenta publicitaria de Meta cuyo gasto aparece en Informes junto a tus pedidos',
+  'settings.ads.door': 'Tu cuenta publicitaria',
+  'settings.ads.figures': 'Lo que gastaste',
+  'settings.feedback.title': 'Preguntas de opinión',
+  'settings.feedback.lede': 'Las preguntas breves que se hacen a los clientes sobre cómo les fue, y cuándo.',
+  'settings.desc.feedback': 'Cuándo se pregunta a los clientes cómo les fue',
+  'settings.feedback.door': 'Activar o desactivar estas preguntas',
 };
 
 export const SETTINGS_JURY_FR: Record<Key, string> = {
@@ -143,4 +171,11 @@ export const SETTINGS_JURY_FR: Record<Key, string> = {
   'settings.desc.website': 'Le chat de votre site : son allure, son installation et les transferts',
   'settings.desc.ownKey': 'Répondre avec votre propre compte OpenAI ou Anthropic et payer moins',
   'settings.desc.install': 'Nomi sur votre téléphone ou ordinateur, comme une application',
+  'settings.ads.lede': 'Le compte publicitaire Meta dont les dépenses s\'affichent dans Rapports à côté de vos commandes',
+  'settings.ads.door': 'Votre compte publicitaire',
+  'settings.ads.figures': 'Vos dépenses',
+  'settings.feedback.title': 'Questions d\'avis',
+  'settings.feedback.lede': 'Les courtes questions posées aux clients sur leur expérience, et quand.',
+  'settings.desc.feedback': 'Quand les clients sont interrogés sur leur expérience',
+  'settings.feedback.door': 'Activer ou désactiver ces questions',
 };

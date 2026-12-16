@@ -82,6 +82,8 @@ export const SEARCH_ENTRIES: readonly Entry[] = [
   // Rule 203: the places that were only reached through another page are found by their own names.
   { id: 'ownKey', row: '/app/settings/billing#own-key', href: '/app/settings/billing#own-key', label: 'ownKey.title', page: 'settingsArea.billing' },
   { id: 'apps', row: '/app/settings/apps', href: '/app/settings/apps', label: 'side.apps' },
+  { id: 'ads', row: '/app/settings/apps', href: '/app/settings/ad-spend', label: 'adSpend.title', page: 'side.apps' },
+  { id: 'feedback', row: '/app/assistant/feedback', href: '/app/assistant/feedback', label: 'settings.feedback.title' },
   { id: 'install', row: '/app/install', href: '/app/install', label: 'install.title' },
   { id: 'data', row: D, href: D, label: 'settingsArea.data' },
   { id: 'export', row: D, href: `${D}#copy`, label: 'data.export.title', page: 'settingsArea.data' },

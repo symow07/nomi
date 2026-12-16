@@ -54,7 +54,7 @@ import { checkSendingDomainNow } from '../../outbound/domainCheck.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { adsDialogUrl, adsStateSecret, exchangeAdsCode, listAdAccounts } from '../../channels/meta/adSpend.js';
 import { archiveAdConnection, connectAdAccount } from '../../db/adSpend.js';
-import { renderAdAccountPicker } from './adSpend.js';
+import { AD_SPEND_PAGE, renderAdAccountPicker } from './adSpend.js';
 import { parseCookies } from './session.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t } from './say.js';
@@ -370,7 +370,8 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
    * Without the ads login, every route here refuses and nothing is asked of Meta.
    */
   const ADS_COOKIE = 'yf_ads';
-  const ADS_HOME = '/app/results#ad-spend';
+  // Rule 203: connecting and disconnecting are Settings' (the ad account page); the figures stay in Reports.
+  const ADS_HOME = AD_SPEND_PAGE;
   const adsRedirectUri = () => `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/app/connect/meta-ads/callback`;
   const adsFlash = (reply: FastifyReply, key: MessageKey, params?: Record<string, string>) => flashTo(reply, ADS_HOME, key, params);
 

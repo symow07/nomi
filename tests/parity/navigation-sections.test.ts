@@ -72,7 +72,7 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11; rule 158
     expect(hrefs(groups())).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
+      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity', '/app/assistant/feedback',
       '/app/assistant/knowledge', '/app/assistant/knows', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
       '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
@@ -83,7 +83,7 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       '/app/settings/personal/account', '/app/settings/personal/notifications', '/app/install',
     ]);
     const words = (html: string) => [...html.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map((m) => m[1]);
-    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Going live', 'Reply permissions', 'Identity and tone', 'Activity',
+    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Going live', 'Reply permissions', 'Identity and tone', 'Activity', 'Feedback questions',
       'Knowledge', 'What Lily knows', 'Try it on your own messages', 'How you sell', 'Promises and words', 'Prices', 'Procedures', 'Topics that come to you',
       'Did my change break anything?', 'Practice', 'Ask it as a customer', 'Channels', 'Shopify', 'Apps and connections', 'Team', 'Plan and billing',
       'Your own OpenAI or Anthropic account', 'Your data', 'Country and tax', 'Starting balances', 'Invoices', 'Accounting connections', 'Chart of accounts', 'Custom fields', 'Account', 'Notifications', 'Install Nomi']);

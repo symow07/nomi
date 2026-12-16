@@ -53,6 +53,7 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/business/shopify':{desc:d('apps.shopify')},
   '/app/settings/billing#own-key':{desc:d('settings.desc.ownKey')},
   '/app/install':{desc:d('settings.desc.install')},
+  '/app/assistant/feedback':{desc:d('settings.desc.feedback')},
   // Rule 158: the assistant's rows. Going live carries the mark its one row carried: Off when stopped, Needs you until
   // the setup is done. The others have nothing that must be set.
   '/app/assistant/go-live':{desc:d('settings.desc.goLive'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},

@@ -25,17 +25,17 @@ describe('S1 · the Settings menu', () => {
   // Jury fix I5 (rule 144): with Books off, the Books group holds its switch alone — twelve entries, the target.
   // Rule 158 (the owner, 2026-12-10): the assistant's one row became its fourteen pages, in three groups of their own —
   // twenty-five entries with Books off, thirty with Books on. Rule 160 adds What Nomi knows: twenty-six and thirty-one.
-  it('twenty-nine entries with Books off, thirty-four with Books on, in the jobs\' groups (rule 203 added three)', () => {
+  it('thirty entries with Books off, thirty-five with Books on, in the jobs\' groups (rule 203 added four)', () => {
     const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
-    expect(entries(menu(false))).toHaveLength(29);
+    expect(entries(menu(false))).toHaveLength(30);
     expect(entries(menu(false))).toContain('/app/settings/books/switch');
     expect(entries(menu(true))).not.toContain('/app/settings/books/switch');
-    expect(entries(menu(true))).toHaveLength(34);
+    expect(entries(menu(true))).toHaveLength(35);
     expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
       .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'You']);
     expect(entries(menu(false))).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
+      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity', '/app/assistant/feedback',
       '/app/assistant/knowledge', '/app/assistant/knows', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
       '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
@@ -68,7 +68,7 @@ describe('S1 · the Settings menu', () => {
     for (const locale of LOCALES) {
       const html = as({ books: true }, () => settingsMenu(locale, settingsRowStates(locale, ALL_GOOD)));
       const rows = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
-      expect(rows.length, locale).toBe(34);
+      expect(rows.length, locale).toBe(35);
       for (const r of rows) expect(r, locale).toMatch(/class="sa-menu-desc">[^<]{4,}</);
     }
   });

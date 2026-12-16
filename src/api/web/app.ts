@@ -151,7 +151,7 @@ import type { Suggestion } from '../../pipeline/suggestReply.js';
 import { booksAccountsOf } from '../../db/booksOrders.js';
 import { type AdsFetch, type AdsLogin } from '../../channels/meta/adSpend.js';
 import { lastRead as lastAdRead, openRead as openAdRead, liveAdConnection, monthComparison, spendMonths } from '../../db/adSpend.js';
-import { renderAdSpendCard, chosenMonth, type AdSpendView } from './adSpend.js';
+import { renderAdSpendCard, renderAdSpendSettings, chosenMonth, type AdSpendView } from './adSpend.js';
 import { dayIn } from '../../core/ads/spend.js';
 import { closeState } from '../../db/booksClose.js';
 import { countryBooksOf, moneyAccountChoices } from '../../db/booksCountry.js';
@@ -1696,10 +1696,19 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
 
   /** The Results card: nothing without the ads login; staff told it is the owner's; the owner sees the month. */
   const adSpendCard = async (s: OwnerSession, locale: Locale, askedMonth: unknown): Promise<string> => {
-    if (!adsReady()) return '';
-    if (!mayDo(personOf(s), 'messaging_activation')) return renderAdSpendCard(locale, { kind: 'staff' });
+    const view = await adSpendView(s, askedMonth);
+    return view ? renderAdSpendCard(locale, view) : '';
+  };
+  /** Rule 203 — Settings' ad account page: null where this installation does not read ad spend. */
+  const adSpendSettings = async (s: OwnerSession, locale: Locale): Promise<string | null> => {
+    const view = await adSpendView(s, undefined);
+    return view ? renderAdSpendSettings(locale, view) : null;
+  };
+  async function adSpendView(s: OwnerSession, askedMonth: unknown): Promise<AdSpendView | null> {
+    if (!adsReady()) return null;
+    if (!mayDo(personOf(s), 'messaging_activation')) return { kind: 'staff' };
     const bid = parseBusinessId(s.businessId);
-    if (!bid.ok) return '';
+    if (!bid.ok) return null;
     const now = new Date();
     const view: AdSpendView = await withTenantTx(deps.db, bid.value, async (tx) => {
       const c = await liveAdConnection(tx, bid.value);
@@ -1712,8 +1721,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         openRead: await openAdRead(tx, bid.value, c.id),
       };
     });
-    return renderAdSpendCard(locale, view);
-  };
+    return view;
+  }
   const waReady = () => (deps.waLogin && deps.publicBaseUrl && deps.credentialKey && deps.waConnect) ? deps.waConnect : null;
   function tiktokReady(): TikTokConnectDeps | null {
     return deps.tiktokConnect?.app && deps.tiktokConnect.credentialKey && deps.publicBaseUrl ? deps.tiktokConnect : null;
@@ -1771,6 +1780,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     WORDS,
     accountName,
     adSpendCard,
+    adSpendSettings,
     adsReady,
     authed,
     bidOf,
