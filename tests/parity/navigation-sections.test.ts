@@ -62,7 +62,8 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     // Jury fixes E2, E8: payment links (Books, and a door from Products) and the assistant's results (Reports, and a door
     // from its area).
     // Rule 158: the assistant has no area, so neither its door from Settings nor its door to Reports is listed twice.
-    expect(twice.sort()).toEqual(['/app/books/reports', '/app/payments/stripe', '/app/settings/books/country']);
+    // Rule 203: Shopify's page is a row of Settings, and Products keeps its shortcut to it.
+    expect(twice.sort()).toEqual(['/app/books/reports', '/app/payments/stripe', '/app/settings/books/country', '/app/settings/business/shopify']);
   });
 
   it('ONE Settings area, grouped by the seller\'s jobs (jury fixes, S1): ten entries, sixteen with Books', () => {
@@ -71,25 +72,25 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
       .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'For your accountant', 'You']); // jury fix I11; rule 158
     expect(hrefs(groups())).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
+      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity', '/app/assistant/feedback',
       '/app/assistant/knowledge', '/app/assistant/knows', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
       '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
-      '/app/settings/channels', '/app/settings/apps', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
+      '/app/settings/channels', '/app/settings/business/shopify', '/app/settings/apps', '/app/settings/team', '/app/settings/billing',
+      '/app/settings/billing#own-key', '/app/settings/business/data',
       '/app/settings/books/country', '/app/settings/books/starting-balances', '/app/settings/books/invoices-out',
       '/app/settings/books/connections', '/app/settings/books/accounts', '/app/settings/books/fields',
-      '/app/settings/personal/account', '/app/settings/personal/notifications',
+      '/app/settings/personal/account', '/app/settings/personal/notifications', '/app/install',
     ]);
     const words = (html: string) => [...html.matchAll(/<span>([^<]+)<\/span><\/a>/g)].map((m) => m[1]);
-    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Going live', 'Reply permissions', 'Identity and tone', 'Activity',
+    expect(words(groups())).toEqual(['Business profile', 'Hours and holidays', 'Currency', 'Going live', 'Reply permissions', 'Identity and tone', 'Activity', 'Feedback questions',
       'Knowledge', 'What Lily knows', 'Try it on your own messages', 'How you sell', 'Promises and words', 'Prices', 'Procedures', 'Topics that come to you',
-      'Did my change break anything?', 'Practice', 'Ask it as a customer', 'Channels', 'Apps and connections', 'Team', 'Plan and billing',
-      'Your data', 'Country and tax', 'Starting balances', 'Invoices', 'Accounting connections', 'Chart of accounts', 'Custom fields', 'Account', 'Notifications']);
+      'Did my change break anything?', 'Practice', 'Ask it as a customer', 'Channels', 'Shopify', 'Apps and connections', 'Team', 'Plan and billing',
+      'Your own OpenAI or Anthropic account', 'Your data', 'Country and tax', 'Starting balances', 'Invoices', 'Accounting connections', 'Chart of accounts', 'Custom fields', 'Account', 'Notifications', 'Install Nomi']);
     // What merged into another page is not an item, and its address lights the page that took it in.
     for (const [gone, home] of [['/app/assistant/permissions/history-policy', '/app/settings/business/data'], ['/app/settings/personal/advisor-history', '/app/settings/business/data'],
       ['/app/settings/books/tax', '/app/settings/books/country'], ['/app/settings/personal/language', '/app/settings/personal/account'],
-      ['/app/settings/channels/technical', '/app/settings/channels'], ['/app/settings/channels/whatsapp', '/app/settings/channels'],
-      ['/app/settings/business/shopify', '/app/settings/apps']] as const) {
+      ['/app/settings/channels/technical', '/app/settings/channels'], ['/app/settings/channels/whatsapp', '/app/settings/channels']] as const) {
       expect(hrefs(groups()), gone).not.toContain(gone);
       expect(currentItem('settings', gone)?.href, gone).toBe(home);
     }
@@ -124,11 +125,12 @@ describe('the map: every area of the rail has its sidebar, and each feature one 
     for (const h of ['/app/payments/stripe', '/app/settings/business/shopify', '/app/products/whatsapp']) expect(products).toContain(h);
     // A shortcut is never "here": on Shopify's page the Settings sidebar is drawn, and lights its own item.
     expect(currentItem('products', '/app/settings/business/shopify')).toBeNull();
-    expect(currentItem('settings', '/app/settings/business/shopify')?.href).toBe('/app/settings/apps');
+    expect(currentItem('settings', '/app/settings/business/shopify')?.href).toBe('/app/settings/business/shopify');
   });
 
-  it('web chat, Telegram and TikTok are never menu items (jury fixes, S1): each is a place on the Channels board', () => {
-    const three = ['/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
+  it('Telegram and TikTok are never menu items (jury fixes, S1): each is a place on the Channels board', () => {
+    // Rule 203: the website chat has a row of its own where it can be set up (warmth-settings-business.test.ts).
+    const three = ['/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
     const here = { channelsHere: { chat: true, telegram: true, tiktok: true } };
     for (const facts of [{}, here]) {
       const menu = as(facts, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/channels')));
@@ -168,7 +170,7 @@ describe('who sees what', () => {
   it('an accountant\'s Settings is only their own', () => {
     const acc = as({ viewerRole: 'accountant' }, () => hrefs(sectionSidebar('en', 'settings', '/app/settings/personal/account')));
     // Language is part of Account (rule 104); its address lights Account.
-    expect(acc).toEqual(['/app/settings/personal/account']);
+    expect(acc).toEqual(['/app/settings/personal/account', '/app/install']); // rule 203: and Install Nomi
     expect(currentItem('settings', '/app/settings/personal/language')?.href).toBe('/app/settings/personal/account');
     // Rule 158: nor any of the assistant's pages.
   });

@@ -251,10 +251,13 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
       const routes = CONTEXTUAL_ROUTES_BY_HUB.find((g) => g.hub === hub)?.routes ?? [];
       // The jury fixes (S1): sixteen pages of its own (E8 added Apps and connections); rule 158 added the assistant's
       // thirteen setup pages.
-      expect(routes).toHaveLength(30); // rule 160: and What Nomi knows
+      expect(routes).toHaveLength(31); // rule 160: and What Nomi knows; rule 203: and Feedback questions
       for (const r of routes) expect(html, `${r} must stay linked from ${hub}`).toContain(`href="${r}"`);
       // ...and nothing else, under the jobs' groups, but the place on Knowledge where the owner asks as a customer.
-      expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant/knowledge#ask-q'].sort());
+      // Rule 203: and the rows for what lives inside another page or area: Shopify (a place on Channels), the own AI
+      // account (a place on Plan and billing) and installing Nomi.
+      const rule203 = ['/app/settings/business/shopify', '/app/settings/billing#own-key', '/app/install'];
+      expect([...menuHrefs(html)].sort()).toEqual([...routes, '/app/assistant/knowledge#ask-q', ...rule203].sort());
       expect([...html.matchAll(/<section class="sa-menu" id="([a-z]+)">/g)].map((m) => m[1])).toEqual(['business', 'assistant', 'teach', 'try', 'reach', 'plan', 'books', 'you']);
       // Sign out is on Account only.
       expect(html).not.toContain('action="/logout"');
@@ -262,7 +265,8 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
   }
 
   it('the menu page keeps who-sees-what: an accountant only You; a team member no owner-only page; Books only where it is on', () => {
-    expect(menuHrefs(menu({ viewerRole: 'accountant' }))).toEqual(['/app/settings/personal/account']);
+    // Rule 203: installing Nomi is for everyone, the accountant too.
+    expect(menuHrefs(menu({ viewerRole: 'accountant' }))).toEqual(['/app/settings/personal/account', '/app/install']);
     const team = menuHrefs(menu({ viewerRole: 'team' }));
     for (const h of ['/app/settings/team', '/app/settings/billing', '/app/settings/business/data', '/app/settings/business/shopify']) expect(team, h).not.toContain(h);
     expect(team.filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
@@ -272,9 +276,16 @@ describe('phase 7 · the map the walk reads is true of what the pages draw', () 
     expect(menuHrefs(menu({ books: false, viewerRole: 'team' })).filter((h) => h.startsWith('/app/settings/books'))).toEqual([]);
   });
 
-  it('web chat, Telegram and TikTok are never on the menu (jury fixes, S1): each is a place on the Channels board', () => {
-    const three = ['/app/settings/channels/chat', '/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
-    for (const facts of [{}, { channelsHere: { chat: true, telegram: true, tiktok: true } }]) for (const h of three) expect(menuHrefs(menu(facts)), h).not.toContain(h);
+  it('Telegram and TikTok are never on the menu (jury fixes, S1): each is a place on the Channels board', () => {
+    const two = ['/app/settings/channels/telegram', '/app/settings/channels/tiktok'];
+    for (const facts of [{}, { channelsHere: { chat: true, telegram: true, tiktok: true } }]) for (const h of two) expect(menuHrefs(menu(facts)), h).not.toContain(h);
+  });
+
+  it('rule 203: the website chat has its own row where it can be set up here, and nowhere else', () => {
+    const chat = '/app/settings/channels/chat';
+    expect(menuHrefs(menu({}))).not.toContain(chat);
+    expect(menuHrefs(menu({ channelsHere: { chat: true, telegram: false, tiktok: false } }))).toContain(chat);
+    expect(menuHrefs(menu({ viewerRole: 'accountant', channelsHere: { chat: true, telegram: false, tiktok: false } }))).not.toContain(chat);
   });
 
   it('Channels still opens the three channels every installation offers', () => {

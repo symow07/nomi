@@ -25,7 +25,7 @@ const owner = (): boolean => viewerRole() === 'owner';
 export const APPS: readonly App[] = [
   { href: '/app/settings/business/shopify', name: 'shopifyOrders.nav', what: 'apps.shopify', logo: 'shopify', show: owner },
   { href: '/app/payments/stripe', name: 'paymentLinks.title', what: 'apps.payments', icon: 'card', show: () => owner() && paymentLinksShown() },
-  { href: '/app/results#ad-spend', name: 'adSpend.title', what: 'apps.ads', icon: 'banknote', show: () => owner() && adsShown() },
+  { href: '/app/settings/ad-spend', name: 'adSpend.title', what: 'apps.ads', icon: 'banknote', show: () => owner() && adsShown() },
   { href: '/app/settings/books/connections', name: 'booksArea.connections', what: 'apps.books', icon: 'transfer-horizontal', show: () => owner() && booksShown() },
 ];
 

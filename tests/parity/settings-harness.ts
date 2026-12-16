@@ -19,14 +19,17 @@ const SECRET = 'x'.repeat(64);
  * (rule 158) the assistant's pages. An entry with a '#' opens a place on a page another entry already names (Ask it as
  * a customer, on Knowledge), so it is not a page of its own here.
  */
+/** Rule 203: rows drawn only where this installation serves them (the website chat); this harness serves none. */
+const COMES_AND_GOES: readonly string[] = ['/app/settings/channels/chat'];
 export const SETTINGS_MENU_PAGES: readonly { readonly href: string; readonly label: MessageKey; readonly group: string }[] =
-  AREAS.settings.flatMap((g) => g.items.filter((i) => !i.shortcut && !i.href.includes('#')).map((i) => ({ href: i.href, label: i.label, group: g.id ?? '' })));
+  AREAS.settings.flatMap((g) => g.items.filter((i) => !i.shortcut && !i.href.includes('#') && !COMES_AND_GOES.includes(i.href)).map((i) => ({ href: i.href, label: i.label, group: g.id ?? '' })));
 /**
  * The jury fixes (S1, 2026-12-01): settings pages that are not menu entries — each place on the Channels board. The
  * assistant's pages that were listed here are menu entries since rule 158.
  */
 export const SETTINGS_SUB_PAGES: readonly string[] = [
-  '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email', '/app/settings/business/shopify',
+  // Rule 203: Shopify is a menu entry of its own now.
+  '/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email',
   // Jury fixes S4 and S5 (2026-12-04): the parts split off Team and Business profile.
   '/app/settings/team/invite', '/app/settings/team/roles', '/app/settings/business/profile/details', '/app/settings/business/profile/contact', '/app/settings/business/hours/holiday',
 ];

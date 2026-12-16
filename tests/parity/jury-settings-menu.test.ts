@@ -25,22 +25,23 @@ describe('S1 · the Settings menu', () => {
   // Jury fix I5 (rule 144): with Books off, the Books group holds its switch alone — twelve entries, the target.
   // Rule 158 (the owner, 2026-12-10): the assistant's one row became its fourteen pages, in three groups of their own —
   // twenty-five entries with Books off, thirty with Books on. Rule 160 adds What Nomi knows: twenty-six and thirty-one.
-  it('twenty-six entries with Books off, thirty-one with Books on, in the jobs\' groups', () => {
+  it('thirty entries with Books off, thirty-five with Books on, in the jobs\' groups (rule 203 added four)', () => {
     const menu = (books: boolean) => as({ books }, () => sectionSidebar('en', 'settings', '/app/settings/business/profile'));
-    expect(entries(menu(false))).toHaveLength(26);
+    expect(entries(menu(false))).toHaveLength(30);
     expect(entries(menu(false))).toContain('/app/settings/books/switch');
     expect(entries(menu(true))).not.toContain('/app/settings/books/switch');
-    expect(entries(menu(true))).toHaveLength(31);
+    expect(entries(menu(true))).toHaveLength(35);
     expect([...menu(false).matchAll(/<p class="sect-head">([^<]+)<\/p>/g)].map((m) => m[1]))
       .toEqual(['Your business', 'Assistant', 'Teach', 'Try it', 'Where customers reach you', 'Your plan', 'Books', 'You']);
     expect(entries(menu(false))).toEqual([
       '/app/settings/business/profile', '/app/settings/business/hours', '/app/settings/business/currency',
-      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity',
+      '/app/assistant/go-live', '/app/assistant/permissions', '/app/assistant/name', '/app/assistant/activity', '/app/assistant/feedback',
       '/app/assistant/knowledge', '/app/assistant/knows', '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks',
       '/app/assistant/practice', '/app/assistant/knowledge#ask-q',
-      '/app/settings/channels', '/app/settings/apps', '/app/settings/team', '/app/settings/billing', '/app/settings/business/data',
-      '/app/settings/books/switch', '/app/settings/personal/account', '/app/settings/personal/notifications',
+      '/app/settings/channels', '/app/settings/business/shopify', '/app/settings/apps',
+      '/app/settings/team', '/app/settings/billing', '/app/settings/billing#own-key', '/app/settings/business/data',
+      '/app/settings/books/switch', '/app/settings/personal/account', '/app/settings/personal/notifications', '/app/install',
     ]);
   });
 
@@ -54,8 +55,8 @@ describe('S1 · the Settings menu', () => {
   it('each place on the Channels board is a sub-page of Channels, not a menu entry', () => {
     for (const p of ['/app/settings/channels/whatsapp', '/app/settings/channels/meta', '/app/settings/channels/email'])
       expect(currentItem('settings', p)?.href, p).toBe('/app/settings/channels');
-    // Jury fix E8: Shopify is not a channel; its page belongs to Apps and connections.
-    expect(currentItem('settings', '/app/settings/business/shopify')?.href).toBe('/app/settings/apps');
+    // Rule 203: Shopify is not a channel; its page has its own row (it was Apps and connections' since jury fix E8).
+    expect(currentItem('settings', '/app/settings/business/shopify')?.href).toBe('/app/settings/business/shopify');
   });
 
   it('the Settings home page draws no sidebar beside it (target 9); every other settings page does', () => {
@@ -67,7 +68,7 @@ describe('S1 · the Settings menu', () => {
     for (const locale of LOCALES) {
       const html = as({ books: true }, () => settingsMenu(locale, settingsRowStates(locale, ALL_GOOD)));
       const rows = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
-      expect(rows.length, locale).toBe(31);
+      expect(rows.length, locale).toBe(35);
       for (const r of rows) expect(r, locale).toMatch(/class="sa-menu-desc">[^<]{4,}</);
     }
   });
@@ -113,6 +114,6 @@ describe('S1 · the Settings menu', () => {
     expect(team).not.toContain('/app/settings/billing');
     expect(team).not.toContain('/app/settings/business/data');
     const accountant = as({ viewerRole: 'accountant', books: true }, () => entries(sectionSidebar('en', 'settings', '/app/settings/personal/account')));
-    expect(accountant).toEqual(['/app/settings/personal/account']);
+    expect(accountant).toEqual(['/app/settings/personal/account', '/app/install']); // rule 203: Install Nomi too
   });
 });

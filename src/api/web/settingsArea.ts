@@ -48,6 +48,12 @@ export function settingsRowStates(locale:Locale,f:SettingsMenuFacts|null):Record
   '/app/settings/channels':{desc:d('settings.desc.channels'),mark:m(!!f&&f.channels===0)},
   // Jury fix E8: nothing on it has to be set, so it is never "Needs you".
   '/app/settings/apps':{desc:d('apps.desc'),mark:m(false)},
+  // Rule 203: the rows for what was only reachable through another page. Nothing on them has to be set.
+  '/app/settings/channels/chat':{desc:d('settings.desc.website')},
+  '/app/settings/business/shopify':{desc:d('apps.shopify')},
+  '/app/settings/billing#own-key':{desc:d('settings.desc.ownKey')},
+  '/app/install':{desc:d('settings.desc.install')},
+  '/app/assistant/feedback':{desc:d('settings.desc.feedback')},
   // Rule 158: the assistant's rows. Going live carries the mark its one row carried: Off when stopped, Needs you until
   // the setup is done. The others have nothing that must be set.
   '/app/assistant/go-live':{desc:d('settings.desc.goLive'),mark:f===null?undefined:f.stopped?'off':m(!f.setupDone)},

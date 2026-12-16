@@ -164,7 +164,10 @@ d('0238 · turning ad spend on (requires DATABASE_URL)', { timeout: 120_000 }, (
   });
 
   it('THE OWNER turns it on: the ads configuration on v27.0, a chooser, ONE account kept with its token sealed', async () => {
-    const results = await get(app, owner, '/app/results');
+    // Rule 203: the connection lives in Settings (Apps and connections › Ad spend); Reports opens it.
+    expect((await get(app, owner, '/app/results')).body).toContain('href="/app/settings/ad-spend"');
+    const results = await get(app, owner, '/app/settings/ad-spend');
+    expect(results.statusCode).toBe(200);
     expect(results.body).toContain('action="/app/connect/meta-ads/start"');
     const { dialog, back, chosen } = await connect(owner);
     expect(dialog.origin + dialog.pathname).toBe('https://www.facebook.com/v27.0/dialog/oauth');
@@ -182,9 +185,12 @@ d('0238 · turning ad spend on (requires DATABASE_URL)', { timeout: 120_000 }, (
     expect(rows[0]!.token_ciphertext).not.toContain(`ads-long-${RUN}`);
     // Every call was the Marketing API version; none was the Page's.
     expect(calls.every((c) => c.includes('/v27.0/'))).toBe(true);
-    const page = await get(app, owner, '/app/results');
+    const page = await get(app, owner, '/app/settings/ad-spend');
     expect(page.body).toContain('Shop ads');
     expect(page.body).toContain('action="/app/connect/meta-ads/disconnect"');
+    const report = await get(app, owner, '/app/results');
+    expect(report.body).toContain('Shop ads');
+    expect(report.body).not.toContain('action="/app/connect/meta-ads/disconnect"');
     // The account's zone is the workspace's: nothing to state.
     expect(page.body).not.toContain('Meta reports this account');
   });
@@ -223,12 +229,12 @@ d('0238 · turning ad spend on (requires DATABASE_URL)', { timeout: 120_000 }, (
       values (${COPY}, '1', 'EUR', 'Europe/Paris', 'v1.x', 'f', 'o')`.execute(x))).rejects.toThrow(/practice workspace/);
   });
 
-  it('DISCONNECT archives; Results offers the switch again; nothing is asked of Meta', async () => {
+  it('DISCONNECT archives; Settings offers the switch again; nothing is asked of Meta', async () => {
     const before = calls.length;
     const r = await post(app, owner, '/app/connect/meta-ads/disconnect');
     expect(flashSaid(r, SECRET)).toBe(t('en', 'adSpend.flash.disconnected'));
     expect(await live()).toEqual([]);
     expect(calls.length - before).toBe(0);
-    expect((await get(app, owner, '/app/results')).body).toContain('action="/app/connect/meta-ads/start"');
+    expect((await get(app, owner, '/app/settings/ad-spend')).body).toContain('action="/app/connect/meta-ads/start"');
   });
 });

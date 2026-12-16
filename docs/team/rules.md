@@ -6,17 +6,17 @@ takes the next free number, a line here, and its text in the area's file.
 
 | Area | File | Read it before touching |
 |---|---|---|
-| Sending | [`rules/sending.md`](rules/sending.md) | When a reply leaves alone: disclosure, Stop, ceilings, ramp, send path. |
-| The assistant | [`rules/assistant.md`](rules/assistant.md) | How it answers: honesty, hand-offs, voice, procedures, Copilot. |
+| Sending | [`rules/sending.md`](rules/sending.md) | Disclosure, Stop, ceilings, ramp, send path. |
+| The assistant | [`rules/assistant.md`](rules/assistant.md) | Honesty, hand-offs, voice, procedures, Copilot. |
 | Words and languages | [`rules/words.md`](rules/words.md) | What copy may and may not say, in every language. |
 | Pages and design | [`rules/pages.md`](rules/pages.md) | Owner pages: design, Today, calendar, navigation, Reports, help. |
 | Inbox, conversations and customers | [`rules/inbox.md`](rules/inbox.md) | Inbox, conversation, reply box, customer record. |
 | Settings | [`rules/settings.md`](rules/settings.md) | The Settings area, its menu and its pages. |
 | Channels and alerts | [`rules/channels.md`](rules/channels.md) | Connecting Meta, WhatsApp, e-mail, Shopify; alerts. |
 | Products, orders and selling | [`rules/products.md`](rules/products.md) | The catalogue, imports, selling, orders. |
-| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | A workspace's birth, team, Practice, operator work. |
+| Workspaces, sign-up and the operator | [`rules/workspaces.md`](rules/workspaces.md) | Workspaces, team, Practice, operator. |
 | Running it | [`rules/operations.md`](rules/operations.md) | Backups, errors, keys, queues, spend, mail, model providers. |
-| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Money, billing, public site, passwords, deletion. |
+| Money, billing, the site and legal | [`rules/money.md`](rules/money.md) | Billing, public site, passwords, deletion. |
 | Books | [`rules/books.md`](rules/books.md) | Invoices, spending, bank, reports, tax, country packs. |
 
 ## Every rule, by number
@@ -226,6 +226,7 @@ Two numbers were given twice (84, 111); both rules stand, each in the file named
 - **200** Books country packs: FR, ES, CN · [`books`](rules/books.md)
 - **201** TikTok Shop customer chat · [`channels`](rules/channels.md)
 - **202** The shop's own Yonyou and Kingdee · [`books`](rules/books.md)
+- **203** Every setting is found in Settings · [`settings`](rules/settings.md)
 
 ## Read next
 

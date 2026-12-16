@@ -163,7 +163,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
     '/app/assistant/go-live', ASSISTANT_HOME, '/app/assistant/name', '/app/assistant/activity', '/app/assistant/knowledge',
     '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
     '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks', '/app/assistant/practice',
-    '/app/assistant/knows',
+    '/app/assistant/knows', '/app/assistant/feedback',
   ] },
   // The jury fixes (S4): Team's invite form and its table of roles, and Business profile's two parts, are sub-pages.
   { hub: '/app/settings/team', routes: ['/app/settings/team/invite', '/app/settings/team/roles'] },
@@ -3318,7 +3318,9 @@ export function hubFor(path: string, active: string): string {
     // Rule 158 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
     ['settings', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
-      '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready']],
+      '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready',
+      // Rule 203: installing Nomi is a row of Settings › You, so its page is drawn in the Settings window.
+      '/app/install']],
     ['settings', ['/app/settings']],
     ['books', ['/app/books']],
   ];

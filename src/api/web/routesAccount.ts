@@ -359,7 +359,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
   // is the boundary, so this route composes loadOperationsSnapshot +
   // renderSplitToday and queries nothing else. Counts only; no new metrics.
   // Rule 191 — how to put Nomi on a home screen. Anyone signed in; reads nothing. Alerts are offered where the person has them.
-  app.get(INSTALL_PATH, authed('help', (s, _req, locale) => ({
+  app.get(INSTALL_PATH, authed('settings', (s, _req, locale) => ({
     title: t(locale, 'install.title'), bodyHtml: renderInstall(locale, personOf(s).kind !== 'accountant'),
   })));
   app.get('/app', authed('home', async (s, req, locale, reply) => {

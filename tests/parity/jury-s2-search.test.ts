@@ -32,6 +32,18 @@ describe('Settings search (jury fix S2)', () => {
     for (const l of LOCALES) expect(ids(l, 'opening times')).toContain('hours');
   });
 
+  it('rule 203: what lives inside another page is found by its own name', () => {
+    expect(ids('en', 'openai')).toContain('ownKey');
+    expect(ids('en', 'secret key')).toContain('ownKey');
+    expect(ids('en', 'kingdee')).toContain('booksTools');
+    expect(ids('zh', '金蝶')).toContain('booksTools');
+    expect(ids('en', 'spain')).toContain('booksCountry');
+    expect(ids('en', 'install')).toContain('install');
+    expect(ids('en', 'team groups')).toContain('groups');
+    expect(ids('en', 'payment links')).toContain('apps');
+    expect(ids('en', 'wordpress')).toContain('chat');
+  });
+
   it('never points a viewer to a page that is not in their menu', () => {
     const shown = new Set([...ALL].filter((r) => r !== '/app/settings/billing'));
     expect(ids('en', 'subscription', shown)).not.toContain('billing');
