@@ -265,7 +265,7 @@ const atStage = (stage: Stage | null | undefined): RawBuilder<boolean> => (stage
  * Jury fix C3 (DESK-13) — the channels a conversation can be on, as stored, and the Inbox's channel filter. A word
  * that is not one of them is no filter.
  */
-export const INBOX_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok'] as const;
+export const INBOX_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop'] as const;
 export type InboxChannel = (typeof INBOX_CHANNELS)[number];
 export const channelOf = (raw: unknown): InboxChannel | null =>
   typeof raw === 'string' && (INBOX_CHANNELS as readonly string[]).includes(raw) ? raw as InboxChannel : null;

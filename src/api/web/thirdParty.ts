@@ -185,6 +185,10 @@ export const COOKIES: readonly NomiCookie[] = [
     reason: '0215 — the state of a TikTok connection in progress, checked when TikTok sends the owner back.',
   },
   {
+    name: 'yf_tiktok_shop', purpose: 'legal.privacy.cookies.for.connect', lifetimeSec: 10 * 60, class: 'necessary',
+    reason: 'Rule 201 — the state of a TikTok Shop connection in progress, checked when TikTok Shop sends the owner back.',
+  },
+  {
     name: 'yf_meta', purpose: 'legal.privacy.cookies.for.connect', lifetimeSec: 10 * 60, class: 'necessary',
     reason: 'The state of an Instagram or Messenger connection in progress, checked when Meta sends the person back.',
   },

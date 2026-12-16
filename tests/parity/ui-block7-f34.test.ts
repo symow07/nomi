@@ -103,12 +103,12 @@ describe('UI Block 7 · F34 · Channels: the switchboard', () => {
       expect(html, l).not.toContain('data-node="tiktok"');
       expect(html, l).not.toContain('href="/app/settings/channels/tiktok"');
       const soon = html.match(/<p class="muted small">([^]*?)<\/p>/)?.[1] ?? '';
-      for (const ch of ['tiktok', 'telegram'] as const) expect(soon, `${l} ${ch}`).toContain(`<bdi>${said(l, `reach.channel.${ch}`)}</bdi>`);
+      for (const ch of ['tiktok', 'tiktok_shop', 'telegram'] as const) expect(soon, `${l} ${ch}`).toContain(`<bdi>${said(l, `reach.channel.${ch}`)}</bdi>`);
       expect(soon.replace(/<[^>]+>/g, ''), l).toContain(t(l, 'channel.soon.note', { list: '' }).replace(/[.。]$/, '').trim());
       for (const k of ['channel.platform.wechat', 'channel.platform.wecom', 'channel.platform.rednote'] as const) expect(html, `${l} ${k}`).not.toContain(said(l, k));
     }
     // Everything connectable: no "Coming soon" line at all.
-    const all = withOthers([...(base.connection.others ?? []), { channel: 'tiktok', state: 'not_connected' }, { channel: 'telegram', state: 'not_connected' }]);
+    const all = withOthers([...(base.connection.others ?? []), { channel: 'tiktok', state: 'not_connected' }, { channel: 'tiktok_shop', state: 'not_connected' }, { channel: 'telegram', state: 'not_connected' }]);
     expect(home(all)).not.toContain(t('en', 'channel.soon.note', { list: '' }).slice(0, 8));
   });
 

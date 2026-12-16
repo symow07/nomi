@@ -291,7 +291,7 @@ const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app/settings/business/currency': 'transfer-horizontal',
   '/app/settings/channels': 'dialog', '/app/settings/channels/whatsapp': 'chat-round-line', '/app/settings/channels/meta': 'chat-square',
   '/app/settings/channels/email': 'letter', '/app/settings/channels/chat': 'chat-round-dots', '/app/settings/channels/telegram': 'send-square',
-  '/app/settings/channels/tiktok': 'music-note', '/app/settings/team': 'users-group-two-rounded', '/app/settings/billing': 'card',
+  '/app/settings/channels/tiktok': 'music-note', '/app/settings/channels/tiktok-shop': 'shop', '/app/settings/team': 'users-group-two-rounded', '/app/settings/billing': 'card',
   '/app/settings/business/data': 'folder', '/app/settings/personal/account': 'key', '/app/settings/personal/notifications': 'bell',
 };
 /** The books' reports, listed under Reports too: the same chart as under Books would read as a second copy. */
@@ -303,7 +303,7 @@ const iconOf = (area: AreaId, item: Item): Shape =>
 /** A channel's item carries the channel's own logo (the owner, 2026-11-26); everything else its Solar icon. */
 const ITEM_LOGO: Readonly<Record<string, BrandLogo>> = {
   '/app/settings/channels/whatsapp': 'whatsapp', '/app/settings/channels/meta': 'instagram',
-  '/app/settings/channels/telegram': 'telegram', '/app/settings/channels/tiktok': 'tiktok', '/app/products/whatsapp': 'whatsapp',
+  '/app/settings/channels/telegram': 'telegram', '/app/settings/channels/tiktok': 'tiktok', '/app/settings/channels/tiktok-shop': 'tiktok', '/app/products/whatsapp': 'whatsapp',
   '/app/settings/business/shopify': 'shopify',
 };
 const itemIcon = (area: AreaId, item: Item, key = ''): string => {

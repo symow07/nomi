@@ -53,6 +53,8 @@ export function channelMark(channel: string, className = 'si-ch'): string {
   if (channel === 'whatsapp' || channel === 'instagram' || channel === 'messenger' || channel === 'telegram' || channel === 'tiktok') {
     return brandSvg(className, channel, 16, `-${channel}`);
   }
+  // Rule 201 — the shop's chat on TikTok Shop wears TikTok's own mark; the word beside it says which.
+  if (channel === 'tiktok_shop') return brandSvg(className, 'tiktok', 16, '-tiktok_shop');
   if (channel === 'email') return icon('email', className);
   if (channel === 'web_chat') return icon('ch-chat', className);
   return '';

@@ -2635,7 +2635,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   const ch = d.channel ?? c?.channel ?? null;
   const chName = ch ? channelName(locale, ch) : '';
   const chLogo = ch === 'whatsapp' || ch === 'instagram' || ch === 'messenger' || ch === 'telegram' || ch === 'tiktok'
-    ? brandSvg('cu-ch-i', ch, 14, `-cu-${ch}`) : ch === 'email' ? icon('email', 'cu-ch-i') : ch === 'web_chat' ? icon('ch-chat', 'cu-ch-i') : '';
+    ? brandSvg('cu-ch-i', ch, 14, `-cu-${ch}`) : ch === 'tiktok_shop' ? brandSvg('cu-ch-i', 'tiktok', 14, '-cu-tiktok_shop') : ch === 'email' ? icon('email', 'cu-ch-i') : ch === 'web_chat' ? icon('ch-chat', 'cu-ch-i') : '';
   const badge = c && chLogo ? `<span class="cu-ch" title="${esc(chName)}">${chLogo}<span class="sr">${esc(chName)}</span></span>` : '';
   const place = countryName(locale, d.country ?? null);
   const heardAt = c?.lastFromThemAt ?? [...d.messages].reverse().find((m) => m.direction === 'inbound')?.at ?? null;
