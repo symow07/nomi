@@ -7,6 +7,7 @@ import { esc, deeper } from './layout.js';
 import { BACK, solarSvg } from './icons.js';
 import { flashBanner, type Flash } from './flash.js';
 import { makeThrottle } from './throttle.js';
+import { lessonsHtml } from './helpLessons.js';
 import { answerHelp, type HelpAnswer, type HelpTopic } from '../../advisor/help.js';
 import type { AdvisorAnswer, AdvisorSpent } from '../../advisor/answer.js';
 import { GUIDES, helpFor, notesFor, articleFor, articleLines, forCountry, guideTitle, guideDoor, guideLines as rawGuideLines, pageFrom, type GuideId, type PageNote, type PageArticle } from './helpTopics.js';
@@ -176,7 +177,7 @@ export function renderHelp(locale: Locale, v: HelpView): string {
 /**
  * JURY FIX E6 (2026-12-07) — THE HELP HOME, `/app/help` (it was a 404: DESIGN-39, DESIGN-M10). The rail's Help opens
  * it: one search over every guide (title and lines, in the viewer's language and in English), every guide as a row
- * that opens, "What's new", and Copilot for a question no guide answers (the question box stays on each page's own
+ * that opens (under the eight lessons, helpLessons.ts, rule 81), "What's new", and Copilot for a question no guide answers (the question box stays on each page's own
  * help, the "?", until thread H merges it into Copilot). A query opens the guides it found.
  */
 export const WHATS_NEW: readonly (readonly [day: string, key: MessageKey])[] = [
@@ -197,7 +198,7 @@ export function renderHelpHome(locale: Locale, o: { readonly q: string; readonly
   const news = q ? '' : `<section class="help-new" aria-labelledby="hh-new"><h2 id="hh-new">${esc(t(locale, 'helpHome.new'))}</h2><ul class="help-lines">${
     WHATS_NEW.map(([day, key]) => `<li dir="auto"><time datetime="${day}">${esc(dateFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`)))}</time> · ${esc(t(locale, key))}</li>`).join('')}</ul></section>`;
   return `<article class="help help-home"><header class="help-head"><h1 class="page" dir="auto">${esc(t(locale, 'helpHome.title'))}</h1></header>
-    ${form}${guides}${news}${found.length && o.asks ? `<p class="help-ask-copilot">${ask}</p>` : ''}</article>`;
+    ${form}${q ? '' : lessonsHtml(locale)}${guides}${news}${found.length && o.asks ? `<p class="help-ask-copilot">${ask}</p>` : ''}</article>`;
 }
 
 export function helpRoutes(app: FastifyInstance, io: HelpIO): void {

@@ -8,7 +8,7 @@ import { esc } from '../../src/api/web/layout.js';
 /**
  * THE GUIDED PATH, through the real routes: the page shows a new workspace's
  * five steps in order with the next one marked, and Setup and Today lead to it.
- * Its old recordings are served no more (rule 81).
+ * Its old recordings are served no more; the eight lessons are (rule 81).
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];
@@ -64,6 +64,23 @@ d('Guide · the guided path (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () 
     // and the old address of Getting started opens Going live
     const gs = await app.inject({ method: 'GET', url: '/app/get-started', headers: { cookie } });
     expect([gs.statusCode, gs.headers['location']]).toEqual([302, '/app/assistant/go-live']);
+  });
+
+  it('a lesson is served whole or in the part asked for, to anyone; no other name is', async () => {
+    const whole = await app.inject({ method: 'GET', url: '/assets/help/team.en.mp4' });
+    expect([whole.statusCode, whole.headers['content-type'], whole.headers['accept-ranges']]).toEqual([200, 'video/mp4', 'bytes']);
+    const size = whole.rawPayload.length;
+    expect(Number(whole.headers['content-length'])).toBe(size);
+    const part = await app.inject({ method: 'GET', url: '/assets/help/team.en.mp4', headers: { range: 'bytes=100-199' } });
+    expect([part.statusCode, part.headers['content-range'], part.rawPayload.length]).toEqual([206, `bytes 100-199/${size}`, 100]);
+    expect(part.rawPayload.equals(whole.rawPayload.subarray(100, 200))).toBe(true);
+    expect((await app.inject({ method: 'GET', url: '/assets/help/team.en.mp4', headers: { range: `bytes=${size}-` } })).statusCode).toBe(416);
+    expect((await app.inject({ method: 'GET', url: '/assets/help/team.en.jpg' })).headers['content-type']).toBe('image/jpeg');
+    for (const f of ['team.fr.mp4', 'team.en.webm', '..%2Fpackage.json', 'voice']) {
+      expect((await app.inject({ method: 'GET', url: `/assets/help/${f}` })).statusCode, f).toBe(404);
+    }
+    const home = await app.inject({ method: 'GET', url: '/app/help', headers: { cookie } });
+    expect(home.body).toContain('src="/assets/help/welcome.en.mp4"');
   });
 
   it('the old recordings are gone: their addresses are not found', async () => {

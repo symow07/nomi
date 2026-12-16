@@ -40,6 +40,7 @@ import { BOT_CHECK_WIDGET } from './botCheck.js';
 import { publicFetcher } from '../../net/publicFetch.js';
 import { siteIconReader } from '../../net/siteIcon.js';
 import { claimSignupThrottle } from '../../db/signupGuard.js';
+import { sendLessonFile } from './helpLessons.js';
 import {
   type WebDeps,
   type WebKit,
@@ -400,6 +401,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       .header('x-content-type-options', 'nosniff').header('content-disposition', 'inline')
       .type(kept.type).send(kept.bytes);
   });
+  // Rule 81 — the eight Help lessons and their stills: only names the folder holds, of the one shape.
+  app.get('/assets/help/:file', async (req, reply) => sendLessonFile(req, reply));
   app.get('/assets/:file', async (req, reply) => {
     const found = assetAt((req.params as { file: string }).file);
     if (!found) return reply.callNotFound();
