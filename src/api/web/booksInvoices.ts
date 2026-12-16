@@ -20,6 +20,7 @@ const addDays = (iso: string, n: number): string => {
 import { formLines, tableFrame, cellLabel } from './booksEntries.js';
 import { DATE_FORMATS, type LayoutGuess } from '../../core/books/statements.js';
 import { registryLabelKey } from '../../core/books/registry.js';
+import { invoiceMentions } from '../../core/books/countryPacks.js';
 import { t } from './say.js';
 import { esc, back, conversationUrl, wordsHtml } from './layout.js';
 import type { BusinessProfile } from './settings.js';
@@ -119,7 +120,7 @@ function sendingBlock(locale: Locale, v: InvoiceView, s: InvoiceSendingView, opt
 /** The channel's name as the conversation page says it (inbox.ts `channelName`), or the code where none is. */
 const channelName = (locale: Locale, channel: string): string =>
   CHANNEL_NAME_KEYS.has(channel) ? t(locale, `conv.channel.${channel}` as MessageKey) : channel;
-const CHANNEL_NAME_KEYS = new Set(['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok']);
+const CHANNEL_NAME_KEYS = new Set(['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop']);
 export type InvoiceListOptions = {
   readonly q?: string; readonly state?: string; readonly returnHref?: string;
   readonly page?: { readonly from: number; readonly to: number; readonly total: number; readonly next: string | null; readonly prev: string | null };
@@ -170,6 +171,9 @@ export type PaymentChoices = {
   readonly accounts: readonly { id: string; code: string; name: string }[];
 };
 
+/** Rule 200 — the seller's registry number as its country names it: SIREN, NIF, 统一社会信用代码, the company number. */
+const companyNumberLabel = (country: string | null): MessageKey =>
+  country === 'FR' || country === 'ES' || country === 'CN' ? `booksPack.id.${country}` : 'books.invoice.companyNumber';
 /** Rule 142 (BOOKS-16) — a customer's tax number is named as its own country names it. */
 const taxNumberLabel = (country: string | null): MessageKey =>
   country === 'GB' ? 'booksParty.vatNumber' : country === 'US' ? 'booksParty.taxId' : country === 'MA' ? 'booksParty.if' : 'booksParty.taxNumber';
@@ -192,7 +196,7 @@ function issuerDetails(locale: Locale, issuer: BooksDocumentContext['issuer'], i
     ['settings.ids.ice',issuer?.identifiers?.ice], ['settings.ids.if',issuer?.identifiers?.taxId],
     ['settings.ids.rc',issuer?.identifiers?.rc], ['settings.ids.rcCourt',issuer?.identifiers?.rcCourt],
     // Jury fix I1 (BOOKS-18): the UK seller's VAT number and company number, the US seller's EIN
-    ['books.invoice.vatNumber',issuer?.packIds?.vatNumber], ['books.invoice.companyNumber',issuer?.packIds?.companyNumber], ['books.invoice.ein',issuer?.packIds?.ein],
+    ['books.invoice.vatNumber',issuer?.packIds?.vatNumber], [companyNumberLabel(issuer?.packIds?.country ?? null),issuer?.packIds?.companyNumber], ['books.invoice.ein',issuer?.packIds?.ein],
   ];
   return `<section class="bd-issuer"><h2>${esc(t(locale,'booksDocs.issuer'))}</h2>${issuer?`<p><strong><bdi>${esc(issuer.name)}</bdi></strong></p>${issuer.postalAddress?`<p class="bd-address-text">${esc(issuer.postalAddress)}</p>`:''}${issuer.contactEmail?`<p><bdi>${esc(issuer.contactEmail)}</bdi></p>`:''}${issuer.contactPhone?`<p><bdi>${esc(issuer.contactPhone)}</bdi></p>`:''}<dl class="bd-address">${identifiers.filter(([,value])=>!!value).map(([key,value])=>`<div class="row"><dt>${esc(t(locale,key))}</dt><dd><bdi>${esc(value!)}</bdi></dd></div>`).join('')}</dl>${note?`<p class="caption muted">${esc(t(locale,issued?'booksDocs.currentIssuer':'booksDocs.currentIssuerDraft'))}</p>`:''}`:`<p>${esc(t(locale,'booksDocs.issuerMissing'))}</p>`}</section>`;
 }
@@ -313,7 +317,7 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
       ${v.status === 'draft' || v.status === 'discarded' ? '' : `${signOf(v.credited) > 0 ? `<div class="row"><dt>${esc(t(locale, 'books.credit.credited'))}</dt><dd>${money(locale, v.credited, v.currency)}</dd></div>` : ''}
       <div class="row"><dt>${esc(t(locale, 'books.invoice.paid'))}</dt><dd>${money(locale, v.paid, v.currency)}</dd></div>
       <div class="row bd-due"><dt>${esc(t(locale, signOf(owed)<0?'books.invoice.status.refund_due':'books.invoice.owed'))}</dt><dd>${money(locale, signOf(owed)<0?subDecimal('0' as Decimal,owed):owed, v.currency)}</dd></div>`}</dl>
-    ${v.terms ? `<p class="bd-terms"><bdi>${esc(v.terms)}</bdi></p>` : ''}
+    ${v.terms ? `<p class="bd-terms"><bdi>${esc(v.terms)}</bdi></p>` : ''}${invoiceMentions(opts.issuer?.packIds?.country ?? null, v.lines.map((l) => l.taxCode)).map((m) => `<p class="bd-terms">${esc(m)}</p>`).join('')}
     </article>${documentNotes(locale, opts.issuer, issued, v.billedTo)}</div><aside class="bd-outside bd-side" aria-label="${esc(t(locale,'booksDocs.actions'))}">${v.entryId ? `<p><a href="/app/books/advanced/entries/${esc(v.entryId)}">${esc(t(locale, 'books.invoice.seeEntry'))}</a></p>` : ''}
     ${v.payments.length > 0 ? `<h2>${esc(t(locale, 'books.invoice.payments'))}</h2><ul class="rows">${v.payments.map((p) =>
       `<li class="row"><span>${day(locale, p.paidOn)} · <bdi>${esc(p.account)}</bdi>${p.refundReversal ? ` · <bdi>${wordsHtml(locale,'paymentLinks.kind.refund_reversal')}</bdi>` : p.refund ? ` · ${esc(t(locale, 'books.credit.refunded'))}` : ''}</span><span>${money(locale, p.amount, v.currency)}${p.paid ? ` · ${esc(t(locale, 'books.invoice.arrived', { amount: plainMoney(locale, p.paid.amount, p.paid.currency) }))}` : ''} <a href="/app/books/advanced/entries/${esc(p.entryId)}">${esc(t(locale, 'books.invoice.seeEntry'))}</a></span></li>`).join('')}</ul>` : ''}

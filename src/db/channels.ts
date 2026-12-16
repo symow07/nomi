@@ -536,7 +536,7 @@ export async function ensureConversation(
   businessId: BusinessId,
   identity: string,
   profileName: string | null,
-  channel: 'whatsapp' | 'email' | 'instagram' | 'messenger' | 'web_chat' | 'telegram' | 'tiktok' = 'whatsapp',
+  channel: 'whatsapp' | 'email' | 'instagram' | 'messenger' | 'web_chat' | 'telegram' | 'tiktok' | 'tiktok_shop' = 'whatsapp',
 ): Promise<{ conversationId: string; clientId: string }> {
   // One person at a time (2026-12-16). Two first messages sent a moment apart ("Hi", "how much is it?") arrive as two
   // deliveries at once: each found nobody, each made a customer, and the second one's had no address to answer on, so

@@ -17580,3 +17580,14 @@ Reviewer (zh): ______ (ar): ______ (es): ______ (fr): ______  Date: ______
 - Rule 148 (2026-12-09) — the customer preview's new words, `src/core/owner/i18n/customerPreview.ts` (`preview.*`): zh 待收 / 完整档案, ar «المستحق» / «السجل كاملًا» / «الفواتير: {n}» (a label, no verb, no gender), es «Pendiente» / «Ficha completa», fr « Dû » / « Fiche complète ».
 
 - Rule 169 (2026-12-12) — the mail letter's few words, `src/core/owner/i18n/mailLetter.ts` (`mail.*`): the button's fallback label, the sign-in code's heading and the morning tiles (zh 等你处理 / 不再回复 / 昨天的订单; ar «بانتظار ردّك» / «توقّفوا عن الرد» / «طلبات الأمس»; es «Esperan tu respuesta» / «Dejaron de responder»; fr « Attendent votre réponse » / « Ne répondent plus »). A reader should confirm the tiles read as counts of customers.
+
+## Rule 200 (2026-12-16): Books packs for France, Spain and China
+
+- Source: `src/core/owner/i18n/booksPacks.ts` (`books.country.tax.FR/ES/CN`, `booksPack.*`, `legal.privacy.books.years.cn`),
+  zh / ar / es / fr; and `books.country.notYet` in `messages.ts` (now six countries).
+- Points for the reader:
+  - Legal names are kept in the country's own words in every language: plateforme agréée, VERI*FACTU, SII, IRPF,
+    criterio de caja, fapiao, 统一社会信用代码. A reader should confirm each language names them as an owner there would.
+  - ar keeps out of the imperative and of second-person verbs (`booksPack.vatWhy.FR` «يبقى الحقل فارغًا»,
+    `booksPack.limits.CN.default` «حسب الاختيار»); fr avoids il / elle (`booksPack.idBad.CN` « ce code compte… »).
+  - zh `booksPack.limits.CN.*` call Nomi's paper 单据, never 发票, because it is not a fapiao.

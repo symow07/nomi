@@ -41,7 +41,7 @@ import { type Result, ok, err } from '../types/result.js';
  * with no adapter behind it would be a row promising something no code can do,
  * which is the exact failure this registry exists to prevent.
  */
-export const OUTREACH_CHANNELS = ['email', 'whatsapp', 'instagram', 'messenger', 'web_chat', 'telegram', 'tiktok'] as const;
+export const OUTREACH_CHANNELS = ['email', 'whatsapp', 'instagram', 'messenger', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop'] as const;
 export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
 
 /** What the API structurally permits for a message the buyer did not invite. */
@@ -183,6 +183,14 @@ export const CHANNEL_REGISTRY: Readonly<Record<OutreachChannel, ChannelCapabilit
   tiktok: {
     availableHere: true, channel: 'tiktok', coldInitiate: 'never', requires: [],
     replyWindowHours: 48, instead: ['click_to_whatsapp', 'buyer_writes_first'],
+    deliveryReceipts: false,
+  },
+  // Rule 201 (0290) — a business's own TikTok Shop, through the Customer Service API (docs/guides/TIKTOK-CHANNEL.md,
+  // surface B). The buyer writes first from the shop or an order; Nomi answers in that conversation and never opens one.
+  // No reply window was found on any TikTok Shop page read (NOT CONFIRMED that there is none). No delivery receipts.
+  tiktok_shop: {
+    availableHere: true, channel: 'tiktok_shop', coldInitiate: 'never', requires: [],
+    replyWindowHours: null, instead: ['click_to_whatsapp', 'buyer_writes_first'],
     deliveryReceipts: false,
   },
 };

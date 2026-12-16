@@ -1,6 +1,6 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import { countryName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { BOOKS_COUNTRIES, COUNTRY_PACKS, US_STATES, US_STATE_NAMES, defaultTaxBasis, isBooksCountry, type BooksCountry } from '../../core/books/countryPacks.js';
+import { BOOKS_COUNTRIES, COUNTRY_PACKS, US_STATES, US_STATE_NAMES, defaultTaxBasis, isBooksCountry, taxBasisChosen, type BooksCountry } from '../../core/books/countryPacks.js';
 import type { CountryBooksView, SalesTaxRow } from '../../db/booksCountry.js';
 import { t } from './say.js';
 import { esc } from './layout.js';
@@ -79,6 +79,8 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
     ...basisRow(locale, pack?.country ?? null, v, form),
   ];
   const statesBlock = v.country === 'US' && pack ? renderStateTaxes(locale, states, today) : '';
+  const limitsBlock = pack && hasLimits(pack.country) ? setSection({ id: 'limits', title: t(locale, 'booksPack.limits.title'),
+    rows: LIMITS[pack.country].map((k) => setNotice({ text: t(locale, k) })) }) : '';
   // Rule 104: the template. The title is the menu label; one line under it; "chosen once" and "nothing is sent to any
   // authority" stay on the page, beside the fields they are about; ONE Save at the end of the form.
   return pageHead(t(locale, 'books.country.nav'), t(locale, 'setBooks.country.lede'))
@@ -86,8 +88,18 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
       rows: setNotice({ text: t(locale, 'setBooks.country.once') }) + rows.join('') }) + saveActs(locale))
     + statesBlock
     // Jury fix I5 (rule 144): Books on or off, at the foot of the books' first settings page.
-    + setNotice({ text: t(locale, 'booksOn.stateOn'), door: { href: '/app/settings/books/switch', label: t(locale, 'booksOn.nav') } });
+    + setNotice({ text: t(locale, 'booksOn.stateOn'), door: { href: '/app/settings/books/switch', label: t(locale, 'booksOn.nav') } })
+    // Rule 200 — what the pack does NOT do, said where the country is chosen: the e-invoicing, VERI*FACTU and fapiao
+    // systems Nomi is not, and what the owner keeps doing elsewhere.
+    + limitsBlock;
 }
+
+const LIMITS = {
+  FR: ['booksPack.limits.FR.einvoice', 'booksPack.limits.FR.cash', 'booksPack.limits.FR.fec', 'booksPack.limits.FR.mentions'],
+  ES: ['booksPack.limits.ES.verifactu', 'booksPack.limits.ES.sii', 'booksPack.limits.ES.irpf', 'booksPack.limits.ES.canarias'],
+  CN: ['booksPack.limits.CN.fapiao', 'booksPack.limits.CN.pdf', 'booksPack.limits.CN.default'],
+} as const satisfies Partial<Record<BooksCountry, readonly MessageKey[]>>;
+const hasLimits = (c: BooksCountry): c is keyof typeof LIMITS => c in LIMITS;
 
 function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryBooksView, form: CountryForm | null): string[] {
   if (country === 'GB') {
@@ -103,6 +115,15 @@ function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryB
       error: err('bc-ein-err', form?.errors.ein),
       control: `<input id="bc-ein" name="ein" dir="ltr" inputmode="numeric" value="${esc(form?.values['ein'] ?? v.ein ?? '')}"${form?.errors.ein ? ' aria-invalid="true" aria-describedby="bc-ein-err"' : ''} />` })];
   }
+  // Rule 200 — France's SIREN and TVA number, Spain's NIF and VAT number, China's 统一社会信用代码: the registry number
+  // in `company_number`, the VAT number in `vat_number`, each named as its own country names it.
+  if (country === 'FR' || country === 'ES' || country === 'CN') {
+    const input = (id: string, name: 'company_number' | 'vat_number', label: MessageKey, why: MessageKey, saved: string | null) => fieldRow({
+      label: t(locale, label), forId: id, desc: t(locale, why), error: err(`${id}-err`, form?.errors[name]),
+      control: `<input id="${id}" name="${name}" dir="ltr" autocomplete="off" value="${esc(form?.values[name] ?? saved ?? '')}"${form?.errors[name] ? ` aria-invalid="true" aria-describedby="${id}-err"` : ''} />` });
+    const reg = input('bc-company', 'company_number', `booksPack.id.${country}` as MessageKey, `booksPack.idWhy.${country}` as MessageKey, v.companyNumber);
+    return country === 'CN' ? [reg] : [reg, input('bc-vat', 'vat_number', `booksPack.vat.${country}` as MessageKey, `booksPack.vatWhy.${country}` as MessageKey, v.vatNumber)];
+  }
   if (country === 'MA') {
     return [fieldRow({ label: t(locale, 'books.country.ids'),
       control: value(esc(t(locale, v.moroccanIds ? 'books.country.idsGiven' : 'books.country.idsMissing'))) +
@@ -116,11 +137,12 @@ function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryB
  * The UK and US packs count on the invoice and show no choice.
  */
 function basisRow(locale: Locale, country: BooksCountry | null, v: CountryBooksView, form: CountryForm | null): string[] {
-  if (country !== 'MA') return [];
+  // Rule 200: France (services on payment, an option for débits) and Spain (the criterio de caja) choose too.
+  if (!taxBasisChosen(country)) return [];
   const chosen = form?.values['tax_basis'] ?? v.taxBasis;
   const def = defaultTaxBasis(country);
   const option = (b: 'cash' | 'invoice') => `<option value="${b}"${b === chosen ? ' selected' : ''}>${esc(t(locale, `booksTax.basis.${b}` as MessageKey))}${b === def ? ` ${esc(t(locale, 'booksTax.basis.default'))}` : ''}</option>`;
-  return [`<div id="basis">${fieldRow({ label: t(locale, 'booksTax.basis'), forId: 'bc-basis', desc: t(locale, 'booksTax.basisWhy'),
+  return [`<div id="basis">${fieldRow({ label: t(locale, 'booksTax.basis'), forId: 'bc-basis', desc: t(locale, country === 'MA' ? 'booksTax.basisWhy' : `booksPack.basisWhy.${country}` as MessageKey),
     control: `<select id="bc-basis" name="tax_basis">${option('cash')}${option('invoice')}</select>` })}</div>`];
 }
 

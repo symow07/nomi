@@ -580,7 +580,11 @@ import type { Db } from './client.js';
 //       operator_gate() and the op_* definer functions it alone may call (0287; rule 195).
 // 288 = a passkey opens the operator's console: operator_passkeys, operator_passkey_challenges and their
 //       functions (0288; rule 195, the owner's "Passkey, code as backup").
-export const REQUIRED_SCHEMA_VERSION = 288;
+// 289 = Books country packs for France, Spain and China: the fr-pcg, es-pgc-pymes and cn-small charts, China's thirty
+//       years in books_retention, and the SIREN / NIF / 统一社会信用代码 and FR / ES VAT numbers on businesses (0289; rule 200).
+// 290 = TikTok Shop chat: 'tiktok_shop' on the six channel lists, tiktok_shop_accounts, tiktok_shop_note_removed()
+//       (0290; rule 201).
+export const REQUIRED_SCHEMA_VERSION = 290;
 
 export type SchemaState = {
   readonly required: number;

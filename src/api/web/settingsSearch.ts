@@ -56,6 +56,7 @@ export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'chat', row: `${CH}/chat`, href: `${CH}/chat`, label: 'ws.title' },
   { id: 'telegram', row: CH, href: `${CH}/telegram`, label: 'reach.channel.telegram', page: 'side.channelsAll' },
   { id: 'tiktok', row: CH, href: `${CH}/tiktok`, label: 'business.channel.tiktok', page: 'side.channelsAll' },
+  { id: 'tiktok_shop', row: CH, href: `${CH}/tiktok-shop`, label: 'business.channel.tiktok_shop', page: 'side.channelsAll' },
   { id: 'shopify', row: '/app/settings/business/shopify', href: '/app/settings/business/shopify', label: 'side.shopify' },
   { id: 'assistant', row: '/app/assistant/go-live', href: ASSISTANT_PAGE_NOW, label: 'settings.row.assistant' },
   { id: 'identity', row: '/app/assistant/name', href: '/app/assistant/name', label: 'settingsArea.identity', page: 'settings.row.assistant' },

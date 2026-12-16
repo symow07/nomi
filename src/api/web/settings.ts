@@ -149,7 +149,7 @@ export type BusinessProfile = {
    * Jury fix I1 (BOOKS-18) — the identifiers the UK and US packs keep (0225, 0266): the VAT registration number and the
    * company number, or the EIN, printed on the business's invoices. Absent where none is held.
    */
-  readonly packIds?: { readonly vatNumber: string | null; readonly companyNumber: string | null; readonly ein: string | null } | null;
+  readonly packIds?: { readonly vatNumber: string | null; readonly companyNumber: string | null; readonly ein: string | null; readonly country?: string | null } | null;
 };
 
 
@@ -185,7 +185,7 @@ export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promis
       whatYouSell: asked ? { category: b.product_category && isProductCategory(b.product_category) ? b.product_category : null } : null,
       identifiers: keepsMoroccanBooks({ country: b.country, ice: b.legal_ice, taxId: b.legal_if, rc: b.legal_rc })
         ? { ice: b.legal_ice, taxId: b.legal_if, rc: b.legal_rc, rcCourt: b.legal_rc_court } : null,
-      packIds: b.vat_number || b.company_number || b.ein ? { vatNumber: b.vat_number, companyNumber: b.company_number, ein: b.ein } : null,
+      packIds: b.vat_number || b.company_number || b.ein || b.country ? { vatNumber: b.vat_number, companyNumber: b.company_number, ein: b.ein, country: b.country } : null,
     };
   });
 }

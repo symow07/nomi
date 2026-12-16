@@ -71,7 +71,7 @@ describe('D · five entries', () => {
       '/app/assistant/first-look', '/app/assistant/selling', '/app/assistant/promises', '/app/assistant/prices',
       '/app/assistant/knowledge/procedures', '/app/assistant/knowledge/to-you', '/app/assistant/knowledge/checks', '/app/assistant/practice',
       // Rule 160: what the assistant knows.
-      '/app/assistant/knows',
+      '/app/assistant/knows', '/app/assistant/feedback', // rule 203
     ]);
     expect(under('/app/settings/channels')).toEqual([...['whatsapp','meta','email'].map(s=>'/app/settings/channels/'+s), '/app/settings/business/shopify']);
     for (const gone of ['/app/settings/business', '/app/settings/personal', '/app/assistant/permissions', '/app/books']) expect(under(gone), gone).toEqual([]);

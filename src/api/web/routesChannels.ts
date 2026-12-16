@@ -14,6 +14,7 @@ import { sql } from 'kysely';
 import { withTenantTx } from '../../db/client.js';
 import { connectMetaChannel } from './metaChannels.js';
 import { liveTikTokAccount } from '../../db/tiktokAccounts.js';
+import { liveTikTokShopAccount } from '../../db/tiktokShopAccounts.js';
 import { liveWhatsAppAccount } from '../../db/whatsappAccounts.js';
 import { listReopenTemplates } from '../../db/whatsappTemplates.js';
 import {
@@ -116,6 +117,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     technicalFor,
     technicalParts,
     tiktokReady,
+    tiktokShopReady,
     waReady,
     whatsappConfigured,
     xeroReady,
@@ -399,6 +401,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       const liveMark = bid.ok ? await channelsMark(deps.db, bid.value) : null;
       // 0215 — TikTok: the account she connected, read for its screen.
       const tt = screen === 'tiktok' && bid.ok && tiktokReady() ? await withTenantTx(deps.db, bid.value, (tx) => liveTikTokAccount(tx, bid.value)) : null;
+      // Rule 201 — TikTok Shop: the shop she connected, read for its screen.
+      const tts = screen === 'tiktok_shop' && bid.ok && tiktokShopReady() ? await withTenantTx(deps.db, bid.value, (tx) => liveTikTokShopAccount(tx, bid.value)) : null;
       return reply.code(emailKept || websiteKept ? 422 : 200).type('text/html; charset=utf-8').send(page(req, {
         title: channelScreenTitle(locale, screen), active: 'channels',
         bodyHtml: renderChannelScreen(screen, data, locale, flash, personOf(s), {
@@ -411,6 +415,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
             logo: site.logo ? `/chat/${chatKey}/logo?at=${site.logo.at.getTime()}` : null, kept: websiteKept, site: site.knows, mailbox: site.mailbox, shopifyEmbed: site.shopifyEmbed } } : {}),
           telegram: { served: deps.telegramBot !== undefined, url: tgCode && deps.telegramBot ? `https://t.me/${deps.telegramBot.username}?start=${tgCode}` : null, greeting: tgGreeting },
           tiktok: { served: tiktokReady() !== null, account: tt ? { username: tt.username, needsAttention: tt.needsAttention !== null, euMessages: tt.euMessages, euLastAt: tt.euLastAt } : null },
+          tiktokShop: { served: tiktokShopReady() !== null, account: tts ? { shopName: tts.shopName, region: tts.region, needsAttention: tts.needsAttention } : null },
         }),
         // CH1 — the screen says when a first message arrives, or a connection changes.
         ...(liveMark ? { live: liveRegion(locale, channelsWatch(liveMark)) } : {}),
