@@ -20,7 +20,7 @@
 export type OptionalRecipient = {
   readonly id: 'stripe' | 'webPush' | 'httpsMail' | 'd360' | 'smtp' | 'apollo'
     // A5 (Phase 5, PHASE-5.md §6.3) — the books' new processors, none named yet.
-    | 'googleSheets' | 'odoo' | 'xero' | 'intuit' | 'documentReader' | 'telegram' | 'tiktok';
+    | 'googleSheets' | 'odoo' | 'xero' | 'intuit' | 'documentReader' | 'telegram' | 'tiktok' | 'yonyou' | 'kingdee';
   readonly name: string;
   /** The variables that switch it on, as the boot reads them; none for one switched on inside the product. */
   readonly switchedOnBy: (env: Readonly<Record<string, string | undefined>>) => readonly string[];
@@ -61,6 +61,12 @@ export const OPTIONAL_RECIPIENTS: readonly OptionalRecipient[] = [
   // written (`legal.privacy.who.tiktok`, five languages) and waits for the owner's read with counsel's: until it is
   // named here, the boot refuses TikTok's variables and nothing reaches TikTok (docs/guides/TIKTOK-CHANNEL.md §4).
   { id: 'tiktok', name: 'TikTok', switchedOnBy: (env) => set(env, 'TIKTOK_APP_ID', 'TIKTOK_APP_SECRET', 'TIKTOK_AUTH_URL'), named: false },
+  // Rule 202 (2026-12-16) — a shop's own Yonyou YonSuite or Kingdee Cloud Galaxy, both run in China. Each is connected
+  // per business with a key, like Odoo, but stays off for the whole installation until its variable is set; the privacy
+  // lines (`legal.privacy.books.yonyou` / `.kingdee`, five languages) are written and wait for the owner's read with
+  // counsel's. Until named here, the boot refuses the variable and Settings never offers them (BOOKS-CHINA-LEDGERS.md).
+  { id: 'yonyou', name: 'Yonyou (the shop\'s own YonSuite)', switchedOnBy: (env) => set(env, 'YONYOU_BOOKS'), named: false },
+  { id: 'kingdee', name: 'Kingdee (the shop\'s own Cloud Galaxy)', switchedOnBy: (env) => set(env, 'KINGDEE_BOOKS'), named: false },
 ];
 
 /** What the boot refuses: each service switched on that the privacy page does not name. */

@@ -410,11 +410,12 @@ describe('D18 · no service receives anyone\'s data before the privacy page name
   it('each of the six, switched on, stops the boot; none switched on, nothing is said', async () => {
     const { unnamedRecipientProblems, OPTIONAL_RECIPIENTS } = await import('../../src/core/legal/recipients.js');
     expect(OPTIONAL_RECIPIENTS.map((r) => r.id).sort()).toEqual(['apollo', 'd360', 'documentReader', 'googleSheets', 'httpsMail', 'intuit',
-      'odoo', 'smtp', 'stripe', 'telegram', 'tiktok', 'webPush', 'xero']);   // A5 adds the books' six
+      'kingdee', 'odoo', 'smtp', 'stripe', 'telegram', 'tiktok', 'webPush', 'xero', 'yonyou']);   // A5 adds the books' six; rule 202 Yonyou and Kingdee
     expect(unnamedRecipientProblems({})).toEqual([]);
     for (const [env, name] of [
       [{ WHATSAPP_PROVIDER: '360dialog' }, '360dialog'], [{ SMTP_HOST: 'smtp.example.test' }, 'SMTP server'],
       [{ XERO_CLIENT_ID: 'x' }, 'Xero'], [{ TIKTOK_APP_ID: 'x' }, 'TikTok'],
+      [{ YONYOU_BOOKS: '1' }, 'Yonyou'], [{ KINGDEE_BOOKS: '1' }, 'Kingdee'],
     ] as const) {
       const p = unnamedRecipientProblems(env);
       expect(p, name).toHaveLength(1);

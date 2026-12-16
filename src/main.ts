@@ -994,6 +994,14 @@ export async function buildProduction(
    */
   const credentialKey = deriveKey(cfg.CREDENTIAL_KEY);
   const oauthFetch = fetch as unknown as OAuthFetch;
+  // Rule 202 — a shop's own Yonyou (calls only to Yonyou's own https hosts, yonyouOwn) and Kingdee (the public-internet
+  // post: never a private address). Each wired only once the privacy page names it AND its switch (YONYOU_BOOKS /
+  // KINGDEE_BOOKS) is set; until named, D18 refuses the switch at boot.
+  const chinaLedgersOf = () => {
+    const yonyou = recipientNamed('yonyou') && process.env['YONYOU_BOOKS']?.trim() ? { yonyou: { fetch: oauthFetch } } : {};
+    const kingdee = recipientNamed('kingdee') && process.env['KINGDEE_BOOKS']?.trim() ? { kingdee: { post: publicPost } } : {};
+    return 'yonyou' in yonyou || 'kingdee' in kingdee ? { chinaLedgers: { ...yonyou, ...kingdee } } : {};
+  };
   const tokenCache = new Map<string, { token: string; until: number }>();
   const mailSenders = { google: gmailSender(oauthFetch), microsoft: graphSender(oauthFetch) };
 
@@ -1187,6 +1195,8 @@ export async function buildProduction(
     // D9 — the shop's own QuickBooks: the installation's Intuit client, wired only once the privacy page names Intuit.
     ...(recipientNamed('intuit') && process.env['QBO_CLIENT_ID']?.trim() && process.env['QBO_CLIENT_SECRET']?.trim()
       ? { qboClient: { clientId: process.env['QBO_CLIENT_ID'].trim(), clientSecret: process.env['QBO_CLIENT_SECRET'].trim() } } : {}),
+    // Rule 202 — a shop's own Yonyou and Kingdee, each offered only once the privacy page names it and its switch is set.
+    ...chinaLedgersOf(),
     // C9 — the accounts buyers write to, when the host configured them.
     instagramAccountId: igAccountId ?? null,
     messengerPageId: pageId ?? null,
@@ -1458,6 +1468,7 @@ export async function buildProduction(
         db, credentialKey,
         ...(recipientNamed('googleSheets') && sheetsId && sheetsSecret ? { sheets: { client: { clientId: sheetsId, clientSecret: sheetsSecret }, fetch: oauthFetch } } : {}),
         odoo: { post: publicPost, today: () => new Date().toISOString().slice(0, 10) },
+        ...(chinaLedgersOf().chinaLedgers ?? {}),
         ...(recipientNamed('xero') && xeroId && xeroSecret ? { xero: { client: { clientId: xeroId, clientSecret: xeroSecret }, fetch: oauthFetch } } : {}),
         // R4 — a call to Intuit that did not go well is logged with its op, status, error code and intuit_tid, and nothing else
         ...(recipientNamed('intuit') && qboId && qboSecret ? { quickbooks: { client: { clientId: qboId, clientSecret: qboSecret }, fetch: oauthFetch,

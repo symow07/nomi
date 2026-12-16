@@ -5,6 +5,8 @@ import { sheetsConnector, type SheetsDeps } from './sheets.js';
 import { odooConnector } from './odoo.js';
 import { xeroConnector, type XeroDeps } from './xero.js';
 import { qboConnector, type QboDeps } from './quickbooks.js';
+import { yonyouConnector, type YonyouDeps } from './yonyou.js';
+import { kingdeeConnector } from './kingdee.js';
 
 /**
  * B1 (Phase 5, item 12) — EVERY BOOKS CONNECTOR, BEHIND ONE REGISTRY. A page, the read-in and (C4) the write-back ask
@@ -23,6 +25,9 @@ export type ConnectorContext = {
   readonly xero?: XeroDeps;
   /** D9 — the installation's Intuit client and the fetch it calls Intuit with. */
   readonly quickbooks?: QboDeps;
+  /** Rule 202 — how Nomi calls Yonyou's own addresses; and Kingdee, a shop's own server on the public internet. */
+  readonly yonyou?: YonyouDeps;
+  readonly kingdee?: { readonly post: PublicPost };
 };
 
 const REGISTRY = {
@@ -31,6 +36,8 @@ const REGISTRY = {
   odoo: (c: ConnectorContext) => (c.odoo ? odooConnector(c.odoo.post, c.bookCurrency, c.odoo.today) : null),
   xero: (c: ConnectorContext) => (c.xero ? xeroConnector(c.xero, c.bookCurrency) : null),
   quickbooks: (c: ConnectorContext) => (c.quickbooks ? qboConnector(c.quickbooks, c.bookCurrency) : null),
+  yonyou: (c: ConnectorContext) => (c.yonyou ? yonyouConnector(c.yonyou, c.bookCurrency) : null),
+  kingdee: (c: ConnectorContext) => (c.kingdee ? kingdeeConnector(c.kingdee.post, c.bookCurrency) : null),
 } as const satisfies Record<BooksSystem, (c: ConnectorContext) => unknown>;
 
 export function booksConnector<S extends BooksSystem>(system: S, context: ConnectorContext): ReturnType<(typeof REGISTRY)[S]> {

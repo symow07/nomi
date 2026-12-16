@@ -13,6 +13,8 @@ import { sendEntriesToOdoo, type OdooEntryOut, type OdooWriteConflict } from './
 import { sendEntriesToXero, type XeroDeps, type XeroEntryOut, type XeroWriteConflict } from './connectors/xero.js';
 import { qboAccessLocked, xeroAccessLocked } from './grantLock.js';
 import { qboWithAccess, sendEntriesToQbo, type QboDeps, type QboWriteConflict } from './connectors/quickbooks.js';
+import { kingdeeSourceOf, sendEntriesToKingdee, type LedgerWriteConflict } from './connectors/kingdee.js';
+import { sendEntriesToYonyou, yonyouSourceOf, type YonyouDeps } from './connectors/yonyou.js';
 
 /**
  * C4 (Phase 5; item 13, part 2) — WRITING BACK, NEVER OVER ANYTHING. Nomi's books are the record (decision 10), and a
@@ -31,10 +33,12 @@ export type WriteDeps = {
   readonly odoo?: { readonly post: PublicPost; readonly today: () => string };
   readonly xero?: XeroDeps;
   readonly quickbooks?: QboDeps;
+  readonly yonyou?: YonyouDeps;
+  readonly kingdee?: { readonly post: PublicPost };
 };
 export type WriteResult =
   | { readonly kind: 'written'; readonly count: number }
-  | { readonly kind: 'conflicts'; readonly sheets?: readonly UnreadRecord[]; readonly odoo?: readonly (OdooWriteConflict | XeroWriteConflict | QboWriteConflict)[]; readonly written: number }
+  | { readonly kind: 'conflicts'; readonly sheets?: readonly UnreadRecord[]; readonly odoo?: readonly (OdooWriteConflict | XeroWriteConflict | QboWriteConflict | LedgerWriteConflict)[]; readonly written: number }
   | { readonly kind: 'refused'; readonly reason: ConnectRefusalReason };
 
 export async function writeBackSheets(deps: WriteDeps, businessIdRaw: string): Promise<WriteResult> {
@@ -65,7 +69,7 @@ const SENT = 'sent:';
  * The moves (manual journals) of Nomi's own that an Odoo or a Xero read finds — sent by C4 — are not read back in as
  * new entries: known by the name the system gave them, or by Nomi's number (Odoo's reference, Xero's mark).
  */
-export async function sentTo(tx: Tx, businessId: string, system: 'odoo' | 'xero' | 'quickbooks'): Promise<{ readonly names: ReadonlySet<string>; readonly refs: ReadonlySet<string> }> {
+export async function sentTo(tx: Tx, businessId: string, system: 'odoo' | 'xero' | 'quickbooks' | 'yonyou' | 'kingdee'): Promise<{ readonly names: ReadonlySet<string>; readonly refs: ReadonlySet<string> }> {
   const rows = (await sql<{ key: string; nomi: string }>`
     select r.key, j.code || '-' || extract(year from f.starts_on)::int || '-' || e.number as nomi
       from connector_records r join journal_entries e on e.id = r.nomi_id join journals j on j.id = e.journal_id join fiscal_years f on f.id = e.fiscal_year_id
@@ -147,7 +151,7 @@ export async function writeBackXero(deps: WriteDeps, businessIdRaw: string, by: 
 }
 
 /** Nomi's posted entries not from the system and not sent to it before, in the books' own amounts (D8, D9). */
-async function postedNotSent(db: Db, businessId: BusinessId, system: 'xero' | 'quickbooks'): Promise<(XeroEntryOut & { id: string })[]> {
+async function postedNotSent(db: Db, businessId: BusinessId, system: 'xero' | 'quickbooks' | 'yonyou' | 'kingdee'): Promise<(XeroEntryOut & { id: string })[]> {
   return withTenantTx(db, businessId, async (tx) => {
     const heads = (await sql<{ id: string; key: string; date: string; label: string; custom: Record<string, string> }>`
       select e.id::text as id, j.code || '-' || extract(year from f.starts_on)::int || '-' || e.number as key, e.entry_date::text as date, e.label, e.custom
@@ -203,4 +207,40 @@ export async function writeBackQuickbooks(deps: WriteDeps, businessIdRaw: string
     }
   });
   return sent.conflicts.length > 0 ? { kind: 'conflicts', odoo: sent.conflicts, written: sent.written.length } : { kind: 'written', count: sent.written.length };
+}
+
+/**
+ * Rule 202 — Nomi's posted entries into the shop's Yonyou or Kingdee, as vouchers SAVED there for its accountant to
+ * audit (in China the maker of a voucher does not audit it): the same entries as Xero's, in the books' own amounts,
+ * each carrying Nomi's mark; one already there or naming an account the ledger lacks is a conflict, shown and waiting.
+ */
+export async function writeBackChinaLedger(deps: WriteDeps, businessIdRaw: string, system: 'yonyou' | 'kingdee'): Promise<WriteResult> {
+  const bid = parseBusinessId(businessIdRaw);
+  if (!bid.ok || !deps[system]) return { kind: 'refused', reason: 'source_missing' };
+  const conn = await loadLiveConnection(deps.db, deps.credentialKey, bid.value, system);
+  if (!conn?.grant) return { kind: 'refused', reason: 'revoked' };
+  const book = (await withTenantTx(deps.db, bid.value, (tx) => sql<{ c: string }>`select books_currency(${bid.value}::uuid) as c`.execute(tx))).rows[0]!.c;
+  const entries = await postedNotSent(deps.db, bid.value, system);
+  if (entries.length === 0) return { kind: 'written', count: 0 };
+  let sent;
+  if (system === 'yonyou') {
+    const source = yonyouSourceOf(conn.settings, conn.grant.secret);
+    if (!source) return { kind: 'refused', reason: 'source_missing' };
+    sent = await sendEntriesToYonyou(deps.yonyou!, source, book, entries);
+  } else {
+    const source = kingdeeSourceOf(conn.settings, conn.grant.secret);
+    if (!source) return { kind: 'refused', reason: 'source_missing' };
+    sent = await sendEntriesToKingdee(deps.kingdee!.post, source, book, entries);
+  }
+  if ('kind' in sent) return { kind: 'refused', reason: sent.reason };
+  const done = sent;
+  await withTenantTx(deps.db, bid.value, async (tx) => {
+    for (const s of done.written) {
+      const e = entries.find((x) => x.key === s.key)!;
+      await sql`insert into connector_records (business_id, system, kind, key, digest, nomi_id)
+        values (${bid.value}::uuid, ${system}, 'entry', ${`${SENT}${s.voucherId}`}, ${GONE}, ${e.id}::uuid)
+        on conflict (business_id, system, kind, key) do nothing`.execute(tx);
+    }
+  });
+  return done.conflicts.length > 0 ? { kind: 'conflicts', odoo: done.conflicts, written: done.written.length } : { kind: 'written', count: done.written.length };
 }

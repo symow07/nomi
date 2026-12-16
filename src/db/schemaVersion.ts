@@ -580,7 +580,8 @@ import type { Db } from './client.js';
 //       operator_gate() and the op_* definer functions it alone may call (0287; rule 195).
 // 288 = a passkey opens the operator's console: operator_passkeys, operator_passkey_challenges and their
 //       functions (0288; rule 195, the owner's "Passkey, code as backup").
-export const REQUIRED_SCHEMA_VERSION = 288;
+// 291 = the shop's own Yonyou and Kingdee among the books' connected systems (0291; rule 202).
+export const REQUIRED_SCHEMA_VERSION = 291;
 
 export type SchemaState = {
   readonly required: number;

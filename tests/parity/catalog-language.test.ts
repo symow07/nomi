@@ -169,7 +169,7 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
       // The advisor's history (2026-10-07) — the privacy page's section on cookies: "Cookies" is the French word.
       'legal.privacy.cookies.title',
       // B3 — the product's own name, which Google uses in French too.
-      'books.sheets.title', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title',
+      'books.sheets.title', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.yonyou.title', 'books.kingdee.title', 'books.yonyou.appKey', 'books.yonyou.appSecret',
       // C1 — the books' own words, French as they are English: Journal, Date, Total.
       'books.entry.journal', 'books.entry.date', 'books.entry.total', 'books.party.code', 'books.conflict.kind.journal',
       // D3 — the accountant pack's sheet and column: Journal, Base.
@@ -189,13 +189,13 @@ describe('Phase F · the catalog speaks to an owner, not to an engineer', () => 
       // (Reports' "Assistant" section is "Nomi's replies" since rule 158, its own words in each language.)
       'contactImport.columns.notes', 'waCatalog.description', 'side.catalogue', 'side.ch.email', 'nav.assistant']),
     // The advisor's history (2026-10-07) — and the Spanish one (§9.4 of docs/architecture/ADVISOR-MEMORY.md).
-    es: new Set(['legal.privacy.cookies.title', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.entry.total', 'books.pack.col.base',
+    es: new Set(['legal.privacy.cookies.title', 'books.yonyou.title', 'books.kingdee.title', 'books.yonyou.appKey', 'books.yonyou.appSecret', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.entry.total', 'books.pack.col.base',
       'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor',
       // Rule 121 — the redesign's Spanish: Total and Emoji are Spanish words too.
       'ownerReport.total', 'copilot.total', 'composer.emoji']),
     // B4 — Odoo is the product's own name, in every script.
     zh: new Set(['books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
-    ar: new Set(['books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
+    ar: new Set(['books.yonyou.title', 'books.kingdee.title', 'books.yonyou.appKey', 'books.yonyou.appSecret', 'books.odoo.title', 'books.xero.title', 'books.quickbooks.title', 'books.party.registry.fr', 'books.party.registry.es', 'side.shopify', 'assistantArea.ask', 'inbox.tools.ask', 'nav.advisor']),
   };
   /**
    * Rule 121 (2026-12-04) — the redesign's words are translated (redesignZh/Ar/Es/Fr.ts); what stays English in every

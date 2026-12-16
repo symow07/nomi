@@ -48,7 +48,7 @@ import { keepsMoroccanBooks } from '../../core/books/identifiers.js';
 import { csvFile, csvFilename } from '../../core/owner/csv.js';
 import { exportSubjectOf, downloadName, loadExport, recordExport } from './dataExport.js';
 import { makeBooksFile } from '../../db/booksExport.js';
-import { taxStartForm, renderBooksOff, renderBooksConnections, renderWorkbookPage, renderWorkbookRefused, renderWriteConflicts, ledgerWhy, xeroWhy } from './books.js';
+import { taxStartForm, renderBooksOff, renderBooksConnections, renderWorkbookPage, renderWorkbookRefused, renderWriteConflicts, ledgerWhy, xeroWhy, chinaWhy, CHINA_LEDGERS, CHINA_LEDGER_NAME, type ChinaLedger } from './books.js';
 import { qboAuthorizeUrl, qboConnector, type QboCall } from '../../books/connectors/quickbooks.js';
 import { xeroAuthorizeUrl, xeroConnector } from '../../books/connectors/xero.js';
 import { booksConnector } from '../../books/connectors/registry.js';
@@ -58,7 +58,7 @@ import { publicPost } from '../../net/publicFetch.js';
 import { disconnectSystem, loadConnection, saveConnection, staleGrants } from '../../db/booksConnections.js';
 import { giveBackFirst, retryStaleGrants } from '../../books/staleGrants.js';
 import { readBooks, readInBooks, rememberWritten, type BeforeBooks } from '../../db/booksInterchange.js';
-import { writeBackOdoo, writeBackQuickbooks, writeBackSheets, writeBackXero, type WriteResult } from '../../books/writeBack.js';
+import { writeBackChinaLedger, writeBackOdoo, writeBackQuickbooks, writeBackSheets, writeBackXero, type WriteResult } from '../../books/writeBack.js';
 import { readConnectedSystem, silentSince } from '../../books/readIn.js';
 import { discardEntry, draftEntry, draftEntryForm, entryChoices, listEntries, loadEntry, postEntry, redraftEntry, reverseEntry, type DraftLine, type EntryRefusal } from '../../db/booksEntries.js';
 import { ENTRY_CUSTOM, ENTRY_FORM_LINES, formLines, lineCustom, renderBooksOrders, renderEntries, renderEntry, renderNewEntry } from './booksEntries.js';
@@ -129,6 +129,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     writeCookie,
     xeroReady,
   } = kit;
+  /** Rule 202 — a shop's own Yonyou or Kingdee is offered only where this installation wired it (main.ts) and grants can be sealed. */
+  const chinaReady = (system: ChinaLedger): boolean => Boolean(deps.chinaLedgers?.[system] && deps.credentialKey);
 
     const overviewPageOf=(req:FastifyRequest):number=>{const p=Number((req.query as {page?:unknown}).page);return Number.isSafeInteger(p)&&p>0?p:1;};
   const overviewAccounts=(tx:Tx,bid:string)=>sql<ScopeAccount>`select id::text as id,code,name,kind,is_active as active from accounts where business_id=${bid}::uuid order by code,id`.execute(tx).then(r=>r.rows);
@@ -170,7 +172,14 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     // D9 — the shop's own QuickBooks, likewise.
     const qboConn = deps.credentialKey ? await withTenantTx(deps.db, bid.value, (tx) => loadConnection(tx, deps.credentialKey!, bid.value, 'quickbooks')) : null;
     const quickbooks = { offered: qboReady(), connection: qboConn, silent: qboConn ? silentSince(qboConn, new Date()) : null, stale: staleOf('quickbooks') };
-    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'booksArea.connections'),active:'settings',bodyHtml:flashBanner(takeFlash(req,reply))+renderBooksConnections(locale,personOf(s),{sheets,odoo,xero,quickbooks})}));
+    // Rule 202 — the shop's own Yonyou and Kingdee, where this installation switched them on.
+    const chinaOf = async (system: ChinaLedger) => {
+      if (!chinaReady(system)) return { offered: false, connection: null };
+      const conn = await withTenantTx(deps.db, bid.value, (tx) => loadConnection(tx, deps.credentialKey!, bid.value, system));
+      return { offered: true, connection: conn, silent: conn ? silentSince(conn, new Date()) : null };
+    };
+    const yonyou = await chinaOf('yonyou'); const kingdee = await chinaOf('kingdee');
+    return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'booksArea.connections'),active:'settings',bodyHtml:flashBanner(takeFlash(req,reply))+renderBooksConnections(locale,personOf(s),{sheets,odoo,xero,quickbooks,yonyou,kingdee})}));
   });
   // The old GET addresses remain guarded aliases; commands and downloads keep their contracts.
   app.get('/app/books/entries',async(req,reply)=>!sessionOf(req)?reply.redirect('/login'):reply.redirect('/app/books/advanced/entries'+(req.url.includes('?')?req.url.slice(req.url.indexOf('?')):''),302));
@@ -306,9 +315,10 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
   });
   /** B5 — one read for the button and the morning's job alike (src/books/readIn.ts). */
   const readDeps = () => ({ db: deps.db, credentialKey: deps.credentialKey!, ...(sheetsReady() ? { sheets: sheetsDeps() } : {}),
-    odoo: { post: deps.odooPost ?? publicPost, today: todayIso }, ...(xeroReady() ? { xero: xeroDeps() } : {}), ...(qboReady() ? { quickbooks: qboDeps() } : {}) });
-  const SYSTEM_NAME = { sheets: 'Google Sheets', odoo: 'Odoo', xero: 'Xero', quickbooks: 'QuickBooks' } as const;
-  const answerRead = (req: FastifyRequest, reply: FastifyReply, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks', r: Awaited<ReturnType<typeof readConnectedSystem>>) => {
+    odoo: { post: deps.odooPost ?? publicPost, today: todayIso }, ...(xeroReady() ? { xero: xeroDeps() } : {}), ...(qboReady() ? { quickbooks: qboDeps() } : {}),
+    ...(chinaReady('yonyou') ? { yonyou: deps.chinaLedgers!.yonyou! } : {}), ...(chinaReady('kingdee') ? { kingdee: deps.chinaLedgers!.kingdee! } : {}) });
+  const SYSTEM_NAME = { sheets: 'Google Sheets', odoo: 'Odoo', xero: 'Xero', quickbooks: 'QuickBooks', ...CHINA_LEDGER_NAME } as const;
+  const answerRead = (req: FastifyRequest, reply: FastifyReply, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks' | ChinaLedger, r: Awaited<ReturnType<typeof readConnectedSystem>>) => {
     const locale = localeOf(req);
     if (r.kind === 'read') {
       const counts = { added: r.added, replaced: r.replaced, unchanged: r.unchanged };
@@ -323,6 +333,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
           bodyHtml: renderWorkbookRefused(locale, r.problems, (system === 'odoo' || system === 'xero') && r.undatedTaxes ? { system, taxes: r.undatedTaxes } : undefined,
             system === 'sheets' && r.beforeBooks ? { ...r.beforeBooks, from: 'sheets' } : undefined) }));
     }
+    if (system === 'yonyou' || system === 'kingdee') {
+      return flashTo(reply, `/app/settings/books/connections#${system}`, 'books.flash.chinaNotRead', { system: SYSTEM_NAME[system], why: chinaWhy(locale, system, r.reason) });
+    }
     if (system === 'xero') return flashTo(reply, '/app/settings/books/connections#xero', 'books.flash.xeroNotRead', { why: xeroWhy(locale, r.reason) });
     if (system === 'quickbooks') return flashTo(reply, '/app/settings/books/connections#quickbooks', 'books.flash.quickbooksNotRead', { why: ledgerWhy(locale, 'quickbooks', r.reason) });
     if (system === 'sheets') return flashTo(reply, '/app/settings/books/connections#sheets', r.reason === 'unreachable' ? 'books.flash.notReachable' : 'books.flash.connectAgain');
@@ -332,12 +345,13 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
    * C4 — WRITING BACK: the books to the spreadsheet, Nomi's posted entries to Odoo. A conflict is shown and waits —
    * the page lists it and nothing is written over anything (src/books/writeBack.ts).
    */
-  const answerWrite = (req: FastifyRequest, reply: FastifyReply, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks', r: WriteResult) => {
+  const answerWrite = (req: FastifyRequest, reply: FastifyReply, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks' | ChinaLedger, r: WriteResult) => {
     const locale = localeOf(req);
     const back = `/app/settings/books/connections#${system}`;
     if (r.kind === 'written') return flashTo(reply, back, 'books.flash.written', { n: r.count });
     if (r.kind === 'refused') {
       return flashTo(reply, back, 'books.flash.notWritten', { why: system === 'xero' || system === 'quickbooks' ? ledgerWhy(locale, system, r.reason)
+        : system === 'yonyou' || system === 'kingdee' ? chinaWhy(locale, system, r.reason)
         : t(locale, `books.connection.${r.reason}` as MessageKey, { system: system === 'odoo' ? 'Odoo' : t(locale, 'books.sheets.title') }) });
     }
     return reply.code(409).type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.conflict.title'), active: 'settings',
@@ -388,6 +402,58 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     }));
     return flashTo(reply, '/app/settings/books/connections#odoo', 'books.flash.odooConnected');
   });
+  /**
+   * Rule 202 — THE SHOP'S OWN YONYOU AND KINGDEE (docs/guides/BOOKS-CHINA-LEDGERS.md). Offered only where this
+   * installation switched one on, which the boot refuses until the privacy page names it (recipients.ts). Connect: the
+   * keys the shop's administrator made there, tried before anything is saved, each wrong one said. Read in: the chart,
+   * customers, suppliers and vouchers, whole each time, through the same read-in. Write: Nomi's posted entries saved
+   * there as vouchers, unaudited, for the shop's accountant. Disconnecting makes Nomi forget the key.
+   */
+  for (const system of CHINA_LEDGERS) {
+    const back = `/app/settings/books/connections#${system}`;
+    const name = CHINA_LEDGER_NAME[system];
+    app.post(`/app/books/${system}/connect`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      const bid = parseBusinessId(s.businessId);
+      const locale = localeOf(req);
+      if (!bid.ok || !chinaReady(system)) return flashTo(reply, back, 'books.flash.chinaNotOffered', { system: name });
+      const f = (req.body ?? {}) as Record<string, unknown>;
+      const field = (k: string) => (typeof f[k] === 'string' ? (f[k] as string).slice(0, 500) : '');
+      const c = booksConnector(system, { bookCurrency: await bookCurrencyOf(bid.value), ...readDeps() })!;
+      const values = Object.fromEntries(c.config.fields.map((x) => [x.name, field(x.name)]));
+      const connected = configProblems(c.config, values).length > 0 ? { kind: 'refused' as const, reason: 'wrong_credentials' as const } : await c.connect(values);
+      if (connected.kind === 'refused') return flashTo(reply, back, 'books.flash.chinaRefused', { system: name, why: chinaWhy(locale, system, connected.reason) });
+      const src = connected.source as Record<string, string>;
+      const settings = system === 'yonyou'
+        ? { gateway: src['gateway']!, tokenUrl: src['tokenUrl']!, book: src['book']! }
+        : { base: src['base']!, acctId: src['acctId']!, user: src['user']!, book: src['book']! };
+      await withTenantTx(deps.db, bid.value, (tx) => saveConnection(tx, deps.credentialKey!, {
+        businessId: bid.value, system, secret: connected.grant!.secret, by: personOf(s).id, settings, keyExpiresOn: null,
+      }));
+      return flashTo(reply, back, 'books.flash.chinaConnected', { system: name });
+    });
+    app.post(`/app/books/${system}/read`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      if (!chinaReady(system)) return flashTo(reply, back, 'books.flash.chinaNotOffered', { system: name });
+      return answerRead(req, reply, system, await readConnectedSystem(readDeps(), s.businessId, system, personOf(s).id));
+    });
+    app.post(`/app/books/${system}/write`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      if (!chinaReady(system)) return flashTo(reply, back, 'books.flash.chinaNotOffered', { system: name });
+      return answerWrite(req, reply, system, await writeBackChinaLedger(readDeps(), s.businessId, system));
+    });
+    app.post(`/app/books/${system}/disconnect`, async (req, reply) => {
+      const s = sessionOf(req);
+      if (!s) return reply.redirect('/login');
+      const bid = parseBusinessId(s.businessId);
+      if (!bid.ok) return flashTo(reply, back, 'books.flash.chinaNotOffered', { system: name });
+      await withTenantTx(deps.db, bid.value, (tx) => disconnectSystem(tx, bid.value, system, personOf(s).id));
+      return flashTo(reply, back, 'books.flash.chinaDisconnected', { system: name });
+    });
+  }
   app.post('/app/books/odoo/read', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');

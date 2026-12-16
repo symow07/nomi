@@ -192,7 +192,10 @@ describe('M43b · no live rate can enter this product', () => {
     const hits = execSync(
       'grep -rniE "exchangerate|openexchange|fixer\\\\.io|currencyapi|fx ?rate api|latest.*rates" src || true',
       { cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8' },
-    ).split('\n').filter((l) => l.trim() !== '');
+    ).split('\n').filter((l) => l.trim() !== '')
+      // Rule 202 — Kingdee's voucher fields FEXCHANGERATE / FEXCHANGERATETYPE are a field name, always sent as 1 (the
+      // book's own currency only): no rate is fetched there. Only lines of that one file naming those fields pass.
+      .filter((l) => !(l.startsWith('src/books/connectors/kingdee.ts:') && /FEXCHANGERATE/.test(l) && !/openexchange|fixer|currencyapi|latest.*rates/i.test(l)));
     expect(hits, `a live rate source reached the code:\n${hits.join('\n')}`).toEqual([]);
   });
 

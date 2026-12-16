@@ -73,7 +73,7 @@ export const SETTINGS_SEARCH_EN = {
   'ss.syn.opening': 'opening balance, starting balance',
   'ss.syn.accounts': 'chart of accounts, ledger, categories',
   'ss.syn.invoicesOut': 'invoice number, invoice numbering, invoice template, logo on invoices',
-  'ss.syn.booksTools': 'xero, quickbooks, odoo, google sheets, accounting software',
+  'ss.syn.booksTools': 'xero, quickbooks, odoo, yonyou, kingdee, google sheets, accounting software',
   'ss.syn.fields': 'custom fields, extra fields',
 } as const;
 
@@ -148,7 +148,7 @@ export const SETTINGS_SEARCH_ZH: Catalogue = {
   'ss.syn.opening': '期初余额, 起始余额',
   'ss.syn.accounts': '科目表, 会计科目, 分类账',
   'ss.syn.invoicesOut': '发票编号, 发票模板, 发票上的标志',
-  'ss.syn.booksTools': 'Xero, QuickBooks, Odoo, 谷歌表格, 会计软件',
+  'ss.syn.booksTools': 'Xero, QuickBooks, Odoo, 用友, 金蝶, 谷歌表格, 会计软件',
   'ss.syn.fields': '自定义字段, 附加字段',
 };
 
@@ -221,7 +221,7 @@ export const SETTINGS_SEARCH_AR: Catalogue = {
   'ss.syn.opening': 'الرصيد الافتتاحي, رصيد البداية',
   'ss.syn.accounts': 'دليل الحسابات, دفتر الأستاذ, فئات',
   'ss.syn.invoicesOut': 'رقم الفاتورة, ترقيم الفواتير, قالب الفاتورة, الشعار على الفواتير',
-  'ss.syn.booksTools': 'Xero, QuickBooks, Odoo, جداول غوغل, برنامج محاسبة',
+  'ss.syn.booksTools': 'Xero, QuickBooks, Odoo, Yonyou, Kingdee, جداول غوغل, برنامج محاسبة',
   'ss.syn.fields': 'حقول مخصصة, حقول إضافية',
 };
 
@@ -294,7 +294,7 @@ export const SETTINGS_SEARCH_ES: Catalogue = {
   'ss.syn.opening': 'saldo inicial, saldos de apertura',
   'ss.syn.accounts': 'plan de cuentas, libro mayor, categorías',
   'ss.syn.invoicesOut': 'número de factura, numeración, plantilla de factura, logo en facturas',
-  'ss.syn.booksTools': 'xero, quickbooks, odoo, hojas de google, programa de contabilidad',
+  'ss.syn.booksTools': 'xero, quickbooks, odoo, yonyou, kingdee, hojas de google, programa de contabilidad',
   'ss.syn.fields': 'campos personalizados, campos extra',
 };
 
@@ -367,6 +367,6 @@ export const SETTINGS_SEARCH_FR: Catalogue = {
   'ss.syn.opening': 'soldes d’ouverture, solde de départ',
   'ss.syn.accounts': 'plan comptable, grand livre, catégories',
   'ss.syn.invoicesOut': 'numéro de facture, numérotation, présentation de la facture, logo sur les factures',
-  'ss.syn.booksTools': 'xero, quickbooks, odoo, google sheets, logiciel de comptabilité',
+  'ss.syn.booksTools': 'xero, quickbooks, odoo, yonyou, kingdee, google sheets, logiciel de comptabilité',
   'ss.syn.fields': 'champs personnalisés, champs supplémentaires',
 };

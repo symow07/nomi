@@ -116,6 +116,7 @@ Running it: deploys, backups, incidents, going live.
 
 Setting up each channel.
 
+- [`docs/guides/BOOKS-CHINA-LEDGERS.md`](../docs/guides/BOOKS-CHINA-LEDGERS.md): Yonyou and Kingdee — the shop's own Chinese ledger in Books.
 - [`docs/guides/EMAIL-SETUP.md`](../docs/guides/EMAIL-SETUP.md): E-mail setup — from nothing to her first follow-up.
 - [`docs/guides/META-CLOUD-API-SETUP.md`](../docs/guides/META-CLOUD-API-SETUP.md): Meta WhatsApp Cloud API Setup (Gate A pilot).
 - [`docs/guides/META-SOCIAL-SETUP.md`](../docs/guides/META-SOCIAL-SETUP.md): Instagram and Messenger on Meta — the checklist that actually delivered.

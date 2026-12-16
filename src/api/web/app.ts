@@ -144,6 +144,7 @@ import { ACCOUNTANT_ALSO, booksRouteOf } from './books.js';
 import { type QboClient } from '../../books/connectors/quickbooks.js';
 import { type XeroClient } from '../../books/connectors/xero.js';
 import { type PublicPost } from '../../net/publicFetch.js';
+import type { YonyouDeps } from '../../books/connectors/yonyou.js';
 import { type WebChatDeps } from './webChat.js';
 import { chatPageKey } from '../../db/webChat.js';
 import { telegramCode } from '../../db/telegram.js';
@@ -408,6 +409,12 @@ export type WebDeps = {
   readonly xeroClient?: XeroClient;
   /** D9 — the installation's Intuit client (wired only once the privacy page names Intuit, D18); absent, QuickBooks is not offered. */
   readonly qboClient?: QboClient;
+  /**
+   * Rule 202 — how Nomi reaches a shop's own Yonyou (its token and gateway calls) and Kingdee (a public-internet
+   * post). Each is wired only once the privacy page names it and its variable is set (YONYOU_BOOKS, KINGDEE_BOOKS);
+   * absent, Settings does not offer it.
+   */
+  readonly chinaLedgers?: { readonly yonyou?: YonyouDeps; readonly kingdee?: { readonly post: PublicPost } };
   /**
    * G13 — ask the worker to answer words a person typed for a voice note. The
    * models live in the worker; this hands it the job, and everything after is
