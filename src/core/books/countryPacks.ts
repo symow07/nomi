@@ -16,10 +16,27 @@
  *   · United States — `us-plain`; no VAT; sales tax as a rate per state the owner types (`ST_<STATE>`, collected on
  *     2100, Sales tax payable); the EIN; seven years (0225, Nomi's own choice).
  *
- * France, Spain and China are not built (RESEARCHED, docs/history/PHASE-5.md §1b): the page names the three it keeps books
- * for. Nothing here files anything with any authority.
+ *   · France (rule 200, 0289) — `fr-pcg`, the Plan comptable général's own numbers (ANC, as in force from 2025: 656/756
+ *     for exchange differences on trade debts); TVA collected on 44571 at 20, 10, 5.5 and 2.1 %, the same four
+ *     deductible on 44566; exempt codes that print the words the law asks for (franchise en base, art. 293 B du CGI;
+ *     intra-EU goods, art. 262 ter I; reverse charge, "Autoliquidation"); the SIREN and the TVA number; due on the
+ *     invoice by default (goods), or on payment (services) by the owner's choice; ten years (Code de commerce L123-22).
+ *   · Spain (rule 200, 0289) — `es-pgc-pymes`, the PGC de PYMES' own numbers (RD 1515/2007); IVA repercutido on 477 at
+ *     21, 10 and 4 %, soportado on 472; the recargo de equivalencia (5.2, 1.4, 0.5 %) a seller adds for a retailer in
+ *     that scheme, on 477; exempt and inversión del sujeto pasivo; the NIF and the VAT number (ES and the NIF); on the
+ *     invoice (devengo) by default, or on payment (régimen especial del criterio de caja) by the owner's choice; ten
+ *     years (the table's, 0218).
+ *   · China (rule 200, 0289) — `cn-small`, the 小企业会计准则 (2011) chart's own numbers, with 应交增值税 split under
+ *     2221 into output (销项), input (进项) and the small-scale levy (简易计税); VAT under the VAT Law in force from
+ *     2026-01-01 at 13, 9, 6 and 0 % and the small-scale 1 % (to 2027-12-31) and 3 %; the 统一社会信用代码 (GB 32100-2015,
+ *     its check character published there, so checked); on the invoice; thirty years (会计档案管理办法, 2015, art. 14).
+ *
+ * WHAT NO PACK DOES (said on the page, `books.pack.limits.<country>`): Nomi files nothing with any authority; it is no
+ * French plateforme agréée and sends no e-invoice or e-report; it is no certified French cash-receipts software; it is
+ * no Spanish VERI*FACTU or SII system; it issues no Chinese fapiao. The books are kept; the legal invoice, where a law
+ * says it must come from such a system, is made there.
  */
-export type BooksCountry = 'MA' | 'GB' | 'US';
+export type BooksCountry = 'MA' | 'GB' | 'US' | 'FR' | 'ES' | 'CN';
 /**
  * Jury fix I1 (0266, BOOKS-4) — when tax is due: on the invoice (the accrual or "débits" basis) or when the money comes in
  * (the cash or "encaissement" basis). Morocco's default is cash (CGI art. 95); the UK and US packs count on the invoice.
@@ -33,8 +50,38 @@ export const vatNumberOf = (raw: string): string | null => {
   const v = /^\d{9}$|^\d{12}$/.test(s) ? `GB${s}` : s;
   return /^GB(\d{9}|\d{12}|GD\d{3}|HA\d{3})$/.test(v) ? v : null;
 };
-export const BOOKS_COUNTRIES: readonly BooksCountry[] = ['MA', 'GB', 'US'];
-export const isBooksCountry = (c: string | null | undefined): c is BooksCountry => c === 'MA' || c === 'GB' || c === 'US';
+/** Rule 200 — where the owner chooses when tax is due: Morocco (encaissement / débits), France (services on payment,
+ * goods on the invoice, an option for débits) and Spain (devengo, or the régimen especial del criterio de caja). */
+export const taxBasisChosen = (country: string | null): boolean => country === 'MA' || country === 'FR' || country === 'ES';
+/**
+ * Rule 200 — the seller's own EU VAT number, France or Spain: the country's two letters and its digits, spaces and
+ * dots forgiven. France: FR, a two-character key, the nine-digit SIREN (the key is never computed). Spain: ES and the
+ * nine-character NIF. Tied to the identifier where both are given: a French number ends with the SIREN, a Spanish one
+ * is ES and the NIF (R3's rule, `checkRegistry`).
+ */
+export const euVatNumberOf = (country: 'FR' | 'ES', raw: string): string | null => {
+  const s = raw.replace(/[\s.-]/g, '').toUpperCase();
+  const v = s.startsWith(country) ? s : `${country}${s}`;
+  return (country === 'FR' ? /^FR[0-9A-HJ-NP-Z]{2}\d{9}$/ : /^ES[0-9A-Z]{9}$/).test(v) ? v : null;
+};
+
+/**
+ * Rule 200 — China's 统一社会信用代码 (unified social credit code), GB 32100-2015: eighteen characters from the
+ * standard's thirty-one (digits and capitals without I, O, Z, S, V), the last a check character the standard itself
+ * defines (weights 3^i mod 31; 31 − sum mod 31). Published, so checked: a typo is refused, not warned.
+ */
+const USCC_CHARS = '0123456789ABCDEFGHJKLMNPQRTUWXY';
+const USCC_WEIGHTS = [1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28] as const;
+export const usccOf = (raw: string): string | null => {
+  const s = raw.replace(/[\s-]/g, '').toUpperCase();
+  if (s.length !== 18 || [...s].some((c) => !USCC_CHARS.includes(c))) return null;
+  const sum = USCC_WEIGHTS.reduce((t, w, i) => t + USCC_CHARS.indexOf(s[i]!) * w, 0);
+  const c = (31 - (sum % 31)) % 31;
+  return USCC_CHARS[c] === s[17] ? s : null;
+};
+
+export const BOOKS_COUNTRIES: readonly BooksCountry[] = ['MA', 'GB', 'US', 'FR', 'ES', 'CN'];
+export const isBooksCountry = (c: string | null | undefined): c is BooksCountry => (BOOKS_COUNTRIES as readonly string[]).includes(c ?? '');
 
 export type PackTaxCode = {
   readonly code: string;
@@ -48,15 +95,19 @@ export type PackTaxCode = {
 
 export type CountryPack = {
   readonly country: BooksCountry;
-  readonly chart: 'cgnc-normal' | 'uk-plain' | 'us-plain';
+  readonly chart: 'cgnc-normal' | 'uk-plain' | 'us-plain' | 'fr-pcg' | 'es-pgc-pymes' | 'cn-small';
   /** The accounts Nomi drafts with when the owner has not chosen (`books_settings`), by code in the pack's chart. */
   readonly drafts: { readonly salesJournal: string; readonly receivable: string; readonly sales: string; readonly fxLoss: string; readonly fxGain: string };
   readonly periodDefault: 'month' | 'quarter';
   readonly taxCodes: readonly PackTaxCode[];
   /** The account a state's sales tax is collected on; the US only. */
   readonly salesTaxAccount: string | null;
-  /** Which identifier the pack asks for: Morocco's three live on the profile (0206). */
-  readonly identifier: 'morocco' | 'company_number' | 'ein';
+  /**
+   * Which identifier the pack asks for: Morocco's three live on the profile (0206); the others are kept in
+   * `businesses.company_number` (the UK's company number, France's SIREN, Spain's NIF, China's 统一社会信用代码) or
+   * `businesses.ein`, and France's and Spain's VAT number in `businesses.vat_number` as the UK's is.
+   */
+  readonly identifier: 'morocco' | 'company_number' | 'ein' | 'siren' | 'nif' | 'uscc';
   readonly retentionYears: number;
 };
 
@@ -90,14 +141,98 @@ export const COUNTRY_PACKS: Readonly<Record<BooksCountry, CountryPack>> = {
     drafts: { salesJournal: 'SJ', receivable: '1100', sales: '4000', fxLoss: '7900', fxGain: '4900' },
     taxCodes: [],
   },
+  FR: {
+    country: 'FR', chart: 'fr-pcg', periodDefault: 'month', identifier: 'siren', retentionYears: 10, salesTaxAccount: null,
+    // 707 ventes de marchandises (a shop sells goods); 656/756, the PCG's exchange differences on trade debts since 2025
+    drafts: { salesJournal: 'VT', receivable: '411', sales: '707', fxLoss: '656', fxGain: '756' },
+    taxCodes: [
+      ...frTva('20'), ...frTva('10'), ...frTva('5.5'), ...frTva('2.1'),
+      { code: 'FRANCHISE', label: 'TVA non applicable, art. 293 B du CGI', rate: '0', kind: 'exempt', account: null },
+      { code: 'INTRACOM', label: 'Exonération de TVA, art. 262 ter I du CGI', rate: '0', kind: 'exempt', account: null },
+      { code: 'AUTOLIQ', label: 'Autoliquidation', rate: '0', kind: 'exempt', account: null },
+      { code: 'EXO', label: 'Exonéré de TVA', rate: '0', kind: 'exempt', account: null },
+    ],
+  },
+  ES: {
+    country: 'ES', chart: 'es-pgc-pymes', periodDefault: 'month', identifier: 'nif', retentionYears: 10, salesTaxAccount: null,
+    drafts: { salesJournal: 'VE', receivable: '430', sales: '700', fxLoss: '668', fxGain: '768' },
+    taxCodes: [
+      ...esIva('21'), ...esIva('10'), ...esIva('4'),
+      // the recargo de equivalencia: added by the seller to a retailer in that scheme, beside the IVA (Ley 37/1992, art. 161)
+      { code: 'RE5_2', label: 'Recargo de equivalencia 5,2 %', rate: '5.2', kind: 'collected', account: '477' },
+      { code: 'RE1_4', label: 'Recargo de equivalencia 1,4 %', rate: '1.4', kind: 'collected', account: '477' },
+      { code: 'RE0_5', label: 'Recargo de equivalencia 0,5 %', rate: '0.5', kind: 'collected', account: '477' },
+      { code: 'EXENTO', label: 'Operación exenta de IVA', rate: '0', kind: 'exempt', account: null },
+      { code: 'ISP', label: 'Inversión del sujeto pasivo', rate: '0', kind: 'exempt', account: null },
+    ],
+  },
+  CN: {
+    country: 'CN', chart: 'cn-small', periodDefault: 'month', identifier: 'uscc', retentionYears: 30, salesTaxAccount: null,
+    // 财务费用 carries exchange losses and gains alike (小企业会计准则, 5603 汇兑损益)
+    drafts: { salesJournal: 'XS', receivable: '1122', sales: '5001', fxLoss: '5603', fxGain: '5603' },
+    taxCodes: [
+      ...cnVat('13'), ...cnVat('9'), ...cnVat('6'),
+      { code: 'VAT0', label: '零税率', rate: '0', kind: 'collected', account: '222101' },
+      { code: 'SS1', label: '小规模纳税人 减按1%征收（至2027年12月31日）', rate: '1', kind: 'collected', account: '222103' },
+      { code: 'SS3', label: '小规模纳税人 征收率3%', rate: '3', kind: 'collected', account: '222103' },
+      { code: 'MIANSHUI', label: '免征增值税', rate: '0', kind: 'exempt', account: null },
+    ],
+  },
 };
+
+/** Rule 200 — the PDF and the page print the code; its label carries the law's own words. */
+function frTva(rate: string): PackTaxCode[] {
+  const code = `TVA${rate.replace('.', '_')}`;
+  const shown = rate.replace('.', ',');
+  return [
+    { code, label: `TVA collectée ${shown} %`, rate, kind: 'collected', account: '44571' },
+    { code: `${code}_D`, label: `TVA déductible ${shown} %`, rate, kind: 'deductible', account: '44566' },
+  ];
+}
+function esIva(rate: string): PackTaxCode[] {
+  return [
+    { code: `IVA${rate}`, label: `IVA repercutido ${rate} %`, rate, kind: 'collected', account: '477' },
+    { code: `IVA${rate}_D`, label: `IVA soportado ${rate} %`, rate, kind: 'deductible', account: '472' },
+  ];
+}
+function cnVat(rate: string): PackTaxCode[] {
+  return [
+    { code: `VAT${rate}`, label: `增值税 ${rate}%（销项税额）`, rate, kind: 'collected', account: '222101' },
+    { code: `VAT${rate}_D`, label: `增值税 ${rate}%（进项税额）`, rate, kind: 'deductible', account: '222102' },
+  ];
+}
 
 /**
  * Jury fix I2 (BOOKS-5) — the sales tax a confirmed order's invoice is drafted with: the standard rate where the
  * country has one (Morocco TVA 20 %, the UK's VAT 20 %). The United States has none of its own — a sale's tax is the
  * state's where it ships — so an order there is drafted with the one state rate the owner keeps, or none.
  */
-export const defaultSalesTaxCode = (country: string | null): string | null => (country === 'MA' ? 'TVA20' : country === 'GB' ? 'VAT20' : null);
+export const defaultSalesTaxCode = (country: string | null): string | null =>
+  country === 'MA' || country === 'FR' ? 'TVA20' : country === 'GB' ? 'VAT20' : country === 'ES' ? 'IVA21' : null;
+// Rule 200: China has no one default — most small sellers are small-scale taxpayers (1 %), the rest general (13 %);
+// a wrong guess would put the wrong tax on every order's invoice, so the owner picks the code on the draft.
+/**
+ * Rule 200 — what the seller's registry number is called on its invoices (the PDF's words are English where its font
+ * cannot draw the country's own: China's code is named in English there).
+ */
+export const registryNameOf = (country: string | null): string =>
+  country === 'FR' ? 'SIREN' : country === 'ES' ? 'NIF' : country === 'CN' ? 'Unified social credit code' : 'Company number';
+/** The exempt codes whose label is the law's own words, printed on the invoice when a line uses one (rule 200). */
+const PRINTED_MENTIONS: Readonly<Partial<Record<BooksCountry, readonly string[]>>> = {
+  FR: ['FRANCHISE', 'INTRACOM', 'AUTOLIQ'], ES: ['EXENTO', 'ISP'],
+};
+/**
+ * Rule 200 — the sentences an invoice of this country carries for the codes its lines use: France's « TVA non
+ * applicable, art. 293 B du CGI », its intra-EU exemption and « Autoliquidation »; Spain's exención and inversión del
+ * sujeto pasivo (RD 1619/2012, art. 6.1 j and m); and, in China, that the paper is not a fapiao.
+ */
+export function invoiceMentions(country: string | null, codes: readonly (string | null)[]): string[] {
+  const pack = isBooksCountry(country) ? COUNTRY_PACKS[country] : null;
+  const printed = pack ? PRINTED_MENTIONS[pack.country] ?? [] : [];
+  const out = pack ? pack.taxCodes.filter((c) => printed.includes(c.code) && codes.includes(c.code)).map((c) => c.label) : [];
+  return country === 'CN' ? [...out, 'This document is not a fapiao.'] : out;
+}
+
 /** Whether a price agreed with a customer already holds the tax: VAT and TVA are in the price; US sales tax is added at the till. */
 export const pricesHoldTax = (country: string | null): boolean => country !== 'US';
 

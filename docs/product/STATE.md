@@ -14,7 +14,7 @@ past one screen per section; a dated account belongs in its pull request.
 - **The owner's desk.** Today, Inbox and the conversation page, Customers, Products and orders, the calendar,
   Reports, Copilot, Settings, help written for each page. In en, zh, ar (right to left), es, fr.
 - **Books.** Invoices and credit notes, spending, bank matching, reports, tax, year-end; country packs for Morocco,
-  the United Kingdom and the United States.
+  the United Kingdom, the United States, France, Spain and China.
 - **Around it.** Sign-up and its guards, billing, the public site, backups with a restore drill, error reporting,
   the operator's tools, and the operator's console at `/operator` that shows every workspace and does what the
   tools do, behind a passkey or its own e-mailed code and a log of every look and action (rule 195).

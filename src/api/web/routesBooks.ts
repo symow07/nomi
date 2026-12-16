@@ -94,7 +94,7 @@ import { CURRENCIES, moneyFromRow } from '../../core/types/money.js';
 import { configProblems } from '../../core/books/connector.js';
 import { iceAsTyped, isIce, ICE_COUNTRY } from '../../core/books/identifiers.js';
 import { checkRegistry } from '../../core/books/registry.js';
-import { COUNTRY_PACKS, einAsTyped, isBooksCountry, isEin, taxRateOf, usStateOf, isTaxBasis, vatNumberOf } from '../../core/books/countryPacks.js';
+import { COUNTRY_PACKS, einAsTyped, euVatNumberOf, isBooksCountry, isEin, taxBasisChosen, taxRateOf, usccOf, usStateOf, isTaxBasis, vatNumberOf } from '../../core/books/countryPacks.js';
 import { addLocalTax, addStateTax, changeSalesTaxRate, countryBooksOf, loadCountryPack, moneyAccountChoices, salesTaxesOf, saveBooksCountry, saveCountryIdentifier, saveTaxBasis, setMoneyAccounts } from '../../db/booksCountry.js';
 import { renderBooksCountry, type CountryForm } from './booksCountry.js';
 import { parseCookies } from './session.js';
@@ -1651,9 +1651,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
                  where e.business_id = ${bid}::uuid and e.state = 'posted' and l.party_id is not null) p
           join journal_lines x on x.entry_id = p.entry_id join accounts a on a.id = x.account_id and a.kind = 'expense'
          group by p.party, x.account_id order by p.party, count(*) desc, x.account_id`.execute(tx)).rows.map((r) => [r.party, r.account])),
-      // the suppliers' account of the workspace's chart: Morocco's 4411, else the UK / US 2000 (as Spending's bills do)
+      // the suppliers' account of the workspace's chart: Morocco's 4411, the UK / US 2000, France's 401, Spain's 400, China's 2202 (as Spending's bills do)
       payableDefault: await one(sql<{ id: string }>`select id::text as id from accounts where business_id = ${bid}::uuid and is_active
-          and code in ('4411', '2000') order by case code when '4411' then 0 else 1 end limit 1`),
+          and code in ('4411', '2000', '401', '400', '2202') order by case code when '4411' then 0 else 1 end limit 1`),
       purchasesDefault: await one(sql<{ id: string }>`select id::text as id from journals where business_id = ${bid}::uuid and kind = 'purchases' order by code limit 1`),
     };
   };
@@ -1848,6 +1848,24 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       const vat = vatTyped === '' ? null : vatNumberOf(vatTyped);
       if (vatTyped !== '' && vat === null) return countryPage(req, reply, bid, 422, { ...form, errors: { vat_number: t(locale, 'booksTax.vatNumberBad') } });
       vatIdent = vat;
+    } else if (pack.identifier === 'siren' || pack.identifier === 'nif' || pack.identifier === 'uscc') {
+      // Rule 200 — France's SIREN, Spain's NIF (R3's rules, `checkRegistry`), China's 统一社会信用代码 (GB 32100-2015's
+      // check character); France's and Spain's VAT number tied to it as R3 ties a party's. Each optional; empty clears.
+      const typed = str('company_number').trim();
+      let reg: string | null = null;
+      if (typed !== '') {
+        if (country === 'CN') reg = usccOf(typed);
+        else { const r = checkRegistry({ country, registry: typed, siret: '', registro: '', taxNumber: '' }); reg = r.ok ? r.value.registry : null; }
+        if (reg === null) return countryPage(req, reply, bid, 422, { ...form, errors: { company_number: t(locale, `booksPack.idBad.${country}` as MessageKey) } });
+      }
+      ident = { field: 'company_number', value: reg };
+      if (country === 'FR' || country === 'ES') {
+        const vatTyped = str('vat_number').trim();
+        const vat = vatTyped === '' ? null : euVatNumberOf(country, vatTyped);
+        const tied = vat === null || reg === null || checkRegistry({ country, registry: reg, siret: '', registro: '', taxNumber: vat }).ok;
+        if ((vatTyped !== '' && vat === null) || !tied) return countryPage(req, reply, bid, 422, { ...form, errors: { vat_number: t(locale, `booksPack.vatBad.${country}` as MessageKey) } });
+        vatIdent = vat;
+      }
     } else if (pack.identifier === 'ein') {
       const e = einAsTyped(str('ein'));
       if (e !== '' && !isEin(e)) return countryPage(req, reply, bid, 422, { ...form, errors: { ein: t(locale, 'books.country.err.ein') } });
@@ -1881,9 +1899,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         }
         if (ident) await saveCountryIdentifier(tx, bid, ident.field, ident.value, by);
         if (vatIdent !== undefined) await saveCountryIdentifier(tx, bid, 'vat_number', vatIdent, by);
-        // Jury fix I1 (BOOKS-4) — when tax is due: Morocco's choice; the page sends it only there
+        // Jury fix I1 (BOOKS-4) — when tax is due: Morocco's, France's and Spain's choice (rule 200); the page sends it only there
         const basis = str('tax_basis');
-        if (country === 'MA' && isTaxBasis(basis)) await saveTaxBasis(tx, bid, basis, by);
+        if (taxBasisChosen(country) && isTaxBasis(basis)) await saveTaxBasis(tx, bid, basis, by);
         return loadCountryPack(tx, bid, pack, year.startsOn);
       });
       return flashTo(reply, '/app/settings/books/country', 'books.flash.countrySaved',
