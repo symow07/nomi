@@ -161,6 +161,10 @@ d('S7 · the chat page, end to end (requires DATABASE_URL)', { timeout: 180_000 
     expect(js.body).toContain(JSON.stringify(key));
     expect(js.body).toContain("sessionStorage.setItem(s,v)");
     expect(js.body).not.toContain("localStorage.setItem");
+    // rule 199 — a normal load keeps the visit's chat and may be cached; a hard refresh (no-cache) starts fresh, never kept
+    expect([js.headers['cache-control'], js.body.includes('if(!false)')]).toEqual(['public, max-age=300', true]);
+    const hard = await prod.app.inject({ method: 'GET', url: `/chat/${key}/widget.js`, headers: { 'cache-control': 'no-cache', pragma: 'no-cache' } });
+    expect([hard.statusCode, hard.headers['cache-control'], hard.body.includes('if(!true)')]).toEqual([200, 'no-store', true]);
     expect(js.body).not.toMatch(/fetch\(|XMLHttpRequest|https?:\/\//);
     const v = 'Fr4med-visitor_0123456789abcdefg';
     expect(v).toMatch(/^[A-Za-z0-9_-]{32}$/);

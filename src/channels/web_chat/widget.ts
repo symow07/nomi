@@ -28,6 +28,8 @@ export type WidgetOptions = {
   readonly helloAfter: number | null;
   readonly hello: string;
   readonly hosts: readonly string[];
+  /** Rule 199: this script answers a hard refresh (the browser asked past its cache), so the visitor starts fresh. */
+  readonly fresh?: boolean;
 };
 
 export const SEAL_MARK = (fill: string, size = 30): string => `<svg viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true" focusable="false"><path fill="${fill}" fill-rule="evenodd" d="${MARK_GEOMETRY.small.seal}"/><path fill="${fill}" fill-rule="evenodd" d="${MARK_GEOMETRY.small.coin}"/></svg>`;
@@ -37,9 +39,8 @@ const SHUT = '<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"
 
 /**
  * Rule 199: the visitor's handle lives in the site's sessionStorage, not localStorage. The conversation stays while
- * the visitor moves between pages in one visit; a refresh, or a visitor who closes the tab or browser and comes back,
- * starts fresh
- * (the shop keeps the old conversation in its Inbox). A handle left in localStorage by an older script is removed.
+ * the visitor moves between pages in one visit and on a normal refresh; a hard refresh, or a visitor who closes the tab
+ * or browser and comes back, starts fresh (the shop keeps the old conversation in its Inbox). A handle left in localStorage by an older script is removed.
  */
 export function widgetScript(key: string, o: WidgetOptions): string {
   const j = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -47,7 +48,7 @@ export function widgetScript(key: string, o: WidgetOptions): string {
   return `(function(){var me=document.currentScript;if(!me||window.__nomiChat)return;window.__nomiChat=1;
 var H=${j(o.hosts)},h=location.hostname.toLowerCase().replace(/\\.$/,'');if(H.length&&H.indexOf(h)<0)return;
 var o=new URL(me.src).origin,k=${j(key)},s='nomi_chat_'+k,v=null,side=${j(side)};
-try{localStorage.removeItem(s)}catch(e){}try{var nv=performance.getEntriesByType('navigation')[0];if(!nv||nv.type!=='reload')v=sessionStorage.getItem(s)}catch(e){}
+try{localStorage.removeItem(s)}catch(e){}if(!${o.fresh ? 'true' : 'false'})try{v=sessionStorage.getItem(s)}catch(e){}
 if(!v||!/^[A-Za-z0-9_-]{32}$/.test(v)){var a=new Uint8Array(24);crypto.getRandomValues(a);v=btoa(String.fromCharCode.apply(null,a)).replace(/[+]/g,'-').replace(/[/]/g,'_');try{sessionStorage.setItem(s,v)}catch(e){}}
 var st=document.createElement('style');st.textContent='.nomi-chat-b{position:fixed;'+side+':24px;bottom:24px;width:56px;height:56px;border-radius:17px;border:0;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2147483646;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.08),0 12px 28px -6px rgba(0,0,0,.28);padding:0;transition:transform .2s cubic-bezier(.2,.8,.2,1)}'
 +'.nomi-chat-b:hover{transform:translateY(-2px)}.nomi-chat-b:active{transform:scale(.96)}.nomi-chat-b:focus-visible{outline:2px solid #171717;outline-offset:3px}'
