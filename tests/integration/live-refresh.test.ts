@@ -75,7 +75,7 @@ d('CC-26 · the page learns that something new arrived (requires DATABASE_URL)',
   const askOf = (html: string): string => {
     // Phase 8 of the warmth run — Today's region says it is drawn again in place (`data-live-redraw`);
     // 0080's count of orders waiting, for the browser's own notice, is retired with that notice.
-    const m = /<div class="live" role="status" aria-live="polite" data-live="([^"]+)"(?: data-live-redraw="1")?><\/div>/.exec(html);
+    const m = /<div class="live" role="status" aria-live="polite" data-live="([^"]+)"(?: data-live-redraw="1")?(?: data-live-swap="[a-z.,-]+")?><\/div>/.exec(html);
     expect(m, 'the page carries its live region').not.toBeNull();
     return m![1]!.replace(/&amp;/g, '&');
   };
@@ -222,6 +222,21 @@ d('CC-26 · the page learns that something new arrived (requires DATABASE_URL)',
     const after = await pageAsk(`/app/inbox/${second}`);
     expect((await ask(after)).said).toEqual({ news: false });
     await post(`/app/inbox/${second}/resume`, staff);
+  });
+
+  it('2026-12-17 · Nomi\'s own reply is news on the conversation, and so is its receipt (sent, then delivered)', async () => {
+    const url = await pageAsk(`/app/inbox/${second}`);
+    await as(BIZ, (x) => sql`insert into messages (conversation_id, direction, text_content)
+      values (${second}::uuid, 'outbound', 'Yes, we make them in black too.')`.execute(x));
+    expect((await ask(url)).said).toEqual({ news: true, what: 'changed' });
+    const drawn = await pageAsk(`/app/inbox/${second}`);
+    expect((await ask(drawn)).said).toEqual({ news: false });
+    await as(BIZ, (x) => sql`insert into outbound_messages (business_id, conversation_id, seq, body, status, sent_at)
+      values (${BIZ}, ${second}::uuid, 9101, 'Yes, we make them in black too.', 'sent', now())`.execute(x));
+    expect((await ask(drawn)).said).toEqual({ news: true, what: 'changed' });
+    const sent = await pageAsk(`/app/inbox/${second}`);
+    await as(BIZ, (x) => sql`update outbound_messages set delivered_at = now() where conversation_id = ${second}::uuid and seq = 9101`.execute(x));
+    expect((await ask(sent)).said).toEqual({ news: true, what: 'changed' });
   });
 
   it('another business\'s messages, replies and hand-offs never count — on any of the three pages', async () => {

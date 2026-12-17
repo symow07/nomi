@@ -87,6 +87,14 @@ const ASK_PICTURE_LOADER = `function ap(r){r.querySelectorAll('[data-ap-src]').f
  *      motion gets one still frame of each. If the orb cannot be had, its ground stays — no gap, nothing
  *      moves; back from history, the page is as it was. tests/parity/advisor-orb.test.ts.
  *
+ *  10. 2026-12-17 — THE INBOX AND AN OPEN CONVERSATION KEEP THEMSELVES CURRENT. The owner: "the conversation
+ *      doesn't reload automatically you need to refresh the page every time to see the new sent message either
+ *      from nomi or the client". Their region names the parts drawn again (`data-live-swap`, live.ts
+ *      CONVERSATION_SWAP and BUYERS_SWAP); the script asks every second (the owner's ask) and, on news, fetches the same
+ *      address and gives each changed part the fresh page's children. Nothing else on the page is touched (the
+ *      reply box, Copilot, the head's menus and their handlers stay), a part with the reader's focus, words or an
+ *      open fold waits until they are done, and the place in the messages is kept. The line is the fallback.
+ *
  * Progressive: every page works exactly as before with scripting off — read,
  * reply, approve, send. Nothing here is needed for any of it.
  *
@@ -368,16 +376,98 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     }
   }
 
+  /* 2026-12-17: the owner had to reload to see a new message, the customer's or Nomi's. The Inbox and an open
+     conversation name the parts they draw again (data-live-swap); each changed part takes the fresh page's
+     children, in place: the reply box, Copilot and the head's menus are never touched, a part being typed in
+     or opened waits until the reader is done, and the place in the messages is kept. */
+  /* The owner, 2026-12-17: "i want it to check every second". */
+  var FAST = 1000;
+  var swapFailed = 0;
+  function busyIn(old, fresh) {
+    var a = doc.activeElement;
+    if (a && a !== doc.body && old.contains(a)) return true;
+    var f = old.querySelectorAll('textarea, input, select');
+    for (var i = 0; i < f.length; i++) {
+      var el = f[i], t = el.type;
+      if (t === 'hidden' || t === 'submit' || t === 'button') continue;
+      if (t === 'checkbox' || t === 'radio' ? el.checked !== el.defaultChecked : el.tagName !== 'SELECT' && el.value !== el.defaultValue) return true;
+    }
+    var d0 = old.querySelectorAll('details'), d1 = fresh.querySelectorAll('details');
+    for (var j = 0; j < d0.length; j++) if (d0[j].open && !(d1[j] && d1[j].open)) return true;
+    return false;
+  }
+  function scrolls(el) {
+    var reverse = false;
+    try { reverse = getComputedStyle(el).flexDirection === 'column-reverse'; } catch (e) { /* drawn without styles */ }
+    return { top: el.scrollTop, height: el.scrollHeight, reverse: reverse };
+  }
+  function swapIn(region, parts, what) {
+    var page = doc.scrollingElement || doc.documentElement;
+    var atEnd = !!page && (window.innerHeight || 0) + (window.scrollY || 0) >= page.scrollHeight - 80;
+    fetch(location.pathname + location.search, {
+      credentials: 'same-origin', redirect: 'manual', cache: 'no-store', headers: { Accept: 'text/html' }
+    }).then(function (r) {
+      if (!r.ok || r.type === 'opaqueredirect') throw new Error('not drawn');
+      return r.text();
+    }).then(function (html) {
+      var next = new DOMParser().parseFromString(html, 'text/html');
+      var whole = true;
+      for (var i = 0; i < parts.length; i++) {
+        var old = doc.querySelector(parts[i]), fresh = next.querySelector(parts[i]);
+        /* A part that came or went is a different page: the line says so, and its door draws it. */
+        if (!old !== !fresh) throw new Error('not the same page');
+        if (!old || old.isEqualNode(fresh)) continue;
+        if (busyIn(old, fresh)) { whole = false; continue; }
+        var was = scrolls(old);
+        var moved = [];
+        while (fresh.firstChild) moved.push(doc.adoptNode(fresh.firstChild));
+        old.replaceChildren ? old.replaceChildren.apply(old, moved) : (function () {
+          while (old.firstChild) old.removeChild(old.firstChild);
+          for (var m = 0; m < moved.length; m++) old.appendChild(moved[m]);
+        })();
+        if (fresh.className !== old.className) old.className = fresh.className;
+        /* The place kept: at the newest it stays there; reading further back, what was read stays in view. */
+        if (was.reverse) { if (was.top < -40) old.scrollTop = was.top - (old.scrollHeight - was.height); }
+        else old.scrollTop = was.top;
+        var found = old.querySelectorAll('textarea[data-keep]');
+        for (var k = 0; k < found.length; k++) keepBox(found[k], '');
+      }
+      var fr = next.querySelector('[data-live]');
+      if (!fr) throw new Error('not watched');
+      /* The fresh page's mark only when all of it is drawn: else the part left alone is asked for again. */
+      if (whole) {
+        region.setAttribute('data-live', fr.getAttribute('data-live'));
+        if (fr.getAttribute('data-live-working') === '1') region.setAttribute('data-live-working', '1');
+        else region.removeAttribute('data-live-working');
+      }
+      if (next.title) doc.title = next.title;
+      if (atEnd && doc.getElementById('latest') && page.scrollHeight > (window.innerHeight || 0)) window.scrollTo(0, page.scrollHeight);
+      swapFailed = 0;
+      begin();
+    }).catch(function () {
+      /* Asked again from the start; after three misses in a row, the line instead. */
+      if (++swapFailed >= 3) show(region, what || 'changed');
+      else begin();
+    });
+  }
+
   function watch(region) {
     var ask = region.getAttribute('data-live');
     /* Phase 5: drawn with the assistant at work: ask often, and draw its answer in. */
     var working = region.getAttribute('data-live-working') === '1';
     /* Phase 8: a page that is drawn again in place when it changes (Today). */
     var redraws = region.getAttribute('data-live-redraw') === '1';
+    /* 2026-12-17: a page whose named parts are drawn again in place (the Inbox, a conversation). */
+    var parts = String(region.getAttribute('data-live-swap') || '').split(',').filter(function (x) { return !!x; });
     var rounds = 0;
-    return asker(function () { return ask; }, working ? WORKING : EVERY, function (said, self) {
+    return asker(function () { return ask; }, parts.length ? FAST : working ? WORKING : EVERY, function (said, self) {
       if (!said) return;
       if (said.viewing) seeing(said.viewing);
+      if (parts.length && (said.news === true || (working && said.working !== true))) {
+        self.stop();
+        swapIn(region, parts, said.what);
+        return;
+      }
       /* The work is done, or something else changed: the page is drawn again, in place. */
       if ((working && (said.working !== true || said.news === true)) || (redraws && said.news === true)) {
         self.stop();

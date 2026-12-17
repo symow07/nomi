@@ -171,7 +171,13 @@ export async function conversationMark(
                order by d.created_at desc, d.id desc limit 1) as waiting,
              left(md5(concat_ws('/', coalesce(c.assigned_to, '-'),
                (select count(*) from outbound_messages o where o.conversation_id = c.id and ${isRefusal})::text,
-               (select count(*) from outbound_messages o where o.conversation_id = c.id and ${UNCERTAIN})::text)), 8) as state
+               (select count(*) from outbound_messages o where o.conversation_id = c.id and ${UNCERTAIN})::text,
+               -- 2026-12-17 (the owner: "you need to refresh the page every time to see the new sent message either
+               -- from nomi or the client") — what the seller's side said is news too: the replies the page shows,
+               -- and each send's way out (sent, delivered, read), so a bubble's receipt follows without a reload.
+               (select count(*) from messages m where m.conversation_id = c.id and m.direction = 'outbound' and ${SHOWN})::text,
+               (select concat_ws(':', count(*), count(o.sent_at), count(o.delivered_at), count(o.read_at))
+                  from outbound_messages o where o.conversation_id = c.id))), 8) as state
         from conversations c
        where c.id = ${conversationId}::uuid and c.business_id = ${bid}`.execute(tx)).rows[0];
     return row ? `${row.said}.${row.waiting ?? '0'}.${row.state}` : null;
@@ -333,7 +339,16 @@ export const conversationWatch = (conversationId: string, mark: string, working 
   door: conversationUrl(conversationId),
   says: [{ what: 'message', key: 'live.message' }, { what: 'reply', key: 'live.reply' }, { what: 'changed', key: 'live.changed' }],
   ...(working ? { working: true } : {}),
+  swap: CONVERSATION_SWAP,
 });
+
+/**
+ * 2026-12-17 — what an open conversation draws again in place when it changes: the list beside it, the head's
+ * catch-up line, the messages and the reply card. Never Copilot's pane or the head's menus.
+ */
+export const CONVERSATION_SWAP = ['.listpane', '.catchup', '.conv-thread', '.conv-acts'] as const;
+/** …and the Inbox: its views and its rows. */
+export const BUYERS_SWAP = ['.il-menu', '.il-main'] as const;
 
 /** P3 — Practice watches the copy's practice conversation; the door is Practice, on its newest line. */
 export const practiceWatch = (mark: string, working = false): LiveWatch => ({
@@ -348,6 +363,7 @@ export const buyersWatch = (mark: string, door: string): LiveWatch => ({
   ask: `/app/live/buyers?since=${mark}`,
   door,
   says: [{ what: 'list', key: 'live.list' }],
+  swap: BUYERS_SWAP,
 });
 
 /**
