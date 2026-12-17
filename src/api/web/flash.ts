@@ -230,6 +230,13 @@ export type LiveWatch = {
    * update while the owner looks at them). The line is the fallback.
    */
   readonly redraw?: boolean;
+  /**
+   * 2026-12-17 — the parts of the page drawn again in place when it changes, as CSS selectors (the Inbox and an
+   * open conversation: the owner should never have to reload to see a new message). Only these parts are swapped,
+   * each one's own children, so the reply box, Copilot and every handler bound to them stay as they are, a part
+   * the reader is typing in or has opened is left until they are done, and the script asks every few seconds.
+   */
+  readonly swap?: readonly string[];
 };
 
 /**
@@ -248,6 +255,6 @@ export type LiveWatch = {
  * it never reloads by itself, and nothing above it moves.
  */
 export const liveRegion = (locale: Locale, w: LiveWatch): string =>
-  `<div class="live" role="status" aria-live="polite" data-live="${esc(w.ask)}"${w.redraw ? ' data-live-redraw="1"' : ''}${w.working ? ' data-live-working="1"' : ''}></div>`
+  `<div class="live" role="status" aria-live="polite" data-live="${esc(w.ask)}"${w.redraw ? ' data-live-redraw="1"' : ''}${w.working ? ' data-live-working="1"' : ''}${w.swap?.length ? ` data-live-swap="${esc(w.swap.join(','))}"` : ''}></div>`
   + w.says.map((s) => `<template data-live-news="${esc(s.what)}"><div class="flash live-line">${
     deeper(esc(w.door), t(locale, s.key), 'live-door')}</div></template>`).join('');

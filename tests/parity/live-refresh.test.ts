@@ -176,7 +176,9 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // Rule 191 (2026-12-15): Nomi installs from the browser — the worker registered on every page, the browser's own
     // Install kept for a button, Today's card on any phone, the install page's own steps first — 79,351 measured;
     // 77,600 became 79,400, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(79_400);
+    // 2026-12-17: the Inbox and an open conversation draw a new message in place, Nomi's or the customer's, with no
+    // reload (item 10) — 83,938 measured; 79,400 became 84,000, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(84_000);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
@@ -229,7 +231,8 @@ describe('CC-26 · the live region: empty, polite, and the line waiting in a tem
   it('the region is empty and present from the start; the line is a notice in the good-news tone, and all of it one door', () => {
     for (const l of LOCALES) {
       const html = liveRegion(l, W);
-      const region = /^<div class="live" role="status" aria-live="polite" data-live="([^"]+)"><\/div>/.exec(html);
+      // 2026-12-17 — and the parts drawn again in place when it changes.
+      const region = /^<div class="live" role="status" aria-live="polite" data-live="([^"]+)" data-live-swap="\.listpane,\.catchup,\.conv-thread,\.conv-acts"><\/div>/.exec(html);
       expect(region, l).not.toBeNull();
       expect(region![1], l).toBe(esc(W.ask));
       const tpls = [...html.matchAll(/<template data-live-news="([a-z]+)">([\s\S]*?)<\/template>/g)];
