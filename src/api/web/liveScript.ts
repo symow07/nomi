@@ -90,7 +90,7 @@ const ASK_PICTURE_LOADER = `function ap(r){r.querySelectorAll('[data-ap-src]').f
  *  10. 2026-12-17 — THE INBOX AND AN OPEN CONVERSATION KEEP THEMSELVES CURRENT. The owner: "the conversation
  *      doesn't reload automatically you need to refresh the page every time to see the new sent message either
  *      from nomi or the client". Their region names the parts drawn again (`data-live-swap`, live.ts
- *      CONVERSATION_SWAP and BUYERS_SWAP); the script asks every five seconds and, on news, fetches the same
+ *      CONVERSATION_SWAP and BUYERS_SWAP); the script asks every second (the owner's ask) and, on news, fetches the same
  *      address and gives each changed part the fresh page's children. Nothing else on the page is touched (the
  *      reply box, Copilot, the head's menus and their handlers stay), a part with the reader's focus, words or an
  *      open fold waits until they are done, and the place in the messages is kept. The line is the fallback.
@@ -380,7 +380,8 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
      conversation name the parts they draw again (data-live-swap); each changed part takes the fresh page's
      children, in place: the reply box, Copilot and the head's menus are never touched, a part being typed in
      or opened waits until the reader is done, and the place in the messages is kept. */
-  var FAST = 5000;
+  /* The owner, 2026-12-17: "i want it to check every second". */
+  var FAST = 1000;
   var swapFailed = 0;
   function busyIn(old, fresh) {
     var a = doc.activeElement;
@@ -459,7 +460,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     /* 2026-12-17: a page whose named parts are drawn again in place (the Inbox, a conversation). */
     var parts = String(region.getAttribute('data-live-swap') || '').split(',').filter(function (x) { return !!x; });
     var rounds = 0;
-    return asker(function () { return ask; }, working ? WORKING : parts.length ? FAST : EVERY, function (said, self) {
+    return asker(function () { return ask; }, parts.length ? FAST : working ? WORKING : EVERY, function (said, self) {
       if (!said) return;
       if (said.viewing) seeing(said.viewing);
       if (parts.length && (said.news === true || (working && said.working !== true))) {

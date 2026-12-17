@@ -14,7 +14,7 @@ import { seedRunTenant, RUN_BIZ } from './tenant.js';
  */
 const DATABASE_URL = process.env['DATABASE_URL'];
 const d = DATABASE_URL && process.env['MIGRATE_DATABASE_URL'] ? describe : describe.skip;
-const WAIT = 15_000;
+const WAIT = 8_000;
 
 d('new messages appear without a reload (2026-12-17)', () => {
   let app: FastifyInstance;

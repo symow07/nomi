@@ -177,8 +177,8 @@ describe('CC-26 · the shell links the one script, and nothing else does', () =>
     // Install kept for a button, Today's card on any phone, the install page's own steps first — 79,351 measured;
     // 77,600 became 79,400, deliberately.
     // 2026-12-17: the Inbox and an open conversation draw a new message in place, Nomi's or the customer's, with no
-    // reload (item 10) — 83,938 measured; 79,400 became 84,000, deliberately.
-    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(84_000);
+    // reload (item 10), asking every second (the owner) — 84,004 measured; 79,400 became 84,100, deliberately.
+    expect(LIVE_SCRIPT.length, 'small: one file an owner fetches once per build').toBeLessThan(84_100);
     // The Intercom pass (2026-11-26): Cmd/Ctrl+Enter in a reply presses that form's Send, through its usual busy state.
     expect(LIVE_SCRIPT).toContain("if (e.key == 'Enter' && (e.metaKey || e.ctrlKey)) { var s = e.target.form && e.target.form.querySelector('.send,.sp-send'); if (s) e.preventDefault(), s.click(); return; }");
     // The warmth run's re-audit (w4-whole-03/05/22/23, w4-settings-a-15): the rail's words kept on update, the card held while
