@@ -1,3 +1,4 @@
+import { canonicalCountry, countryOptions } from '../../core/owner/business.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import type { CustomerDetails, DetailsError } from '../../db/customerEdits.js';
@@ -12,28 +13,15 @@ import { t } from './say.js';
  */
 
 const INTL: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ar: 'ar', es: 'es', fr: 'fr' };
-/** Codes Intl names that are not countries or territories a customer lives in. */
-const NOT_PLACES = new Set(['AA', 'AC', 'CP', 'DG', 'EA', 'EU', 'EZ', 'IC', 'QO', 'TA', 'UN', 'XA', 'XB', 'ZZ']);
-let codes: string[] | null = null;
-/** Every two-letter region code Intl can name, once per process. */
-function regionCodes(): string[] {
-  if (codes) return codes;
-  const dn = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'code' });
-  const out: string[] = [];
-  for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
-    const c = String.fromCharCode(a, b);
-    if (!NOT_PLACES.has(c) && !/^(Q[M-Z]|X[A-Z])$/.test(c) && dn.of(c) !== c) out.push(c);
-  }
-  return (codes = out);
-}
 const LANGS = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'sw', 'th', 'tr', 'uk', 'ur', 'vi', 'zh'];
 
 export function countrySelect(locale: Locale, current: string): string {
-  const dn = new Intl.DisplayNames([INTL[locale]], { type: 'region', fallback: 'code' });
-  const order = new Intl.Collator(INTL[locale]).compare;
-  const list = regionCodes().map((c) => [c, dn.of(c) ?? c] as const).sort((a, b) => order(a[1], b[1]));
+  const selected = canonicalCountry(current.toUpperCase());
+  const list = [...countryOptions(INTL[locale])];
+  // Keep an ambiguous historic territory on its own record until the owner chooses a replacement.
+  if (selected && !list.some((c) => c.code === selected)) list.push({ code: selected, name: selected });
   return `<select name="country"><option value="">${esc(t(locale, 'juryG.customer.noCountry'))}</option>${
-    list.map(([c, n]) => `<option value="${c}"${c === current ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    list.map(({code: c, name: n}) => `<option value="${esc(c)}"${c === selected ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
 }
 export function languageSelect(locale: Locale, current: string): string {
   const dn = new Intl.DisplayNames([INTL[locale]], { type: 'language', fallback: 'code' });

@@ -1,4 +1,4 @@
-import { sql } from 'kysely';
+import { sql, type RawBuilder } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
@@ -127,3 +127,11 @@ export async function removeSegment(tx: Tx, businessId: BusinessId, id: string, 
     where id = ${id}::uuid and business_id = ${businessId}::uuid and removed_at is null`.execute(tx);
   return Number(r.numAffectedRows ?? 0) === 1;
 }
+
+/** Imported handles are searchable contact details, never a provider recipient. */
+export const instagramField = (clientId: RawBuilder<unknown>) => sql<string | null>`(
+  select v.value from customer_field_values v
+  join customer_fields f on f.id = v.field_id and f.business_id = v.business_id
+  where v.client_id = ${clientId} and f.removed_at is null and lower(f.name) = 'instagram'
+  limit 1
+)`;

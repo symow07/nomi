@@ -1,3 +1,4 @@
+import { canonicalCountry, countryCodes } from '../owner/business.js';
 import { normalizePhone } from '../channel/phone.js';
 import { tableRecords } from './csvTable.js';
 import {
@@ -238,17 +239,14 @@ export function readCountry(raw: string): string | null | undefined {
   if (!regionNames) {
     const m = new Map<string, string>();
     const tongues = ['en', 'fr', 'es', 'zh', 'ar', 'pt', 'de', 'it'].map((l) => new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }));
-    for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
-      const code = String.fromCharCode(a, b);
-      const en = tongues[0]!.of(code);
-      if (!en || /^(Q[M-Z]|X[A-Z]|ZZ|EU|EZ|UN|AA)$/.test(code)) continue;
+    for (const code of countryCodes()) {
       m.set(code.toLowerCase(), code);
       for (const d of tongues) { const n = d.of(code); if (n) { const k = foldName(n); if (!m.has(k)) m.set(k, code); } }
     }
     for (const [alias, code] of [['uk', 'GB'], ['usa', 'US'], ['u.s.a.', 'US'], ['u.s.', 'US'], ['uae', 'AE']] as const) m.set(alias, code);
     regionNames = m;
   }
-  return regionNames.get(s.length === 2 ? s.toLowerCase() : foldName(s));
+  return regionNames.get(s.length === 2 ? canonicalCountry(s.toUpperCase()).toLowerCase() : foldName(s));
 }
 /** Labels as the file wrote them: split on ; , | — each up to 40 characters, ten at most, the same one once. */
 export function readLabels(raw: string): readonly string[] {
@@ -318,7 +316,10 @@ export const candidatePhones = (rows: readonly ContactRowRead[]): readonly strin
 /** G5 — the e-mails to ask about, for the rows with no phone. */
 export const candidateEmails = (rows: readonly ContactRowRead[]): readonly string[] =>
   rows.flatMap((r) => (r.verdict.kind === 'candidate' && !r.verdict.contact.phone && r.verdict.contact.email ? [r.verdict.contact.email] : []));
-/** The key a contact is matched by: its phone, else `email:` and its e-mail. A handle alone matches no one. */
+// A handle is only a warning about a possible repeat import, never proof of identity.
+export const importHandle = (contact: ImportedContact): string | undefined =>
+  contact.fields?.find((field) => field.name === 'Instagram')?.value.toLowerCase();
+
 export const matchKey = (c: ImportedContact): string | null => c.phone ?? (c.email ? `email:${c.email}` : null);
 
 export type ExistingCustomer = { readonly id: string; readonly name: string | null };
@@ -335,6 +336,10 @@ export function contactsPreview(importId: string, rows: readonly ContactRowRead[
     const contact = r.verdict.contact;
     const key = matchKey(contact);
     const found = key ? matches.get(key) ?? [] : [];
+    const handle = importHandle(contact);
+    if (!key && handle && matches.has(handle)) {
+      return { row: r.row, raw: r.raw, verdict: { kind: 'refused', reason: 'repeat_instagram' } };
+    }
     if (found.length > 1) return { row: r.row, raw: r.raw, verdict: { kind: 'refused', reason: 'ambiguous_existing' } };
     if (found.length === 1) return { row: r.row, raw: r.raw, verdict: { kind: 'existing', contact, customer: found[0]! } };
     return { row: r.row, raw: r.raw, verdict: { kind: 'to_add', contact, selected: ticked === null || ticked.has(r.row) } };

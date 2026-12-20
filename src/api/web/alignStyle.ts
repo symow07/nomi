@@ -41,7 +41,7 @@ export const ALIGN_CSS = `
 }
 /* Bundle 3. H5: a search form's button beside its box. */
 .owner-shell form.pform:has(> label.pq:only-of-type > input[type=search]) { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:flex-end; gap:var(--space-8); max-inline-size:var(--measure-form); }
-.owner-shell form.pform:has(> label.pq:only-of-type > input[type=search]) > label.pq { flex:1 1 auto; margin:0; }
+.owner-shell form.pform:has(> label.pq:only-of-type > input[type=search]) > label.pq { flex:1 1 auto; min-inline-size:0; margin:0; }
 .owner-shell form.pform:has(> label.pq:only-of-type > input[type=search]) > .btn { flex:none; margin:0; }
 /* H6, O3: the new invoice's customer form is the page's own form, not a narrow box inside it. */
 .bd-add-customer > form.pform { border:0; padding:0; background:transparent; box-shadow:none; }
@@ -52,7 +52,7 @@ export const ALIGN_CSS = `
 /* I7: every cell of the sources' table on its row's middle. */
 .bk-sources :is(th, td) { vertical-align:middle; }
 /* I8: a person's role and its Change on one line; the roles page says its title once. */
-.tm-role { display:flex; flex-wrap:nowrap; align-items:center; gap:var(--space-8); }
+.tm-role { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
 .tm-role > select { flex:1 1 auto; min-inline-size:0; }
 .tm-role > .btn { flex:none; margin:0; }
 .sa-content:has(> .dhead) #roles > h2.set-h:first-child { display:none; }

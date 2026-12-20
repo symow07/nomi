@@ -7,6 +7,12 @@ const scope:BooksOverviewOptions={today:'2026-11-06',cashAccountIds:[account],pa
 const overview:BooksOverview={today:scope.today,bookCurrency:'USD',month:{from:'2026-11-01',to:scope.today},fiscalYear:null,needsYou:{overdueInvoices:0,unmatchedLines:0,papers:{unread:0,problem:0,ready:0,draft:0,posted:0,setAside:0,pending:0}},customerOwed:{byCurrency:[]},profit:{amount:decimal('12.01'),from:'2026-01-01',to:scope.today,basis:'calendar'},cashToday:{state:'available',balance:decimal('117'),defaulted:true,byAccount:[{id:account,code:'5141',name:'Bank',balance:decimal('117')}]},cash:{state:'available',defaulted:true,received:decimal('20'),paidOut:decimal('3'),selectedIds:[account],transferIds:[],reviewEntryIds:[],reviewCount:0,excludedTransferCount:0},supplierOwed:{state:'available',owed:decimal('10'),advances:decimal('2'),knownOwed:decimal('10'),knownAdvances:decimal('2'),unassignedOwed:decimal('0'),unassignedAdvances:decimal('0'),selectedIds:[account]}};
 const page=<T>(rows:readonly T[]):OverviewPage<T>=>({rows,total:101,from:51,to:100,page:2,pageSize:50,prev:1,next:3});
 describe('Books overview supporting report presentation',()=>{
+ it('takes an unconfigured supplier drilldown back to the account selector',()=>{
+  const missing = {...overview,supplierOwed:{...overview.supplierOwed,state:'needs_setup' as const}};
+  const html = renderBooksSupplierEntries('en',missing,scope,page<OverviewSupplierEntry>([]),{});
+  expect(html).toMatch(/href="\/app\/books\/reports\/suppliers[^"]*#figure-accounts"/);
+  expect(html).not.toContain('Nothing in this view');
+ });
  it('explains review amounts without invented zero and keeps scope, filters and page links',()=>{
   const o={...overview,cash:{...overview.cash,state:'needs_review' as const,received:null,paidOut:null,reviewCount:3}};
   const rows=page<OverviewCashEntry>([{id,date:scope.today,label:'<private>',classification:'review',received:decimal('0'),paidOut:decimal('0'),reason:'mixed_transfer'}]);

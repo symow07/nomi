@@ -706,7 +706,7 @@ export function renderPriceRules(
 
     ${needing.length > 0 ? `<section class="fblock pr-block">
       <h2>${esc(t(locale, 'prices.needing.title', { name }))}</h2>
-      <p class="fdesc">${esc(t(locale, 'prices.needing.sub', { n: needing.length, name }))}</p>
+      <p class="fdesc">${esc(t(locale, needing.length === 1 ? 'product.list.needLimits.one' : 'prices.needing.sub', { n: needing.length, name }))}</p>
       ${table(needing, t(locale, 'prices.needing.title', { name }))}
     </section>` : ''}
 

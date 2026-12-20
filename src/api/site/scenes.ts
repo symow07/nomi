@@ -23,7 +23,7 @@ const $ = (n: number): string => `$${n}`;
 type Chan = 'instagram' | 'whatsapp' | 'messenger' | 'email';
 /** A channel's own logo, small, in its own colours: the app's own drawing (`brandLogos.ts`), its colours set below. */
 const logo = (name: Chan, key: string): string =>
-  name === 'email' ? solarSvg('lg', 'letter', 14) : brandSvg('sc-lg', name, 14, `-sc-${key}`);
+  name === 'email' ? solarSvg('lg', 'letter', 14) : brandSvg('sc-lg', name, 14, `-sc-${key}`, true);
 const face = (letter: string, tone = ''): string => `<span class="sf${tone}">${esc(letter)}</span>`;
 
 /** The app's rail, as Nomi draws it: the seal, then the areas, one of them where you are. */
