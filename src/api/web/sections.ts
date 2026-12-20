@@ -1,10 +1,10 @@
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc, wordsHtml } from './layout.js';
-import { GO, solarSvg } from './icons.js';
+import { BACK, GO, solarSvg } from './icons.js';
 import { allChannelsSvg, brandSvg, type BrandLogo } from './brandLogos.js';
 import { t, tn, booksShown, viewerRole, outreachShown, adsShown, paymentLinksShown, needsYouCount, sideCounts, teamHolds, webChatConnectable } from './say.js';
-import { railFigure } from './values.js';
+import { count, railFigure } from './values.js';
 import { settingsHref } from './settingsNavigation.js';
 
 /**
@@ -357,6 +357,52 @@ const search = (locale: Locale, area: AreaId): string => SEARCH_AREAS.has(area) 
     + `<input class="bare" type="search" name="q" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" /></label></form>`
   : '';
 
+/** A compact table of contents, separate from the full list of destinations.
+ * Reuse the same visibility filters for both so no restricted group can leak. */
+const DIRECTORY_NAMES: Readonly<Record<string, readonly MessageKey[]>> = {
+  plan: ['settingsArea.team', 'settingsArea.billing'],
+  reach: ['side.channelsAll', 'side.apps'],
+  you: ['settingsArea.account', 'alerts.title'],
+  teach: ['assistantArea.knowledge', 'prices.d13.title'],
+  try: ['sandbox.title'],
+};
+
+function directoryNames(g: Group): readonly MessageKey[] {
+  const names = DIRECTORY_NAMES[g.id ?? '']?.filter(key => g.items.some(i => i.label === key));
+  return names?.length ? names : [g.label ?? 'nav.settings'];
+}
+
+function directoryTitle(locale: Locale, g: Group): string {
+  return directoryNames(g).map(key => labelHtml(locale, key)).join(' · ');
+}
+
+function directory(locale: Locale, brief: boolean): string {
+  const icons: Record<string, Parameters<typeof solarSvg>[1]> = {
+    business: 'shop', assistant: 'tuning-2', teach: 'notebook-minimalistic', try: 'chat-round-dots',
+    reach: 'chat-round', plan: 'users-group-rounded', books: 'banknote', 'books-off': 'banknote',
+    'books-accountant': 'file-text', you: 'user',
+  };
+  return visible('settings').map(g => {
+    if (!g.id || !g.label) return '';
+    const title = directoryTitle(locale, g);
+    const names = directoryNames(g);
+    const examples = brief ? '' : g.items.filter(i => !names.includes(i.label))
+      .slice(0, 3).map(i => labelHtml(locale, i.label)).join(' · ');
+    return `<a class="sa-jump" href="#${esc(g.id)}">${solarSvg('sect-ic', icons[g.id] ?? 'settings', 20)}`
+      + `<span>${title}${!examples ? '' : `<small>${examples}</small>`}</span>${brief ? '' : GO}</a>`;
+  }).join('');
+}
+
+function settingsFind(locale: Locale): string {
+  return `<form class="sect-search sa-find" method="get" action="/app/settings" role="search"><label>${solarSvg('sect-ic','magnifier',20)}`
+    + `<span class="sr">${esc(t(locale,'ss.label'))}</span><input class="bare" type="search" name="q" maxlength="80" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale,'ss.label'))}" /></label></form>`;
+}
+
+export function settingsDirectory(locale: Locale): string {
+  return `<aside class="sect sa-directory" aria-label="${esc(t(locale,'side.label'))}"><p class="sect-title">${wordsHtml(locale,'nav.settings')}</p>`
+    + `${settingsFind(locale)}<nav aria-label="${esc(t(locale,'nav.settings'))}"><a class="sa-jump" aria-current="page" href="/app/settings">${solarSvg('sect-ic','widget-2',20)}${wordsHtml(locale,'analytics.section.summary')}</a>${directory(locale,true)}</nav></aside>`;
+}
+
 /** True when this page has a section sidebar to draw. */
 export const hasSections = (area: AreaId, path: string): boolean =>
   !ownColumn(area, path) && !(area === 'settings' && base(path) === '/app/settings') && visible(area).length > 0;
@@ -373,7 +419,7 @@ export function sectionSidebar(locale: Locale, area: AreaId, path: string): stri
   const groups = visible(area).map((g) =>
     `<div class="sect-group">${g.bare || !g.label ? '' : `<p class="sect-head">${wordsHtml(locale, g.label)}</p>`}${g.items.map((i) => link(locale, area, i, here)).join('')}</div>`).join('');
   return `<aside class="sect" aria-label="${esc(t(locale, 'side.label'))}"><p class="sect-title">${wordsHtml(locale, AREA_TITLE[area])}</p>${search(locale, area)}`
-    + `<nav aria-label="${esc(t(locale, AREA_TITLE[area]))}">${groups}</nav></aside>`;
+    + `<nav aria-label="${esc(t(locale, AREA_TITLE[area]))}">${groups}</nav>${area === 'settings' ? settingsFind(locale) + `<a class="sa-jump" href="/app/settings">${solarSvg('sect-ic','widget-2',20)}${wordsHtml(locale,'analytics.section.summary')}</a>` : ''}</aside>`;
 }
 
 /**
@@ -395,7 +441,8 @@ export function sectionChooser(locale: Locale, area: AreaId, path: string, bodyH
     ? `<form class="sect-search ac-find" method="get" action="/app/settings" role="search"><label>${solarSvg('sect-ic', 'magnifier', 20)}`
       + `<span class="sr">${esc(t(locale, 'ss.label'))}</span><input class="bare" type="search" name="q" maxlength="80" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'ss.label'))}" /></label></form>`
     : '';
-  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}"><details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${labelHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
+  const back = area === 'settings' ? `<a class="sa-back" href="/app/settings">${BACK}${wordsHtml(locale,'nav.settings')}</a>` : '';
+  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}">${back}<details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${labelHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
 }
 
 /** Is this address one of the area's own entries (so it needs no "‹ back" link: the sidebar is the way)? */
@@ -414,23 +461,30 @@ const MARK_TONE: Readonly<Record<SettingsMark, string>> = { needs: ' warn', done
 /**
  * Rule 104 (the owner's condition 1) and the jury fixes (S1, 2026-12-01) — the Settings menu as a PAGE: the groups and
  * their pages, for this viewer, each a link with ONE line saying what it holds and a mark saying how it stands. It is
- * what `/app/settings` shows at every width, with no sidebar beside it (the menu is never drawn twice). Rows marked
- * "Needs you" are drawn first, in a group of their own, and nowhere else on the page.
+ * the full directory at every width. Unfinished items have a shortcut in their usual group as well as a task.
  */
 export function settingsMenu(locale: Locale, states: Readonly<Record<string, SettingsRowState>> = {}): string {
-  const row = (i: Item): string => {
+  const groups = visible('settings');
+  const pending = groups.flatMap(g => g.items.filter(i => states[i.href]?.mark === 'needs'));
+  const row = (i: Item, inTasks: boolean): string => {
+    const index = pending.indexOf(i);
+    const shortcut = !inTasks && index >= 0;
+    const target = 'sa-task-' + index;
+    const href = shortcut ? '#' + target : i.href;
+    const anchor = index < 0 ? '' : shortcut ? ' data-task' : ` id="${target}"`;
     const st = states[i.href] ?? {};
     const mark = st.mark ? `<span class="sr-value sa-mark${MARK_TONE[st.mark]}"><bdi>${esc(t(locale, MARK_WORD[st.mark]))}</bdi></span>` : '';
-    return `<li><a href="${esc(i.href)}"><span class="sa-menu-name">${itemIcon('settings', i, '-menu')}<span class="sa-menu-words"><span>${labelHtml(locale, i.label)}</span>`
+    return `<li><a href="${esc(href)}"${anchor}><span class="sa-menu-name">${itemIcon('settings', i, shortcut ? '-shortcut' : '-menu')}<span class="sa-menu-words"><span>${labelHtml(locale, i.label)}</span>`
       + `${st.desc ? `<span class="sa-menu-desc">${esc(st.desc)}</span>` : ''}</span></span><span class="sa-menu-end">${mark}${GO}</span></a></li>`;
   };
-  const section = (id: string | undefined, label: MessageKey | null, items: readonly Item[]): string => items.length === 0 ? ''
-    : `<section class="sa-menu"${id ? ` id="${esc(id)}"` : ''}>${label ? `<h2 class="sa-menu-h">${wordsHtml(locale, label)}</h2>` : ''}`
-      + `<ul class="sa-index-list">${items.map(row).join('')}</ul></section>`;
-  const needs = (i: Item): boolean => states[i.href]?.mark === 'needs';
-  const groups = visible('settings');
-  return section('needs-you', 'panel.act.waiting', groups.flatMap((g) => g.items.filter(needs)))
-    + groups.map((g) => section(g.id, g.bare ? null : g.label ?? AREA_TITLE.settings, g.items.filter((i) => !needs(i)))).join('');
+  const section = (id: string | undefined, headingHtml: string | null, items: readonly Item[]): string => items.length === 0 ? ''
+    : `<section class="sa-menu"${id ? ` id="${esc(id)}"` : ''}>${headingHtml ? `<h2 class="sa-menu-h">${headingHtml}</h2>` : ''}`
+      + `<ul class="sa-index-list">${items.map(i => row(i, id === 'needs-you')).join('')}</ul></section>`;
+  const tasks = pending.length ? `<details class="sa-tasks" open><summary><span class="sa-total"><bdi>${esc(count(locale,pending.length))}</bdi></span>`
+    + `<span>${wordsHtml(locale,'panel.act.waiting')}</span>${solarSvg('sa-down','alt-arrow-down',18)}</summary>`
+    + section('needs-you', null, pending) + '</details>' : '';
+  const links = `<nav class="sa-grid" aria-label="${esc(t(locale,'nav.sections'))}">${directory(locale,false)}</nav>`;
+  return tasks + links + groups.map(g => section(g.id, g.bare ? null : directoryTitle(locale, g), g.items)).join('');
 }
 
 /** Jury fix S2 (2026-12-04): the Settings menu's rows this viewer sees, which is what Settings search may point into. */

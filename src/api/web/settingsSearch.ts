@@ -143,7 +143,7 @@ export function renderSettingsSearch(locale: Locale, query: string): string {
   const q = query.trim().slice(0, 80);
   const form = `<form method="get" action="/app/settings" role="search" class="ss-form">
     <label for="ss-q" class="ss-label">${esc(t(locale, 'ss.label'))}</label>
-    <div class="ss-row"><input id="ss-q" name="q" type="search" value="${esc(q)}" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" />
+    <div class="ss-row"><input id="ss-q" name="q" type="search" placeholder="${esc(t(locale, 'ss.label'))}" value="${esc(q)}" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" />
     <button class="btn" type="submit">${esc(t(locale, 'ss.go'))}</button></div></form>`;
   if (!q) return form;
   const found = searchSettings(locale, q);

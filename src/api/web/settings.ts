@@ -1083,11 +1083,12 @@ export function renderHours(
     const n = dayName(locale, d);
     const h = week[d];
     // One line a day, on a phone too (S5): the tick is the day's own label; the times follow.
-    return `<div class="setrow wk-day"><div class="fr-l"><label class="wk-open"><input type="checkbox" name="open_${d}" value="1"${h.open ? ' checked' : ''} aria-label="${esc(`${n}: ${t(locale, 'hours.open')}`)}" /> <abbr title="${esc(n)}">${esc(dayName(locale, d, 'short'))}</abbr></label></div><div class="fr-c wk-c">
+    return `<div class="setrow wk-day"><div class="fr-l"><label class="wk-open"><input type="checkbox" name="open_${d}" value="1"${h.open ? ' checked' : ''} aria-label="${esc(`${n}: ${t(locale, 'hours.open')}`)}" /> <abbr title="${esc(n)}">${esc(dayName(locale, d, 'short'))}</abbr></label></div><div class="fr-c wk-c"><span class="wk-closed">${esc(t(locale, 'calendar.kind.closure'))}</span>
       <input type="time" name="from_${d}" value="${esc(h.from)}" aria-label="${esc(t(locale, 'hours.opens', { day: n }))}" /><span class="wk-to">–</span><input type="time" name="to_${d}" value="${esc(h.to)}" aria-label="${esc(t(locale, 'hours.closes', { day: n }))}" /></div></div>`;
   };
   const when = setSection({ id: 'hours', title: t(locale, 'hours.week'), help: t(locale, 'hours.week.help'), rows: [
     before, hoursErr, ...WEEK_DAYS.map(day),
+    `<button type="button" class="wk-copy" data-week-copy hidden>${esc(t(locale, 'hours.copyOpen'))}</button><span class="muted" role="status" data-week-status data-copied="${esc(t(locale, 'hours.copied'))}"></span>`,
     ...(v.zone ? [zoneRow(v.zone, locale)] : []),
   ] });
   return `${pageHead(t(locale, 'settingsArea.hours'), t(locale, 'settingsArea.hoursHint'))}

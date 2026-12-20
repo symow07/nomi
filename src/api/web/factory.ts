@@ -872,7 +872,11 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
   // named once under the board, "Coming soon".
   const connectedWord = t(locale, 'connect.state.connected'), notWord = t(locale, 'connect.state.notConnected');
   const waAgain = !s.waWired && s.lc === 'paused';
+  // Only use the masked channel identity, never the owner's private alert number.
+  const number = f.connection.channel.displayId;
   const whatsapp: BoardNode = { id: 'whatsapp', label: t(locale, 'reach.channel.whatsapp'), logo: 'whatsapp', href: channelScreenHref('whatsapp'),
+    ...(viewer.isOwner && s.waWired && number && /^\+\d{4}\*{4}\d{4}$/.test(number) ? { account: number } : {}),
+    connected: s.waWired,
     state: s.waWired ? (s.held ? 'attention' : 'on') : waAgain ? 'attention' : 'off',
     stateText: s.waWired ? connectedWord : notWord };
   // Instagram and Messenger: where Nomi stands with Meta decides who can write to a connected Page (STRAT-5).
@@ -883,7 +887,8 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     // and is not a tile: it is "Coming soon", named once under the board.
     if (!o && !connectable) { soon.push(label); return null; }
     if (!o) return { id, label, ...mark, href: channelScreenHref(screen), state: 'off', stateText: notWord };
-    const base = { id, label, ...mark, href: channelScreenHref(screen) };
+    const base = { id, label, ...mark, href: channelScreenHref(screen), connected: o.state === 'connected',
+      ...(o.state === 'connected' && o.as && viewer.isOwner ? { account: o.as } : {}) };
     if (o.state === 'attention') return { ...base, state: 'attention', stateText: notWord };
     if (o.state !== 'connected') return { ...base, state: 'off', stateText: notWord };
     if (s.held) return { ...base, state: 'attention', stateText: connectedWord };
