@@ -13,7 +13,7 @@ import type {SettingsGroup} from './settingsNavigation.js';
 export function settingsArea(body:string,locale:Locale,_path:string,_viewer:Viewer):string {
  // Rule 152: Settings is a window over the app; this is its way out. Rule 156: back to the page it opened over
  // (the script points it there); Today without the script.
- return `<div class="settings-area"><a class="sa-close" href="/app" data-close aria-label="${esc(t(locale,'pcard.close'))}">${icon('close','xi')}</a><div class="sa-content" data-ap-src="${SETTINGS_JS}">${body}</div></div>`;
+ return `<div class="settings-area" data-ap-src="${SETTINGS_JS}"><a class="sa-close" href="/app" data-close aria-label="${esc(t(locale,'pcard.close'))}">${icon('close','xi')}</a><div class="sa-content">${body}</div></div>`;
 }
 /**
  * The settings overhaul (2026-11-27, rule 104; the owner's condition 1) — `/app/settings` is the MENU PAGE at every
