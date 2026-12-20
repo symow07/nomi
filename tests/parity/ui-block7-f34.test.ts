@@ -197,3 +197,21 @@ describe('UI Block 7 · F34 · setup instructions fold; codes have Copy and Open
     expect(script).toContain("closest('details.sa-subject,details.ak-add')");
   });
 });
+
+it('the Channels summary isolates connected account names and never displays private alert numbers or stale identities', () => {
+  const v: FactoryView = { ...wiredHere, connection: { ...wiredHere.connection,
+    channel: { ...wa(true), displayId: '+1202****0148' }, ownerPhone: '+12025550199',
+    others: [{ channel: 'instagram', state: 'connected', as: 'shop<east>' },
+      { channel: 'email', state: 'not_connected', as: 'old@example.test' }],
+  } };
+  const owner = home(v, 'en', { isOwner: true });
+  expect(owner).toContain('<bdi class="sb-account">shop&lt;east&gt;</bdi>');
+  expect(owner).toContain('+1202****0148');
+  expect(owner).not.toContain('old@example.test');
+  // The separate Notifications row must still show the owner their alert destination.
+  expect([...nodes(owner).values()].join('')).not.toContain('+12025550199');
+  expect(owner.split('href="/app/settings/personal/notifications#whatsapp"')[1]).toContain('+12025550199');
+  expect(home(v, 'en', STAFF)).not.toContain('class="sb-account"');
+  const raw = { ...v, connection: { ...v.connection, channel: { ...wa(true), displayId: '+12025550148' } } };
+  expect(home(raw)).not.toContain('+12025550148');
+});

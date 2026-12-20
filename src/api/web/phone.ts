@@ -18,7 +18,9 @@ import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
  * always asked of the network first and never kept, so nothing a person signed in to can reach is ever stored, and
  * nothing one person saw can be shown to the next on the same phone. The page's script registers the worker as
  * `/sw.js?l=<the page's language>`, so the kept page is in the language the person chose (their cookie is not
- * sent for it); a change of language is a new worker, which keeps the page again in that language. Anything that is not opening a page (a form,
+ * sent for it). Language changes install the new offline page immediately. Let the browser activate its worker
+ * after the current tabs close. Forcing activation during a navigation can strand the response in the retiring
+ * worker, leaving the next Settings link stuck even after a 200. Anything that is not opening a page (a form,
  * a script, a picture, a live answer) is not touched at all.
  */
 export const OFFLINE_PATH = '/offline';
@@ -29,7 +31,7 @@ export const SERVICE_WORKER = `/* Nomi: the phone's own worker (G5b). Shows the 
 var LANG = /^\\?l=[a-z]{2}$/.test(self.location.search || '') ? self.location.search : '';
 var KEPT = '${OFFLINE_KEPT}' + LANG, OFFLINE = '${OFFLINE_PATH}' + LANG;
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(KEPT).then(function (c) { return c.add(new Request(OFFLINE, { cache: 'reload', credentials: 'omit' })); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(KEPT).then(function (c) { return c.add(new Request(OFFLINE, { cache: 'reload', credentials: 'omit' })); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (names) {

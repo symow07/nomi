@@ -34,6 +34,9 @@ export type BoardNode = {
   readonly href: string | null;
   readonly state: BoardState;
   readonly stateText: string;
+  readonly account?: string;
+  /** A channel may be connected but waiting for the seller before it can reply. */
+  readonly connected?: boolean;
 };
 
 
@@ -42,7 +45,7 @@ const TONE: Readonly<Record<BoardState, string>> = { on: ' ok', attention: ' war
 function node(n: BoardNode, side: 'in' | 'out'): string {
   const mark = n.logo ? brandSvg('sb-logo', n.logo, 24, `sb-${n.id}`) : solarSvg('sb-logo sb-glyph', n.glyph ?? 'chat-round-dots', 24);
   const inner = `<span class="sb-tile">${mark}</span><span class="sb-text"><span class="sb-name">${esc(n.label)}</span>`
-    + `<span class="sb-state"><span class="sb-st${TONE[n.state]}"><bdi>${esc(n.stateText)}</bdi></span></span></span>`;
+    + `${n.account ? `<bdi class="sb-account">${esc(n.account)}</bdi>` : ''}<span class="sb-state"><span class="sb-st${TONE[n.state]}"><bdi>${esc(n.stateText)}</bdi></span></span></span>`;
   return `<li class="sb-node sb-${side} is-${n.state}" data-node="${esc(n.id)}">${n.href
     ? `<a class="sb-link" href="${esc(settingsHref(n.href))}">${inner}</a>` : `<div class="sb-link">${inner}</div>`}</li>`;
 }
@@ -66,11 +69,18 @@ export function renderSwitchboard(o: {
   const side = (id: 'in' | 'out', head: string, nodes: readonly BoardNode[]): string => nodes.length === 0 ? `<div class="sb-side sb-side-${id}"></div>`
     : `<section class="sb-side sb-side-${id}" aria-labelledby="sb-h-${id}"><h2 class="sb-head" id="sb-h-${id}">${esc(head)}</h2>
       <ul class="sb-list">${nodes.map((n) => node(n, id)).join('')}</ul></section>`;
+  // The diagram is decorative. Keep all destinations and their real states in the lists.
+  const marks = [...o.inbound, ...o.outbound].filter(n => n.state === 'on' || n.connected)
+    .map(n => `<span class="sb-pin">${n.logo ? brandSvg('sb-logo', n.logo, 24, 'map-' + n.id)
+      : solarSvg('sb-logo', n.glyph ?? 'chat-round-dots', 24)}</span>`);
+  const split = Math.ceil(marks.length / 2);
   return `<div class="sb r-${rows}">
     ${side('in', o.inHead, o.inbound)}
     <div class="sb-mid" aria-hidden="true">
       <svg class="sb-lines" viewBox="0 0 100 ${rows * BOARD_ROW}" preserveAspectRatio="none" focusable="false">${lines(o.inbound, rows, 'in')}${lines(o.outbound, rows, 'out')}</svg>
+      <div class="sb-pins">${marks.slice(0, split).join('')}</div>
       <span class="sb-seal">${markDetail(72, null)}</span>
+      <div class="sb-pins">${marks.slice(split).join('')}</div>
     </div>
     ${side('out', o.outHead, o.outbound)}
   </div>`;
