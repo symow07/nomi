@@ -103,12 +103,17 @@ export function modelHealth(deps: ModelHealthDeps): ModelHealth {
       let tokens = 0;
       try {
         tokens = (await p.ask()).tokens;
+        saidLast.delete(p.role);
         outcome = { ok: true, ms: now().getTime() - started };
       } catch (e) {
         const f = classifyProviderFailure(e);
-        outcome = { ok: false, ms: now().getTime() - started, failure: f.kind, status: 'status' in f ? f.status ?? null : null };
-        // A request the provider refused as ours: its own words say which part, once per new wording.
-        const words = f.kind === 'other' ? providerSaid(e) : '';
+        const status = 'status' in f ? f.status ?? null : null;
+        const detail = f.kind === 'other' ? providerSaid(e) : '';
+        // A disabled organization rejects even a valid probe. Keep the account-specific
+        // reference out of logs and storage. This diagnosis never changes call routing.
+        const disabled = status === 400 && /^(?:invalid_request_error: )?This organization has been disabled(?:[.]|$)/i.test(detail);
+        const words = disabled ? 'Organization disabled. Ask the organization administrator to restore access.' : detail;
+        outcome = { ok: false, ms: now().getTime() - started, failure: disabled ? 'organization_disabled' : f.kind, status };
         if (words && saidLast.get(p.role) !== words) { saidLast.set(p.role, words); log(`[model] ${p.provider} (${p.role}) refused the check: ${words}`); }
       }
       // A check that fails for our own request's reason still says the provider is not answering it.

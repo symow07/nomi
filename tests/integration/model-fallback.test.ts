@@ -31,6 +31,51 @@ d('0166 · the fallback, checked and shown (requires DATABASE_URL)', () => {
   });
   afterAll(async () => { await db?.destroy(); });
 
+  it('diagnoses a disabled organization, distinguishes ordinary 400s and recovers with failover off', async () => {
+    await inTx(async (tx) => {
+      const { modelHealth } = await import('../../src/pipeline/modelHealth.js');
+      const { readModelChecks, readModelView } = await import('../../src/db/modelChecks.js');
+      const { default: Anthropic } = await import('@anthropic-ai/sdk');
+      const lines: string[] = [];
+      const disabled = 'This organization has been disabled. Reference: private-id';
+      let message = disabled;
+      const client = new Anthropic({
+        apiKey: 'test-only', maxRetries: 0,
+        fetch: async () => message
+          ? Response.json({ type: 'error', error: { type: 'invalid_request_error', message } }, { status: 400 })
+          : Response.json({ type: 'message', usage: { input_tokens: 5, output_tokens: 1 }, content: [{ type: 'text', text: 'OK' }] }),
+      });
+      const h = modelHealth({
+        db: tx, log: line => lines.push(line),
+        providers: [
+          { role: 'primary', provider: CONFIGURED.provider, model: CONFIGURED.model, ask: async () => ({ tokens: 6 }) },
+          { role: 'fallback', ...CONFIGURED.fallback, ask: async () => {
+            const reply = await client.messages.create({
+              model: CONFIGURED.fallback.model, max_tokens: 8, messages: [{ role: 'user', content: 'Reply with the word OK.' }],
+            });
+            return { tokens: reply.usage.input_tokens + reply.usage.output_tokens };
+          } },
+        ],
+      });
+      for (const [response, reason] of [
+        [disabled, 'organization_disabled'], [disabled, 'organization_disabled'],
+        ['', null], [disabled, 'organization_disabled'], ['Invalid field', 'http_400'], ['', null],
+      ] as const) {
+        message = response;
+        await h.check();
+        expect((await readModelChecks(tx)).get('fallback')?.reason).toBe(reason);
+        expect(await readModelView(tx, CONFIGURED)).toMatchObject({
+          fallback: reason ? 'not_answering' : 'answering', serving: 'primary', fallbackOn: false,
+        });
+      }
+      // Repeated failures are quiet, but the same refusal after recovery must be reported again.
+      expect(lines.filter(line => line.includes('Organization disabled'))).toHaveLength(2);
+      expect(lines.join(' ')).not.toContain('private-id');
+      expect((await sql<{ n: number }>`select count(*)::int as n from model_check_log
+        where role = 'fallback' and reason = 'organization_disabled'`.execute(tx)).rows[0]?.n).toBe(3);
+    });
+  });
+
   it('the primary dead, the fallback answering: serving "fallback" while it is on, "none" while it is off — and the breaker opens', async () => {
     await inTx(async (tx) => {
       const { modelHealth } = await import('../../src/pipeline/modelHealth.js');
