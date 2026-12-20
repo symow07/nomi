@@ -674,7 +674,7 @@ export function renderProductList(
   const add = viewer.isOwner ? `<a class="btn send" data-list-add href="/app/products/add">${esc(t(locale, 'juryG.products.add'))}</a>` : '';
   const head = `<section class="products-page"><div class="phead"><h1 class="page">${esc(t(locale, 'nav.products'))}</h1>${add}</div>
     ${flashBanner(flash)}${search}
-    ${waiting > 0 ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, 'product.list.needLimits', { n: waiting, name }))}
+    ${waiting > 0 ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, waiting === 1 ? 'product.list.needLimits.one' : 'product.list.needLimits', { n: waiting, name }))}
       ${viewer.isOwner ? `<a class="blink" href="${PRICES_PATH}">${esc(t(locale, 'product.list.needLimits.link'))}</a>` : ''}</p></div>` : ''}
     ${wanted.length ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, 'product.list.namesWanted', {
       mark: t(locale, 'product.list.noNameMark'), languages: formatList(locale, wanted.map((l) => languageCalled(locale, l))) }))}</p></div>` : ''}

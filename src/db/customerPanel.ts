@@ -66,7 +66,8 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
     select c.client_id::text as client_id, coalesce(pm.display_name, cl.display_name) as name, cl.country, c.channel,
            (select cc.channel_user_id from client_channels cc
              where cc.client_id = c.client_id and cc.channel = c.channel
-               and cc.channel in ('whatsapp', 'email') limit 1) as address
+               and cc.channel in ('whatsapp', 'email')
+             order by cc.last_inbound_at desc nulls last, cc.created_at, cc.id limit 1) as address
       from conversations c left join clients cl on cl.id = c.client_id
       -- Block P (0244) — the person's name: their main record's, else this one's.
       left join clients pm on pm.id = cl.person_id
@@ -76,7 +77,7 @@ export async function loadCustomerPanel(tx: Tx, conversationId: string): Promise
 
   const span = (await sql<{ first: Date | null; n: number }>`
     select (select min(m.sent_at) from messages m join conversations c on c.id = m.conversation_id
-             where c.client_id in ${personRowsOf(client)} and m.direction = 'inbound') as first,
+             where c.client_id in ${personRowsOf(client)} and not c.owner_testing and m.direction = 'inbound' and not m.is_duplicate) as first,
            (select count(*)::int from conversations c where c.client_id in ${personRowsOf(client)}) as n`.execute(tx)).rows[0];
 
   const language = (await sql<{ lang: string | null }>`

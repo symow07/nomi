@@ -48,6 +48,8 @@ export type ContactImportRowRefusal =
   // Jury fix G5 (DESK-38).
   | 'bad_email'
   | 'bad_instagram'
+  | 'repeat_instagram'
+  | 'field_limit'
   | 'bad_country'
   | 'long_value';
 

@@ -1,4 +1,5 @@
 import { sql } from 'kysely';
+import { instagramField } from '../../db/customerFields.js';
 import type { Tx } from '../../db/client.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
@@ -52,10 +53,10 @@ export async function searchWorkspace(tx: Tx, query: string, o: { readonly invoi
   const q = query.trim().slice(0, SEARCH_MAX);
   if (!q) return { customers: [], conversations: [], products: [], orders: [], invoices: [] };
   const like = likeOf(q);
-  const customers = (await sql<{ id: string; name: string | null; email: string | null; phone: string | null }>`
-    select id::text as id, display_name as name, email, phone from clients
+  const customers = (await sql<{ id: string; name: string | null; email: string | null; phone: string | null; instagram: string | null }>`
+    select id::text as id, display_name as name, email, phone, ${instagramField(sql`clients.id`)} as instagram from clients
      where not_customer_at is null
-       and (display_name ilike ${like} or email ilike ${like} or phone ilike ${like})
+       and (display_name ilike ${like} or email ilike ${like} or phone ilike ${like} or ${instagramField(sql`clients.id`)} ilike ${like})
      order by last_seen_at desc nulls last limit ${EACH}`.execute(tx)).rows;
   const conversations = (await sql<{ id: string; name: string | null; text: string }>`
     select distinct on (c.id) c.id::text as id, cl.display_name as name, coalesce(m.text_content, m.transcription) as text
@@ -76,7 +77,7 @@ export async function searchWorkspace(tx: Tx, query: string, o: { readonly invoi
      where party_name ilike ${like} or ('F-' || year || '-' || lpad(number::text, 4, '0')) ilike ${like} or number::text = ${q}
      order by created_at desc limit ${EACH}`.execute(tx)).rows : [];
   return {
-    customers: customers.map((r) => ({ href: `/app/customers/${r.id}`, title: r.name ?? r.email ?? r.phone ?? '—', detail: r.email ?? r.phone ?? undefined })),
+    customers: customers.map((r) => ({ href: `/app/customers/${r.id}`, title: r.name ?? r.email ?? r.phone ?? r.instagram ?? '—', detail: r.email ?? r.phone ?? r.instagram ?? undefined })),
     conversations: conversations.map((r) => ({ href: conversationUrl(r.id), title: r.name ?? '—', detail: snippet(r.text, q) })),
     products: products.map((r) => ({ href: `/app/products/${r.id}`, title: r.name, detail: r.sku ?? undefined })),
     orders: orders.map((r) => ({ href: `/app/orders/${r.id}`, title: r.ref ?? '—', detail: r.name ?? undefined })),

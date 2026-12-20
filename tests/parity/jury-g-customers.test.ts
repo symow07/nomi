@@ -1,3 +1,6 @@
+import { countrySelect } from '../../src/api/web/customerAdd.js';
+import { brandSvg } from '../../src/api/web/brandLogos.js';
+import { countryVariants } from '../../src/core/owner/business.js';
 // Jury fix G4 — the customer list's filters read only closed values; the file never hands a spreadsheet a formula.
 import { describe, expect, it } from 'vitest';
 import { customerFilters, NO_FILTERS, type CustomerSelection } from '../../src/db/customers.js';
@@ -91,5 +94,25 @@ describe('jury fix G5 — the import reads any column', () => {
     expect(readCountry('Atlantis')).toBeUndefined(); expect(readCountry('')).toBeNull();
     expect(readInstagram('@Glow.Shop')).toBe('glow.shop'); expect(readInstagram('not a handle!')).toBeUndefined();
     expect(readLabels('VIP, vip; Wholesale | ')).toEqual(['VIP', 'Wholesale']);
+  });
+});
+
+describe('customer audit regressions', () => {
+  it('uses current codes for names and preserves ambiguous historic values for review', () => {
+    const options = countrySelect('en', 'DD');
+    expect(options.match(/>Germany<\/option>/g)).toHaveLength(1);
+    expect(options).toContain('value="DE" selected');
+    expect(countrySelect('en', 'SU')).toContain('value="SU" selected');
+    expect(countryVariants('DE')).toContain('DD');
+    for (const [name, code] of Object.entries({ Germany: 'DE', Deutschland: 'DE', Serbia: 'RS', Vietnam: 'VN', DD: 'DE' })) {
+      expect(readCountry(name)).toBe(code);
+    }
+  });
+
+  it('gives repeated Instagram logos independent paint references', () => {
+    const icons = [brandSvg('icon', 'instagram'), brandSvg('icon', 'instagram')];
+    const ids = icons.map((svg) => svg.match(/linearGradient id="([^"]+)"/)?.[1]);
+    expect(new Set(ids).size).toBe(2);
+    icons.forEach((svg, i) => expect(svg).toContain(`url(#${ids[i]})`));
   });
 });

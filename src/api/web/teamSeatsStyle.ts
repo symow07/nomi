@@ -269,7 +269,8 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
     .ts-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-8); }
     .ts-fig b { font-size:1.5rem; }
     .ts-card-b { padding:0 var(--space-12) var(--space-12); }
-    .ts-tabs { gap:var(--space-4); }
+    .ts-head-acts { min-inline-size:0; max-inline-size:100%; }
+    .ts-head-acts .ts-tabs { max-inline-size:100%; flex-wrap:wrap; gap:var(--space-4); }
     .ts-tabs .tab { padding-inline:var(--space-12); }
     .ts-hero-id { flex-wrap:wrap; padding-inline:var(--space-12); }
     .ts-hero-t, .ts-hero-acts { padding-block-start:0; flex-basis:100%; }

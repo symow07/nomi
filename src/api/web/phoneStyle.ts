@@ -26,7 +26,7 @@ export const PHONE_CSS = `
 .owner-shell main dl.ba-money > div > dd { margin-block-start:auto; }
 .owner-shell main .ba-report > p:has(> a) { line-height:var(--line-height); }
 .owner-shell main .ba-report > p > a { min-block-size:0; }
-.owner-shell main .fsteps li:has(> a.blink) { display:flex; align-items:center; gap:var(--space-8); }
+.owner-shell main .fsteps li:has(> a.blink) { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
 .owner-shell main .set-rows > .setrow.setrow.setrow.setrow:has(> .fr-c > :is(.chkbox, input[type=checkbox]):only-child) { align-items:start; }
 .owner-shell :is(.gs-heading, .ch-h, .kh, .ord-marks, .ord-acts, li:has(> .pill.taught)) > .pill { margin-block:0; }
 .owner-shell :is(.ch-h, .kh, li:has(> .pill.taught)) { padding-block-end:var(--space-8); }

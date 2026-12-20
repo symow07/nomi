@@ -59,7 +59,7 @@ export async function loadCustomerCard(tx: Tx, clientId: string, viewerId?: stri
       from conversations c
      where c.client_id in ${personRowsOf(clientId)}
        ${scope.realOnly ? sql`and not c.owner_testing` : sql``}
-     order by 3 desc, (select max(m.sent_at) from messages m where m.conversation_id = c.id) desc nulls last, c.id
+     order by 3 desc, (select max(m.sent_at) from messages m where m.conversation_id = c.id and not m.is_duplicate) desc nulls last, c.id
        ${scope.realOnly ? sql`limit 1` : sql``}`.execute(tx)).rows;
   // Where they write: newest conversation first, whichever needs the reader.
   const channels = (await sql<{ channel: string }>`
@@ -67,11 +67,11 @@ export async function loadCustomerCard(tx: Tx, clientId: string, viewerId?: stri
      where c.client_id in ${personRowsOf(clientId)}
        ${scope.realOnly ? sql`and not c.owner_testing` : sql``}
      group by c.channel
-     order by max((select max(m.sent_at) from messages m where m.conversation_id = c.id)) desc nulls last, c.channel`.execute(tx)).rows;
+     order by max((select max(m.sent_at) from messages m where m.conversation_id = c.id and not m.is_duplicate)) desc nulls last, c.channel`.execute(tx)).rows;
 
   const lastWrote = (await sql<{ at: Date | null }>`
     select max(m.sent_at) as at from messages m join conversations c on c.id = m.conversation_id
-     where c.client_id in ${personRowsOf(clientId)} and m.direction = 'inbound'
+     where c.client_id in ${personRowsOf(clientId)} and m.direction = 'inbound' and not m.is_duplicate
        ${scope.realOnly ? sql`and not c.owner_testing` : sql``}`.execute(tx)).rows[0]?.at ?? null;
 
   const bought = (await sql<{ name: string | null; name_zh: string | null; quantity: number | null; unit: string | null }>`

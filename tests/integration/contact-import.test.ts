@@ -448,6 +448,52 @@ d('4.4 · customers from a file (requires DATABASE_URL)', () => {
     }
     await inBiz(OTHER, (tx) => sql`select contact_import_discard(${theirs}::uuid)`.execute(tx));
   });
+  it('rechecks Instagram-only imports on confirm, without assigning a channel or merging customers', async () => {
+    const before = await untouched();
+    const prepare = async () => {
+      const id = await paste('name,instagram,country\nTrace Social,@Trace.Audit,Germany');
+      const path = `/app/customers/import/${id}`;
+      await post(owner, path + '/columns', fields({ name: '0', instagram: '1', country: '2', header: 'on' }));
+      return path;
+    };
+    const first = await prepare();
+    const second = await prepare();
+    const preview = await get(owner, first);
+    expect(preview.body).toContain('We read one row');
+    expect(preview.body).toContain('class="ci-instagram"><bdi dir="ltr">@trace.audit');
+    expect(preview.body).not.toContain('Matched by phone number');
+    await post(owner, first + '/confirm', 'rows=2');
+    expect((await get(owner, second)).body).toContain('This Instagram handle is already on file');
+    await post(owner, second + '/confirm', 'rows=2');
+    const stored = await inBiz(BIZ, (tx) => sql`
+      select country from clients where display_name = 'Trace Social' and business_id = ${BIZ}::uuid
+    `.execute(tx));
+    expect(stored.rows).toEqual([{ country: 'DE' }]);
+    const list = await get(owner, '/app/customers?q=trace.audit&country=DE');
+    expect(list.body).toContain('Trace Social');
+    expect(list.body).toContain('@trace.audit');
+    expect((await get(owner, '/app/search?q=trace.audit')).body).toContain('Trace Social');
+    await inBiz(BIZ, (tx) => sql`update clients set country = 'DD' where display_name = 'Trace Social'`.execute(tx));
+    expect((await get(owner, '/app/customers?q=trace.audit&country=DE')).body).toContain('Trace Social');
+    expect(await untouched()).toEqual(before);
+  });
+
+  it('explains email matches and shows both contact columns for a mixed row', async () => {
+    const id = await paste('name,email,phone,instagram\nKnown,repeat@example.test,,\nNew,,+14155550849,@other.handle');
+    const path = `/app/customers/import/${id}`;
+    await inBiz(BIZ, (tx) => sql`insert into clients (business_id,email) values (${BIZ}::uuid,'repeat@example.test')`.execute(tx));
+    await post(owner, path + '/columns', fields({ name: '0', email: '1', phone: '2', instagram: '3', header: 'on' }));
+    const page = await get(owner, path);
+    expect(page.body).toContain('Matched by email address');
+    expect(page.body).not.toContain('Matched by phone number');
+    expect(page.body).toContain('+14155550849');
+    expect(page.body).toContain('@other.handle');
+    await inBiz(BIZ, (tx) => sql`insert into clients (business_id,email) values (${BIZ}::uuid,'REPEAT@example.test')`.execute(tx));
+    const ambiguous = await get(owner, path);
+    expect(ambiguous.body).toContain('This email address matches more than one customer');
+    expect(ambiguous.body).not.toContain('This number matches');
+  });
+
 });
 
 /** The smallest workbook the reader takes: one sheet of inline strings (as tests/integration/ext-extract.test.ts builds). */

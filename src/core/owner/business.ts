@@ -49,6 +49,7 @@ const NOT_COUNTRIES = new Set([
  * with its own country selected, so each maps to the code in force today:
  */
 const SUPERSEDED: Readonly<Record<string, string>> = {
+  DD: 'DE', FX: 'FR', BU: 'MM', TP: 'TL', YD: 'YE', ZR: 'CD',
   DY: 'BJ', // Dahomey → Benin
   HV: 'BF', // Upper Volta → Burkina Faso
   NH: 'VU', // New Hebrides → Vanuatu
@@ -63,6 +64,11 @@ const SUPERSEDED: Readonly<Record<string, string>> = {
  * build does not know — deciding that is `isCountryCode`'s job, not this one's.
  */
 export const canonicalCountry = (code: string): string => SUPERSEDED[code] ?? code;
+
+export function countryVariants(code: string): string[] {
+  const current = canonicalCountry(code);
+  return [current, ...Object.keys(SUPERSEDED).filter((key) => SUPERSEDED[key] === current)];
+}
 
 let codes: readonly string[] | null = null;
 /** Every ISO 3166-1 alpha-2 code the platform can name, one name per country. */

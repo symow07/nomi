@@ -8,11 +8,11 @@ import {
   type ContactImportPreview,
 } from '../core/onboard/setupMinutes.js';
 import {
-  candidateEmails, candidatePhones, contactColumnsView, contactsPreview, guessColumns, readContacts,
+  candidateEmails, candidatePhones, importHandle, contactColumnsView, contactsPreview, guessColumns, readContacts,
   type ContactRecords, type ContactRowRead, type ExistingCustomer,
 } from '../core/onboard/contactImport.js';
 import { putLabel } from './labels.js';
-import { addField, listFields, saveFieldValues } from './customerFields.js';
+import { addField, FIELDS_MAX, listFields, saveFieldValues } from './customerFields.js';
 
 /**
  * BLOCK 4.4 — CUSTOMERS FROM A FILE, KEPT WHILE THE OWNER CHECKS IT (0232). The rules are
@@ -160,6 +160,19 @@ export async function contactMatches(tx: Tx, businessId: BusinessId, phones: rea
  */
 async function rowMatches(tx: Tx, businessId: BusinessId, rows: readonly ContactRowRead[]): Promise<ReadonlyMap<string, readonly ExistingCustomer[]>> {
   const out = new Map(await contactMatches(tx, businessId, candidatePhones(rows)));
+  const handles = rows.flatMap(({ verdict }) => {
+    if (verdict.kind !== 'candidate' || verdict.contact.phone || verdict.contact.email) return [];
+    const handle = importHandle(verdict.contact);
+    return handle ? [handle] : [];
+  });
+  if (handles.length) {
+    const hits = await sql<{ handle: string }>`
+      select distinct lower(v.value) as handle from customer_field_values v
+      join customer_fields f on f.id = v.field_id and f.business_id = v.business_id
+      where v.business_id = ${businessId}::uuid and lower(f.name) = 'instagram' and f.removed_at is null
+        and lower(v.value) = any(${handles}::text[])`.execute(tx);
+    for (const hit of hits.rows) out.set(hit.handle, []);
+  }
   const emails = candidateEmails(rows);
   if (emails.length) {
     const hits = (await sql<{ email: string; id: string; name: string | null }>`
@@ -170,11 +183,21 @@ async function rowMatches(tx: Tx, businessId: BusinessId, rows: readonly Contact
   return out;
 }
 
+// Reserve the handle column before any other optional fields can fill the last slot.
+async function checkHandles(tx: Tx, businessId: BusinessId, rows: readonly ContactRowRead[], confirming: boolean): Promise<readonly ContactRowRead[]> {
+  const needsHandle = (row: ContactRowRead) => row.verdict.kind === 'candidate' && !!importHandle(row.verdict.contact);
+  if (!rows.some(needsHandle)) return rows;
+  if (confirming) await sql`select pg_advisory_xact_lock(hashtext('customer_fields:' || ${businessId}))`.execute(tx);
+  const fields = await listFields(tx, businessId);
+  if (fields.length < FIELDS_MAX || fields.some((f) => f.name.toLowerCase() === 'instagram')) return rows;
+  return rows.map((row) => needsHandle(row) ? { ...row, verdict: { kind: 'refused', reason: 'field_limit' } } : row);
+}
+
 /** The Check step: every row of a kept file, and what adding would make of it now. */
 export async function previewContactImport(tx: Tx, businessId: BusinessId, id: string): Promise<ContactImportPreview | null> {
   const imp = await loadContactImport(tx, businessId, id);
   if (!imp || ((imp.mapping.phone ?? null) === null && (imp.mapping.email ?? null) === null && (imp.mapping.instagram ?? null) === null)) return null;
-  const rows = readContacts(imp.records, imp.hasHeader, imp.mapping);
+  const rows = await checkHandles(tx, businessId, readContacts(imp.records, imp.hasHeader, imp.mapping), false);
   return contactsPreview(imp.id, rows, await rowMatches(tx, businessId, rows), imp.selected);
 }
 
@@ -189,7 +212,7 @@ export async function confirmContactImport(tx: Tx, businessId: BusinessId, id: s
   await lockNewCustomers(tx, businessId);
   const imp = await loadContactImport(tx, businessId, id, { forUpdate: true });
   if (!imp || ((imp.mapping.phone ?? null) === null && (imp.mapping.email ?? null) === null && (imp.mapping.instagram ?? null) === null)) return null;
-  const rows = readContacts(imp.records, imp.hasHeader, imp.mapping);
+  const rows = await checkHandles(tx, businessId, readContacts(imp.records, imp.hasHeader, imp.mapping), true);
   const preview = contactsPreview(imp.id, rows, await rowMatches(tx, businessId, rows), input.selected);
   const ticked = new Set(input.selected);
   const toAdd = preview.rows.flatMap((r) => (r.verdict.kind === 'to_add' && r.verdict.selected ? [r.verdict.contact] : []));
@@ -203,6 +226,10 @@ export async function confirmContactImport(tx: Tx, businessId: BusinessId, id: s
     // G5: an e-mail and a country too, then each customer's labels and the business's own fields from the file. One
     // customer at a time, so each is matched to its own row for certain (5,000 rows at most, in this transaction).
     const ids = new Map<string, string>();
+    if (toAdd.some(importHandle)) {
+      const field = await addField(tx, businessId, 'Instagram', input.actor);
+      if (field.ok) ids.set('instagram', field.id);
+    }
     for (const c of toAdd) {
       const id = (await sql<{ id: string }>`
         insert into clients (business_id, display_name, phone, stated_language, notes, email, country)

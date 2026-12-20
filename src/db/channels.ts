@@ -122,7 +122,7 @@ export function channelStore(
           left join lateral (
             select cc.channel_user_id, cc.last_inbound_at from client_channels cc
              where cc.client_id = c.client_id and cc.channel = c.channel
-             order by cc.last_inbound_at desc nulls last limit 1
+             order by cc.last_inbound_at desc nulls last, cc.created_at, cc.id limit 1
           ) cc on true
          where c.id = ${conversationId}
       `.execute(tx);
@@ -474,7 +474,7 @@ export async function pilotFactsFor(
       left join lateral (
         select cc.channel_user_id from client_channels cc
          where cc.client_id = c.client_id and cc.channel = 'whatsapp'
-         order by cc.last_inbound_at desc nulls last limit 1
+         order by cc.last_inbound_at desc nulls last, cc.created_at, cc.id limit 1
       ) cc on true
      where c.id = ${conversationId} limit 1`.execute(tx)).rows[0];
   const pilotMode = row?.pilot_mode ?? true;
@@ -713,7 +713,8 @@ export async function enqueueOutboundRow(
     select cc.channel_user_id, c.channel
       from conversations c
       join client_channels cc on cc.client_id = c.client_id and cc.channel = c.channel
-     where c.id = ${conversationId}
+     where c.id = ${conversationId} and c.business_id = ${businessId}
+     order by cc.last_inbound_at desc nulls last, cc.created_at, cc.id
      limit 1
   `.execute(tx);
   const recipient = comment ? comment.recipient : to.rows[0]?.channel_user_id;
@@ -795,7 +796,7 @@ export async function ownerSendFacts(
       left join lateral (
         select cc.channel_user_id, cc.last_inbound_at from client_channels cc
          where cc.client_id = c.client_id and cc.channel = c.channel
-         order by cc.last_inbound_at desc nulls last limit 1
+         order by cc.last_inbound_at desc nulls last, cc.created_at, cc.id limit 1
       ) cc2 on true
      where c.id = ${conversationId} limit 1
   `.execute(tx)).rows[0];

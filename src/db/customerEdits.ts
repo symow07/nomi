@@ -1,3 +1,4 @@
+import { canonicalCountry } from '../core/owner/business.js';
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
@@ -38,7 +39,7 @@ export function readCustomerDetails(d: CustomerDetails, needContact: boolean): {
   }
   const email = d.email.trim().toLowerCase() || null;
   if (email && !EMAIL.test(email)) return { ok: false, error: 'email' };
-  const country = d.country.trim().toUpperCase() || null;
+  const country = canonicalCountry(d.country.trim().toUpperCase()) || null;
   if (country && !/^[A-Z]{2}$/.test(country)) return { ok: false, error: 'country' };
   const language = d.language.trim().toLowerCase() || null;
   if (needContact && !phone && !email && !name) return { ok: false, error: 'contact' };

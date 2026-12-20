@@ -89,20 +89,20 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
   const said = (text: string | null) => text?.trim() ? `<p class="rc-said"><bdi>${esc(text.trim().slice(0, 600))}</bdi></p>` : '';
   const event = (e: StoryEvent): string => {
     const time = `<time class="rc-time" datetime="${e.at.toISOString()}">${esc(show.time(locale, e.at))}</time>`;
-    const ch = `<span class="rc-ev-ch">${channelMark(e.channel, 'rc-chm')}</span>`;
+    const ch = `<a class="rc-ev-ch" href="${esc(conversationUrl(e.conversationId))}">${channelMark(e.channel, 'rc-chm')}<bdi>${esc(channelName(locale, e.channel))}</bdi></a>`;
     switch (e.kind) {
       case 'they': return `<li class="rc-ev is-they"><span class="rc-mark">${face(me, 'xs')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, 'rec.they', { who }))}</span>${ch}${time}</p>${said(e.text)}</div></li>`;
       case 'alone': case 'approved': case 'edited':
-        return `<li class="rc-ev is-agent"><span class="rc-mark">${agentMark(24, 'rc-am')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, `rec.${e.kind}` as MessageKey, { name }))}</span>${time}</p>${said(e.text)}</div></li>`;
+        return `<li class="rc-ev is-agent"><span class="rc-mark">${agentMark(24, 'rc-am')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, `rec.${e.kind}` as MessageKey, { name }))}</span>${ch}${time}</p>${said(e.text)}</div></li>`;
       case 'you': case 'first':
-        return `<li class="rc-ev is-you"><span class="rc-mark rc-you">${icon('person', 'rc-ic')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, `rec.${e.kind}` as MessageKey))}</span>${time}</p>${said(e.text)}</div></li>`;
+        return `<li class="rc-ev is-you"><span class="rc-mark rc-you">${icon('person', 'rc-ic')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, `rec.${e.kind}` as MessageKey))}</span>${ch}${time}</p>${said(e.text)}</div></li>`;
       case 'failed':
-        return `<li class="rc-ev is-failed"><span class="rc-mark rc-warn">${icon('nope', 'rc-ic')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, 'rec.failed'))}</span>${time}</p>${said(e.text)}</div></li>`;
+        return `<li class="rc-ev is-failed"><span class="rc-mark rc-warn">${icon('nope', 'rc-ic')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${esc(t(locale, 'rec.failed'))}</span>${ch}${time}</p>${said(e.text)}</div></li>`;
       case 'order':
         return `<li class="rc-ev is-order"><span class="rc-mark rc-ok">${icon('products', 'rc-ic')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span>${e.order
-          ? `<a href="/app/orders/${encodeURIComponent(e.order.id)}">${esc(t(locale, 'rec.order', { ref: show.orderNumber(locale, e.order.reference) }))}</a>` : ''}</span>${time}</p></div></li>`;
+          ? `<a href="/app/orders/${encodeURIComponent(e.order.id)}">${esc(t(locale, 'rec.order', { ref: show.orderNumber(locale, e.order.reference) }))}</a>` : ''}</span>${ch}${time}</p></div></li>`;
       case 'pending':
-        return `<li class="rc-ev is-pending"><span class="rc-mark">${agentMark(24, 'rc-am')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span class="rc-draft-h">${esc(t(locale, 'rec.pending', { name }))}</span>${time}</p>${said(e.text)}<a class="rc-review" href="${esc(conversationUrl(e.conversationId))}">${esc(t(locale, 'alerts.go.draft'))}${GO}</a></div></li>`;
+        return `<li class="rc-ev is-pending"><span class="rc-mark">${agentMark(24, 'rc-am')}</span><div class="rc-ev-b"><p class="rc-ev-h"><span class="rc-draft-h">${esc(t(locale, 'rec.pending', { name }))}</span>${ch}${time}</p>${said(e.text)}<a class="rc-review" href="${esc(conversationUrl(e.conversationId))}">${esc(t(locale, 'alerts.go.draft'))}${GO}</a></div></li>`;
     }
   };
   const days: { head: string; events: StoryEvent[] }[] = [];
@@ -151,7 +151,7 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
     phone ? row(t(locale, 'rec.phone'), `<bdi dir="ltr">${esc(/^\+?\d+$/.test(phone) ? withCallingCode(phone.replace(/^\+/, '')) : phone)}</bdi>`) : '',
     channels ? row(t(locale, 'rec.channels'), channels) : '',
     lang ? row(t(locale, 'rec.language'), esc(lang)) : '',
-    p.since ? row(t(locale, 'conv.file.firstContact'), esc(show.date(locale, p.since))) : '',
+    p.firstWrote ? row(t(locale, 'conv.file.firstContact'), esc(show.date(locale, p.firstWrote))) : '',
     row(t(locale, 'rec.orders'), (card.value.orders > 1
       ? `<a href="/app/customers/orders?client=${encodeURIComponent(card.clientId)}">${esc(show.count(locale, card.value.orders))}</a>`
       : esc(show.count(locale, card.value.orders))) + (card.value.regular ? ` <span class="rc-regular">${esc(t(locale, 'pcard.regular'))}</span>` : '')),

@@ -121,6 +121,59 @@ d('Block P · the same person, linked (requires DATABASE_URL + MIGRATE_DATABASE_
     await expect(call(SHOP, sql`update clients set person_checked_at = null where id = ${R.ig.client}::uuid`)).rejects.toThrow(/permission denied/);
   });
 
+  it('keeps returning messages and replies on each linked account and shows their history together', async () => {
+    const { ensureConversation, enqueueOutboundRow } = await import('../../src/db/channels.js');
+    const { loadCustomerProfile } = await import('../../src/db/customerProfile.js');
+    const shop = randomUUID() as import('../../src/core/types/ids.js').BusinessId;
+    const accounts = [
+      ['whatsapp', '14155550133'], ['instagram', 'scoped-account'], ['messenger', 'scoped-account'],
+    ] as const;
+    await admin.query("insert into businesses (id, name) values ($1, 'Linked channels')", [shop]);
+    await asShop(shop, async (tx) => {
+      const threads = [];
+      for (const [channel, address] of accounts) {
+        threads.push(await ensureConversation(tx, shop, address, 'Taylor', channel));
+      }
+      expect(new Set(threads.map((t) => t.clientId)).size).toBe(3);
+      const main = threads[0]!;
+      for (const thread of threads.slice(1)) {
+        await sql`select person_link(${main.clientId}::uuid, ${thread.clientId}::uuid, ${BY})`.execute(tx);
+      }
+      expect((await loadCustomerProfile(tx, shop, main.clientId, main.conversationId)).firstWrote).toBeNull();
+      for (const [index, [channel, address]] of accounts.entries()) {
+        const thread = await ensureConversation(tx, shop, address, null, channel);
+        expect(thread).toEqual(threads[index]);
+        await sql`insert into messages(conversation_id, direction, text_content, sent_at, is_duplicate)
+          values (${thread.conversationId}, 'inbound', ${channel}, now() - make_interval(days => ${3-index}::int), false),
+                 (${thread.conversationId}, 'inbound', 'duplicate delivery', now() + make_interval(days => ${3-index}::int), true)`.execute(tx);
+        await sql`insert into client_channels(business_id, client_id, channel, channel_user_id)
+          values (${shop}, ${thread.clientId}, ${channel}, ${'older-' + address})`.execute(tx);
+        await sql`update client_channels set last_inbound_at = now()
+          where client_id = ${thread.clientId} and channel = ${channel} and channel_user_id = ${address}`.execute(tx);
+        const reply = await enqueueOutboundRow(tx, shop, thread.conversationId, 'Thanks', 'owner');
+        expect((await sql`select channel, to_wa_id from outbound_messages where id = ${reply}::uuid`.execute(tx)).rows)
+          .toEqual([{ channel, to_wa_id: address }]);
+      }
+      await sql`insert into messages(conversation_id, direction, text_content, sent_at, is_duplicate)
+        values (${main.conversationId}, 'inbound', 'old duplicate', now() - interval '10 days', true)`.execute(tx);
+      const profile = await loadCustomerProfile(tx, shop, main.clientId, main.conversationId);
+      const { loadCustomerPanel } = await import('../../src/db/customerPanel.js');
+      const panel = await loadCustomerPanel(tx, main.conversationId);
+      expect(panel?.firstWrote).toEqual(profile.firstWrote);
+      expect(panel?.address).toBe(accounts[0][1]);
+      const { readCustomersPage } = await import('../../src/db/customers.js');
+      const { loadCustomerCard } = await import('../../src/db/customerCard.js');
+      const directory = await readCustomersPage(tx, { businessId: shop });
+      expect(directory.rows).toHaveLength(1);
+      expect(directory.rows[0]?.conversationId).toBe(threads[2]!.conversationId);
+      expect(directory.rows[0]?.lastContactAt).toEqual(profile.conversations[0]?.at);
+      expect((await loadCustomerCard(tx, main.clientId))?.conversationId).toBe(threads[2]!.conversationId);
+      expect(profile.firstWrote).toEqual(profile.conversations[2]?.at);
+      expect(profile.conversations.map((c) => [c.channel, c.said]).sort())
+        .toEqual(accounts.map(([channel]) => [channel, channel]).sort());
+    });
+  });
+
   it('every other column of clients stays writable by the app', async () => {
     const cols = (await admin.query(`select attname from pg_attribute where attrelid = 'clients'::regclass and attnum > 0
       and not attisdropped and attname not in ('person_id', 'person_checked_at',

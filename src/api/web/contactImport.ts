@@ -41,10 +41,10 @@ type Column = (typeof CONTACT_IMPORT_COLUMNS)[number];
 /** Jury fix G5 — a column's name: the first four keep their words; e-mail, Instagram, country and labels are G5's. */
 const COLUMN_KEY = (key: Column): MessageKey => (key === 'name' || key === 'phone' || key === 'language' || key === 'notes'
   ? `contactImport.columns.${key}` : `juryG.import.col.${key}`) as MessageKey;
-const REFUSAL_KEY = (reason: string): MessageKey => (['bad_email', 'bad_instagram', 'bad_country', 'long_value'].includes(reason)
+const REFUSAL_KEY = (reason: string): MessageKey => reason === 'field_limit' ? 'juryG.fields.error.limit' : (['bad_email', 'bad_instagram', 'repeat_instagram', 'bad_country', 'long_value'].includes(reason)
   ? `juryG.import.refused.${reason}` : `contactImport.refused.row.${reason}`) as MessageKey;
 /** What the Check step's table shows of a row: who, how they are reached, where, labels, language, notes. */
-const CHECK_COLUMNS = ['name', 'phone', 'email', 'country', 'labels', 'language', 'notes'] as const;
+const CHECK_COLUMNS = ['name', 'phone', 'instagram', 'email', 'country', 'labels', 'language', 'notes'] as const;
 const frame = (locale: Locale, title: MessageKey, options: ContactImportPageOptions, body: string, step?: number) =>
   `<section class="contact-import">${back('/app/customers', door(locale, 'contactImport.customers')[0], '', door(locale, 'contactImport.customers')[1])}${flashBanner(options.flash ?? null)}
     <header><h1 class="page">${words(locale, title)}</h1>${step ? `<p class="caption">${words(locale, 'contactImport.step', { n: show.count(locale, step) })}</p>` : ''}</header>${body}</section>`;
@@ -58,7 +58,8 @@ const contactCells = (locale: Locale, contact: ImportedContact) => {
   const ig = contact.fields?.find((f) => f.name === 'Instagram')?.value ?? null;
   const extra = (contact.fields ?? []).filter((f) => f.name !== 'Instagram').map((f) => `${f.name}: ${f.value}`).join(' · ');
   return `<td class="ci-name">${contact.name ? raw(contact.name) : words(locale, 'contactImport.check.unnamed')}</td>
-   <td class="ci-phone">${contact.phone ? `<bdi dir="ltr">${esc(`+${contact.phone}`)}</bdi>` : ig ? `<bdi dir="ltr">${esc(ig)}</bdi>` : ''}</td>
+   <td class="ci-phone">${contact.phone ? `<bdi dir="ltr">${esc(`+${contact.phone}`)}</bdi>` : ''}</td>
+   <td class="ci-instagram"><bdi dir="ltr">${esc(ig ?? '')}</bdi></td>
    <td class="ci-email"><bdi dir="ltr">${esc(contact.email ?? '')}</bdi></td><td class="ci-country">${raw(contact.country ?? null)}</td>
    <td class="ci-labels">${raw((contact.labels ?? []).join(', ') || null)}</td><td class="ci-language">${raw(contact.language)}</td>
    <td class="ci-notes-cell">${notes([contact.notes, extra].filter(Boolean).join(' · ') || null)}</td>`;
@@ -114,21 +115,24 @@ export function renderContactImportCheck(view: ContactImportPreview, locale: Loc
   const additions = view.rows.flatMap(row => row.verdict.kind !== 'to_add' ? [] : [`<tr><td class="ci-tick"><label class="ci-check">
     <input type="checkbox" name="rows" value="${row.row}"${row.verdict.selected ? ' checked' : ''} aria-label="${esc(t(locale, 'contactImport.check.select', { n: show.count(locale, row.row) }))}"></label></td>${contactCells(locale, row.verdict.contact)}</tr>`]).join('');
   const existing = view.rows.flatMap(row => row.verdict.kind !== 'existing' ? [] : [`<li><p>${raw(row.raw.name || row.raw.phone || row.raw.email || null)}</p>
+    <p>${words(locale, row.verdict.contact.phone ? 'contactImport.check.existingWhy' : 'juryG.import.emailMatch')}</p>
     <p>${words(locale, 'contactImport.check.onRecord', { name: row.verdict.customer.name ?? t(locale, 'contactImport.check.unnamed') })}</p></li>`]).join('');
   const refusals = view.rows.flatMap(row => {
     if (row.verdict.kind !== 'refused' && row.verdict.kind !== 'duplicate_in_file') return [];
     const reason = row.verdict.kind === 'refused' ? row.verdict.reason : 'duplicate_in_file';
+    const message = reason === 'ambiguous_existing' && !row.raw.phone.trim()
+      ? 'juryG.import.ambiguousEmail' : REFUSAL_KEY(reason);
     return [`<li><p>${words(locale, 'contactImport.check.row', { n: show.count(locale, row.row) })}</p><div>${notes(CONTACT_IMPORT_COLUMNS.map(k => row.raw[k] ?? '').filter(Boolean).join(' · '))}</div>
-      <p>${words(locale, REFUSAL_KEY(reason), row.verdict.kind === 'duplicate_in_file' ? { n: show.count(locale, row.verdict.firstRow) } : undefined)}</p></li>`];
+      <p>${words(locale, message, row.verdict.kind === 'duplicate_in_file' ? { n: show.count(locale, row.verdict.firstRow) } : undefined)}</p></li>`];
   }).join('');
-  return frame(locale, 'contactImport.check.title', options, `<p>${words(locale, 'contactImport.check.summary', {
+  return frame(locale, 'contactImport.check.title', options, `<p>${words(locale, counts.total === 1 ? 'juryG.import.one' : 'contactImport.check.summary', {
     rows: show.count(locale, counts.total), add: show.count(locale, counts.toAdd), existing: show.count(locale, counts.existing), refused: show.count(locale, counts.refused + counts.duplicateInFile),
   })}</p><form method="post" action="${at(view.importId)}/confirm">
     <section aria-labelledby="contact-toAdd">${heading('toAdd', counts.toAdd)}<div class="ci-actions">
       <button class="btn" type="submit" formaction="${at(view.importId)}/select" name="selection" value="all">${words(locale, 'contactImport.check.tickAll')}</button>
       <button class="btn" type="submit" formaction="${at(view.importId)}/select" name="selection" value="none">${words(locale, 'contactImport.check.untickAll')}</button></div>
       ${additions ? `<table class="ci-table ci-selectable" aria-labelledby="contact-toAdd">${columnsHeader(locale, CHECK_COLUMNS, true)}<tbody>${additions}</tbody></table>` : empty}</section>
-    <section aria-labelledby="contact-existing">${heading('existing', counts.existing)}<p>${words(locale, 'contactImport.check.existingWhy')}</p>${existing ? `<ul class="ci-rows">${existing}</ul>` : empty}</section>
+    <section aria-labelledby="contact-existing">${heading('existing', counts.existing)}${existing ? `<ul class="ci-rows">${existing}</ul>` : empty}</section>
     <section aria-labelledby="contact-refused">${heading('refused', counts.refused + counts.duplicateInFile)}${refusals ? `<ul class="ci-rows">${refusals}</ul>` : empty}</section>
     <p>${words(locale, 'contactImport.check.deleted')}</p><button class="btn send" type="submit">${words(locale, 'contactImport.add')}</button>
     </form><div class="ci-actions">${back(`${at(view.importId)}/columns`, ...backDoor(locale))}

@@ -30,6 +30,7 @@ export type ProfileConversation = {
   readonly id: string; readonly channel: string; readonly done: boolean; readonly at: Date | null; readonly said: string | null;
 };
 export type CustomerProfile = {
+  readonly firstWrote?: Date | null;
   readonly since: Date | null;
   readonly email: string | null;
   readonly phone: string | null;
@@ -60,19 +61,19 @@ export async function loadCustomerProfile(tx: Tx, businessId: BusinessId, client
   const holder = conversationId ? (await sql<{ assigned_to: string | null; snoozed: boolean; done: boolean; active: boolean }>`
     select c.assigned_to, coalesce(c.snoozed_until > now(), false) as snoozed, c.done_at is not null as done, c.is_active as active
       from conversations c where c.id = ${conversationId}::uuid`.execute(tx)).rows[0] ?? null : null;
-  const rate = (await sql<{ asked: number; answered: number }>`
-    select count(*)::int as asked,
+  const rate = (await sql<{ first_wrote: Date | null; asked: number; answered: number }>`
+    select min(m.sent_at) as first_wrote, count(*)::int as asked,
            count(*) filter (where exists (select 1 from messages o where o.conversation_id = m.conversation_id
              and o.direction = 'outbound' and o.sent_at >= m.sent_at))::int as answered
       from messages m join conversations c on c.id = m.conversation_id
      where c.client_id in ${rows} and not c.owner_testing and m.direction = 'inbound' and not m.is_duplicate`.execute(tx)).rows[0];
   const conversations = (await sql<{ id: string; channel: string; done: boolean; at: Date | null; said: string | null }>`
     select c.id::text as id, c.channel, (c.done_at is not null or not c.is_active) as done,
-           (select max(m.sent_at) from messages m where m.conversation_id = c.id) as at,
-           (select coalesce(nullif(m.text_content, ''), m.transcription) from messages m where m.conversation_id = c.id
+           (select max(m.sent_at) from messages m where m.conversation_id = c.id and not m.is_duplicate) as at,
+           (select coalesce(nullif(m.text_content, ''), m.transcription) from messages m where m.conversation_id = c.id and not m.is_duplicate
              order by m.sent_at desc, m.id desc limit 1) as said
       from conversations c where c.client_id in ${rows} and not c.owner_testing
-     order by at desc nulls last limit 4`.execute(tx)).rows;
+     order by at desc nulls last, c.id limit 4`.execute(tx)).rows;
   // The story: three sources, merged and cut here, newest first.
   const story = (await sql<{ kind: StoryKind; at: Date; text: string | null; channel: string; conversation_id: string; order_id: string | null; reference: string | null }>`
     (select 'they' as kind, m.sent_at as at, coalesce(nullif(m.text_content, ''), m.transcription) as text, c.channel,
@@ -124,7 +125,7 @@ export async function loadCustomerProfile(tx: Tx, businessId: BusinessId, client
   const emailHandle = handles.find((h) => h.channel === 'email')?.handle ?? null;
   return {
     involved: { nomi, people: actors.map((a) => ({ name: a.name, isOwner: a.is_owner, gone: a.gone, at: a.at })) },
-    since: who?.since ?? null, email: who?.email ?? emailHandle, phone: who?.phone ?? null, handles,
+    firstWrote: rate?.first_wrote ?? null, since: who?.since ?? null, email: who?.email ?? emailHandle, phone: who?.phone ?? null, handles,
     holder: holder ? { assignedTo: holder.assigned_to, snoozed: holder.snoozed, done: holder.done, active: holder.active } : null,
     people: (await teamPeople(tx, businessId)).map((p) => ({ id: p.id, name: p.name, isOwner: p.isOwner })),
     rate: { asked: rate?.asked ?? 0, answered: rate?.answered ?? 0 },

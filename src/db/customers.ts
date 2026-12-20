@@ -1,9 +1,11 @@
+import { canonicalCountry, countryVariants } from '../core/owner/business.js';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { customerValues, type CustomerValue } from './customerValue.js';
 import { loadCustomerCard, type CustomerCard } from './customerCard.js';
 import { sql, type RawBuilder } from 'kysely';
 import { needsOwnerFor, searchOf } from './buyersList.js';
+import { instagramField } from './customerFields.js';
 import { faceVersions } from './faces.js';
 import { stageFacts, type StageFacts } from './customerStage.js';
 import { customerIdShape, literalLike, readCustomerKeyset, type CustomerPage, type CustomerPageOptions } from './customerPaging.js';
@@ -11,7 +13,7 @@ export type { CustomerPage, CustomerPageOptions } from './customerPaging.js';
 
 export type CustomerDirectoryRow = {
   readonly clientId: string; readonly name: string | null; readonly phone: string | null; readonly email: string | null;
-  readonly photo: string | null; readonly channels: readonly string[]; readonly lastContactAt: Date | null; readonly lastWrote: Date | null;
+  readonly instagram?: string | null; readonly photo: string | null; readonly channels: readonly string[]; readonly lastContactAt: Date | null; readonly lastWrote: Date | null;
   readonly waiting: boolean; readonly conversationId: string | null; readonly value: CustomerValue;
   readonly labels: readonly { readonly id: string; readonly name: string }[];
 };
@@ -30,7 +32,7 @@ export function customerFilters(raw: Partial<Record<(typeof CUSTOMER_FILTER_KEYS
   const pick = <T extends string>(v: string | undefined, set: readonly T[]): T | null => (set as readonly string[]).includes(v ?? '') ? v as T : null;
   const word = (v: string | undefined, re: RegExp): string | null => v && re.test(v) ? v : null;
   return {
-    channel: word(raw.channel, /^[a-z_]{2,20}$/), country: word(raw.country?.toUpperCase(), /^[A-Z]{2}$/),
+    channel: word(raw.channel, /^[a-z_]{2,20}$/), country: word(canonicalCountry(raw.country?.toUpperCase() ?? ''), /^[A-Z]{2}$/),
     language: word(raw.language?.toLowerCase(), /^[a-z]{2}$/), ordered: pick(raw.ordered, ['yes', 'no'] as const),
     seen: pick(raw.seen, CUSTOMER_SEEN), sort: pick(raw.sort, CUSTOMER_SORTS) ?? 'contact',
   };
@@ -50,7 +52,7 @@ export async function customerFilterChoices(tx: Tx, businessId: BusinessId): Pro
            (select array_agg(distinct upper(cl.country) order by upper(cl.country)) from clients cl where cl.business_id = ${businessId}::uuid and cl.country ~ '^[A-Za-z]{2}$') as countries,
            (select array_agg(distinct l order by l) from (select lower(coalesce(cl.preferred_language, cl.stated_language)) as l from clients cl
               where cl.business_id = ${businessId}::uuid) x where l ~ '^[a-z]{2}$') as languages`.execute(tx)).rows[0];
-  return { channels: r?.channels ?? [], countries: r?.countries ?? [], languages: r?.languages ?? [] };
+  return { channels: r?.channels ?? [], countries: [...new Set((r?.countries ?? []).map(canonicalCountry))], languages: r?.languages ?? [] };
 }
 export type CustomerConversation = { readonly id: string; readonly channel: string; readonly active: boolean; readonly lastContactAt: Date | null; readonly waiting: boolean };
 export type CustomerSelection = { readonly card: CustomerCard; readonly conversationId: string | null; readonly conversations: CustomerPage<CustomerConversation>; readonly stage?: StageFacts | null };
@@ -66,6 +68,7 @@ function matching(q: string): RawBuilder<boolean> {
     or exists (select 1 from client_channels cc where cc.client_id = cl.id and regexp_replace(cc.channel_user_id,'[^0-9]','','g') like ${`%${digits}%`})` : sql``;
   return sql<boolean>`(cl.display_name ilike ${pattern} or cl.phone ilike ${pattern} or cl.email ilike ${pattern}
     or exists (select 1 from client_channels cc where cc.client_id = cl.id and cc.channel_user_id ilike ${pattern})
+    or ${instagramField(sql`cl.id`)} ilike ${pattern}
     or exists (select 1 from buyer_labels bl join labels l on l.id = bl.label_id where bl.client_id = cl.id
       and bl.removed_at is null and l.archived_at is null and l.name ilike ${pattern})
     or exists (select 1 from conversations c join conversation_state cs on cs.conversation_id = c.id
@@ -80,7 +83,7 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
   const anyRecord = (cond: RawBuilder<boolean>) => sql<boolean>`exists (select 1 from clients fr where fr.person_id = pm.id and fr.business_id = pm.business_id and ${cond})`;
   const filtered = sql<boolean>`true
     ${f.channel ? sql`and ${anyRecord(sql<boolean>`exists (select 1 from conversations fc where fc.client_id = fr.id and fc.channel = ${f.channel} and not fc.owner_testing)`)}` : sql``}
-    ${f.country ? sql`and ${anyRecord(sql<boolean>`upper(fr.country) = ${f.country}`)}` : sql``}
+    ${f.country ? sql`and ${anyRecord(sql<boolean>`upper(fr.country) = any(${countryVariants(f.country)}::text[])`)}` : sql``}
     ${f.language ? sql`and ${anyRecord(sql<boolean>`lower(coalesce(fr.preferred_language, fr.stated_language)) = ${f.language}`)}` : sql``}
     ${f.ordered === 'yes' ? sql`and ${anyRecord(sql<boolean>`exists (select 1 from orders fo where fo.client_id = fr.id and fo.status <> 'cancelled')`)}`
       : f.ordered === 'no' ? sql`and not ${anyRecord(sql<boolean>`exists (select 1 from orders fo where fo.client_id = fr.id and fo.status <> 'cancelled')`)}` : sql``}
@@ -94,12 +97,12 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
   const carrying = !label ? sql`true` : !customerIdShape(label) ? sql`false`
     : sql`exists (select 1 from buyer_labels bl join labels l on l.id = bl.label_id where bl.client_id = cl.id
       and bl.label_id = ${label}::uuid and bl.removed_at is null and l.archived_at is null)`;
-  type Row = {id:string; name:string|null; phone:string|null; email:string|null; order_at:Date|null; last_at:Date|null; last_wrote:Date|null; waiting:boolean; conversation_id:string|null; channels:string[]};
+  type Row = {id:string; name:string|null; phone:string|null; email:string|null; instagram:string|null; order_at:Date|null; last_at:Date|null; last_wrote:Date|null; waiting:boolean; conversation_id:string|null; channels:string[]};
   const page = await readCustomerKeyset<Row>(tx,sql`
     with real_chats as (
       select c.id,c.client_id,c.channel,${needsOwnerFor(o.viewerId)} as waiting,
         max(m.sent_at) as last_at, max(m.sent_at) filter (where m.direction = 'inbound') as last_wrote
-      from conversations c left join messages m on m.conversation_id = c.id
+      from conversations c left join messages m on m.conversation_id = c.id and not m.is_duplicate
       where c.business_id = ${o.businessId}::uuid and not c.owner_testing group by c.id
     ), activity as (
       -- Block P (0244): one row per PERSON. A person's chats on all their records are its activity.
@@ -111,6 +114,7 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
     select pm.id,pm.display_name as name,
       coalesce(pm.phone,(select o2.phone from clients o2 where o2.person_id = pm.id and o2.phone is not null order by o2.created_at,o2.id limit 1)) as phone,
       coalesce(pm.email,(select o2.email from clients o2 where o2.person_id = pm.id and o2.email is not null order by o2.created_at,o2.id limit 1)) as email,
+      ${instagramField(sql`pm.id`)} as instagram,
       ${orderAt} as order_at,a.last_at,a.last_wrote,
       coalesce(a.waiting,false) as waiting,a.conversation_id::text,coalesce(a.channels,array[]::text[]) as channels
     from clients pm left join activity a on a.person_id = pm.id
@@ -129,7 +133,7 @@ export async function readCustomersPage(tx: Tx, o: CustomersQuery): Promise<Cust
       where bl.business_id = ${o.businessId}::uuid and pc.person_id = any(${ids}::uuid[]) and bl.removed_at is null and l.archived_at is null
       order by k,id`.execute(tx),
   ]);
-  return {...page,q,label,filters:f,rows:page.rows.map((r) => ({clientId:r.id,name:r.name,phone:r.phone,email:r.email,
+  return {...page,q,label,filters:f,rows:page.rows.map((r) => ({clientId:r.id,name:r.name,phone:r.phone,email:r.email,instagram:r.instagram,
     photo:faces.get(r.id) ?? null,channels:r.channels,lastContactAt:r.last_at,lastWrote:r.last_wrote,
     waiting:r.waiting,conversationId:r.conversation_id,value:values.get(r.id)!,labels:labels.rows.filter((l) => l.client_id === r.id).map(({id,name}) => ({id,name}))}))};
 }
@@ -145,7 +149,7 @@ export async function readCustomerSelection(tx: Tx, o: CustomerPageOptions & { r
   if (!card) return null;
   type Row = {id:string;channel:string;active:boolean;order_at:Date|null;waiting:boolean};
   const page = await readCustomerKeyset<Row>(tx,sql`select c.id,c.channel,c.is_active as active,${needsOwnerFor(o.viewerId)} as waiting,
-      (select max(m.sent_at) from messages m where m.conversation_id = c.id) as order_at
+      (select max(m.sent_at) from messages m where m.conversation_id = c.id and not m.is_duplicate) as order_at
     from conversations c where c.business_id = ${o.businessId}::uuid and c.client_id = ${o.clientId}::uuid and not c.owner_testing`,
   ['customer-conversations',o.businessId,authorised.id,o.viewerId ?? null],o);
   // Block P (0244) — the card reads the whole person, so its conversation may be another record's: this page opens

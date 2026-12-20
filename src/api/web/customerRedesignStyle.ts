@@ -79,9 +79,9 @@ export const RECORD_CSS = `
   .rc-ok { background:var(--color-sand); color:var(--color-ink); }
   .rc-ic { inline-size:14px; block-size:14px; flex:none; }
   .rc-ev-b { min-inline-size:0; }
-  .rc-ev-h { display:flex; align-items:center; gap:var(--space-8); margin:0; min-block-size:24px; font-size:var(--font-size-small); font-weight:600; }
+  .rc-ev-h { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); margin:0; min-block-size:24px; font-size:var(--font-size-small); font-weight:600; }
   .rc-ev-h > span:first-child { min-inline-size:0; overflow-wrap:anywhere; }
-  .rc-ev-ch { display:inline-flex; }
+  .rc-ev-ch { display:inline-flex; align-items:center; gap:var(--space-4); }
   .rc-chm { inline-size:14px; block-size:14px; flex:none; }
   .rc-time { margin-inline-start:auto; font-size:var(--font-size-caption); font-weight:500; color:var(--color-ink-secondary); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .rc-said { margin:var(--space-4) 0 0; padding:var(--space-8) var(--space-12); inline-size:fit-content; max-inline-size:100%;

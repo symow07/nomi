@@ -697,7 +697,7 @@ describe('phase 5 · asking first in the product\'s own dialog, not the browser\
     for (const l of LOCALES) {
       const html = shell({ title: 'T', active: 'home', locale: l, path: '/app', bodyHtml: '' });
       // Rule 157: it also carries the three lines it says when a page with unsaved fields is left.
-      expect(html, l).toContain(`<dialog class="ask" aria-labelledby="ask-q" data-ask data-leave-q="${esc(t(l, 'leave.q'))}" data-leave-go="${esc(t(l, 'leave.go'))}" data-leave-stay="${esc(t(l, 'leave.stay'))}"><p class="ask-q" id="ask-q" data-ask-q></p>`);
+      expect(html, l).toContain(`<dialog class="ask" aria-labelledby="confirm-question" data-ask data-leave-q="${esc(t(l, 'leave.q'))}" data-leave-go="${esc(t(l, 'leave.go'))}" data-leave-stay="${esc(t(l, 'leave.stay'))}"><p class="ask-q" id="confirm-question" data-ask-q></p>`);
       expect(html, l).toContain(`data-ask-no autofocus>${t(l, 'common.cancel')}</button>`);
       expect(html, l).not.toMatch(/<dialog[^>]* open/);
     }

@@ -56,7 +56,8 @@ export const SETUP_MINUTES_CSS = String.raw`
  .ci-table .ci-name{grid-column:1;grid-row:1}.ci-table .ci-phone{grid-column:2;grid-row:1}
  .ci-table .ci-language{grid-column:1;grid-row:2}.ci-table .ci-notes-cell,.ci-table td.ci-notes{grid-column:2;grid-row:2}
  .ci-selectable tr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}
- .ci-selectable .ci-tick{grid-column:1;grid-row:1 / span 2}
+ .ci-selectable .ci-tick{grid-column:1;grid-row:1 / span 4}
+ .ci-selectable .ci-instagram:not(:empty){grid-column:2 / -1}
  .ci-selectable .ci-name,.ci-selectable .ci-language{grid-column:2}.ci-selectable .ci-phone,.ci-selectable .ci-notes-cell{grid-column:3}
  .setup-clock li{grid-template-columns:minmax(0,1fr)}
  .setup-clock li>p:last-child:not(.sc-state){grid-column:1}

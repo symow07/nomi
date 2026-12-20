@@ -93,6 +93,12 @@ d('Block P · the same person, on the owner\'s pages', () => {
     const shown = await follow(r, staff);
     expect(shown.body).toContain('Linked. They now show as one customer.');
     expect(shown.body).toContain('Same person, on several accounts');
+    const linked = await admin.query('select id, channel from conversations where client_id = any($1::uuid[])', [[wa, ig]]);
+    expect(linked.rows).toHaveLength(2);
+    for (const thread of linked.rows) {
+      expect(shown.body).toContain(`class="rc-ev-ch" href="/app/inbox/${thread.id}#latest"`);
+      expect(shown.body).toContain(`<bdi>${thread.channel === 'instagram' ? 'Instagram' : 'WhatsApp'}</bdi></a>`);
+    }
     expect(shown.body).toContain(`href="/app/customers/${ig}"`);
     expect(shown.body).toContain(`Linked by Pages staff: ${NAME.toLowerCase()} and ${NAME}`);
     expect(shown.body).toMatch(/\S+ uses details from another record only when/);
