@@ -816,7 +816,7 @@ export function nowSentence(e: EmployeeProfile, locale: Locale, st: ReturnType<t
  */
 export function renderEmployeeScreen(
   screen: EmployeeScreen, e: EmployeeProfile, locale: Locale, flash: Flash | null,
-  ctx?: HerContext, viewer: Viewer = OWNER_VIEW, extras: ScreenExtras = {},
+  ctx?: HerContext, _viewer: Viewer = OWNER_VIEW, extras: ScreenExtras = {},
 ): string {
   const name = assistantName(locale);
   const capName = (c: string) => capabilityName(locale, c);

@@ -3,24 +3,7 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { addDays, dayStart } from '../core/owner/i18n/format.js';
 
-/**
- * 0082 — THE OWNER'S OWN DATES (the design pass, decided 2026-09-29).
- *
- * A date nobody wrote down anywhere else — a photo shoot, a trade fair, a
- * stocktake — put on the calendar by the owner or a colleague (closures are
- * theirs to set as well, rule 11). It belongs to the business, never to a
- * customer. Taking one off archives it (`removed_at`); nothing is deleted.
- */
-
-export type NewEntry = {
-  readonly title: string;
-  /** 'YYYY-MM-DD', the business's day. */
-  readonly day: string;
-  /** 'HH:MM', or null for the whole day. */
-  readonly from: string | null;
-  readonly to: string | null;
-};
-
+/** Manual entries belong to the business. Removing one archives it without deleting customer data. */
 export type EntryProblem = 'title' | 'day' | 'time' | 'order';
 
 const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;

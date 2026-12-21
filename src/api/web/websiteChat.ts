@@ -4,7 +4,7 @@ import { GREETING_MAX, HELLO_CHOICES, QUESTION_MAX, QUESTIONS_MAX, inkOn, type L
 import { SEAL_MARK } from '../../channels/web_chat/widget.js';
 import { esc, deeper } from './layout.js';
 import { t } from './say.js';
-import { setRow, setSection, saveForm, saveActs } from './settingsPage.js';
+import { setRow, saveForm, saveActs } from './settingsPage.js';
 import { icon } from './icons.js';
 import * as show from './values.js';
 import type { Clash, SitePageState } from '../../db/siteReading.js';

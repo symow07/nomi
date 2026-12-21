@@ -5,7 +5,6 @@ import { type Result, ok, err } from './result.js';
 export type BusinessId = Brand<string, 'BusinessId'>;
 export type ClientId = Brand<string, 'ClientId'>;
 export type ConversationId = Brand<string, 'ConversationId'>;
-export type MessageId = Brand<string, 'MessageId'>;
 export type ProductId = Brand<string, 'ProductId'>;
 export type OrderId = Brand<string, 'OrderId'>;
 export type AgentId = Brand<string, 'AgentId'>;

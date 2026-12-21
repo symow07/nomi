@@ -302,11 +302,6 @@ export interface AuditRepo {
   }): Promise<void>;
 }
 
-export type WithTenant = <T>(
-  businessId: BusinessId,
-  fn: (t: Tenant) => Promise<T>,
-) => Promise<T>;
-
 export interface ConversationRepo {
   loadState(id: ConversationId): Promise<ConversationState | null>;
   /** Full replacement of the mutable fields; optimistic on turnCount. */

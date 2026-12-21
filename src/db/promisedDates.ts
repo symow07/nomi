@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
-import { readPromises, type PromiseKind } from '../core/conversation/promises.js';
+import { readPromises } from '../core/conversation/promises.js';
 
 /**
  * 0083 — WHAT A REPLY PROMISED, written when it LEFT (the design pass,
@@ -56,8 +56,3 @@ export async function markPromiseKept(tx: Tx, businessId: string, id: string, by
      where id = ${id}::uuid and business_id = ${businessId}::uuid and kept_at is null and kind <> 'price_end'`.execute(tx);
   return Number(r.numAffectedRows ?? 0) > 0;
 }
-
-export type Promised = {
-  readonly id: string; readonly conversationId: string; readonly kind: PromiseKind;
-  readonly dueOn: string; readonly said: string; readonly saidBy: 'assistant' | 'person'; readonly kept: boolean;
-};

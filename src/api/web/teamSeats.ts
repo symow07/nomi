@@ -12,7 +12,6 @@ import { sendingLabel } from './sendingStatus.js';
 import { TEAM_PAGE as MANAGE_TEAM, TEAM_INVITE_PAGE } from './people.js';
 import { t, tn, assistantName, viewerRole, messagingOff, workspaceFrozen, sendingNow } from './say.js';
 import { flashBanner, type Flash } from './flash.js';
-import { metric, metrics } from './patterns.js';
 import { fieldRow } from './rows.js';
 import { setSection } from './settingsPage.js';
 import { duration } from './reports.js';
@@ -74,10 +73,6 @@ const roleOf = (locale: Locale, p: Pick<SeatPerson, 'isOwner' | 'kind'>): string
 const ONLINE_MS = 5 * 60_000;
 export const isHere = (p: Pick<SeatPerson, 'lastSeenAt'>, now: Date): boolean =>
   p.lastSeenAt !== null && now.getTime() - p.lastSeenAt.getTime() < ONLINE_MS;
-const presence = (locale: Locale, p: Pick<SeatPerson, 'lastSeenAt'>, now: Date): string => isHere(p, now)
-  ? `<span class="ts-here">${esc(t(locale, 'people.online'))}</span>`
-  : `<span class="muted">${esc(p.lastSeenAt ? t(locale, 'people.lastSeen', { when: show.when(locale, p.lastSeenAt, now) }) : t(locale, 'people.notSeen'))}</span>`;
-
 const periodTabs = (locale: Locale, base: string, period: TeamPeriod): string =>
   `<div class="tabs ts-tabs">${(['today', 'week', 'month'] as const).map((p) =>
     `<a class="tab${p === period ? ' on' : ''}"${p === period ? ' aria-current="page"' : ''} href="${esc(p === 'week' ? base : `${base}?period=${p}`)}">${esc(t(locale, `reports.period.${p}`))}</a>`).join('')}</div>`;

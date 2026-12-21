@@ -19,7 +19,7 @@ import { workspaceZone } from './zone.js';
 import { flashBanner, type Flash } from './flash.js';
 import { loadTranscriptWindow } from '../../db/transcript.js';
 import { approvalCard, workingLine, orderCard, loadConversationDetail, bubbleClass, speakerOf, type ConversationDetail } from './inbox.js';
-import { expectTotal, readinessOf, type ChecklistItem, type PracticeTotal } from '../../db/practiceChecklist.js';
+import { expectTotal, type ChecklistItem, type PracticeTotal } from '../../db/practiceChecklist.js';
 import { unitLabel } from './products.js';
 import { formatList } from '../../core/owner/i18n/format.js';
 import { refreshPractice, practiceConversation, activePracticeConversation, practiceRefusal, countPracticeLine, type PracticeRefusal, type PracticeSettings } from '../../db/practice.js';
@@ -372,8 +372,6 @@ export type PracticeChecklistView = {
 
 export function renderPracticeChecklist(c: PracticeChecklistView, locale: Locale, shownAbove: readonly ChecklistItem[] = []): string {
   const name = assistantName(locale);
-  // B16 — the one count, as Ready for customers, Getting ready and Going live say it.
-  const { done, total } = readinessOf(c.items, c.seen);
   // D12 — an item a "Try this" button stands for ticks there, beside its button; this card keeps the rest.
   const rows = c.items.filter((i) => !shownAbove.includes(i)).map((i) => {
     const ok = c.seen.has(i);

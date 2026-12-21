@@ -38,9 +38,6 @@ import { flashTone } from '../../core/owner/flashTone.js';
 import { esc, deeper } from './layout.js';
 import { t } from './say.js';
 
-/** Good news, or a refusal. Nothing in between — two tones is a decision, not a palette. */
-export type FlashTone = 'ok' | 'bad';
-
 /**
  * A notice as a PAGE receives it: already in the reader's language, and toned.
  *

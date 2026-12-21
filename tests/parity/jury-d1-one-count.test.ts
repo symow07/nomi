@@ -50,12 +50,9 @@ describe('D1 · no other page counts readiness', () => {
   // The counters the jury found, as the catalogue spells them. Only the one list may say a readiness count.
   const COUNTERS = ['nav.setup.progress', 'today.setup.line', 'guide.progress', 'hs.count', 'hs.progress', 'pilot.ready.count',
     'practice.checklist.count', 'practice.scripted.count', 'runbook.practice.count', 'setupList.progress'];
-  // Waiting on their owners, named so the list can only shrink: Settings' home rows (thread S rebuilds them, S1);
-  // pilot.ts and guide.ts hold the old renderers that no route calls (deleted with D3, tools/symbol-baseline.json).
-  const PENDING = new Set(['settings.ts', 'pilot.ts', 'guide.ts']);
   it('no page but Getting started uses a readiness count', () => {
     const dir = new URL('../../src/api/web/', import.meta.url);
-    const users = readdirSync(dir).filter((f) => f.endsWith('.ts') && !PENDING.has(f)).filter((f) => {
+    const users = readdirSync(dir).filter((f) => f.endsWith('.ts')).filter((f) => {
       const src = readFileSync(new URL(f, dir), 'utf8');
       return COUNTERS.some((k) => src.includes(`'${k}'`));
     });

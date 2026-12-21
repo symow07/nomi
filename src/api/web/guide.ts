@@ -2,7 +2,7 @@ import { t, assistantName } from './say.js';
 import { esc, deeper, fallbackHtml, labelLang } from './layout.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
-import { type NamesWanted, type SetupStep } from '../../db/setup.js';
+import { type SetupStep } from '../../db/setup.js';
 import { STEP_LINK } from './onboarding.js';
 import { GO_LIVE_HREF, type GoLiveStepKey } from '../../db/goLive.js';
 import { SETUP_MILESTONE_KEYS, type SetupMilestones, type SetupMilestoneKey } from '../../core/onboard/setupMinutes.js';
@@ -22,20 +22,7 @@ export const WRITTEN_PATH_STEPS: ReadonlySet<SetupStep> = new Set(['profile', 'p
 export const captionKeys = (step: SetupStep): MessageKey[] =>
   Array.from({ length: CAPTIONS_PER_STEP }, (_, i) => `guide.${step}.cap.${i + 1}` as MessageKey);
 
-export type GuideView = {
-  readonly steps: readonly { readonly step: SetupStep; readonly done: boolean }[];
-  readonly next: SetupStep | null;
-  /** 2026-10-14 — what the products step still waits for: a name in each served language with its own script. */
-  readonly names?: readonly NamesWanted[];
-};
-
 export type SetupMilestonesOptions = { readonly now: Date; readonly canManage: boolean };
-/** Existing callers remain valid; the timed view requires both its facts and an injected clock. */
-export type GuideOptions = { readonly embedded?: boolean } & (
-  | { readonly milestones: SetupMilestones; readonly now: Date; readonly canManage: boolean }
-  | { readonly milestones?: undefined; readonly now?: undefined; readonly canManage?: undefined }
-);
-
 /** Node 22 has no DurationFormat. These are static elapsed units, never a running timer, in the page's language. */
 const INTL_TAG: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ar: 'ar-u-nu-latn', es: 'es', fr: 'fr' };
 function setupElapsed(locale: Locale, milliseconds: number): string {

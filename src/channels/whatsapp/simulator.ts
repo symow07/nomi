@@ -74,7 +74,6 @@ export type SignedWebhook = {
   readonly payload: unknown;
 };
 
-export const SIM_PHONE_NUMBER_ID = 'SIM_PNID_1';
 const SIM_BUYER = '971500000001';
 
 /**

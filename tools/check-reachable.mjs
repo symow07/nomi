@@ -190,18 +190,8 @@ if (process.argv.includes('--inventory')) {
 }
 
 
-// ── Symbol mode: which EXPORTS has nothing called? Report only, exit 0. ─────
-//
-// The last hole in "nothing half-wired", and the one every instance so far has
-// slipped through: this checker measures MODULES. `security/credentials.ts` is
-// reachable — the worker imports `redactSecrets` — while `encryptSecret` and
-// `decryptSecret` have no caller anywhere in src/. channel_credentials is
-// written and never read, and CREDENTIAL_KEY guards data nothing decrypts. A
-// module-level walk cannot see that by construction.
-//
-// References are resolved from IMPORT BINDINGS, not by grepping for names: a
-// name that merely appears in another file proves nothing, and this repo has
-// been bitten by text-matching checks before.
+// A reachable module can still export unused functions. Check named imports
+// and re-exports, and enforce the baseline when --ratchet is set.
 if (process.argv.includes('--symbols')) {
   const files = walk('src').map((f) => relative('.', f));
 
@@ -221,7 +211,7 @@ if (process.argv.includes('--symbols')) {
     return out;
   };
 
-  /** Every named binding a file imports, keyed by the resolved source file. */
+  /** Named imports and re-exports, including test harness entry points, keyed by the resolved source file. */
   const importBindings = (file) => {
     const src = readFileSync(file, 'utf8');
     const pairs = [];
@@ -238,7 +228,7 @@ if (process.argv.includes('--symbols')) {
       }
       return relative('.', target);
     };
-    const re = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"`](?:\$\{root\})?([^'"`]+)['"`]/g;
+    const re = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"`](?:\$\{root\})?([^'"`]+)['"`]/g;
     for (const m of src.matchAll(re)) {
       const target = resolve(m[2]);
       if (!target) continue;

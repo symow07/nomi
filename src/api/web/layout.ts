@@ -3207,17 +3207,10 @@ const withType = (locale: Locale, html: string): string => html.replace(TYPE_SLO
  */
 const LIVE_JS = asset('live', 'js', LIVE_SCRIPT);
 
-/**
- * THE ADVISOR'S ORB (2026-10-07) — the drawing core of `thinking-orbs` 0.3.2 (MIT, Jakub Antalik), vendored
- * byte for byte in assets/vendor/thinking-orbs/0.3.2/ (its README: where it came from, its digests, and why
- * the package itself is not a dependency — its React wrapper, and React, never reach the app). Plain canvas
- * geometry; it imports nothing. Served like the script, at an address named by its content, and linked by NO
- * page: the one script imports it on the advisor's page only (advisor.ts names it on the form), once that page
- * has loaded. tests/parity/advisor-orb.test.ts.
- */
+// Keep the licensed orb asset registered for tabs opened before the Assistant redesign.
 const ORB_DIR = new URL('../../../assets/vendor/thinking-orbs/0.3.2/', import.meta.url);
 /** Every copy carries the library's notice (its MIT licence asks it): the licence, then the core, unchanged. */
-const ORB_JS = asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core, unchanged below this note.\n${
+asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core, unchanged below this note.\n${
   readFileSync(new URL('LICENSE', ORB_DIR), 'utf8')}*/\n${readFileSync(new URL('index-B8WsUNf5.js', ORB_DIR), 'utf8')}`);
 /**
  * THE PICTURE OF AN ANSWER (2026-11-26) — the file that joins a picture's boxes with ribbons and moves them

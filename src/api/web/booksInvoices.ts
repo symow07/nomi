@@ -206,7 +206,7 @@ function issuerDetails(locale: Locale, issuer: BooksDocumentContext['issuer'], i
  * logo (or its name, set large) on one side; the document's name, its number and its dates on the other, as a short
  * list a customer scans. The logo is served from the books' own address, signed in.
  */
-function paperHead(locale: Locale, opts: BooksDocumentContext, title: string, meta: readonly (readonly [string, string])[]): string {
+function paperHead(opts: BooksDocumentContext, title: string, meta: readonly (readonly [string, string])[]): string {
   const name = opts.issuer?.name ?? '';
   const brand = opts.logo
     ? `<img class="bd-logo" src="/app/books/logo?v=${esc(opts.logo)}" alt="${esc(name)}" />`
@@ -303,7 +303,7 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
     [t(locale, 'invoiceLook.currency'), `<bdi>${esc(v.currency)}</bdi>`]];
   // The page (the owner, 2026-12-11: "this entire page should be more up to date"): the paper on the left, and beside
   // it on a wide screen what the owner does with it — record a payment, send it, its payments and credit notes.
-  return `<section class="book-doc-page"><div class="bd-outside">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}</div>${summary}<div class="bd-layout"><div class="bd-paper"><article class="book-document">${paperHead(locale, opts, title, meta)}<div class="bd-parties">${issuerDetails(locale,opts.issuer,issued,false)}<section>${billedTo(locale, v.billedTo, false)}</section></div>
+  return `<section class="book-doc-page"><div class="bd-outside">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}</div>${summary}<div class="bd-layout"><div class="bd-paper"><article class="book-document">${paperHead(opts, title, meta)}<div class="bd-parties">${issuerDetails(locale,opts.issuer,issued,false)}<section>${billedTo(locale, v.billedTo, false)}</section></div>
     <div class="bd-lines"><table>
       <thead><tr><th scope="col">${esc(t(locale, 'books.entry.label'))}</th><th scope="col">${esc(t(locale, 'books.invoice.quantity'))}</th>
         <th scope="col">${esc(t(locale, 'books.invoice.unitPrice'))}</th><th scope="col">${esc(t(locale, 'booksDocs.tax'))}</th>
@@ -573,7 +573,7 @@ export function renderCreditNote(locale: Locale, viewer: Who, c: CreditNoteView,
     <dl class="bd-sum-facts"><div><dt>${esc(t(locale, 'booksCredit.total'))}</dt><dd><strong>${money(locale, c.total, c.currency)}</strong></dd></div>
       <div><dt>${esc(t(locale, 'booksCredit.against'))}</dt><dd><a href="${invoiceHref}"><bdi>${esc(c.invoiceKey)}</bdi></a></dd></div>
       <div><dt>${esc(t(locale, 'booksInvoice.state'))}</dt><dd>${pill}</dd></div></dl>${effect}</header>`;
-  return `<section class="book-doc-page"><div class="bd-outside">${back(invoiceHref,t(locale,'books.credit.against',{invoice:c.invoiceKey}))}</div>${summary}<article class="book-document">${paperHead(locale, opts, title, [[t(locale, 'books.entry.date'), day(locale, c.issueDate)],
+  return `<section class="book-doc-page"><div class="bd-outside">${back(invoiceHref,t(locale,'books.credit.against',{invoice:c.invoiceKey}))}</div>${summary}<article class="book-document">${paperHead(opts, title, [[t(locale, 'books.entry.date'), day(locale, c.issueDate)],
       [t(locale, 'invoiceLook.against'), `<bdi>${esc(c.invoiceKey)}</bdi>`], [t(locale, 'invoiceLook.currency'), `<bdi>${esc(c.currency)}</bdi>`]])}<div class="bd-parties">${issuerDetails(locale,opts.issuer,c.state==='issued',false)}<section>${billedTo(locale,c.billedTo,false)}</section></div>
     <p class="bd-reason"><bdi>${esc(c.reason)}</bdi></p><div class="bd-lines"><table>
       <thead><tr><th scope="col">${esc(t(locale, 'books.entry.label'))}</th><th scope="col">${esc(t(locale, 'books.invoice.quantity'))}</th>

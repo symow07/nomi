@@ -168,15 +168,9 @@ import { sendHelpdeskCase, takeHelpdeskReply, type HelpdeskJob } from './pipelin
 import { helpdeskSigner } from './channels/email/helpdeskRef.js';
 
 /**
- * PRODUCTION ENTRYPOINT (audit C1). Composes existing components — worker,
- * ingress, channel store, outbound drive — into the one process `npm start`
- * runs. No business logic lives here; only wiring.
- *
- * Routes mounted: GET/POST /webhook/whatsapp + GET /health. Tenant identity
- * comes exclusively from the channel credential (phone_number_id) — never from
- * anything a caller supplies. The /shadow/turn server that once broke that rule
- * (it read business_id from the request body, safe only for the trusted n8n
- * caller) was never mounted, and was deleted with n8n in M28.
+ * Compose the web app, channel ingress, workers and outbound delivery.
+ * Resolve WhatsApp tenants from registered channel credentials. Never
+ * accept a business ID from the incoming webhook body.
  */
 
 /** ── Env: validate names and shapes; never print values ─────────────────── */

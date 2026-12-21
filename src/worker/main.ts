@@ -58,8 +58,7 @@ import { loadKeyBook, reportKeyAnswered, reportKeyFailed } from '../db/modelKeys
 import { decryptSecret, deriveKey } from '../security/credentials.js';
 
 /**
- * Entrypoint 2: the worker, the only engine since n8n was deleted (M28).
- * `businesses.engine` is still written ('service') and routes nothing.
+ * Process one inbound job inside its tenant transaction.
  *
  * One inbound job = one turn:
  *   lock conversation → computeTurn → commitTurn → enqueue effects.
@@ -465,12 +464,7 @@ export async function startWorker(
         singletonKey: `${input.businessId}:${alertKind}:${input.conversationId}`,
       });
     }
-    // NOTE: an `order.effects` job used to be enqueued here. Nothing ever
-    // consumed it, so every confirmed order left a job to sit until pg-boss
-    // expired it — and an expired job is what the dead-letter handler turns
-    // into an owner alert. The producer went first; the queue itself was
-    // deleted in M28. The order is already persisted by commitTurn; when there
-    // are real post-order effects, add the consumer and the producer together.
+    // commitTurn persists the order. Only enqueue effects with a registered consumer.
   };
 
   /**

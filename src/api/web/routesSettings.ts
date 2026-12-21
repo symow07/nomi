@@ -59,11 +59,10 @@ import {
   TEAM_LINK_ACTION,
 } from './people.js';
 import {
-  addAssistantFromForm, archiveAssistantById, assistantFlash, loadAssistants, updateAssistantFromForm,
+  addAssistantFromForm, archiveAssistantById, assistantFlash, updateAssistantFromForm,
 } from './assistants.js';
 import { randomBytes } from 'node:crypto';
 import { booksMay, mayDo, validatePerson } from '../../core/conversation/people.js';
-import { NAME_HOME } from './employee.js';
 import { loadCustomerFile } from './conversations.js';
 import { labelsBlock, customerFacts } from './panes.js';
 import { loadCalendar } from '../../db/calendar.js';

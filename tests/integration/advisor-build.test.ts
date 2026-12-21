@@ -79,8 +79,8 @@ d('the advisor batch · facts from read-only reads, worded under the check (requ
       params: { period: null, customer: null, product: null, reference: null, ...o.params } } as import('../../src/advisor/reads.js').ReadCtx;
   };
   const ask = async (question: string, model: AdvisorModel, o: { biz?: string; locale?: import('../../src/core/owner/i18n/locale.js').Locale } = {}) => {
-    const { answerQuestion } = await import('../../src/advisor/answer.js');
-    return answerQuestion({ db: ro, model, businessId: o.biz ?? BIZ, viewerId: 'owner', locale: o.locale ?? 'en', now: new Date() }, question);
+    const { answerFollowUp } = await import('../../src/advisor/answer.js');
+    return (await answerFollowUp({ db: ro, model, businessId: o.biz ?? BIZ, viewerId: 'owner', locale: o.locale ?? 'en', now: new Date() }, question, [])).answer;
   };
   /** The next transaction id the database would hand out: where a window of writing starts. */
   const horizon = async () => BigInt((await sql<{ x: string }>`select pg_snapshot_xmax(pg_current_snapshot())::text as x`.execute(db)).rows[0]!.x);

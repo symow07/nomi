@@ -121,18 +121,6 @@ export type ContactImportConfirmResult = {
   readonly refused: number;
 };
 
-/**
- * Request-only fields: a token OR a complete client ID/secret pair, used once.
- * Never persist, log or pass this type to a renderer. The reader offers only
- * ACTIVE products and checks the shop currency against the workspace's currency.
- */
-export type ShopifyFormFields = {
-  readonly address: string;
-  readonly token: string;
-  readonly client_id: string;
-  readonly client_secret: string;
-};
-
 export type ShopifyRefusal =
   | 'password_protected'
   | 'shop_not_permitted'
@@ -176,4 +164,3 @@ export type SetupMilestones = {
 
 export const SETUP_MILESTONE_KEYS = ['productsIn', 'contactsIn', 'channelConnected', 'firstReply'] as const;
 export type SetupMilestoneKey = typeof SETUP_MILESTONE_KEYS[number];
-

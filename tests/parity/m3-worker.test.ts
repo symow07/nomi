@@ -242,13 +242,6 @@ describe('M3 · webhook ingress', () => {
   });
 });
 
-/*
- * M34.8 — the 测试连接 flow block was deleted with src/channels/testflow.ts.
- * Its five probes were superseded by testChannel(), which reads stored channel
- * health; its one surviving rule — a broken foundation never reads as
- * "all good" — is ported to m3-compliance.test.ts against the live mapping.
- */
-
 /* ── Security: encryption, redaction, no leakage ─────────────────────────── */
 describe('M3 · credential security', () => {
   const key = deriveKey('a-solid-passphrase-for-tests');

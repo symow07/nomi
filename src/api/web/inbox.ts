@@ -996,13 +996,8 @@ function cardReadingOf(
 
 export async function loadConversationDetail(
   db: Db, businessIdRaw: string, conversationId: string,
-  /**
-   * Injected, like every other clock on this surface. It was `new Date()`
-   * inside the loader, which is the shape that produces a test passing all day
-   * and failing once at a boundary — and the shape this repo already avoids
-   * everywhere else: the ROUTE reads the clock, the loader is given it.
-   */
-  now: Date = new Date(),
+  // Preserve the clock argument for callers that pass a transcript cursor after it.
+  _now?: Date,
   /**
    * CC-25 — the request's `before`, as it arrived: the cursor for an older
    * window of the transcript. Anything that is not one is the newest window.
@@ -1339,17 +1334,6 @@ export const buyerWho = (locale: Locale, buyer: string | null, country: string |
  * it were a word.
  */
 export const channelName = (locale: Locale, c: string): string => t(locale, `conv.channel.${c}` as MessageKey);
-
-/**
- * Where the customer writes: the channel's word, and their address on it where
- * it is one a person reads (a number, an e-mail) — the customer panel's line
- * and the catch-up strip's, drawn once. A WhatsApp number is stored as its
- * digits and shown the way it is dialled. Phase 9 — an address reads left to
- * right in every language: a bare <bdi> has no letter to go by, and Arabic put
- * the + last.
- */
-export const reachedOn = (locale: Locale, channel: string, address: string | null): string =>
-  `${esc(channelName(locale, channel))}${address ? ` <bdi dir="ltr">${esc(channel === 'whatsapp' && /^\d+$/.test(address) ? `+${address}` : address)}</bdi>` : ''}`;
 
 /**
  * THE WARMTH RUN, phase 5 — whose words a line of the transcript is: the
@@ -2523,37 +2507,7 @@ const FEW_CHARS = 600;
 const CU_SEP = '&nbsp;· ';
 
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 5 — THE CATCH-UP STRIP. Whoever opens a
- * conversation may never have seen it: the owner, or whoever runs the
- * socials. Above the messages, in the first screen on a phone, it says who
- * this is, where they write, what they have bought and spent, and where things
- * stand now.
- *
- *   - Their face, which opens their card (`faceLink`), and their name — the
- *     page's one heading, drawn as the header always drew it (`buyerWho`).
- *   - Where they write (`reachedOn`, the panel's own line); what they bought —
- *     the products of their orders that stand, "Canvas tote ×2, Apron" — and
- *     what they spent (`customerValues`), or "Nothing bought yet"; what this
- *     conversation is about, when it is not something they bought: "Asked
- *     about LED String Lights 10m, 5,000 pcs" (the conversation's product and
- *     quantity, else the panel's reading or the newest price worked out for
- *     them); "Regular" when Nomi counts them one.
- *   - The fix wave (w4-conversation-05, -15): a customer who bought nothing
- *     had no line about buying at all, and the product under the strip was
- *     unlabelled — bought, or asked about? — and repeated what "Bought" named.
- *     It is the strip's own labelled line now, said once.
- *   - THE STATE OF PLAY (`stateOfPlay`, pure, its precedence in one place):
- *     the pill says who it waits for — "Needs you" whenever the Buyers list
- *     puts them under it, in its words; otherwise who holds the conversation,
- *     as the header said — and the line after it says why, or what happened
- *     last.
- *
- * The rest of the customer stays in the panel beside the conversation on a
- * wide screen; the strip does not repeat it on a phone. Right to left, the
- * face sits at the start (the right) and every name, figure and address is
- * isolated.
- */
+// Summarize who needs to act before the transcript, including on small screens.
 function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: Viewer): string {
   const c = d.catchUp ?? null;
   const who = d.buyer ?? t(locale, 'common.buyer');

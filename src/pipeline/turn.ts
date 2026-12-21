@@ -338,7 +338,7 @@ export type TurnResult = {
   /**
    * Rule 153 (0272) — the answer bank (the owner: "Nomi learns from everything"). `frame`: how this turn's question
    * is filed (null when the writer's place was never reached, or no question words); `whyNot`: why its reply may never
-   * be said to another customer (NOT_REUSABLE); `written`: the writer's reply as it stands, or null; `refused`: every
+   * be said to another customer; `written`: the writer's reply as it stands, or null; `refused`: every
    * attempt of the writer's that a guard refused, or that a hand-off replaced, with why; `used`: the kept answer this
    * reply said again. commitTurn keeps them all. Absent on results built before the bank.
    */

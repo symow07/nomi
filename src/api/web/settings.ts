@@ -365,40 +365,6 @@ export const menuGroup = (id: string, title: string | null, rows: readonly strin
     : `<section class="sgroup" aria-labelledby="sg-${id}"><h2 class="sgroup-h" id="sg-${id}">${esc(title)}</h2>
         <ul class="scard">${rows.join('')}</ul></section>`;
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 7 — SETUP: how the app is wired for the
- * owner, as a menu of two short cards (it was six labelled groups, a search
- * and a switch). Setting up: the guide and its steps, what is checked before
- * going live, alerts on this phone, the language. Your account: who works
- * here, how you sign in, billing, your data.
- *
- * What is ABOUT the business moved to My business, its one home: the profile,
- * the kind of business, How you sell — and where customers reach you, which
- * is a fact about this business and where an owner looks for it. The five
- * steps of setting up are one tap down, on Getting started (`/app/guide`),
- * the row that says how many are done; the channels step there opens My
- * business's channels screen (`STEP_LINK`). The search went with the length:
- * eight rows in two cards are read faster than they are searched. Log out is
- * Settings' foot.
- */
-export type SetupView = {
-  /** How many people work here. */
-  readonly people: number;
-  /** Phase 3 — alerts on this person's phones: whether this installation can send them, and how many phones. */
-  /** The warmth run, phase 8 — `way`: how notifications reach this reader now (null: nothing does). */
-  readonly alerts?: { readonly available: boolean; readonly phones: number; readonly way?: 'email' | 'browser' | 'whatsapp' | null } | null;
-  /** Phase 3 — how this person signs in: their e-mail, or the access code when they have no login. */
-  readonly signIn?: { readonly email: string | null } | null;
-  /** Phase 3 — billing as it stands (the owner's); null for staff. */
-  readonly billing?: { readonly configured: boolean; readonly exempt: boolean; readonly status: string } | null;
-  /** Phase 3 — customers' deletion requests waiting for the owner; null for staff. */
-  readonly dataWaiting?: number | null;
-  /** Phase 7 — who is looking. Who works here, billing and your data are the owner's pages (rule 11). Absent: the owner. */
-  readonly viewer?: Viewer;
-  /** 0130 — this person's advisor history is kept now. Absent: it is not. */
-  readonly advisorKept?: boolean;
-};
-
 /** The business profile, on its own page (it was inline among Setup's doors). */
 /** TZ — the workspace's zone and the country its choices come from. */
 export type ZoneChoice = { readonly zone: string; readonly country: string | null };

@@ -13,7 +13,6 @@ import { readCustomerOrdersPage } from '../../db/customerOrders.js';
 import { renderCustomers, customerArea, CUSTOMER_EXPORT_MAX } from './customers.js';
 import { suggestedPairs } from '../../db/persons.js';
 import { renderCustomerOrders } from './customerOrders.js';
-import { readAttention } from './operations.js';
 import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { foldDoors } from './folds.js';
 import { contactImportScope } from './contactImportRoutes.js';
@@ -59,7 +58,6 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     customerQuery,
     facts,
     flashTo,
-    herContext,
     keptFrom,
     localeOf,
     movedPage,

@@ -48,12 +48,6 @@ import { sellsByQuantity } from '../../core/owner/sellingStyle.js';
 /** Where a fact on this page came from. Buyer-facing, so no table names. */
 export type FactSource = 'catalogue' | 'taught' | 'authorised';
 
-export type ProofFact = {
-  readonly label: string;
-  readonly value: string;
-  readonly source: FactSource;
-};
-
 export type ProofView = {
   readonly seller: string;
   readonly productName: string;

@@ -111,18 +111,18 @@ export async function statementGaps(tx: Tx, businessId: string, day: string): Pr
   return r.rows[0]?.n ?? 0;
 }
 
-export const lockTo = (tx: Tx, businessId: string, day: string, by: string) =>
+export const lockTo = (tx: Tx, _businessId: string, day: string, by: string) =>
   attempt(tx, 'lock_to', async () => { await sql`select books_lock_to(${day}::date, ${by})`.execute(tx); return { kind: 'done' as const }; });
 
 /** D10 — a year's lock moved back (or lifted): the owner's, with a reason; never below the start, nor past Avis 24's ceiling. */
-export const reopenTo = (tx: Tx, businessId: string, yearId: string, day: string | null, by: string, reason: string) =>
+export const reopenTo = (tx: Tx, _businessId: string, yearId: string, day: string | null, by: string, reason: string) =>
   attempt(tx, 'reopen_to', async () => { await sql`select books_reopen_year(${yearId}::uuid, ${day}::date, ${by}, ${reason})`.execute(tx); return { kind: 'done' as const }; });
 
 /** D10 — the books begin: once, the day and the period length, by the owner. */
-export const startBooks = (tx: Tx, businessId: string, day: string, length: 'month' | 'quarter', by: string) =>
+export const startBooks = (tx: Tx, _businessId: string, day: string, length: 'month' | 'quarter', by: string) =>
   attempt(tx, 'books_start', async () => { await sql`select books_start(${day}::date, ${length}, ${by})`.execute(tx); return { kind: 'done' as const }; });
 
-export const closeYear = (tx: Tx, businessId: string, p: { readonly yearId: string; readonly resultAccountId: string; readonly journalId: string;
+export const closeYear = (tx: Tx, _businessId: string, p: { readonly yearId: string; readonly resultAccountId: string; readonly journalId: string;
   readonly by: string; readonly label: string; readonly ref: string }) =>
   attempt(tx, 'close_year', async () => {
     const e = (await sql<{ e: string | null }>`select books_close_year(${p.yearId}::uuid, ${p.resultAccountId}::uuid, ${p.journalId}::uuid, ${p.by}, ${p.label}, ${p.ref})::text as e`
