@@ -120,6 +120,11 @@ d('billing resilience, through production, against a provider that refuses for b
   /** Send one job to a queue and wait until it has run. */
   const runJob = async (queue: string) => {
     const id = await prod.boss.send(queue, {});
+    // Wake the real worker after enqueueing. Five 30-second polls plus a scheduled
+    // sweep can otherwise consume the whole test budget before the last reading.
+    for (const worker of prod.boss.getWipData()) {
+      if (worker.name === queue) prod.boss.notifyWorker(worker.id);
+    }
     await until(async () => ((await sql<{ state: string }>`select state from pgboss.job where id = ${id}::uuid`
       .execute(prod.db)).rows[0]?.state === 'completed' ? true : undefined), `${queue} to run`);
   };
