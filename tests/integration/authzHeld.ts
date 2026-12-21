@@ -52,11 +52,12 @@ export async function heldBy(
 ): Promise<Map<string, Held>> {
   const out = new Map<string, Held>();
   if (theirs.size === 0) return out;
-  const any = `(${[...theirs].join('|')})`;
+  // Every UUID contains a hyphen. Leave exact membership to onlyTypedLabels,
+  // which already checks every UUID against the set on the full value.
   for (const s of scopes) {
     const rows = (await admin.query(`select k.key as col, k.value as v
         from ${s.table} x cross join lateral jsonb_each_text(to_jsonb(x)) k
-        where (${s.where}) and k.value ~* $2`, [w, any])).rows as { col: string; v: string }[];
+        where (${s.where}) and strpos(k.value, '-') > 0`, [w])).rows as { col: string; v: string }[];
     for (const r of rows) {
       if (onlyTypedLabels(r.col, r.v, theirs)) continue;
       const key = `${s.table}.${r.col}`;

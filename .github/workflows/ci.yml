@@ -85,6 +85,10 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: nomi
         ports: ['5432:5432']
+        # The sequential authorization walk makes hundreds of thousands of database
+        # round trips. Share the same Postgres socket to bypass Docker's TCP proxy.
+        volumes:
+          - /tmp/nomi-authz-pg:/var/run/postgresql
         # Without this the first migration can race the server's own startup.
         options: >-
           --health-cmd "pg_isready -U postgres"
@@ -102,6 +106,7 @@ jobs:
       # A fresh Postgres per job, so this run owns every queued job in it
       # (tests/integration/alerts-go-with-file.setup.ts acts only then).
       NOMI_TEST_DB_OWNED: '1'
+      AUTHZ_WALK_SOCKET: /tmp/nomi-authz-pg
       AUTHZ_WALK_REPORT: /tmp/authz-walk-report.json
 
     steps:

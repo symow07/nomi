@@ -51,8 +51,16 @@ import { SCENARIOS } from '../../src/trust/scenarios.js';
  * know), the public token pages and the web chat, the signed provider webhooks, and providers this composition does
  * not configure. Those are named in the audit's report.
  */
-const DATABASE_URL = process.env['DATABASE_URL'];
-const ADMIN_URL = process.env['MIGRATE_DATABASE_URL'];
+// Keep both roles and the database from the harness. Only the transport changes in CI.
+function walkUrl(raw: string | undefined) {
+  const socket = process.env['AUTHZ_WALK_SOCKET'];
+  if (!raw || !socket) return raw;
+  const url = new URL(raw);
+  url.searchParams.set('host', socket);
+  return url.href;
+}
+const DATABASE_URL = walkUrl(process.env['DATABASE_URL']);
+const ADMIN_URL = walkUrl(process.env['MIGRATE_DATABASE_URL']);
 const d = DATABASE_URL && ADMIN_URL ? describe : describe.skip;
 const RUN = randomUUID().replace(/-/g, '').slice(0, 7);
 const NS_A = `a${RUN}`;
@@ -971,6 +979,7 @@ d('Authorization audit · A\'s owner on every route with B\'s ids (requires DATA
 
   const look = (where: string, res: { body: string; headers: Record<string, unknown>; statusCode: number }) => {
     calls++; passCalls[pass] = (passCalls[pass] ?? 0) + 1;
+    if (calls % 10000 === 0 && process.env['AUTHZ_WALK_REPORT']) console.log('Authorization walk', pass, calls, 'requests');
     statuses.set(res.statusCode, (statuses.get(res.statusCode) ?? 0) + 1);
     if (res.statusCode >= 500) errors.push(`${pass}: ${where} → ${res.statusCode}`);
     // Nothing of B shown, in words OR in bytes (F2). The marker is looked for in the raw answer (a page, JSON, a CSV,
