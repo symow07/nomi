@@ -16,4 +16,6 @@ unset DATABASE_URL MIGRATE_DATABASE_URL OWNER_ACCESS_CODE
 # demo.sh resets its scratch directory. Never reuse a caller-supplied path.
 scratch=$(mktemp -d /tmp/nomi-demo.XXXXXX)
 export SK="$scratch/run"
+export DEMO="${DEMO:-university}"
+unset SERVE_ONLY
 exec bash tools/demo.sh --foreground

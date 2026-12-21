@@ -21,10 +21,12 @@ CODE="${OWNER_ACCESS_CODE:-smoke-code}"
 SK="${SK:-/tmp/yf-run}"                 # scratch: ephemeral PG data + logs + HTML
 BASEURL="http://127.0.0.1:${APPPORT}"
 # Whose workspace the owner signs in to: the beauty brand (jury fix L1), or DEMO=home for the homeware shop.
+DB_NAME=nomi
 case "${DEMO:-beauty}" in
+  university) DEMO_BUSINESS="2e5a0000-0000-4000-8000-b00000000001"; DB_NAME=showcase_university ;;
   beauty)  DEMO_BUSINESS="bea70000-0000-4000-8000-0000000000b1" ;;
   home)    DEMO_BUSINESS="de300000-0000-4000-8000-0000000000b1" ;;
-  *) echo "FAIL: DEMO must be beauty or home (got '$DEMO')" >&2; exit 1 ;;
+  *) echo "FAIL: DEMO must be beauty, home or university (got '$DEMO')" >&2; exit 1 ;;
 esac
 
 # An earlier run still up would be wiped under its own feet (its data directory
@@ -82,14 +84,20 @@ createdb -h 127.0.0.1 -p "$PGPORT" -U postgres nomi || fail "createdb"
 
 echo "[2/6] migrate + grant app-role login + seed the demo tenant"
 export MIGRATE_DATABASE_URL="postgresql://postgres@127.0.0.1:$PGPORT/nomi"
-node tools/migrate.mjs >/dev/null 2>&1 || fail "migrate"
+if [ "$DB_NAME" = showcase_university ]; then
+  npm_config_offline=true node tools/showcase.mjs build university >"$SK/showcase.log" 2>&1 || fail "university build (see $SK/showcase.log)"
+else
+  node tools/migrate.mjs >/dev/null 2>&1 || fail "migrate"
+fi
 # Migration 0005 creates the role NOLOGIN; local runs need it to log in.
 # 0005 creates it under its original name and 0026 renames it to nomi_app;
 # both have run by the time we get here.
 # Host/port/user flags, never the URL as an argument (the rule every tool keeps;
 # tests/parity/no-secret-in-argv.test.ts). Local, so there is no password.
 psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc "alter role nomi_app login;" >/dev/null 2>&1 || fail "grant login"
-node tools/seed-demo.mjs >/dev/null 2>&1 || fail "seed demo"
+if [ "$DB_NAME" = nomi ]; then
+  node tools/seed-demo.mjs >/dev/null 2>&1 || fail "seed demo"
+fi
 # Practice needs no seed: each workspace practises on its own copy, made on its
 # first practice message (docs/architecture/PRACTICE.md).
 
@@ -101,7 +109,7 @@ echo "[4/6] launch server (disabled mode) on :$APPPORT"
 # over http; DATABASE_URL/ANTHROPIC override anything in .env.
 env -u NODE_ENV \
   WHATSAPP_PROVIDER=disabled \
-  DATABASE_URL="postgresql://nomi_app@127.0.0.1:$PGPORT/nomi" \
+  DATABASE_URL="postgresql://nomi_app@127.0.0.1:$PGPORT/$DB_NAME" \
   ANTHROPIC_API_KEY="sk-ant-smoke-not-a-real-key-00000000" \
   CREDENTIAL_KEY="$(printf 'a%.0s' $(seq 1 64))" \
   WEBHOOK_VERIFY_TOKEN="smoke-verify-token-0001" \
@@ -124,6 +132,19 @@ for _ in $(seq 1 360); do
 done
 HEALTH="$(curl -sS "$BASEURL/health" 2>/dev/null)" || fail "health never came up"
 echo "  health: $HEALTH"
+
+foreground() {
+  printf '\nNomi demo ready. Customer sending is off.\nWebsite: %s/site\nSign in: %s/login\nDemo login code: %s\nPress Ctrl+C to stop.\n' "$BASEURL" "$BASEURL" "$CODE"
+  wait "$APP_PID"
+  exit $?
+}
+
+if [ "$DB_NAME" = showcase_university ]; then
+  echo "[6/6] set up the university office"
+  OWNER_ACCESS_CODE="$CODE" node tools/showcase.mjs setup university --app "$BASEURL" >>"$SK/showcase.log" 2>&1 || fail "university setup (see $SK/showcase.log)"
+  if [ "${1:-}" = "--foreground" ]; then foreground; fi
+  SERVE_ONLY=1
+fi
 
 # SERVE_ONLY=1: stop here and leave the server running, to click through it in a browser.
 if [ -n "${SERVE_ONLY:-}" ]; then
@@ -205,9 +226,7 @@ CREDS="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc \
 [ "$CREDS" = "0" ] || fail "a practice copy must have NO channel credentials (found $CREDS)"
 
 if [ "${1:-}" = "--foreground" ]; then
-  printf '\nNomi demo ready. Customer sending is off.\nWebsite: %s/site\nSign in: %s/login\nDemo login code: %s\nPress Ctrl+C to stop.\n' "$BASEURL" "$BASEURL" "$CODE"
-  wait "$APP_PID"
-  exit $?
+  foreground
 fi
 
 cat <<EOF
