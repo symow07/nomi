@@ -57,6 +57,7 @@ export const TABS_SCRIPT = `(function () {
     pill.setAttribute('data-press', '');
     if (t.tagName === 'A' && t !== here) { here = t; place(t, false); }
   });
+  nav.addEventListener('pointercancel', sync);
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { nav.addEventListener(k, function () { pill.removeAttribute('data-press'); }); });
 })();
 `;

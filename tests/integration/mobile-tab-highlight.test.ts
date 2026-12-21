@@ -32,6 +32,9 @@ it.skipIf(!existsSync(chromium.executablePath()))('Today keeps the highlight on 
       const offset = await page.addStyleTag({ content: 'nav.side { bottom:140px !important }' });
       const inbox = 'nav.side a[data-nav="inbox"]';
       await page.locator(inbox).dispatchEvent('pointerdown');
+      await page.locator(inbox).dispatchEvent('pointercancel');
+      await aligned('nav.side a.active');
+      await page.locator(inbox).dispatchEvent('pointerdown');
       await page.locator(inbox).dispatchEvent('pointerup');
       await aligned(inbox);
       await offset.evaluate((el) => el.remove());
