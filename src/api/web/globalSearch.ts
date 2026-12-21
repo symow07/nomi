@@ -5,7 +5,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { conversationUrl } from '../../core/owner/addresses.js';
 import { esc } from './layout.js';
-import { t, viewerRole, booksShown } from './say.js';
+import { t, viewerRole, booksShown, paymentLinksShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { searchSettings, foldText } from './settingsSearch.js';
 import { GUIDES, guideTitle, guideLines, type GuideId } from './helpTopics.js';
@@ -105,11 +105,25 @@ const group = (locale: Locale, key: MessageKey, hits: readonly SearchHit[]): str
 /** Match complete task names in either vocabulary. Keep account records and page links distinct. */
 function taskLinks(locale: Locale, query: string): SearchHit[] {
   const q = foldText(query);
-  if (!q || viewerRole() !== 'owner') return [];
+  if (!q) return [];
   const matches = (...keys: MessageKey[]) => keys.some(key => [locale, 'en' as const].some(l => foldText(t(l, key)) === q));
   const hits: SearchHit[] = [];
+  const alias = (key: MessageKey) => [locale, 'en' as const].some(l => t(l, key).split(',').some(word => foldText(word) === q));
+  if (viewerRole() !== 'accountant' && (matches('savedReplies.title') || alias('discover.replies'))) {
+    hits.push({ href: '/app/inbox/replies', title: t(locale, 'savedReplies.title') });
+  }
+  if (viewerRole() !== 'owner') return hits;
+  if (alias('discover.merge') || matches('customerTasks.link', 'discover.link')) {
+    hits.push({ href: '/app/customers', title: t(locale, 'discover.link'), detail: t(locale, 'discover.linkHelp') });
+  }
+  if (alias('discover.add') || matches('products.add')) hits.push({ href: '/app/products/add', title: t(locale, 'products.add') });
+  if (alias('discover.import') || matches('shop.import')) hits.push({ href: '/app/products/add#pa-choose', title: t(locale, 'shop.import'), detail: t(locale, 'nav.products') });
+  if (paymentLinksShown() && (alias('discover.paylink') || matches('paymentLinks.title'))) hits.push({ href: '/app/payments/stripe', title: t(locale, 'paymentLinks.title') });
+  if (alias('discover.pause')) hits.push({ href: '/app/assistant/go-live', title: t(locale, 'business.row.live') });
   if (matches('shop.reports', 'nav.reports')) hits.push({ href: '/app/results', title: t(locale,'nav.reports') });
   if (!booksShown()) return hits;
+  if (alias('discover.expense') || matches('booksInvoiceForm.expense')) hits.push({ href: '/app/books/spending#bill', title: t(locale, 'booksInvoiceForm.expense') });
+  if (alias('discover.invoice') || matches('booksArea.newInvoice', 'books.invoices.new')) hits.push({ href: '/app/books/invoices/new', title: t(locale, 'books.invoices.new') });
   if (matches('shop.pay','booksArea.getPaid','booksArea.newInvoice')) {
     hits.push({ href: '/app/books/invoices', title: t(locale,'booksArea.getPaid'), detail: t(locale,'shop.pay') });
   }

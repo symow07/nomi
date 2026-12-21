@@ -37,9 +37,9 @@ const FOLLOW_UPS_HREF = '/app/assistant/permissions/follow-ups';
  */
 
 /** The five views, in the owner's order. */
-const VIEWS: readonly InboxFilter[] = ['pending', 'quiet', 'assistant', 'team', 'all'];
+const VIEWS: readonly InboxFilter[] = ['quiet', 'assistant', 'team', 'all'];
 const VIEW_WORD: Readonly<Record<string, MessageKey>> = {
-  mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done', customer: 'inbox.view.customer', notcustomers: 'inbox.view.notCustomers', unassigned: 'inbox.view.unassigned',
+  drafts: 'queue.drafts', expired: 'queue.expired', mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done', customer: 'inbox.view.customer', notcustomers: 'inbox.view.notCustomers', unassigned: 'inbox.view.unassigned',
 };
 
 type View = { readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null; readonly channel: InboxChannel | null };
@@ -67,7 +67,10 @@ const hrefOf = (v: View, change: Partial<View> & { readonly after?: string | nul
 function whyOf(locale: Locale, c: ConversationSummary, o: { readonly people: readonly Person[]; readonly quiet: AttentionItem | undefined; readonly now: Date; readonly q: string }): string {
   const state = rowState(c);
   const parts: string[] = [];
-  if (c.waitingReply && c.lastFrom === 'buyer' && c.latestAt && c.ownership === 'AI' && !c.awaitingReview && !c.orderWaiting && !c.deletionWaiting) {
+  const closed = c.windowExpired && !c.orderWaiting && !c.deletionWaiting && (state === 'needs' || state === 'yours');
+  if (closed && c.ownership === 'AI') {
+    parts.push(esc(t(locale, 'queue.next')));
+  } else if (c.waitingReply && c.lastFrom === 'buyer' && c.latestAt && c.ownership === 'AI' && !c.awaitingReview && !c.orderWaiting && !c.deletionWaiting) {
     parts.push(esc(t(locale, 'inbox.cue.wrote', { time: show.waited(locale, c.latestAt, o.now) })));
   } else if (state === 'needs') {
     parts.push(esc(c.orderWaiting !== true && c.deletionWaiting === true ? t(locale, 'buyers.badge.deletion') : needsWhy(locale, c)));
@@ -84,6 +87,7 @@ function whyOf(locale: Locale, c: ConversationSummary, o: { readonly people: rea
   } else if (state === 'hers' && c.answeredBy && c.lastFrom !== 'assistant') {
     parts.push(esc(t(locale, 'buyers.group.hers', { name: c.answeredBy })));
   }
+  if (closed && c.ownership !== 'AI') parts.push(esc(t(locale, 'queue.next')));
   if (c.regular === true) parts.push(esc(t(locale, 'buyers.row.regular')));
   // A search that found them by what they asked about says so: the photo alone cannot.
   const prod = productName(locale, c.product);
@@ -100,6 +104,7 @@ function whyOf(locale: Locale, c: ConversationSummary, o: { readonly people: rea
 export function reasonChip(locale: Locale, c: ConversationSummary): string {
   const [tone, key]: readonly [string, MessageKey] = c.orderWaiting ? ['rs-order', 'inbox.reason.order']
     : c.deletionWaiting ? ['rs-plain', 'alerts.why.deletion']
+    : c.windowExpired ? ['rs-plain', 'queue.closed']
     : c.ownership === 'WAITING_HUMAN' ? ['rs-person', c.handoffReason === 'human_requested' ? 'buyers.badge.waiting' : 'inbox.reason.handed']
     : c.awaitingReview ? ['rs-draft', 'inbox.reason.draft']
     : c.waitingReply === true ? ['rs-fresh', c.lastFrom === 'buyer' ? 'inbox.cue.waiting' : 'buyers.row.noReply']
@@ -176,7 +181,7 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
       why || said ? `<div class="si-line">${
         why ? `<span class="si-why">${why}</span>` : ''}${said}</div>` : ''}${rowTags(locale, c, o.people)}</div>
     ${thumb}
-    ${needs ? reasonChip(locale, c) : `<span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>`}
+    ${needs || (c.windowExpired && rowState(c) === 'yours') ? reasonChip(locale, c) : `<span class="sp-chip${stage === 'order' ? ' is-order' : ''}">${esc(t(locale, `split.stage.${stage}`))}</span>`}
     <span class="sp-rval">${value ? esc(whole(show.money(locale, value))) : ''}</span>
     <span class="sp-rday${needs && c.waitingSince ? ' is-waiting' : ''}">${esc(when)}</span>
     ${GO}
@@ -191,6 +196,7 @@ export const inboxReturnHref = (data: InboxList): string => safeInboxReturn(data
 
 const hidden = (name: string, value: string | null): string => value ? `<input type="hidden" name="${name}" value="${esc(value)}" />` : '';
 const viewCount = (data: InboxList, f: InboxFilter): number | null => f === 'pending' ? data.waitingCount
+  : f === 'drafts' ? data.draftCount ?? 0 : f === 'expired' ? data.expiredCount ?? 0
   : f === 'blocked' ? data.blockedCount : f === 'deletion' ? data.deletionCount ?? null
   : f === 'mine' ? data.mineCount ?? null : f === 'quiet' ? data.views?.quiet ?? null
   : f === 'assistant' ? data.views?.assistant ?? null : f === 'team' ? data.views?.team ?? null
@@ -205,7 +211,7 @@ const viewWord = (locale: Locale, filter: InboxFilter): string => t(locale, VIEW
  * so the column keeps its shape between the list and Saved replies.
  */
 const VIEW_ICON: Readonly<Record<InboxFilter, Parameters<typeof solarSvg>[1]>> = {
-  pending: 'bell', quiet: 'history', assistant: 'chat-round-dots', team: 'users-group-two-rounded', all: 'inbox',
+  drafts: 'chat-round-dots', expired: 'clock-circle', pending: 'bell', quiet: 'history', assistant: 'chat-round-dots', team: 'users-group-two-rounded', all: 'inbox',
   mine: 'user', unassigned: 'users-group-rounded', snoozed: 'calendar-minimalistic', done: 'check-circle', customer: 'clock-circle',
   blocked: 'forbidden-circle', deletion: 'trash-bin-minimalistic', notcustomers: 'archive',
 };
@@ -214,6 +220,8 @@ const VIEW_ICON: Readonly<Record<InboxFilter, Parameters<typeof solarSvg>[1]>> =
 export function renderInboxViews(data: InboxList, locale: Locale, options: { readonly compact?: boolean } = {}): string {
   const view = viewOf(data);
   const choices = [
+    'pending' as const,
+    ...(['drafts', 'expired'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
     ...VIEWS.filter((f) => f !== 'team' || (viewCount(data, 'team') ?? 0) > 0 || data.filter === 'team'),
     // Jury fix C9 (DESK-4, DESK-M2) — where more than one person works the Inbox: what is theirs, and who has nobody.
     ...((data.teamSize ?? 1) > 1 || data.filter === 'mine' || data.filter === 'unassigned' ? ['mine' as const, 'unassigned' as const] : []),

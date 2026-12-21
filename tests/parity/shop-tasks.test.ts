@@ -38,3 +38,25 @@ for (const viewerRole of ['owner', 'lead', 'team', 'accountant'] as const) {
     });
   }
 }
+
+it('offers direct actions for familiar words with the same permissions as the destination', () => {
+  for (const viewerRole of ['owner','lead','team','accountant'] as const) for (const books of [false,true]) {
+    for (const locale of LOCALES) withWorkspace({name:'Mia', several:false, outreach:false, setup:null, viewerRole, books}, () => {
+      const owner = viewerRole === 'owner';
+      for (const [key, url, allowed] of [
+        ['discover.replies','/app/inbox/replies',viewerRole !== 'accountant'],
+        ['discover.merge','/app/customers',owner],
+        ['discover.add','/app/products/add',owner],
+        ['discover.import','/app/products/add#pa-choose',owner],
+        ['discover.expense','/app/books/spending#bill',owner && books],
+        ['discover.invoice','/app/books/invoices/new',owner && books],
+        ['discover.paylink','/app/payments/stripe',false],
+      ] as const) {
+        for (const q of t(locale,key).split(',')) expect(renderSearch(locale,q,empty).includes('href="'+url+'"'),q).toBe(allowed);
+      }
+      const pricing = renderSearch(locale,'price limits',empty);
+      expect(pricing.includes('href="/app/assistant/prices"')).toBe(owner);
+      if (owner && pricing.includes('href="/app/settings/billing"')) expect(pricing.indexOf('/app/assistant/prices')).toBeLessThan(pricing.indexOf('/app/settings/billing'));
+    });
+  }
+});

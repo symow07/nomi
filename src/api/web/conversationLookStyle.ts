@@ -122,7 +122,7 @@ ${WS} .dock .dock-seal > svg { display:block; inline-size:18px; block-size:18px;
 ${WS} .dock .dock-seal::after { content:""; position:absolute; inset:0; border-radius:var(--radius-chip); box-shadow:0 0 0 0 var(--color-rail-bottom); opacity:0; }
 ${WS} .dock .dock-words { flex:1 1 auto; min-inline-size:0; display:grid; gap:0; }
 ${WS} .dock .dock-state { margin:0; line-height:1.25; }
-${WS} .dock .dock-state .pill { margin:0; padding:0; background:none; color:var(--color-ink); font-size:var(--font-size-small); font-weight:500; letter-spacing:-0.005em; }
+${WS} .dock .dock-state .pill { white-space:normal; overflow-wrap:anywhere; margin:0; padding:0; background:none; color:var(--color-ink); font-size:var(--font-size-small); font-weight:500; letter-spacing:-0.005em; }
 ${WS} .dock .lastact { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--font-size-caption); line-height:1.3; color:var(--color-ink-secondary); }
 ${WS} .dock > form { margin:0; margin-inline-start:auto; flex:none; }
 ${WS} .dock > form .btn { min-block-size:36px; padding-inline:var(--space-16); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink); border:1px solid var(--color-border); font-weight:500; }

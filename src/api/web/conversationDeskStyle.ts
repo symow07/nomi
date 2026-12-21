@@ -251,12 +251,23 @@ ${WS} :is(.listpane, .conv-thread, .conv-acts, .conversation-tools), ${WS} > :is
   ${WS} .conv-thread, ${WS} .conv-acts { margin-inline-end:calc(-1 * var(--space-24)); padding-inline-end:var(--space-16); scrollbar-gutter:stable; }
 }
 
-/* The head's end: what is rarely pressed is three dots, then Copilot's door at the very edge, where the
-   pane's own corner control stands once it is open. The door is the pane's glyph with its side still empty. */
-${WS} .conv-top .conv-more > summary { justify-content:center; inline-size:36px; min-block-size:36px; padding:0; }
-${WS} .conv-top .conv-more > summary::before, ${WS} .conv-top .conv-more[open] > summary::before { content:""; inline-size:18px; block-size:6px; margin:0; border:0; transform:none; mask:none; -webkit-mask:none;
-  background:radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 50% / 6px 6px repeat-x; }
-${WS} .conv-top :is(.conv-more-name, .cp-open-name) { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* A blocked action stays readable without the active fill. */
+.owner-shell .layout main #approve button:disabled[aria-describedby="send-off"],
+.owner-shell .layout main #reply-form button:disabled[aria-describedby="reply-off"] {
+  background:var(--color-sand); color:var(--color-ink-secondary); border-color:var(--color-border); box-shadow:none; cursor:not-allowed; opacity:1;
+}
+.owner-shell #approve button.needs:disabled::before, .owner-shell #approve button.needs:disabled::after { display:none; }
+/* Keep the menu named at every width. */
+${WS} .conv-top .conversation-actions .conv-more > summary { justify-content:center; min-block-size:36px; padding-inline:var(--space-8); }
+${WS} .conv-top .conversation-actions .conv-more > summary::before { display:none; }
+${WS} .conv-top .conversation-actions .conv-more-name { font-size:var(--font-size-small); }
+${WS} .replyform .answer > #reply-off { grid-column:1 / -1; margin:0; font-size:var(--font-size-caption); color:var(--color-ink-secondary); }
+@media (min-width:721px) {
+  ${WS} .replyform .answer > #reply-off { grid-row:2; }
+}
+@media (min-width:1100px) {
+  ${WS} .conv-top .cp-open-name { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
 ${WS} .conv-top .conversation-actions > .cp-open { order:5; position:relative; justify-content:center; inline-size:36px; block-size:36px; min-block-size:36px; padding:0; gap:0;
   border-radius:var(--radius-control); background:transparent; box-shadow:none; color:var(--color-ink-secondary); }
 ${WS} .conv-top .conversation-actions > .cp-open:hover { background:var(--color-rail-top); color:var(--color-ink); transform:none; }
@@ -266,7 +277,7 @@ ${WS} .cp-door { position:relative; box-sizing:border-box; display:block; inline
 ${WS} .cp-door > .cp-orb { position:absolute; inset-block-start:-5px; inset-inline-end:-5px; inline-size:9px; block-size:9px; box-shadow:0 0 0 2px var(--color-surface); }
 ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to left, var(--color-cue) 5px, transparent 5px); border-color:var(--color-cue); }
 [dir="rtl"] ${WS} .conv-top .conversation-actions > .cp-open:hover .cp-door { background:linear-gradient(to right, var(--color-cue) 5px, transparent 5px); }
-@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .cp-open { order:2; inline-size:44px; block-size:44px; } ${WS} .conv-top .conv-more > summary { inline-size:44px; min-block-size:44px; } }
+@media (max-width:1099px) { ${WS} .conv-top .conversation-actions > .cp-open { order:2; inline-size:44px; block-size:44px; } ${WS} .conv-top .conv-more > summary { min-block-size:44px; } }
 
 /* Copilot closes by leaving: it keeps its own width and slides off the window's edge while the conversation grows
    into its place, so nothing in it is redrawn narrower on the way ("it's just shrinking … in a smooth way. Nothing gets
@@ -463,9 +474,8 @@ ${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > s
 ${WS} .who-door .cu-details { display:inline-block; font-size:var(--font-size-caption); font-weight:500; color:var(--color-accent); margin-inline-start:var(--space-8); }
 ${WS} .conv-more-menu .conv-notcustomer { border-block-start:1px solid var(--color-border); padding-block-start:var(--space-12); }
 @media (max-width:1099px) {
-  ${WS} .conv-top .conversation-actions .conv-more > summary { inline-size:auto; padding-inline:var(--space-8); }
-  ${WS} .conv-top .conversation-actions .conv-more > summary::before { display:none; }
-  ${WS} .conv-top .conversation-actions .conv-more-name { position:static; inline-size:auto; block-size:auto; clip-path:none; font-size:var(--font-size-small); }
+  .owner-shell .layout main .conversation-workspace .conv-top .conversation-actions > .cp-open { inline-size:auto; padding-inline:var(--space-4); font-size:var(--font-size-small); }
+  ${WS} .conv-top .conversation-actions > .cp-open .cp-door { display:none; }
 }
 
 .owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line[data-play="needs"] .cu-state > .cu-story { display:inline; }

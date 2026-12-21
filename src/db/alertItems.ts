@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
-import { needsOwnerFor, DELETION_WAITING, ORDER_WAITING, WAITING_SINCE } from './buyersList.js';
+import { WINDOW_EXPIRED, needsOwnerFor, DELETION_WAITING, ORDER_WAITING, WAITING_SINCE } from './buyersList.js';
 import { faceVersions } from './faces.js';
 
 /**
@@ -23,6 +23,7 @@ export type AlertItem = {
   /** Their newest words (or the draft's, for a reply waiting for an OK); null for a photo or nothing. */
   readonly said: string | null;
   /** WhatsApp, Instagram or Messenger: the 24-hour window to answer closes within three hours. */
+  readonly windowExpired?: boolean;
   readonly closesAt: Date | null;
 };
 
@@ -30,8 +31,8 @@ export const ALERTS_SHOWN = 30;
 
 export async function readAlertItems(tx: Tx, viewerId?: string): Promise<readonly AlertItem[]> {
   const rows = (await sql<{ id: string; client_id: string; person_id: string; name: string | null; channel: string; why: AlertWhy;
-    since: Date | null; said: string | null; last_in: Date | null }>`
-    select c.id::text as id, cl.id::text as client_id, cl.person_id::text as person_id,
+    since: Date | null; said: string | null; expired: boolean; last_in: Date | null }>`
+    select ${WINDOW_EXPIRED} as expired, c.id::text as id, cl.id::text as client_id, cl.person_id::text as person_id,
            coalesce((select m.display_name from clients m where m.id = cl.person_id), cl.display_name) as name, c.channel,
            case when ${DELETION_WAITING} then 'deletion'
                 when ${ORDER_WAITING} then 'order'
@@ -74,7 +75,7 @@ export async function readAlertItems(tx: Tx, viewerId?: string): Promise<readonl
     ...waiting.map((r): AlertItem => {
       const closes = r.last_in && windowed.has(r.channel) ? new Date(r.last_in.getTime() + DAY) : null;
       return { conversationId: r.id, clientId: r.client_id, name: r.name, photo: faces.get(r.client_id) ?? null, channel: r.channel,
-        why: r.why, since: r.since ?? new Date(now), said: r.why === 'draft' ? draftText.get(r.id) ?? r.said : r.said,
+        windowExpired: r.expired, why: r.why, since: r.since ?? new Date(now), said: r.why === 'draft' ? draftText.get(r.id) ?? r.said : r.said,
         closesAt: closes && closes.getTime() > now && closes.getTime() - now <= NEAR ? closes : null };
     }),
   ];

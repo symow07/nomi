@@ -10,7 +10,7 @@ import { addCustomer, readDetails, saveDetails, csvCell, type CustomerDetails, t
 import { renderCustomerAdd, renderCustomerDetails, renderCustomerFields, type CustomFields } from './customerAdd.js';
 import { listFields as listCustomerFields, addField as addCustomerField, removeField as removeCustomerField, readFieldValues, saveFieldValues, listSegments, saveSegment, removeSegment, segmentQuery } from '../../db/customerFields.js';
 import { readCustomerOrdersPage } from '../../db/customerOrders.js';
-import { renderCustomers, customerArea } from './customers.js';
+import { renderCustomers, customerArea, CUSTOMER_EXPORT_MAX } from './customers.js';
 import { suggestedPairs } from '../../db/persons.js';
 import { renderCustomerOrders } from './customerOrders.js';
 import { readAttention } from './operations.js';
@@ -43,6 +43,7 @@ import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, outreachShown, booksShown, exportSettingsShown, setupState } from './say.js';
 import { searchWorkspace, renderSearch, SEARCH_MAX } from './globalSearch.js';
 import { readAlertItems } from '../../db/alertItems.js';
+import { readBuyerCounts } from '../../db/buyersList.js';
 import { readAlertsNow, renderAlerts } from './alertsList.js';
 import {
   type WebDeps,
@@ -128,7 +129,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     if (!bid.ok) return reply.redirect('/app/customers');
     const query = customerQuery(req);
     const filters = customerFilters(query);
-    const EXPORT_MAX = 20_000;
+    const EXPORT_MAX = CUSTOMER_EXPORT_MAX;
     const lines: string[] = [['name', 'phone', 'email', 'channels', 'labels', 'orders', 'spent', 'currency', 'last_contact'].join(',')];
     await withTenantTx(deps.db, bid.value, async (tx) => {
       let after: string | undefined;
@@ -267,9 +268,9 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
   app.get('/app/alerts', authed('alerts', async (s, _req, locale, reply) => {
     reply.header('cache-control', 'private, no-store');
     const bid = parseBusinessId(s.businessId);
-    const [now, items] = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => [await readAlertsNow(tx), await readAlertItems(tx, personOf(s).id)] as const)
+    const [now, items, queues] = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => [await readAlertsNow(tx), await readAlertItems(tx, personOf(s).id), await readBuyerCounts(tx, personOf(s).id)] as const)
       : [{ replies: 0, window: 0, failed: 0 }, []] as const;
-    return { title: t(locale, 'deskAlerts.title'), bodyHtml: renderAlerts(locale, now, { settings: true, items, now: new Date() }) };
+    return { title: t(locale, 'deskAlerts.title'), bodyHtml: renderAlerts(locale, now, { settings: true, items, ...(queues ? { queues } : {}), now: new Date() }) };
   }));
   app.get('/app/customers/orders', authed('customers', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);

@@ -38,6 +38,9 @@ export interface FilterBar {
   /** Hidden inputs carried with every search. */
   hidden?: string;
   submit: string;
+  /** Keep Search visible beside a second submit action that uses the same field values. */
+  visibleSubmit?: boolean;
+  secondarySubmit?: string;
   /** The way back to everything, when a filter or a search is on. */
   clear?: { href: string; label: string } | null;
   /** How many of `fields` are set to something other than "all". */
@@ -62,5 +65,5 @@ export function filterBar(o: FilterBar): string {
   // The controls pass (2026-11-25): a bar that is only a search box searches on Enter, as Intercom's does; its button
   // stays in the form for a keyboard and a screen reader, out of sight, and its label is the box's accessible name.
   const alone = !fields.length && Boolean(o.search);
-  return `<form method="get" action="${esc(o.action)}" class="fbar${alone ? ' fbar-alone' : ''}${o.fold ? ' fbar-fold' : ''}${o.cls ? ' ' + o.cls : ''}"${alone ? '' : ' data-apply'} role="search" aria-label="${esc(o.name)}">${o.hidden ?? ''}${o.search ? field(o.search, true) : ''}${more}<div class="fbar-acts"><button class="btn${alone ? ' find-quiet' : ''}" type="submit"${alone ? '' : ' data-apply-btn'}>${esc(o.submit)}</button>${clear}</div>${o.extra ?? ''}</form>`;
+  return `<form method="get" action="${esc(o.action)}" class="fbar${alone ? ' fbar-alone' : ''}${o.fold ? ' fbar-fold' : ''}${o.cls ? ' ' + o.cls : ''}"${alone ? '' : ' data-apply'} role="search" aria-label="${esc(o.name)}">${o.hidden ?? ''}${o.search ? field(o.search, true) : ''}${more}<div class="fbar-acts"><button class="btn${alone ? ' find-quiet' : ''}" type="submit"${alone || o.visibleSubmit ? '' : ' data-apply-btn'}>${esc(o.submit)}</button>${o.secondarySubmit ?? ''}${clear}</div>${o.extra ?? ''}</form>`;
 }

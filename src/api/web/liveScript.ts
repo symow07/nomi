@@ -113,17 +113,13 @@ const ASK_PICTURE_LOADER = `function ap(r){r.querySelectorAll('[data-ap-src]').f
  * says so (`data-select`); copied, it says `data-said`. It was an inline handler, where `document` is on the scope
  * chain: `URL` there was document.URL, a string, and Copy did nothing (tests/parity/ui-block7-inline-scope.test.ts).
  */
-export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new arrives (CC-26).
-   One small script, linked once by the shell. Every page works without it. */
-(function () {
+export const LIVE_SCRIPT = `(function () {
   'use strict';
   var doc = document;
   var EVERY = 20000;
   var LONGEST = 300000;
   var HIDDEN = 60000;
-  /* Phase 5: while the assistant is at work on the page's conversation. */
   var WORKING = 4000;
-  /* Phase 6: and for fifteen minutes at most; then the page's own last word, if it has one. */
   var WORKING_ROUNDS = 225;
 
   /* The tab's own memory: it goes when the tab closes and is never sent. */
@@ -747,6 +743,11 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
 
   /* A5: a filter applies on change; its button hides (no script: drawn). */
   function applyOnChange() {
+    var count = doc.querySelector('[data-export-count]');
+    if (count) {
+      count.hidden = false;
+      count.closest('form').addEventListener('input', function () { count.hidden = true; });
+    }
     doc.querySelectorAll('[data-apply-btn]').forEach(function (b) { b.className += ' find-quiet'; });
     doc.addEventListener('change', function (e) {
       var el = e.target, f = el && el.form;
@@ -932,8 +933,7 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
     if (form.hasAttribute('data-total-now')) ask();
   }
 
-  /* Phase 6: a form on its way says so on the button that sent it, and is not
-     sent twice. A page that stays (a download) gives the button back after a while. */
+  /* Prevent duplicate submits while the page changes. */
   var SENDING = 12000;
   function sending() {
     doc.addEventListener('submit', function (e) {
@@ -942,8 +942,9 @@ export const LIVE_SCRIPT = `/* Nomi: the line a page shows when something new ar
       /* Conversation tools manage their own requests and cancellation, without leaving the page. */
       if ((form.getAttribute('data-copilot-ask') !== null || form.getAttribute('data-copilot-use') !== null)
         && doc.querySelector('[data-conversation-tools]')) return;
-      /* A dialog's own close goes nowhere: never held. */
       if (form.getAttribute('method') === 'dialog') return;
+      /* A CSV download stays on the search page. */
+      if (e.submitter && e.submitter.hasAttribute && e.submitter.hasAttribute('data-csv-download')) return;
       if (form.getAttribute('data-sending') === '1') { e.preventDefault(); return; }
       form.setAttribute('data-sending', '1');
       var b = e.submitter || (form.querySelector ? form.querySelector('button') : 0);

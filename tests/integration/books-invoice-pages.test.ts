@@ -75,7 +75,11 @@ d('C2 · invoices through the routes (requires DATABASE_URL + MIGRATE_DATABASE_U
   afterAll(async () => { await app?.close(); await db?.destroy(); await tenant?.end(); await purgeBusinesses(admin, [BIZ], 'books-invoice-pages-test'); await admin?.end(); });
 
   it('a customer first, then a draft: "1.250" refused, the right figures kept', async () => {
-    expect((await get('/app/books/invoices/new')).body).toContain('Add a customer below first.');
+    const empty = (await get('/app/books/invoices/new')).body;
+    expect(empty).toContain('Choose an existing customer</a>');
+    expect(empty).toContain('<summary>Add a new customer</summary>');
+    expect(empty).toMatch(/data-picker[\s\S]+id="customer"><summary>Add a new customer/);
+    expect(empty).toMatch(/<button[^>]*disabled[^>]*>Save draft/);
     expect(await notice(await post('/app/books/parties', { code: 'C001', name: 'Atlas Textiles SARL', country: 'ma', ice: '001234567000089' }))).toContain('The customer is added.');
     expect(await notice(await post('/app/books/parties', { code: 'C 2', name: 'x' }))).toContain('That customer could not be added');
     const party = (await as((q) => q(`select id::text as id from parties where code = 'C001'`))).rows[0].id as string;

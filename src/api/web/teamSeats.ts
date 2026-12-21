@@ -8,7 +8,9 @@ import { agentMark } from './agentMark.js';
 import { channelMark } from './splitInbox.js';
 import { channelName } from './inbox.js';
 import { icon } from './icons.js';
-import { t, tn, assistantName } from './say.js';
+import { sendingLabel } from './sendingStatus.js';
+import { TEAM_PAGE as MANAGE_TEAM, TEAM_INVITE_PAGE } from './people.js';
+import { t, tn, assistantName, viewerRole, messagingOff, workspaceFrozen, sendingNow } from './say.js';
 import { flashBanner, type Flash } from './flash.js';
 import { metric, metrics } from './patterns.js';
 import { fieldRow } from './rows.js';
@@ -133,6 +135,12 @@ export type TeamPageView = {
 
 export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): string {
   const name = assistantName(locale);
+  const state = sendingNow();
+  const blocked = messagingOff() || workspaceFrozen();
+  const status = esc(blocked ? t(locale, 'launch.blocked') : state ? sendingLabel(state, locale) : t(locale, 'nav.assistant'));
+  const active = !blocked && state === 'alone';
+  const management = viewerRole() === 'owner'
+    ? deeper(MANAGE_TEAM, t(locale, 'discover.manage')) + deeper(TEAM_INVITE_PAGE, t(locale, 'team.invite')) : '';
   const sales = v.people.filter((p) => p.kind !== 'accountant');
   const others = v.people.filter((p) => p.kind === 'accountant');
   const F = v.figures;
@@ -140,7 +148,7 @@ export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): stri
 
   const top = `${teamTabs(locale, 'team', v.counts ?? { mentions: 0, messages: 0 })}<header class="results-header ts-header"><div class="ts-title"><h1 class="page">${words(t(locale, 'nav.team'))}</h1>
     <p class="caption muted">${words(t(locale, v.seesAll ? 'seat.caption.all' : v.ownOnly ? 'seat.caption.ownOnly' : 'seat.caption.own'))}</p></div>
-    <div class="ts-head-acts">${periodTabs(locale, TEAM_PAGE, v.period)}${deeper(TEAM_PROFILE_PAGE, t(locale, 'seat.edit'))}</div></header>${flashBanner(v.flash)}`;
+    <div class="ts-head-acts">${periodTabs(locale, TEAM_PAGE, v.period)}${deeper(TEAM_PROFILE_PAGE, t(locale, 'seat.edit'))}${management}</div></header>${flashBanner(v.flash)}`;
 
   // ── Right now: who is here, what waits on each, and what waits on nobody ──
   const waitingAll = v.seesAll ? [...v.holdings.values()].reduce((n, h) => n + h.waiting, 0) + v.waitingForAnyone : v.waitingForAnyone;
@@ -151,7 +159,7 @@ export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): stri
       ? `<span class="ts-badge">${esc(show.railFigure(locale, w))}</span>` : ''}</span><span class="ts-pf-n"><bdi>${esc(firstName(p.name))}</bdi></span><span class="ts-pf-s">${esc(presenceShort(locale, p, now))}</span></a></li>`;
   };
   const nowBand = `<section class="ts-nowband" aria-labelledby="ts-now-h"><div class="ts-now-people"><h2 id="ts-now-h" class="ts-kicker">${esc(t(locale, 'seat.now.h'))}</h2>
-    <ul class="ts-faces">${sales.map(face).join('')}<li><a class="ts-pf ts-pf-nomi here" href="/app/assistant/activity"><span class="ts-ring"><span class="ts-nomi-face">${agentMark(30, 'ts-am')}</span></span><span class="ts-pf-n"><bdi>${esc(name)}</bdi></span><span class="ts-pf-s">${esc(t(locale, 'seat.now.nomi'))}</span></a></li></ul></div>
+    <ul class="ts-faces">${sales.map(face).join('')}<li><a class="ts-pf ts-pf-nomi${active ? ' here' : ''}" href="/app/assistant/activity"><span class="ts-ring"><span class="ts-nomi-face">${agentMark(30, 'ts-am')}</span></span><span class="ts-pf-n"><bdi>${esc(name)}</bdi></span><span class="ts-pf-s">${status}</span></a></li></ul></div>
     <div class="ts-queue"><p class="ts-big">${esc(show.count(locale, waitingAll))}</p><p class="ts-queue-l">${esc(tn(locale, v.seesAll ? 'seat.now.waiting' : 'seat.now.anyone', waitingAll))}${
       v.seesAll && v.waitingForAnyone > 0 ? ` · ${esc(tn(locale, 'seat.now.nobody', v.waitingForAnyone, { n: show.count(locale, v.waitingForAnyone) }))}` : ''}</p>${
       v.waitingForAnyone > 0 ? `<form method="post" action="${TEAM_PAGE}/take"><button class="btn ts-take" type="submit">${esc(t(locale, 'seat.now.take'))}</button></form>` : ''}</div></section>`;
@@ -218,10 +226,10 @@ export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): stri
     html: (k, rank) => `<li class="ts-card tcn"><a class="ts-card-a" href="/app/assistant/activity">
         <span class="ts-cover" aria-hidden="true">${rank !== null ? `<span class="ts-rank">${esc(show.count(locale, rank))}</span>` : ''}</span>
         <span class="ts-card-b"><span class="ts-nomi-face lg">${agentMark(30, 'ts-am')}</span><span class="ts-card-n"><bdi>${esc(name)}</bdi></span>
-        <span class="ts-card-r">${esc(t(locale, 'seat.nomi.role'))}</span>
+        <span class="ts-card-r">${esc(t(locale, 'nav.assistant'))}</span>
         <span class="ts-fig"><b>${esc(figText(locale, k, nomiFig(k, F.nomi)))}</b><span>${esc(t(locale, FIG_LABEL[k]))}</span></span>${beforeLine(locale, k, v.period, nomiFig(k, F.nomi), nomiFig(k, F.before.nomi))}
         ${sparkline(F.nomiSeries)}
-        <span class="ts-tags"><span class="ts-tag here">${esc(t(locale, 'seat.now.nomi'))}</span></span></span></a></li>`,
+        <span class="ts-tags"><span class="ts-tag${active ? ' here' : ''}">${status}</span></span></span></a></li>`,
   };
   const all: Card[] = [...sales.map(personCard), nomiCard];
   /** The cards in order for one figure: the best first (the shortest first wait), no figure last, ties as the team is listed. */

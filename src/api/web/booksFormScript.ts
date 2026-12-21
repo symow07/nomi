@@ -5,10 +5,10 @@ if (invoice) {
   const editor = invoice.closest('.book-doc-editor');
   const party = invoice.elements.namedItem('party');
   const details = editor.querySelector('#customer');
-  const picker = details.querySelector('[data-picker]');
-  const sales = details.querySelector('[data-sales]');
+  const picker = editor.querySelector('[data-picker]');
+  const sales = editor.querySelector('[data-sales]');
   const results = sales.querySelector('[data-results]');
-  const error = details.querySelector('[data-party-error]');
+  const error = editor.querySelector('[data-party-error]');
   const fallback = error.textContent;
   const manual = details.querySelector('form');
   let busy = false;
@@ -16,7 +16,7 @@ if (invoice) {
   const cancel = sales.querySelector('[data-cancel]');
   function closePicker() {
     sales.hidden = true;
-    manual.hidden = false;
+    details.hidden = false;
     error.hidden = true;
     picker.focus();
   }
@@ -37,7 +37,7 @@ if (invoice) {
       if (!response.ok || !fragment) throw Error();
       results.replaceChildren(fragment);
       sales.hidden = false;
-      manual.hidden = true;
+      details.hidden = true;
       fragment.querySelector('input[type=search]').focus();
     } catch {
       if (request.signal.aborted) return;
@@ -49,7 +49,8 @@ if (invoice) {
     event.preventDefault();
     search(picker.href);
   });
-  details.addEventListener('submit', async event => {
+  editor.addEventListener('submit', async event => {
+    if (event.target !== manual && !sales.contains(event.target)) return;
     event.preventDefault();
     const form = event.target;
     const body = new URLSearchParams(new FormData(form));
@@ -70,7 +71,6 @@ if (invoice) {
       party.add(new Option(row.code + ' · ' + row.name, row.id));
       party.value = row.id;
       party.closest('label').hidden = false;
-      editor.querySelector('[data-no-party]')?.remove();
       invoice.querySelector('.bd-save button').disabled = false;
       if (form === manual) manual.reset();
       closePicker();

@@ -259,11 +259,19 @@ export const TEAM_SEATS_CSS = `${TONES}${RANK_BY}
     .tm-rooms ul { flex-direction:row; overflow-x:auto; }
     .tm-room { flex:none; max-inline-size:13rem; }
   }
+  @media (max-width:360px) {
+    .owner-shell main .team-page .ts-head-acts .ts-tabs { padding-inline-end:0; mask-image:none; scrollbar-width:thin; }
+    .owner-shell main .team-page .ts-head-acts .ts-tabs .tab { padding-inline:var(--space-4); font-size:var(--font-size-caption); }
+  }
   @media (max-width:600px) {
     .ts-nowband { grid-template-columns:minmax(0, 1fr); padding:var(--space-16); }
     .ts-queue { text-align:start; }
     .ts-big { font-size:2.25rem; }
-    .ts-faces { flex-wrap:nowrap; overflow-x:auto; gap:var(--space-12); padding-block:var(--space-4); }
+    .ts-faces { gap:var(--space-8); padding-block:var(--space-4); }
+    .ts-faces > li { min-inline-size:0; inline-size:calc((100% - 2 * var(--space-8)) / 3); }
+    .ts-faces .ts-pf { inline-size:100%; overflow-wrap:anywhere; }
+    .owner-shell main .team-page :is(.tm-tabs, .ts-tabs) { gap:var(--space-4); }
+    .owner-shell main .team-page :is(.tm-tabs, .ts-tabs) .tab { padding-inline:var(--space-8); }
     .ts-lrow { grid-template-columns:6.5rem minmax(0, 1fr); }
     .ts-lnum { grid-column:2; text-align:start; margin-block-start:calc(-1 * var(--space-8)); }
     .ts-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-8); }

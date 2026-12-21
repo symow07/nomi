@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { approvalCard, type ConversationDetail } from '../../src/api/web/inbox.js';
+import { approvalCard, renderConversationDetail, type ConversationDetail } from '../../src/api/web/inbox.js';
 import type { EmployeeProfile } from '../../src/api/web/employee.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
-import { t } from '../../src/api/web/say.js';
+import { t, withWorkspace } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 
 /**
@@ -40,3 +40,36 @@ describe('D4 · Send says when it cannot send', () => {
 
 // D4's overview ("nothing waiting" only when nothing waits) left with the overview itself (rule 158, 2026-12-10): what
 // waits is said once, by Today, and tests/parity/rule-158-assistant-in-settings.test.ts holds where it went.
+
+describe('Workspace sending availability', () => {
+  const scope = { name: 'Lily', several: false, setup: null, outreach: false };
+  const held: ConversationDetail = { ...base, ownership: 'OWNER_CONTROLLED', pendingDraft: null, ownerUnsentReply: 'My reply' };
+  for (const l of LOCALES) {
+    it(`${l} · blocked sends leave edits and Practice available`, () => {
+      for (const frozen of [false, true]) {
+        withWorkspace({ ...scope, frozen, messagingEnabled: frozen }, () => {
+          const reason = esc(t(l, frozen ? 'send.frozen' : 'send.off'));
+          const draft = approvalCard(base, l, NOW);
+          expect(draft).toContain(reason);
+          expect(draft).toContain('disabled aria-describedby="send-off"');
+          expect(draft).not.toContain('name="command" value="send"');
+          expect(draft).toContain('name="edit"');
+          const reply = renderConversationDetail(held, l, NOW, null);
+          expect(reply).toContain(reason);
+          expect(reply).toContain('disabled aria-describedby="reply-off"');
+          expect(reply).toContain('My reply</textarea>');
+          expect(reply).not.toMatch(/id="tk-(attach|voice)"|data-tk-send|class="photosend"/);
+          expect(approvalCard(base, l, NOW, { act: '/app/sandbox/act', handTo: '/app/sandbox/takeover' }))
+            .toContain('name="command" value="send"');
+        });
+      }
+      withWorkspace({ ...scope, messagingEnabled: true, sending: 'stopped' }, () => {
+        const reply = renderConversationDetail(held, l, NOW, null);
+        expect(reply).not.toContain('id="reply-off"');
+        expect(reply).toContain('id="tk-attach"');
+        expect(reply).toContain('id="tk-voice"');
+        expect(approvalCard(base, l, NOW)).toContain('name="command" value="send"');
+      });
+    });
+  }
+});

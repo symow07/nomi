@@ -265,6 +265,8 @@ const ROUTE_OWN: Record<string, Record<string, string>> = {
   '/app/inbox/:conversationId/heard': { conversationId: 'convVoice' }, '/app/inbox/:conversationId/answer-now': { conversationId: 'convVoice' },
   '/app/inbox/:conversationId/voice/:messageId': { conversationId: 'convVoice', messageId: 'voiceMsg' },
   '/app/inbox/:conversationId/act': { conversationId: 'conv4' }, '/app/inbox/:conversationId/translate': { conversationId: 'conv4' },
+  // Resume the conversation taken by order/step-in below, independent of the order of Inbox links.
+  '/app/inbox/:conversationId/resume': { conversationId: 'conv4' },
   '/app/knowledge/:id/restore': { id: 'knowledgeArchived' },
   // What is done with an issued invoice (a credit note, a payment, a refund, sending it) is done with the issued one.
   ...Object.fromEntries(['/app/books/invoices/:id/credit-notes/new', '/app/books/invoices/:id/credit-notes', '/app/books/invoices/:id/credit-notes/preview', '/app/books/invoices/:id/payments',

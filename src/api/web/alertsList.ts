@@ -53,30 +53,35 @@ export async function readAlertsNow(tx: Tx): Promise<AlertsNow> {
  * why, since when, their last words (or the draft that waits), how long the channel still lets you answer, and the one
  * act that settles it. With nothing waiting, one calm "All clear".
  */
-export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly settings: boolean; readonly items?: readonly AlertItem[]; readonly now?: Date }): string {
+export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly queues?: { readonly drafts: number; readonly expired: number }; readonly settings: boolean; readonly items?: readonly AlertItem[]; readonly now?: Date }): string {
   // Rule 168: each state says itself with the app's own shapes (● waits for you, ✕ did not go, ○ held).
   const mark = (tone: string): string => tone === 'is-failed' ? signalMark('failed') : tone === 'is-held' ? todoMark() : signalMark('waiting');
+  const countLink = (href: string, tone: string, labelHtml: string) =>
+    `<li><a class="al-count ${tone}" href="${esc(href)}">${mark(tone)}<span>${labelHtml}</span>${GO}</a></li>`;
   const chip = (n: number, key: string, href: string, tone: string): string => n === 0 ? ''
-    : `<li><a class="al-count ${tone}" href="${esc(href)}">${mark(tone)}<span>${esc(tn(locale, key, n).replace(/[.。]\s*$/u, ''))}</span>${GO}</a></li>`;
+    : countLink(href, tone, esc(tn(locale, key, n).replace(/[.。]\s*$/u, '')));
   // A count is a label, not a sentence: Today's line ends in a full stop, the chips beside it do not (rule 187).
   // The critique's T1: the first line is the one count Today, the Inbox and the rail show, so "what needs you now"
   // never reads 1 where Today reads 20; the lines under it say which of them are urgent, and why.
   const counts = chip(needsYouCount() ?? 0, 'day.lead.waiting', '/app/inbox?filter=pending', 'is-needs')
-    + chip(a.replies, 'deskAlerts.replies', DESK_ALERT_PAGE.replies_waiting, 'is-needs')
+    + (o.queues ? (['drafts', 'expired'] as const).map((filter) => o.queues?.[filter]
+      ? countLink(`/app/inbox?filter=${filter}`, 'is-needs', `${esc(t(locale, filter === 'drafts' ? 'queue.drafts' : 'queue.expired'))} · <bdi>${esc(show.count(locale, o.queues[filter]))}</bdi>`) : '').join('')
+      : chip(a.replies, 'deskAlerts.replies', DESK_ALERT_PAGE.replies_waiting, 'is-needs'))
     + chip(a.window, 'deskAlerts.window', DESK_ALERT_PAGE.window_closing, 'is-soon')
     + chip(a.failed, 'deskAlerts.failed', DESK_ALERT_PAGE.delivery_failed, 'is-failed');
   const now = o.now ?? new Date();
   const name = assistantName(locale);
   const card = (i: AlertItem): string => {
     const tone = i.why === 'failed' ? 'is-failed' : i.closesAt ? 'is-soon' : i.why === 'held' ? 'is-held' : 'is-needs';
-    const go = i.why === 'draft' || i.why === 'order' || i.why === 'deletion' ? `alerts.go.${i.why}` : 'alerts.go.other';
+    const closed = i.windowExpired && i.why !== 'order' && i.why !== 'deletion';
+    const go = closed ? 'queue.open' : i.why === 'draft' || i.why === 'order' || i.why === 'deletion' ? `alerts.go.${i.why}` : 'alerts.go.other';
     const who = i.name ?? t(locale, 'common.buyer');
     const said = i.said?.trim() ? `<bdi>${esc(i.said.trim().slice(0, 280))}</bdi>` : `<span class="al-none">${esc(t(locale, 'alerts.noText'))}</span>`;
     const saidBy = i.why === 'draft' ? `<span class="al-by">${esc(t(locale, 'alerts.draftBy', { name }))}</span>`
       : i.why === 'failed' ? `<span class="al-by">${esc(t(locale, 'alerts.notSent'))}</span>` : '';
     const soon = i.closesAt ? `<span class="al-soon">${icon('reply-window', 'al-ic')}${esc(t(locale, 'alerts.closes', { left: show.timeLeftShort(locale, i.closesAt.getTime() - now.getTime()) }))}</span>` : '';
     return `<li class="al-card ${tone}">
-      <div class="al-top"><span class="al-why">${mark(tone)}${esc(t(locale, `alerts.why.${i.why}` as MessageKey))}</span>
+      <div class="al-top"><span class="al-why">${mark(tone)}${esc(t(locale, closed ? 'queue.next' : `alerts.why.${i.why}` as MessageKey))}</span>
         <span class="al-age">${esc(t(locale, 'alerts.waited', { age: show.waited(locale, i.since, now) }))}</span></div>
       <div class="al-who">${face({ clientId: i.clientId, name: who, photo: i.photo }, 'm')}<div><bdi class="al-name">${esc(who)}</bdi>
         <span class="al-ch">${channelMark(i.channel, 'al-chm')}${esc(channelName(locale, i.channel))}</span></div>
