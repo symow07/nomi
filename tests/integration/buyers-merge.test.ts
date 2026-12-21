@@ -175,17 +175,19 @@ d('A · Buyers is one list: searched, paged, nobody left behind (requires DATABA
     expect(r.body).toContain('1–50 of 61');
   });
 
-  // phase 4 — the Inbox opens on the whole list in "waiting now" (they lead it already);
-  // "Needs you" is the narrowing Today's doors lead to, and still holds exactly them.
-  it('the Inbox opens on Needs you while work waits, and Everyone remains an explicit view', async () => {
+  // Zhang can still receive a reply. The other three are outside their reply windows.
+  it('the Inbox opens on pending work with actionable customers first, and Everyone remains an explicit view', async () => {
     const home = await get('/app/inbox');
     expect(home.body).toContain('<a class="si-tab on" aria-current="true" href="/app/inbox?filter=pending">');
     expect(home.body).toContain('href="/app/inbox?filter=all"');
     expect(listed(home.body).slice(0, 4).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
     const r = await get('/app/inbox?filter=pending');
     // A5: the tab carries its view's icon, then its word and its count.
-    expect(withoutIsolates(r.body)).toMatch(/<a class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=pending"><svg [^>]*>[\s\S]*?<\/svg><span class="si-tabw">Needs you<\/span><span class="si-tabn">4<\/span><\/a>/);
+    expect(withoutIsolates(r.body)).toMatch(/<a class="si-tab on" aria-current="true" href="\/app\/inbox\?filter=pending"><svg [^>]*>[\s\S]*?<\/svg><span class="si-tabw">All pending conversations<\/span><span class="si-tabn">4<\/span><\/a>/);
+    expect(listed(r.body)[0]).toBe(zhang);
     expect(listed(r.body).sort()).toEqual([needs.waiting, needs.review, zhang, needs.held].sort());
+    expect(listed((await get('/app/inbox?filter=personal')).body)).toEqual([zhang]);
+    expect(listed((await get('/app/inbox?filter=expired')).body).sort()).toEqual([needs.waiting, needs.review, needs.held].sort());
     expect(r.body).not.toContain('class="pager list-pager si-pager"');
   });
 

@@ -193,7 +193,7 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
   return `<div class="customer-record rc-page"><div class="dhead">${back(backHref, t(locale, v.openedFrom && !v.returnHref ? 'pcard.back' : 'customers.back'))}</div>
     ${flashBanner(v.flash ?? null)}
     <div class="rc-grid"><div class="rc-main">
-      <header class="rc-head"><div class="rc-head-t"><h1 class="rc-h1"><bdi>${esc(who)}</bdi></h1>${statusHtml}</div>${open}</header>
+      <header class="rc-head"><div class="rc-head-t"><h1 class="rc-h1"><bdi>${esc(who)}</bdi></h1>${statusHtml}${v.personHtml ? `<a class="deeper rc-link-account" href="#link-account">${esc(t(locale,'customerTasks.link'))}</a>` : ''}</div>${open}</header>
       <section class="rc-story" aria-labelledby="rc-story-h"><h2 id="rc-story-h" class="rc-h2">${esc(t(locale, 'conv.tl.title'))}</h2>${story}
         ${main ? `<p class="rc-whole">${deeper(conversationUrl(main), t(locale, 'conv.tl.whole'))}</p>` : ''}</section>
       ${v.factsHtml ?? ''}

@@ -53,7 +53,7 @@ export async function readAlertsNow(tx: Tx): Promise<AlertsNow> {
  * why, since when, their last words (or the draft that waits), how long the channel still lets you answer, and the one
  * act that settles it. With nothing waiting, one calm "All clear".
  */
-export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly queues?: { readonly drafts: number; readonly expired: number }; readonly settings: boolean; readonly items?: readonly AlertItem[]; readonly now?: Date }): string {
+export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly queues?: { readonly personal?: number; readonly drafts: number; readonly expired: number }; readonly settings: boolean; readonly items?: readonly AlertItem[]; readonly now?: Date }): string {
   // Rule 168: each state says itself with the app's own shapes (● waits for you, ✕ did not go, ○ held).
   const mark = (tone: string): string => tone === 'is-failed' ? signalMark('failed') : tone === 'is-held' ? todoMark() : signalMark('waiting');
   const countLink = (href: string, tone: string, labelHtml: string) =>
@@ -63,9 +63,10 @@ export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly queues?
   // A count is a label, not a sentence: Today's line ends in a full stop, the chips beside it do not (rule 187).
   // The critique's T1: the first line is the one count Today, the Inbox and the rail show, so "what needs you now"
   // never reads 1 where Today reads 20; the lines under it say which of them are urgent, and why.
-  const counts = chip(needsYouCount() ?? 0, 'day.lead.waiting', '/app/inbox?filter=pending', 'is-needs')
-    + (o.queues ? (['drafts', 'expired'] as const).map((filter) => o.queues?.[filter]
-      ? countLink(`/app/inbox?filter=${filter}`, 'is-needs', `${esc(t(locale, filter === 'drafts' ? 'queue.drafts' : 'queue.expired'))} · <bdi>${esc(show.count(locale, o.queues[filter]))}</bdi>`) : '').join('')
+  const counts = (o.queues?.expired ? countLink('/app/inbox?filter=pending','is-needs', `${esc(t(locale,'discover.total'))} · <bdi>${esc(show.count(locale,needsYouCount() ?? 0))}</bdi>`)
+    : chip(needsYouCount() ?? 0, 'day.lead.waiting', '/app/inbox?filter=pending', 'is-needs'))
+    + (o.queues ? (['drafts', 'personal', 'expired'] as const).map((filter) => o.queues?.[filter]
+      ? countLink(`/app/inbox?filter=${filter}`, 'is-needs', `${esc(t(locale, filter === 'personal' ? 'discover.action' : filter === 'drafts' ? 'queue.drafts' : 'discover.wait'))} · <bdi>${esc(show.count(locale, o.queues[filter]!))}</bdi>`) : '').join('')
       : chip(a.replies, 'deskAlerts.replies', DESK_ALERT_PAGE.replies_waiting, 'is-needs'))
     + chip(a.window, 'deskAlerts.window', DESK_ALERT_PAGE.window_closing, 'is-soon')
     + chip(a.failed, 'deskAlerts.failed', DESK_ALERT_PAGE.delivery_failed, 'is-failed');
@@ -92,11 +93,12 @@ export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly queues?
   };
   // The most pressing kind first (a deletion, an order, a draft, a hand-over), and within a kind the longest wait.
   const RANK: readonly AlertItem['why'][] = ['failed', 'deletion', 'order', 'draft', 'handover', 'held', 'unanswered'];
-  const urgent = (i: AlertItem): number => (i.closesAt ? -1 : RANK.indexOf(i.why));
+  const urgent = (i: AlertItem): number => i.windowExpired && i.why !== 'order' && i.why !== 'deletion' && i.why !== 'failed'
+    ? RANK.length : (i.closesAt ? -1 : RANK.indexOf(i.why));
   const items = [...(o.items ?? [])].sort((x, y) => urgent(x) - urgent(y) || x.since.getTime() - y.since.getTime());
   const where = o.settings ? `<a class="al-where" href="/app/settings/personal/notifications">${icon('alerts', 'al-ic')}<span>${esc(t(locale, 'deskAlerts.where'))}</span></a>` : '';
   const body = counts || items.length
-    ? `${counts ? `<ul class="al-counts">${counts}</ul>` : ''}${items.length ? `<ol class="al-cards">${items.map(card).join('')}</ol>` : ''}`
+    ? `${counts ? `<ul class="al-counts">${counts}</ul>${o.queues?.expired ? `<p class="caption muted">${esc(t(locale,'discover.groups'))}</p>` : ''}` : ''}${items.length ? `<ol class="al-cards">${items.map(card).join('')}</ol>` : ''}`
     : `<div class="empty al-clear" role="status"><p class="ok-line">${emojiMark('empty.calm')}${esc(t(locale, 'alerts.clear'))}</p><p class="muted">${esc(t(locale, 'deskAlerts.none'))}</p></div>`;
   return `<div class="alerts-page al-page"><header class="al-head"><div><h1 class="page">${esc(t(locale, 'deskAlerts.title'))}</h1>
     <p class="lede">${esc(t(locale, 'deskAlerts.intro'))}</p></div>${where}</header>${body}</div>`;

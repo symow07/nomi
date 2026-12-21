@@ -29,7 +29,7 @@ const err = (id: string, text: string | undefined) => (text ? `<span class="fiel
 const plainRate = (rate: string) => `${rate.includes('.') ? rate.replace(/0+$/, '').replace(/\.$/, '') : rate}%`;
 const rateOf = (locale: Locale, rate: string) => show.isolate(locale, plainRate(rate));
 
-export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: CountryForm | null, states: readonly SalesTaxRow[], today: string, currencyFixed = false): string {
+export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: CountryForm | null, states: readonly SalesTaxRow[], today: string, currencyFixed = false, invoice = false): string {
   const chosen = form?.values['country'] ?? v.country;
   const pack = isBooksCountry(chosen) ? COUNTRY_PACKS[chosen] : null;
   const name = (c: string) => countryName(locale, c) ?? c;
@@ -83,8 +83,9 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
     rows: LIMITS[pack.country].map((k) => setNotice({ text: t(locale, k) })) }) : '';
   // Rule 104: the template. The title is the menu label; one line under it; "chosen once" and "nothing is sent to any
   // authority" stay on the page, beside the fields they are about; ONE Save at the end of the form.
-  return pageHead(t(locale, 'books.country.nav'), t(locale, 'setBooks.country.lede'))
-    + saveForm('/app/books/country', setSection({ id: 'country', title: t(locale, 'books.country.country'),
+  return pageHead(t(locale, 'books.country.nav'), t(locale, invoice ? 'discover.intro' : 'setBooks.country.lede'))
+    + (invoice ? `<p><a class="deeper" href="/app/books/invoices/new" onclick="if(history.length &lt;= 2) window.close()">${esc(t(locale,'discover.return'))}</a></p>` : '')
+    + saveForm('/app/books/country', (invoice ? '<input type="hidden" name="from" value="invoice" />' : '') + setSection({ id: 'country', title: t(locale, 'books.country.country'),
       rows: setNotice({ text: t(locale, 'setBooks.country.once') }) + rows.join('') }) + saveActs(locale))
     + statesBlock
     // Jury fix I5 (rule 144): Books on or off, at the foot of the books' first settings page.

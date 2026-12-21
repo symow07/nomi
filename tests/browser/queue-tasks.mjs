@@ -22,7 +22,7 @@ try {
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    for (const filter of ['drafts', 'expired']) {
+    for (const filter of ['drafts', 'personal', 'expired']) {
       await page.goto(base + '/app');
       const selector = `a[href="/app/inbox?filter=${filter}"]`;
       const link = page.locator('.dy-main ' + selector);
@@ -36,6 +36,7 @@ try {
         assert.equal(await page.locator('.si-row').filter({ hasText: 'Waiting for your reply' }).count(), 0);
         assert.equal(await page.locator('.si-row').filter({ hasText: 'Window closed' }).count(), count);
       }
+      if (filter === 'personal') assert.equal(await page.locator('.si-row').filter({hasText:'Window closed'}).count(), 0);
       const door = page.locator('.si-door').first();
       assert(new URL(await door.getAttribute('href'), base).searchParams.get('from').includes('filter=' + filter));
       await door.click();

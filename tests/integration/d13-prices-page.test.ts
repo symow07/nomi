@@ -182,4 +182,27 @@ d('Jury fix D13 · the Prices page (requires DATABASE_URL)', () => {
     expect(rows.rows[0]!.n).toBe(1);
     expect(await policy(MILL, null)).toEqual({ floor: '6.0000', max: '4.00', ask: '2.00' });
   });
+
+  it('opens a product outside the exceptions and preserves exact amounts and stricter permissions', async () => {
+    const { savePriceRules } = await import('../../src/api/web/priceRules.js');
+    const productId = ids[`${SHOP}:serum`]!;
+    const path = '/app/assistant/prices/product';
+    const before = await policy(SHOP, null);
+    const editor = await get(SHOP, `/app/assistant/prices?product=${productId}`);
+    expect(editor.body).toContain(`id="p-${productId}"`);
+    expect(editor.body).toContain('name="minimum"');
+    expect(editor.body).not.toContain('action="/app/assistant/prices/shop"');
+    expect((await savePriceRules(db, SHOP, 'test', {productId, floor:'21', maxDiscountPct:'10', askAbovePct:'4'})).ok).toBe(true);
+    const original = await policy(SHOP, productId);
+    for (const minimum of ['0', '25', '1,000', '-1', 'bad', '0.00001']) {
+      expect((await post(SHOP,path,{productId,minimum})).statusCode).toBe(400);
+    }
+    expect((await post(SHOP,path,{productId, minimum:'21.00'})).statusCode).toBe(302);
+    expect(await policy(SHOP,productId)).toEqual(original);
+    expect((await post(SHOP,path,{productId,minimum:'22,20'})).statusCode).toBe(302);
+    expect(await policy(SHOP,productId)).toEqual({floor:'22.2000',max:'7.50',ask:'4.00'});
+    expect(await policy(SHOP,null)).toEqual(before);
+    expect((await post(MILL,path,{productId,minimum:'2'})).statusCode).toBe(400);
+    expect(await policy(SHOP,productId)).toEqual({floor:'22.2000',max:'7.50',ask:'4.00'});
+  });
 });

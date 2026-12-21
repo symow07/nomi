@@ -39,7 +39,7 @@ const FOLLOW_UPS_HREF = '/app/assistant/permissions/follow-ups';
 /** The five views, in the owner's order. */
 const VIEWS: readonly InboxFilter[] = ['quiet', 'assistant', 'team', 'all'];
 const VIEW_WORD: Readonly<Record<string, MessageKey>> = {
-  drafts: 'queue.drafts', expired: 'queue.expired', mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done', customer: 'inbox.view.customer', notcustomers: 'inbox.view.notCustomers', unassigned: 'inbox.view.unassigned',
+  personal: 'discover.action', drafts: 'queue.drafts', expired: 'discover.wait', mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done', customer: 'inbox.view.customer', notcustomers: 'inbox.view.notCustomers', unassigned: 'inbox.view.unassigned',
 };
 
 type View = { readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null; readonly channel: InboxChannel | null };
@@ -196,7 +196,7 @@ export const inboxReturnHref = (data: InboxList): string => safeInboxReturn(data
 
 const hidden = (name: string, value: string | null): string => value ? `<input type="hidden" name="${name}" value="${esc(value)}" />` : '';
 const viewCount = (data: InboxList, f: InboxFilter): number | null => f === 'pending' ? data.waitingCount
-  : f === 'drafts' ? data.draftCount ?? 0 : f === 'expired' ? data.expiredCount ?? 0
+  : f === 'personal' ? data.personalCount ?? 0 : f === 'drafts' ? data.draftCount ?? 0 : f === 'expired' ? data.expiredCount ?? 0
   : f === 'blocked' ? data.blockedCount : f === 'deletion' ? data.deletionCount ?? null
   : f === 'mine' ? data.mineCount ?? null : f === 'quiet' ? data.views?.quiet ?? null
   : f === 'assistant' ? data.views?.assistant ?? null : f === 'team' ? data.views?.team ?? null
@@ -211,7 +211,7 @@ const viewWord = (locale: Locale, filter: InboxFilter): string => t(locale, VIEW
  * so the column keeps its shape between the list and Saved replies.
  */
 const VIEW_ICON: Readonly<Record<InboxFilter, Parameters<typeof solarSvg>[1]>> = {
-  drafts: 'chat-round-dots', expired: 'clock-circle', pending: 'bell', quiet: 'history', assistant: 'chat-round-dots', team: 'users-group-two-rounded', all: 'inbox',
+  personal: 'chat-round-dots', drafts: 'chat-round-dots', expired: 'clock-circle', pending: 'bell', quiet: 'history', assistant: 'chat-round-dots', team: 'users-group-two-rounded', all: 'inbox',
   mine: 'user', unassigned: 'users-group-rounded', snoozed: 'calendar-minimalistic', done: 'check-circle', customer: 'clock-circle',
   blocked: 'forbidden-circle', deletion: 'trash-bin-minimalistic', notcustomers: 'archive',
 };
@@ -221,18 +221,18 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
   const view = viewOf(data);
   const choices = [
     'pending' as const,
-    ...(['drafts', 'expired'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
+    ...(['drafts', 'personal', 'expired'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
     ...VIEWS.filter((f) => f !== 'team' || (viewCount(data, 'team') ?? 0) > 0 || data.filter === 'team'),
     // Jury fix C9 (DESK-4, DESK-M2) — where more than one person works the Inbox: what is theirs, and who has nobody.
     ...((data.teamSize ?? 1) > 1 || data.filter === 'mine' || data.filter === 'unassigned' ? ['mine' as const, 'unassigned' as const] : []),
     ...(['customer', 'snoozed', 'done', 'blocked', 'deletion', 'notcustomers'] as const).filter((f) => (viewCount(data, f) ?? 0) > 0 || data.filter === f),
   ];
   const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}"><p class="sect-head">${esc(t(locale, 'side.views'))}</p>${choices.map((f) =>
-    `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${solarSvg('sect-ic', VIEW_ICON[f] ?? 'inbox', 20)}<span class="si-tabw">${esc(viewWord(locale, f))}</span>${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
+    `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${solarSvg('sect-ic', VIEW_ICON[f] ?? 'inbox', 20)}<span class="si-tabw">${esc(f === 'pending' && data.expiredCount ? t(locale,'discover.total') : viewWord(locale, f))}</span>${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
   const chooser = `<form class="il-view-form" method="get" action="/app/inbox" data-apply>
       ${hidden('q', view.q)}${hidden('stage', view.stage)}${hidden('lens', view.lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
       <label><span>${esc(t(locale, 'area2.inbox.views'))}</span><select name="filter">${choices.map((f) =>
-        `<option value="${f}"${data.filter === f ? ' selected' : ''}>${esc(viewWord(locale, f))}${viewCount(data, f) === null ? '' : ` · ${esc(show.count(locale, viewCount(data, f)!))}`}</option>`).join('')}</select></label>
+        `<option value="${f}"${data.filter === f ? ' selected' : ''}>${esc(f === 'pending' && data.expiredCount ? t(locale,'discover.total') : viewWord(locale, f))}${viewCount(data, f) === null ? '' : ` · ${esc(show.count(locale, viewCount(data, f)!))}`}</option>`).join('')}</select></label>
       <noscript><button class="sp-btn" type="submit">${esc(t(locale, 'verb.apply'))}</button></noscript>
     </form>`;
   return options.compact ? `<div class="il-views is-compact">${chooser}</div>` : `<div class="il-views">${tabs}${chooser}</div>`;

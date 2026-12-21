@@ -46,6 +46,8 @@ it('offers direct actions for familiar words with the same permissions as the de
       for (const [key, url, allowed] of [
         ['discover.replies','/app/inbox/replies',viewerRole !== 'accountant'],
         ['discover.merge','/app/customers',owner],
+        ['discover.importPeople','/app/customers/import',owner],
+        ['discover.download','/app/customers#customer-download',owner],
         ['discover.add','/app/products/add',owner],
         ['discover.import','/app/products/add#pa-choose',owner],
         ['discover.expense','/app/books/spending#bill',owner && books],
@@ -54,6 +56,9 @@ it('offers direct actions for familiar words with the same permissions as the de
       ] as const) {
         for (const q of t(locale,key).split(',')) expect(renderSearch(locale,q,empty).includes('href="'+url+'"'),q).toBe(allowed);
       }
+      const invoiceSearch = renderSearch(locale,'make an invoice',empty);
+      expect(invoiceSearch.includes('href="/app/settings/books/switch?from=invoice"')).toBe(owner && !books);
+      expect(invoiceSearch.includes('href="/app/books/invoices/new"')).toBe(owner && books);
       const pricing = renderSearch(locale,'price limits',empty);
       expect(pricing.includes('href="/app/assistant/prices"')).toBe(owner);
       if (owner && pricing.includes('href="/app/settings/billing"')) expect(pricing.indexOf('/app/assistant/prices')).toBeLessThan(pricing.indexOf('/app/settings/billing'));

@@ -27,7 +27,10 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
     };
     for (const [query, target] of [
-      ['price limits', '/assistant/prices'], ['new invoice', '/books/invoices/new'],
+      ['drafts','/inbox?filter=drafts'], ['closed windows','/inbox?filter=expired'],
+      ['import customers','/customers/import'], ['orders','/customers/orders'], ['export customers','/customers#customer-download'],
+      ['turn on sending','/assistant/go-live'], ['merge contacts','/customers'], ['make an invoice','/books/invoices/new'],
+      ['upload a receipt','/books/spending#bill'], ['price limits', '/assistant/prices'], ['new invoice', '/books/invoices/new'],
       ['saved replies', '/inbox/replies'], ['receipts', '/books/spending#bill'],
       ['import', '/products/add#pa-choose'], ['add product', '/products/add'], ['merge', '/customers'],
     ]) {
@@ -41,6 +44,9 @@ try {
       await page.waitForURL(base + '/app' + target);
       if (target.includes('#')) assert(await page.locator('#' + target.split('#')[1]).isVisible());
     }
+    await go('/settings?q=quick+replies');
+    await page.locator('.ss-results a[href*="/app/search?q="]').click();
+    await page.locator('.gs-group a[href="/app/inbox/replies"]').waitFor();
     await go('/team');
     assert.equal(await page.locator('.ts-pf-nomi .ts-pf-s').innerText(), 'Sending is off');
     assert(await page.locator('.ts-head-acts .ts-tabs').evaluate(el => el.scrollWidth <= el.clientWidth), 'All three English time ranges fit');

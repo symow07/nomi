@@ -746,7 +746,11 @@ export const LIVE_SCRIPT = `(function () {
     var count = doc.querySelector('[data-export-count]');
     if (count) {
       count.hidden = false;
-      count.closest('form').addEventListener('input', function () { count.hidden = true; });
+      var notice = doc.querySelector('[data-filter-notice]');
+      count.closest('form').addEventListener('input', function () {
+        count.hidden = true;
+        if (notice) notice.hidden = false;
+      });
     }
     doc.querySelectorAll('[data-apply-btn]').forEach(function (b) { b.className += ' find-quiet'; });
     doc.addEventListener('change', function (e) {

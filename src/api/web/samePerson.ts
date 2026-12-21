@@ -81,7 +81,7 @@ export function renderPersonSection(v: PersonView, clientId: string, locale: Loc
     ? `<details class="sm-history"><summary>${esc(t(locale, 'samePerson.history'))}</summary><ul>${v.history.map((e) =>
       `<li><bdi>${esc(eventLine(locale, e))}</bdi> <span class="muted">${esc(show.when(locale, e.at, now))}</span></li>`).join('')}</ul></details>`
     : '';
-  return `<details class="record-section sm-person" id="person"${many || v.hints.length || v.q || v.code ? ' open' : ''}><summary>${esc(t(locale, many ? 'samePerson.section.many' : 'customerTasks.link'))}</summary>
+  return `<details class="record-section sm-person" id="person"${many || v.hints.length || v.q || v.code ? ' open' : ''}><summary>${esc(t(locale, many ? 'samePerson.section.many' : 'customerTasks.link'))}</summary><span id="link-account"></span>
     ${many ? `<ul class="sm-list">${records}</ul><p class="muted sm-note">${esc(t(locale, 'samePerson.assistantNote', { assistant: assistantName(locale) }))}</p>` : `<p class="muted">${esc(t(locale, 'samePerson.only'))}</p>`}
     <p class="sm-note">${esc(t(locale, 'customerTasks.verify'))}</p>
     ${code}${hints}${search}${found}${history}</details>`;

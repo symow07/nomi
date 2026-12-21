@@ -65,7 +65,7 @@ import { SOLVED_AFTER_DAYS } from '../core/report/support.js';
 /** How many rows a page shows. The old window's size: the page reads the same, it only stops dropping people. */
 export const BUYERS_PAGE = 50;
 
-export type BuyersFilter = 'drafts' | 'expired' | 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned' | 'customer';
+export type BuyersFilter = 'personal' | 'drafts' | 'expired' | 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned' | 'customer';
 
 /** The two orders of the one list (phase 4): who is waiting now, and who matters most by what they spent. */
 export type BuyersLens = 'waiting' | 'value';
@@ -172,8 +172,9 @@ const REVIEWABLE = sql<boolean>`(c.assigned_to is null and not ${IS_NOT_CUSTOMER
 export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
   // Jury fix C7 (0248) — a sender set aside is in their own view ("Not customers") and in no other, except where a
   // deletion request of theirs still waits ("Needs you", rule 18).
-  filter === 'drafts' ? REVIEWABLE
-    : filter === 'expired' ? sql<boolean>`(${needsOwnerFor(viewerId)} and ${WINDOW_EXPIRED})`
+  filter === 'personal' ? sql<boolean>`(${needsOwnerFor(viewerId)} and not ${REVIEWABLE} and (not ${WINDOW_EXPIRED} or ${ORDER_WAITING} or ${DELETION_WAITING}))`
+    : filter === 'drafts' ? REVIEWABLE
+    : filter === 'expired' ? sql<boolean>`(${needsOwnerFor(viewerId)} and ${WINDOW_EXPIRED} and not ${ORDER_WAITING} and not ${DELETION_WAITING})`
     : filter === 'notcustomers' ? IS_NOT_CUSTOMER
     : filter === 'pending' ? needsOwnerFor(viewerId)
     : sql<boolean>`(not ${IS_NOT_CUSTOMER} and ${eligibleBeside(filter, viewerId)})`;
@@ -328,7 +329,7 @@ export const encodeListKey = (k: ListKey): string =>
 
 const AT = '(n|0|-?[1-9][0-9]{0,17})';
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
-// The ranks LIST_RANK can give: 0–5 (jury fix C2; 0–7 before, still read so an old cursor is a place, not an error).
+// The ranks LIST_RANK can give: 0–5, plus 6 for a pending conversation that cannot take a reply (jury fix C2; 0–7 before, still read so an old cursor is a place, not an error).
 const WAITING_KEY = new RegExp(`^([0-7])_${AT}_${ID}$`);
 // An amount as Postgres writes a numeric: no exponent, no grouping, a point.
 const AMOUNT = '(-?(?:0|[1-9][0-9]{0,19})(?:\\.[0-9]{1,6})?)';
@@ -462,7 +463,7 @@ export async function readBuyersPage(tx: Tx, o: {
   }>`
     with conv as (
       -- Every conversation the tab and the search hold, with its rank.
-      select c.id, cl.person_id as client_id, ${LIST_RANK} as rank,
+      select c.id, cl.person_id as client_id, ${o.filter === 'pending' ? sql`case when ${WINDOW_EXPIRED} and not ${ORDER_WAITING} and not ${DELETION_WAITING} then 6 else ${LIST_RANK} end` : LIST_RANK} as rank,
              (extract(epoch from lm.sent_at) * 1000000)::bigint as at_us,
              coalesce(${WAITING_SINCE_US}, (extract(epoch from lm.sent_at) * 1000000)::bigint) as wait_us
         from conversations c
@@ -539,13 +540,14 @@ export async function readBuyersPage(tx: Tx, o: {
  * channels is one person waiting, one row, one in the count.
  */
 export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
-  readonly drafts: number; readonly expired: number; readonly waiting: number; readonly blocked: number; readonly mine: number;
+  readonly personal: number; readonly drafts: number; readonly expired: number; readonly waiting: number; readonly blocked: number; readonly mine: number;
   readonly deletion: number; readonly channels: number;
   readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed: number; readonly done: number;
   readonly notCustomers: number; readonly unassigned: number; readonly customer: number;
 }> {
-  return (await sql<{ drafts: number; expired: number; waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number; customer: number }>`
+  return (await sql<{ personal: number; drafts: number; expired: number; waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number; customer: number }>`
     select count(distinct cp.person_id) filter (where ${needsOwnerFor(viewerId)})::int as waiting,
+           count(distinct cp.person_id) filter (where ${eligibleFor('personal', viewerId)})::int as personal,
            count(distinct cp.person_id) filter (where ${eligibleFor('drafts', viewerId)})::int as drafts,
            count(distinct cp.person_id) filter (where ${eligibleFor('expired', viewerId)})::int as expired,
            count(distinct cp.person_id) filter (where ${eligibleFor('blocked')})::int as blocked,
@@ -563,7 +565,7 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
       from conversations c
       -- Block P (0244) — of PERSONS, as the rows are: one person on two linked records is one in the count.
       join clients cp on cp.id = c.client_id`.execute(tx)).rows[0]
-    ?? { drafts: 0, expired: 0, waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0, customer: 0 };
+    ?? { personal: 0, drafts: 0, expired: 0, waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0, customer: 0 };
 }
 
 /**

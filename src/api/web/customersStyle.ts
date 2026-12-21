@@ -3,6 +3,8 @@ export const CUSTOMERS_CSS = String.raw`
 main:has(.customer-area){max-width:var(--measure-column);}
 .customer-area{font-size:var(--font-size-base);color:var(--color-ink);}
 .ca-heading{margin-block-end:var(--space-24);}
+.rc-link-account{display:inline-flex;align-items:center;min-block-size:44px;}
+#link-account{display:block;scroll-margin-block-start:8rem;}
 .ca-heading h1{margin:0 0 var(--space-12);font-family:var(--font-family);font-size:var(--font-size-overview-title);font-weight:600;line-height:var(--line-height-tight);}
 .ca-heading p,.ca-scope,.ca-basis{max-width:var(--measure-prose);line-height:var(--line-height);}
 .ca-filters{display:flex;align-items:end;flex-wrap:wrap;gap:var(--space-16);margin-block-end:var(--space-24);}

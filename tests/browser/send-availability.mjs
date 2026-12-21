@@ -64,6 +64,14 @@ try {
         return r.width > 1 && r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1;
       }), selector + ' visible at ' + width);
     }
+    if (width < 721) {
+      await page.locator('.conv-more > summary').click();
+      const menu = page.locator('.conv-menu-shortcuts');
+      assert.equal(await menu.locator('summary').innerText(), 'Snooze');
+      assert.equal(await menu.locator('form[action$="/done"] button').innerText(), 'Done');
+      await menu.locator('summary').click();
+      assert.equal(await menu.locator('button[name=for]:visible').count(),3);
+    }
     await page.goto(held);
     await checkBox('#reply-form', 'reply-off', 'Personal reply ' + width);
     assert.equal(await page.locator('#tk-attach, #tk-voice, .photosend').count(), 0);
