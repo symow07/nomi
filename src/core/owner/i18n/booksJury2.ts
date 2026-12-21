@@ -5,6 +5,14 @@
  */
 export const BOOKS_JURY2_EN = {
   'booksParty.title': 'Customers and suppliers',
+  'booksInvoiceForm.missing': 'Enter a unit price.',
+  'booksInvoiceForm.mismatch': 'Different currency. Enter the price in the invoice currency.',
+  'booksInvoiceForm.untaxed': 'No tax code selected on one or more items.',
+  'booksInvoiceForm.optional': 'More customer details',
+  'booksInvoiceForm.expense': 'Record expense',
+  'booksInvoiceForm.file': 'Choose file',
+  'booksInvoiceForm.setup': 'Set up Books to create invoices and record expenses.',
+  'booksInvoiceForm.draft': '{save} draft',
   'booksParty.lede': 'Who your invoices and bills are with. A customer here is the same customer as in Customers.',
   'booksParty.customers': 'Customers',
   'booksParty.suppliers': 'Suppliers',
@@ -115,6 +123,14 @@ type Key = keyof typeof BOOKS_JURY2_EN;
 
 export const BOOKS_JURY2_ZH: Record<Key, string> = {
   'booksParty.title': '客户与供应商',
+  'booksInvoiceForm.missing': '请填写单价。',
+  'booksInvoiceForm.mismatch': '币种不同，请按发票币种填写单价。',
+  'booksInvoiceForm.untaxed': '部分项目尚未选择税码。',
+  'booksInvoiceForm.optional': '更多客户信息',
+  'booksInvoiceForm.expense': '记录支出',
+  'booksInvoiceForm.file': '选择文件',
+  'booksInvoiceForm.setup': '设置账簿后即可开具发票和记录支出。',
+  'booksInvoiceForm.draft': '{save}草稿',
   'booksParty.lede': '发票和账单的往来对象。这里的客户与“客户”页里的是同一位客户。',
   'booksParty.customers': '客户',
   'booksParty.suppliers': '供应商',
@@ -223,6 +239,14 @@ export const BOOKS_JURY2_ZH: Record<Key, string> = {
 
 export const BOOKS_JURY2_AR: Record<Key, string> = {
   'booksParty.title': 'العملاء والمورّدون',
+  'booksInvoiceForm.missing': 'أدخل سعر الوحدة.',
+  'booksInvoiceForm.mismatch': 'العملة مختلفة. أدخل السعر بعملة الفاتورة.',
+  'booksInvoiceForm.untaxed': 'لم يُحدّد رمز ضريبي لبعض البنود.',
+  'booksInvoiceForm.optional': 'تفاصيل إضافية للعميل',
+  'booksInvoiceForm.expense': 'تسجيل مصروف',
+  'booksInvoiceForm.file': 'اختيار ملف',
+  'booksInvoiceForm.setup': 'أكمل إعداد الدفاتر لإنشاء الفواتير وتسجيل المصروفات.',
+  'booksInvoiceForm.draft': '{save} المسودة',
   'booksParty.lede': 'الجهات التي تصدر لها الفواتير وتسجّل منها الفواتير الواردة. العميل هنا والعميل في صفحة العملاء شخص واحد.',
   'booksParty.customers': 'العملاء',
   'booksParty.suppliers': 'المورّدون',
@@ -331,6 +355,14 @@ export const BOOKS_JURY2_AR: Record<Key, string> = {
 
 export const BOOKS_JURY2_ES: Record<Key, string> = {
   'booksParty.title': 'Clientes y proveedores',
+  'booksInvoiceForm.missing': 'Indica el precio unitario.',
+  'booksInvoiceForm.mismatch': 'La moneda es distinta. Indica el precio en la moneda de la factura.',
+  'booksInvoiceForm.untaxed': 'Falta el código de impuesto en uno o más conceptos.',
+  'booksInvoiceForm.optional': 'Más datos del cliente',
+  'booksInvoiceForm.expense': 'Registrar gasto',
+  'booksInvoiceForm.file': 'Elegir archivo',
+  'booksInvoiceForm.setup': 'Configura los libros para crear facturas y registrar gastos.',
+  'booksInvoiceForm.draft': '{save} borrador',
   'booksParty.lede': 'Con quién son tus facturas emitidas y recibidas. Un cliente aquí es el mismo cliente que en Clientes.',
   'booksParty.customers': 'Clientes',
   'booksParty.suppliers': 'Proveedores',
@@ -439,6 +471,14 @@ export const BOOKS_JURY2_ES: Record<Key, string> = {
 
 export const BOOKS_JURY2_FR: Record<Key, string> = {
   'booksParty.title': 'Clients et fournisseurs',
+  'booksInvoiceForm.missing': 'Saisissez le prix unitaire.',
+  'booksInvoiceForm.mismatch': 'Devise différente. Saisissez le prix dans la devise de la facture.',
+  'booksInvoiceForm.untaxed': 'Code de taxe non sélectionné sur une ou plusieurs lignes.',
+  'booksInvoiceForm.optional': 'Autres coordonnées du client',
+  'booksInvoiceForm.expense': 'Enregistrer une dépense',
+  'booksInvoiceForm.file': 'Choisir un fichier',
+  'booksInvoiceForm.setup': 'Configurez la comptabilité pour créer des factures et enregistrer des dépenses.',
+  'booksInvoiceForm.draft': '{save} le brouillon',
   'booksParty.lede': 'Les destinataires de vos factures et les émetteurs de vos factures d’achat. Un client ici est le même client que dans Clients.',
   'booksParty.customers': 'Clients',
   'booksParty.suppliers': 'Fournisseurs',

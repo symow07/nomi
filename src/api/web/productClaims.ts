@@ -74,7 +74,7 @@ export function renderProductClaims(v: ProductClaimsView | undefined, productId:
         <fieldset class="pd-claims"><legend class="sr">${esc(t(locale, 'd7c.title'))}</legend>
         ${own.map((c) => `<label class="pcheck"><input type="checkbox" name="claim:${esc(ref(c))}"${v.own.has(ref(c)) ? ' checked' : ''} />
           <span>${esc(label(c))}</span></label>`).join('')}
-        </fieldset><button class="btn send" type="submit">${esc(t(locale, 'd7c.save'))}</button></form>` : ''
+        </fieldset><button class="btn send" type="submit">${esc(t(locale, 'shop.claims'))}</button></form>` : ''
     : (() => {
         const ticked = own.filter((c) => v.own.has(ref(c)));
         return ticked.length

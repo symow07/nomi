@@ -30,7 +30,7 @@ import { languageCalled } from './namesWanted.js';
 import { scriptNeeds } from '../../db/setup.js';
 import { addAliases, renameAlias, removeAlias } from '../../db/productAliases.js';
 import { productPhotoToken, PRODUCT_PHOTO_MAX_BYTES } from '../../db/productPhotos.js';
-import { esc, back, deeper, conversationUrl } from './layout.js';
+import { OPTION_JS, esc, back, deeper, conversationUrl } from './layout.js';
 import { stateBlock, stateNext } from './stateBlock.js';
 import { filterBar } from './filterBar.js';
 import { flashBanner, type Flash, type FlashPart } from './flash.js';
@@ -644,6 +644,16 @@ const statusPill = (locale: Locale, status: ProductStatus): string =>
   // An absent mark means fine: only what is NOT in order gets a pill.
   status === 'learned' ? '' : `<span class="pill warn">${esc(t(locale, STATUS_KEY[status]))}</span>`;
 
+function optionBuilder(locale: Locale): string {
+  return `<div data-ap-src="${OPTION_JS}" data-options="${esc(t(locale, 'shop.simple'))}" data-required="${esc(t(locale, 'shop.required'))}" hidden>
+    <span class="caption muted">${esc(t(locale, 'shop.optionHelp'))}</span>
+    <label class="pq"><span>${esc(t(locale,'shop.option'))}</span><input dir="auto" /></label>
+    <div data-choices><label class="pq"><span>${esc(t(locale,'shop.choice'))}</span><input dir="auto" /></label></div>
+    <div class="shop-buttons"><button type="button" class="btn" data-more>${esc(t(locale,'shop.more'))}</button>
+    <button type="button" class="btn" data-add>${esc(t(locale,'shop.apply'))}</button></div>
+    </div>`;
+}
+
 export function renderProductList(
   items: readonly ProductListItem[], locale: Locale, flash: Flash | null = null, viewer: Viewer = OWNER_VIEW,
   kind: string | null = null,
@@ -656,7 +666,7 @@ export function renderProductList(
   if (page?.q) query.set('q', page.q);
   if (page && page.page > 1) query.set('page', String(page.page));
   const source = productReturnHref(opts.returnHref ?? ('/app/products' + (query.size ? `?${query}` : ''))).split('#')[0]!;
-  const search = page ? `${filterBar({ locale, action: '/app/products', cls: 'pa-search', name: t(locale, 'products.search'), search: { label: t(locale, 'products.search'), control: `<input type="search" name="q" value="${esc(page.q)}" placeholder="${esc(t(locale, 'products.searchHint'))}">` }, submit: t(locale, 'verb.search'), clear: page.q ? { href: '/app/products', label: t(locale, 'products.clear') } : null })}` : '';
+  const search = page ? `${filterBar({ locale, action: '/app/products', cls: 'pa-search', name: t(locale, 'products.search'), search: { label: t(locale, 'products.search'), control: `<input type="search" name="q" value="${esc(page.q)}" enterkeyhint="search" placeholder="${esc(t(locale, 'products.search'))}">` }, submit: t(locale, 'verb.search'), clear: page.q && items.length ? { href: '/app/products', label: t(locale, 'products.clear') } : null })}` : '';
   const byQuantity = sellsByQuantity(kind);
   const name = assistantName(locale);
   const waiting = items.filter((p) => p.status === 'needs_limits').length;
@@ -672,7 +682,7 @@ export function renderProductList(
   // places: tests/parity/buttons-and-doors.test.ts).
   // Jury fix G1 (IA-27, DESIGN-9) — the list's own act first: "Add product", beside the title (the owner's; staff do not add).
   const add = viewer.isOwner ? `<a class="btn send" data-list-add href="/app/products/add">${esc(t(locale, 'juryG.products.add'))}</a>` : '';
-  const head = `<section class="products-page"><div class="phead"><h1 class="page">${esc(t(locale, 'nav.products'))}</h1>${add}</div>
+  const head = `<section class="products-page"><div class="shop-actions"><div class="phead"><h1 class="page">${esc(t(locale, 'nav.products'))}</h1>${add}</div>${viewer.isOwner ? `<a class="shop-link" href="/app/products/add#pa-choose">${esc(t(locale,'shop.import'))}</a>` : ''}</div>
     ${flashBanner(flash)}${search}
     ${waiting > 0 ? `<div class="block measure-prose"><p class="fwarn">${esc(t(locale, waiting === 1 ? 'product.list.needLimits.one' : 'product.list.needLimits', { n: waiting, name }))}
       ${viewer.isOwner ? `<a class="blink" href="${PRICES_PATH}">${esc(t(locale, 'product.list.needLimits.link'))}</a>` : ''}</p></div>` : ''}
@@ -797,9 +807,11 @@ export function renderProductDetail(
       <label class="pq" id="f-names"><span>${esc(t(locale, 'product.edit.customerNames'))}</span>
         <textarea name="customerNames" rows="3" dir="auto">${val('customerNames', '')}</textarea>${ferr('customerNames')}
         <span class="caption muted">${esc(t(locale, 'product.edit.customerNames.hint'))}</span></label>
+      ${optionBuilder(locale)}
       <label class="pq"><span>${esc(t(locale, 'product.edit.options'))}</span>
         <textarea name="options" rows="3" dir="auto" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}">${val('options', formatOptions(d.options ?? [], '\n'))}</textarea>${ferr('options')}
         <span class="caption muted">${esc(t(locale, 'product.edit.options.hint'))}</span></label>
+      <a class="shop-link" href="/app/products/add" target="_blank" rel="noopener">${esc(t(locale, 'shop.separate'))}</a>
       </fieldset>
       <fieldset class="pa-fields" id="prices-form"><legend>${esc(t(locale, 'juryG.product.priceSection'))}</legend>
       <label class="pq" id="f-price"><span>${esc(priceLabel)}</span>
@@ -819,7 +831,7 @@ export function renderProductDetail(
       <label class="pcheck" id="f-offer"><input type="checkbox" name="isActive" ${activeNow ? 'checked' : ''} />
         <span>${esc(t(locale, 'product.edit.active'))}</span></label>
       <span class="caption muted">${esc(t(locale, 'product.edit.active.hint'))}</span>
-      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'autonomy.save'))}</button>
+      </fieldset><button class="btn send" type="submit">${esc(t(locale, 'shop.save'))}</button>
     </form>`;
 
   // Phase 9 (V1-314) — the prices are read, not pressed: hairline rows, not boxes.
@@ -941,7 +953,7 @@ export function renderProductDetail(
           : `<span class="muted">${esc(t(locale, 'product.detail.noPrice'))}</span>`}</dd></div>
         ${floorFigure}
       </dl>
-      ${alt || ownSku(d.sku) || d.status !== 'learned' ? `<p class="subline">${alt ? `<span class="muted" dir="auto">${esc(alt)}</span>` : ''}${skuMark(d.sku)} ${d.status === 'learned' ? '' : viewer.isOwner ? `<a class="pill warn p-fix" href="${esc(fixHref(d.id, d.status))}">${esc(t(locale, STATUS_KEY[d.status]))}</a>` : statusPill(locale, d.status)}</p>` : ''}
+      ${alt || ownSku(d.sku) || d.status !== 'learned' ? `<p class="subline">${alt ? `<span class="muted" dir="auto">${esc(alt)}</span>` : ''}${skuMark(d.sku)} ${d.status === 'learned' ? '' : viewer.isOwner ? `<a class="pill warn p-fix" href="${esc(fixHref(d.id, d.status))}">${esc(t(locale, STATUS_KEY[d.status]))}</a>${d.status === 'needs_limits' ? `<span class="shop-limit">${esc(t(locale, 'product.list.needLimits.one', { name: assistantName(locale) }))} ${deeper(fixHref(d.id, d.status), t(locale,'shop.minimum'))}</span>` : ''}` : statusPill(locale, d.status)}</p>` : ''}
       ${d.imageMatchable ? `<p class="caption muted">${esc(t(locale, 'product.detail.imageMatchBig', { name }))}</p>` : ''}
     </div>
   </header>`;
@@ -1049,9 +1061,11 @@ export function renderAddForm(
       <label class="pq"><span>${esc(t(locale, 'juryG.add.one.price', { currency }))}</span>
         <input name="price" inputmode="decimal" value="${esc(one.price ?? '')}"${one.error === 'price' ? ' aria-invalid="true" aria-describedby="one-price-err" autofocus' : ''} />${oneErr('price')}
         <span class="caption muted">${esc(t(locale, 'juryG.add.one.priceHint'))}</span></label>
+      ${optionBuilder(locale)}
       <label class="pq"><span>${esc(t(locale, 'product.edit.options'))}</span>
         <textarea name="options" rows="2" dir="auto" placeholder="${esc(t(locale, 'product.edit.options.placeholder'))}">${esc(one.options ?? '')}</textarea>
         <span class="caption muted">${esc(t(locale, 'product.edit.options.hint'))}</span></label>
+      <a class="shop-link" href="/app/products/add" target="_blank" rel="noopener">${esc(t(locale, 'shop.separate'))}</a>
       <label class="pq"><span>${esc(t(locale, 'product.edit.customerNames'))}</span>
         <textarea name="customerNames" rows="2" dir="auto">${esc(one.customerNames ?? '')}</textarea>
         <span class="caption muted">${esc(t(locale, 'product.edit.customerNames.hint'))}</span></label>
@@ -1060,6 +1074,7 @@ export function renderAddForm(
     </form></section>`;
   return `<section class="product-add">${backLink}<h1 class="page">${esc(t(locale, 'product.teach'))}</h1>
     ${flashBanner(flash)}
+    <a class="shop-link" href="#pa-choose">${esc(t(locale, 'shop.import'))} · ${esc(t(locale,'shop.ways'))}</a>
     ${oneForm}
     <h2 class="pa-choose-h" id="pa-choose">${esc(t(locale, 'juryG.add.many.title'))}</h2>
     ${importSteps(locale, 'upload', false)}

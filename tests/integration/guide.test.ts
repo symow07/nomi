@@ -66,6 +66,54 @@ d('Guide · the guided path (requires DATABASE_URL + MIGRATE_DATABASE_URL)', () 
     expect([gs.statusCode, gs.headers['location']]).toEqual([302, '/app/assistant/go-live']);
   });
 
+  it('keeps a visible route back from setup at phone and desktop widths', async () => {
+    const base = await app.listen({ host: '127.0.0.1', port: 0 });
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch();
+    try {
+      for (const width of [390, 768, 1440]) {
+        const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+        await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+        const [name, ...value] = cookie.split('=');
+        await context.addCookies([{ name: name!, value: value.join('='), url: base }]);
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        await page.goto(base + '/app/assistant/go-live');
+        await page.evaluate('document.fonts.ready');
+        await page.locator('#step-profile a[data-first-step]').click();
+        await page.waitForURL(base + '/app/settings/business/profile?from=setup');
+        const back = page.getByRole('link', { name: 'Back to setup' });
+        await back.waitFor({ state: 'visible' });
+        expect((await back.boundingBox())!.y).toBeLessThan(300);
+        expect(await page.locator('#profile-form').innerText()).toContain('Save and continue');
+        await back.click();
+        await page.waitForURL('**/app/assistant/go-live#step-profile');
+        expect(await page.locator('#step-profile').getAttribute('class')).toContain('next');
+        await context.close();
+      }
+    } finally { await browser.close(); }
+  }, 45_000);
+
+  it('returns to the updated profile step after correction and keeps direct visits in Settings', async () => {
+    const profile = '/app/settings/business/profile';
+    const target = '/app/assistant/go-live#step-profile';
+    const open = async (url: string) => (await app.inject({ method: 'GET', url, headers: { cookie } })).body;
+    const form = await open(profile + '?from=setup');
+    expect(form).toContain('href="' + target + '"');
+    expect(form).toContain('Save and continue');
+    const post = (email: string) => app.inject({ method: 'POST', url: profile, headers: { cookie, ...FORM },
+      payload: new URLSearchParams({ part: 'main', from: 'setup', description: 'Summer clothing', location: 'Lisbon', contact_email: email, lang_en: 'on' }).toString() });
+    const invalid = await post('bad-address');
+    expect(invalid.body).toContain('Summer clothing');
+    expect(invalid.body).toContain('Save and continue');
+    const saved = await post('shop@example.com');
+    expect(saved.headers.location).toBe(target);
+    expect(await open('/app/assistant/go-live')).toContain('class="guide-step done" id="step-profile"');
+    const direct = await open(profile);
+    expect(direct).not.toContain('Save and continue');
+    expect(direct).toContain('Summer clothing');
+  });
+
   it('a lesson is served whole or in the part asked for, to anyone; no other name is', async () => {
     const whole = await app.inject({ method: 'GET', url: '/assets/help/team.en.mp4' });
     expect([whole.statusCode, whole.headers['content-type'], whole.headers['accept-ranges']]).toEqual([200, 'video/mp4', 'bytes']);

@@ -451,4 +451,36 @@ ${WS} .conv-top .conv-more > summary:hover, ${WS} .conv-top .conv-more[open] > s
     .owner-shell [data-tool-moves]:not([data-tool-open]) .conversation-tools { transition:margin-inline-end var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease), visibility var(--motion-normal) step-end; }
   }
 }
+
+@media (max-width:720px) {
+  .owner-shell main .conversation-workspace[data-tool-open]:has(> #conversation-tools) > .conv { display:none; }
+  .owner-shell main .conversation-workspace[data-tool-open] > .conversation-tools {
+    box-sizing:border-box; block-size:100dvh; min-block-size:0; overflow-y:auto; overscroll-behavior-y:contain;
+    padding-block-end:max(var(--space-16), env(safe-area-inset-bottom));
+  }
+}
+
+${WS} .who-door .cu-details { display:inline-block; font-size:var(--font-size-caption); font-weight:500; color:var(--color-accent); margin-inline-start:var(--space-8); }
+${WS} .conv-more-menu .conv-notcustomer { border-block-start:1px solid var(--color-border); padding-block-start:var(--space-12); }
+@media (max-width:1099px) {
+  ${WS} .conv-top .conversation-actions .conv-more > summary { inline-size:auto; padding-inline:var(--space-8); }
+  ${WS} .conv-top .conversation-actions .conv-more > summary::before { display:none; }
+  ${WS} .conv-top .conversation-actions .conv-more-name { position:static; inline-size:auto; block-size:auto; clip-path:none; font-size:var(--font-size-small); }
+}
+
+.owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line[data-play="needs"] .cu-state > .cu-story { display:inline; }
+@media (max-width:720px) {
+  .owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line:has(.cu-window) { flex-wrap:wrap; white-space:normal; }
+  .owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line > .cu-fact.cu-window { display:inline-flex; max-inline-size:100%; white-space:normal; }
+}
+
+@media (max-width:720px) {
+  .owner-shell .layout main .conversation-workspace .conv-top > .catchup { grid-column:1 / -1; grid-row:2; padding-inline-start:var(--space-8); }
+  .owner-shell .layout main .conversation-workspace .conv-top > .catchup > h1.who { white-space:normal; overflow-wrap:anywhere; }
+  .owner-shell .layout main .conversation-workspace .conv-top > .dhead > .live { grid-row:3; }
+  .owner-shell .layout main .conversation-workspace .conv-top .conversation-actions .conv-more > summary { inline-size:auto; padding-inline:var(--space-8); }
+  .owner-shell .layout main .conversation-workspace .conv-top > .catchup > .cu-line,
+  .owner-shell .layout main .conversation-workspace .conv-top > .catchup > .cu-line > .cu-state { max-inline-size:100%; flex-wrap:wrap; white-space:normal; }
+  .owner-shell .layout main .conversation-workspace .conv-top > .catchup > .cu-line .cu-story { white-space:normal; }
+}
 `;

@@ -29,6 +29,8 @@ export const INBOX_LIST_CSS = `
 .il-menu .si-tool:hover { background:var(--color-sand); }
 .il-page .si-tools { padding:var(--space-16); }
 /* The search form is a grid item: it must shrink before a longer translated button widens the page. */
+.owner-shell main .il-page .si-search .sp-btn.find-quiet { position:static; inline-size:auto; block-size:auto; min-block-size:44px; overflow:visible; clip-path:none; padding-inline:var(--space-12); }
+.il-page .si-search .field-search { flex:1; min-inline-size:0; }
 .il-page .si-search { min-inline-size:0; }
 .il-page .si-search input { flex:1; min-inline-size:0; margin:0; }
 .il-page .si-search .sp-btn { min-block-size:44px; }
@@ -159,4 +161,22 @@ export const INBOX_LIST_CSS = `
 @media (min-width:721px) { .il-page { min-block-size:calc(100dvh - var(--space-16) - 2px); display:flex; flex-direction:column; } .il-page > .il-workspace { flex:1 1 auto; } }
 /* On a phone the last words may take a second line before they are cut. */
 @media (max-width:720px) { .il-page .si-said { align-items:flex-start; } .il-page .si-last { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } }
+
+.il-tools-fold > summary, .il-chip { min-block-size:44px; font-size:var(--font-size-small); }
+.il-tools-fold > summary { align-content:center; }
+.il-active, .il-chip { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
+.il-chip { border-radius:var(--radius-chip); padding-inline:var(--space-12); background:var(--color-sand); overflow-wrap:anywhere; }
+@media (min-width:721px) {
+  @supports selector(details::details-content) {
+    .il-tools-fold::details-content { content-visibility:visible; display:block; }
+    .il-tools-fold > summary { display:none; }
+  }
+}
+@media (max-width:720px) {
+  .owner-shell main .il-page .si-tools details.il-filter:not([open])::details-content { display:none; }
+  .owner-shell main .il-page .si-tools details.il-filter > summary { display:flex; }
+  .owner-shell main .il-page .il-workspace { gap:var(--space-4); }
+  .owner-shell main .il-page div.si-tools { padding-block:var(--space-4); gap:0; }
+  .owner-shell main .il-page .si-tools details.il-filter .si-fil { min-block-size:44px; }
+}
 `;

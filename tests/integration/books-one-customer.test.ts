@@ -113,6 +113,23 @@ d('Rule 142 · one customer with Sales, terms, the invoice form (requires DATABA
     expect((await get(`/app/books/customers/${made[0]!.id}`)).body).toContain('Salma Benali');
   });
 
+  it('keeps the invoice open and returns only the active customer for an inline selection', async () => {
+    const use = (client: string, cookie = owner) => app.inject({
+      method: 'POST', url: '/app/books/parties/from-customer',
+      headers: { cookie, accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' },
+      payload: new URLSearchParams({ client }).toString(),
+    });
+    const before = await parties();
+    const linked = before.find(p => p.client === CLIENT)!;
+    const response = await use(CLIENT);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ id: linked.id, code: linked.code, name: linked.name });
+    expect(response.headers['cache-control']).toContain('no-store');
+    expect((await use(randomUUID())).statusCode).toBe(422);
+    expect((await use(CLIENT, accountant)).statusCode).not.toBe(200);
+    expect(await parties()).toEqual(before);
+  });
+
   it('MERGE: two records of one customer — the drafts move, the merged one is archived and points at the one kept; never into itself', async () => {
     const [kept, merged] = await parties();
     const made = await draft(merged!.id);

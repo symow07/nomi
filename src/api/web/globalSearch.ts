@@ -5,7 +5,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { conversationUrl } from '../../core/owner/addresses.js';
 import { esc } from './layout.js';
-import { t } from './say.js';
+import { t, viewerRole, booksShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { searchSettings, foldText } from './settingsSearch.js';
 import { GUIDES, guideTitle, guideLines, type GuideId } from './helpTopics.js';
@@ -102,6 +102,23 @@ const group = (locale: Locale, key: MessageKey, hits: readonly SearchHit[]): str
     + `<ul class="sa-index-list">${hits.map((h) => `<li><a href="${esc(h.href)}"><span class="sa-menu-words"><bdi>${esc(h.title)}</bdi>${
       h.detail ? `<span class="sa-menu-desc"><bdi>${esc(h.detail)}</bdi></span>` : ''}</span>${GO}</a></li>`).join('')}</ul></section>`;
 
+/** Match complete task names in either vocabulary. Keep account records and page links distinct. */
+function taskLinks(locale: Locale, query: string): SearchHit[] {
+  const q = foldText(query);
+  if (!q || viewerRole() !== 'owner') return [];
+  const matches = (...keys: MessageKey[]) => keys.some(key => [locale, 'en' as const].some(l => foldText(t(l, key)) === q));
+  const hits: SearchHit[] = [];
+  if (matches('shop.reports', 'nav.reports')) hits.push({ href: '/app/results', title: t(locale,'nav.reports') });
+  if (!booksShown()) return hits;
+  if (matches('shop.pay','booksArea.getPaid','booksArea.newInvoice')) {
+    hits.push({ href: '/app/books/invoices', title: t(locale,'booksArea.getPaid'), detail: t(locale,'shop.pay') });
+  }
+  if (matches('shop.reports','booksArea.reports')) {
+    hits.push({ href: '/app/books/reports', title: t(locale,'booksArea.reports') });
+  }
+  return hits;
+}
+
 /** The search page: the field, then what was found in each kind, or one line saying nothing was. */
 export function renderSearch(locale: Locale, query: string, hits: WorkspaceHits | null): string {
   const q = query.trim().slice(0, SEARCH_MAX);
@@ -113,7 +130,7 @@ export function renderSearch(locale: Locale, query: string, hits: WorkspaceHits 
   if (!q || !hits) return `<div class="search-page">${head}${form}<p class="muted">${esc(t(locale, 'search.empty'))}</p></div>`;
   const settings = searchSettings(locale, q).map((e) => ({ href: e.href, title: t(locale, e.label), detail: e.page ? t(locale, e.page) : undefined }));
   const help = searchHelp(locale, q).map((id) => ({ href: `/app/help?q=${encodeURIComponent(q)}#guide-${id}`, title: t(locale, guideTitle(id)) }));
-  const body = group(locale, 'search.g.customers', hits.customers) + group(locale, 'search.g.conversations', hits.conversations)
+  const body = group(locale, 'nav.sections', taskLinks(locale, q)) + group(locale, 'search.g.customers', hits.customers) + group(locale, 'search.g.conversations', hits.conversations)
     + group(locale, 'search.g.products', hits.products) + group(locale, 'search.g.orders', hits.orders)
     + group(locale, 'search.g.invoices', hits.invoices) + group(locale, 'search.g.settings', settings) + group(locale, 'search.g.help', help);
   return `<div class="search-page">${head}${form}<div class="gs-results" aria-live="polite">${body

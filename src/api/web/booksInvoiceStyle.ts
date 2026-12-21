@@ -67,6 +67,9 @@ export const BOOKS_INVOICE_CSS = String.raw`
 .book-doc-editor .bd-editor-form{max-width:100%;gap:var(--space-32);}
 .bd-header-fields{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-24);min-width:0;}
 .bd-header-fields>legend{font-size:var(--font-size-title);font-weight:500;margin-bottom:var(--space-24);}
+.book-doc-editor .bd-customer [hidden]{display:none}
+.book-doc-editor .bd-edit-line .bd-line-product{grid-column:1/-1}
+@media (min-width:1100px){.owner-shell .book-doc-editor .bd-edit-line:has(> .bd-line-product){grid-template-columns:minmax(0,2.6fr) minmax(0,0.8fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,0.9fr)}}
 .bd-edit-lines{min-width:0;}
 .bd-edit-lines>h2{font-size:var(--font-size-title);margin-bottom:var(--space-24);}
 .bd-edit-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-24);border:0;border-top:1px solid var(--color-border);padding:var(--space-24) 0;margin:0 0 var(--space-24);min-width:0;}

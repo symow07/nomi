@@ -22,7 +22,7 @@ import { DATE_FORMATS, type LayoutGuess } from '../../core/books/statements.js';
 import { registryLabelKey } from '../../core/books/registry.js';
 import { invoiceMentions } from '../../core/books/countryPacks.js';
 import { t } from './say.js';
-import { esc, back, conversationUrl, wordsHtml } from './layout.js';
+import { BOOKS_FORM_JS, esc, back, conversationUrl, wordsHtml } from './layout.js';
 import type { BusinessProfile } from './settings.js';
 import { DOCUMENT_CHANNELS, type InvoiceSendHistory } from '../../db/invoiceSending.js';
 import * as show from './values.js';
@@ -394,15 +394,15 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
   const ownAccount = (i: number) => !!values[`account${i}`] && values[`account${i}`] !== c.salesAccountId;
   const products = c.products ?? [];
   const productPick = (i: number) => products.length === 0 ? '' : `<label class="pq bd-line-product"><span>${esc(t(locale,'booksInvoiceForm.product'))}</span><select name="product${i}" aria-label="${esc(t(locale,'booksInvoiceForm.product'))} ${i+1}"><option value=""></option>${
-    products.map((p) => `<option value="${esc(p.id)}"${values[`product${i}`] === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>`;
+    products.map((p) => `<option value="${esc(p.id)}" data-price="${esc(p.price ?? '')}" data-currency="${esc(p.currency ?? c.bookCurrency)}"${values[`product${i}`] === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select><span class="caption muted" role="status" data-price-note></span></label>`;
   const line = (i: number) => `<fieldset class="bd-edit-line"><legend>${esc(t(locale,'booksDocs.line',{n:i+1}))}</legend>
       ${productPick(i)}<label class="pq bd-line-description"><span>${esc(t(locale,'books.entry.label'))}</span><input name="label${i}" value="${v(`label${i}`)}" maxlength="200" aria-label="${esc(t(locale,'books.entry.label'))} ${i+1}" /></label>
       <label class="pq"><span>${esc(t(locale,'books.invoice.quantity'))}</span><input name="quantity${i}" inputmode="decimal" value="${v(`quantity${i}`)}" aria-label="${esc(t(locale,'books.invoice.quantity'))} ${i+1}" /></label>
       <label class="pq"><span>${esc(t(locale,'books.invoice.unitPrice'))}</span><input name="price${i}" inputmode="decimal" value="${v(`price${i}`)}" aria-label="${esc(t(locale,'books.invoice.unitPrice'))} ${i+1}" /></label>
       <label class="pq"><span>${esc(t(locale,'books.entry.tax'))}</span><select name="tax${i}" aria-label="${esc(t(locale,'books.entry.tax'))} ${i+1}">${options(c.taxCodes,`tax${i}`,true)}</select></label>
       <label class="pq bd-line-discount"><span>${esc(t(locale,'booksInvoiceForm.discount'))}</span><input name="discount${i}" inputmode="decimal" value="${v(`discount${i}`)}" aria-label="${esc(t(locale,'booksInvoiceForm.discount'))} ${i+1}" /></label>
-      <details class="bd-optional bd-line-account"${ownAccount(i) ? ' open' : ''}><summary>${esc(t(locale,'booksDocs.lineAccount'))}</summary>
-      <label class="pq"><span>${esc(t(locale,'books.entry.account'))}</span><select name="account${i}" aria-label="${esc(t(locale,'books.entry.account'))} ${i+1}">${options(c.accounts,`account${i}`,false,c.salesAccountId)}</select></label></details></fieldset>`;
+      <details class="bd-optional bd-line-account"${ownAccount(i) || !c.salesAccountId ? ' open' : ''}><summary>${esc(t(locale,'booksDocs.lineAccount'))}</summary>
+      <label class="pq"><span>${esc(t(locale,'books.entry.account'))}</span><select name="account${i}" aria-label="${esc(t(locale,'books.entry.account'))} ${i+1}">${options(c.accounts,`account${i}`,!c.salesAccountId,c.salesAccountId)}</select></label></details></fieldset>`;
   // Item 2 onwards: each behind its own "Add item", one inside the last, so they open one at a time and in order.
   const anyFrom = (i: number): boolean => { for (let k = i; k < count; k++) if (filled(k)) return true; return false; };
   const further = (i: number): string => i >= count ? '' :
@@ -414,9 +414,11 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
   const none = c.parties.length === 0;
   // Jury fix I4 (BOOKS-16, DESIGN-3) — the books' country's identifiers by name, the rest behind "Customer abroad";
   // a customer from Nomi is one tap away on the customers page.
-  const partyForm = `      <p><a class="deeper" href="/app/books/customers/new">${esc(t(locale, 'booksParty.fromSales'))}</a></p>
+  const partyForm = `      <p><a class="deeper" data-picker href="/app/books/customers/new">${esc(t(locale, 'booksParty.fromSales'))}</a></p>
+      <div data-sales hidden><button class="btn" type="button" data-cancel>${esc(t(locale,'common.cancel'))}</button><div data-results></div></div>
+      <p role="alert" data-party-error hidden>${esc(t(locale,'books.stale.retry'))}</p>
       <form method="post" action="/app/books/parties" class="pform">
-        ${partyFields(locale, c.country ?? null, 'customer', {})}
+        ${partyFields(locale, c.country ?? null, 'customer', {}, true)}
         ${customInputs(locale, c.fields ?? [], 'party', PARTY_CUSTOM, {})}
         <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
       </form>`;
@@ -425,12 +427,13 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
   const total = `<div class="bd-editor-total" data-total-out aria-live="polite">${opts.savedTotal
     ? renderInvoiceTotal(locale, opts.savedTotal, 'booksDocs.totalSaved')
     : `<p class="caption muted">${esc(t(locale,'booksDocs.totalOnSave'))}</p>`}</div>`;
-  return `<section class="book-doc-editor">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}<h1 class="page">${esc(t(locale, editing ? 'books.draft.editTitle' : 'books.invoices.new'))}</h1>
+  return `<section class="book-doc-editor" data-ap-src="${BOOKS_FORM_JS}" data-missing="${esc(t(locale,'booksInvoiceForm.missing'))}" data-mismatch="${esc(t(locale,'booksInvoiceForm.mismatch'))}">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}<h1 class="page">${esc(t(locale, editing ? 'books.draft.editTitle' : 'books.invoices.new'))}</h1>
     <p class="lede">${esc(t(locale, 'books.invoice.newLede'))}</p>
     ${problems.map((p) => `<p class="perr" role="alert">${esc(p)}</p>`).join('')}
+    ${!c.salesAccountId ? `<p role="status">${esc(t(locale, c.accounts.length ? 'books.orders.setFirst' : 'booksSpending.bill.noChart'))} <a class="deeper" href="${c.accounts.length ? '/app/settings/books/accounts' : '/app/settings/books/country'}">${esc(t(locale, c.accounts.length ? 'books.accounts.title' : 'books.country.nav'))}</a></p>` : ''}
     <section class="bd-customer" aria-labelledby="bd-customer-h"><h2 id="bd-customer-h">${esc(t(locale, 'books.invoice.customer'))}</h2>
-      ${none ? `<p role="status" class="muted">${esc(t(locale, 'books.invoice.noCustomer'))}</p>`
-        : `<label class="pq"><span class="sr">${esc(t(locale, 'books.invoice.customer'))}</span><select name="party" form="invoice-form" required>${options(c.parties, 'party', false)}</select></label>`}
+      ${none ? `<p role="status" class="muted" data-no-party>${esc(t(locale, 'books.invoice.noCustomer'))}</p>`
+        : ''}<label class="pq"${none ? ' hidden' : ''}><span class="sr">${esc(t(locale, 'books.invoice.customer'))}</span><select name="party" form="invoice-form" required>${options(c.parties, 'party', true)}</select></label>
       <details class="bd-optional bd-add-customer" id="customer"${none ? ' open' : ''}><summary>${esc(t(locale, 'books.invoice.addCustomer'))}</summary>
       ${partyForm}
       </details>
@@ -450,7 +453,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
       <label class="pq"><span>${esc(t(locale, 'books.entry.label'))}</span><input name="label" value="${v('label')}" maxlength="200" /></label>
       </div></details>
       </fieldset>
-      <div class="bd-save">${total}<button class="btn send" type="submit"${none ? ' disabled' : ''}>${esc(t(locale, 'verb.create'))}</button></div>
+      <div class="bd-save">${total}<button class="btn send" type="submit"${none ? ' disabled' : ''}>${esc(t(locale, 'booksInvoiceForm.draft', { save: t(locale, 'autonomy.save') }))}</button></div>
     </form></section>`;
 }
 

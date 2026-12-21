@@ -59,12 +59,16 @@ export function booksSetupCard(locale: Locale, s: BooksSetupState): string {
   const steps = booksSetupSteps(locale, s);
   const done = steps.filter((x) => x.done).length;
   if (done === steps.length) return '';
+  const explain = (x: Step): string => {
+    const key = x.title === 'booksArea.opening' ? 'shop.balances' : x.title === 'booksArea.accounts' ? 'shop.accounts' : null;
+    return key && !x.done ? `<span class="caption muted">${esc(t(locale, key))}</span>` : '';
+  };
   const state = (x: Step): string => x.done
     ? `<span class="pill ok">${esc(t(locale, 'setupList.done'))}</span>`
     : `<span class="pill">${esc(t(locale, 'setupList.todo'))}</span>`;
   return `<section class="bs-setup" id="setup" aria-labelledby="bs-steps">
       <h2 id="bs-steps">${esc(t(locale, 'booksArea.setup'))}</h2>
       <p class="caption muted">${esc(t(locale, 'booksArea.setupHint'))}</p>
-      <ol class="bs-steps">${steps.map((x) => `<li${x.done ? ' class="done"' : ''}><a href="${esc(x.href)}"><span class="bs-step"><span>${esc(t(locale, x.title))}</span><span class="caption muted">${esc(x.reading)}</span></span>${state(x)}${icon('go', 'ni flips')}</a></li>`).join('')}</ol>
+      <ol class="bs-steps">${steps.map((x) => `<li${x.done ? ' class="done"' : ''}><a href="${esc(x.href)}"><span class="bs-step"><span>${esc(t(locale, x.title))}</span>${explain(x)}<span class="caption muted">${esc(x.reading)}</span></span>${state(x)}${icon('go', 'ni flips')}</a></li>`).join('')}</ol>
     </section>`;
 }

@@ -75,6 +75,7 @@ export type RequestScope = {
    * Jury fix E15 — how replies go out right now, for the one sending mark (`sendingStatus.ts`). Read fresh for the
    * pages that show it (Today, the Inbox, a conversation), from `aloneNow`; absent elsewhere.
    */
+  readonly messagingEnabled?: boolean;
   readonly sending?: SendingState;
   /**
    * Jury fix IA-M7 — how many things wait on a section sidebar's own pages, by the item's address (Books' overdue
@@ -109,7 +110,7 @@ export const withAssistantName = <T>(
   if (!name) return fn();
   const outer = scope.getStore();
   return scope.run({
-    name, several, outreach: outer?.outreach ?? false, setup: outer?.setup ?? null, business: outer?.business ?? null,
+    ...outer, name, several, outreach: outer?.outreach ?? false, setup: outer?.setup ?? null, business: outer?.business ?? null,
     needsYou: outer?.needsYou ?? null, needsYouAt: outer?.needsYouAt ?? null, frozen: outer?.frozen ?? false, frozenWhy: outer?.frozenWhy ?? null,
     books: outer?.books ?? false, ...(outer?.viewerRole ? { viewerRole: outer.viewerRole } : {}),
   }, fn);
@@ -153,6 +154,7 @@ export const tiktokShopConnectable = (): boolean => scope.getStore()?.channelsHe
 /** Jury fix E11 — a page whose whole content is "not yet" is not listed: payment links appear once they run live. */
 export const paymentLinksShown = (): boolean => scope.getStore()?.paymentLinks ?? false;
 /** Jury fix E15 — the sending state read for this page, or null where the page does not show it. */
+export const messagingOff = (): boolean => scope.getStore()?.messagingEnabled === false;
 export const sendingNow = (): SendingState | null => scope.getStore()?.sending ?? null;
 
 /** CC-14 — the business's name for this request, or null outside a workspace. Never blank. */
