@@ -284,6 +284,12 @@ body.owner-shell:has(.fc-band) { overflow-x:clip; }
 /* The busiest label sits in the room kept above the columns, and near either end it opens inward, never past the card. */
 .fc-cols li.is-peak:nth-child(-n+3) .fc-peak { inset-inline-start:0; }
 .fc-cols li.is-peak:nth-last-child(-n+3) .fc-peak { inset-inline-end:0; }
+@media (max-width: 480px) {
+  .fc-cols li.is-peak:nth-child(-n+10) .fc-peak { inset-inline-start:0; }
+  .fc-cols li.is-peak:nth-last-child(-n+10) .fc-peak { inset-inline-end:0; }
+  .fc-fig .fc-ft { max-inline-size:100%; overflow-wrap:anywhere; }
+  .fc-fig.is-money .fc-n { font-size:var(--font-size-title); }
+}
 .fc-cticks { display:grid; margin-block-start:var(--space-8); font-size:var(--font-size-caption); color:${ON_INK(55)}; }
 .fc-cticks span { display:flex; justify-content:center; white-space:nowrap; }
 .fc-cticks span:first-child { justify-content:flex-start; }

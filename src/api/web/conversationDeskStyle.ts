@@ -478,7 +478,8 @@ ${WS} .conv-more-menu .conv-notcustomer { border-block-start:1px solid var(--col
   ${WS} .conv-top .conversation-actions > .cp-open .cp-door { display:none; }
 }
 
-.owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line[data-play="needs"] .cu-state > .cu-story { display:inline; }
+.owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line[data-play="needs"] .cu-state > .cu-story,
+.owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line[data-play="expired"] .cu-state > .cu-story { display:inline; }
 @media (max-width:720px) {
   .owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line:has(.cu-window) { flex-wrap:wrap; white-space:normal; }
   .owner-shell .layout .conversation-workspace .conv-top > .catchup > .cu-line > .cu-fact.cu-window { display:inline-flex; max-inline-size:100%; white-space:normal; }

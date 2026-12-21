@@ -125,7 +125,13 @@ export const INBOX_LIST_CSS = `
 .saved-scope { margin-block:0 var(--space-24); font-size:var(--font-size-small); color:var(--color-ink-secondary); }
 .saved-editor-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-12) var(--space-24); margin-block-start:var(--space-24); padding-block-start:var(--space-16); border-block-start:1px solid var(--color-border); }
 .saved-editor-actions .saved-reply-state { margin-inline-start:auto; }
+.il-quick { display:none; }
 @media (max-width: 1000px) {
+  .il-quick { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--space-4); margin-block:var(--space-4); }
+  .il-quick a { border:1px solid var(--color-border); display:flex; flex-direction:column-reverse; align-items:flex-start;
+    justify-content:flex-end; gap:var(--space-4); line-height:1.15; overflow-wrap:anywhere; min-block-size:44px; padding:var(--space-4); font-size:var(--font-size-small); border-radius:var(--radius-control); }
+  .il-quick a[aria-current], .il-quick a:hover { background:var(--color-assistant-wash); color:var(--color-ink); }
+  .il-quick bdi { color:var(--color-accent); font-weight:600; }
   .il-workspace { grid-template-columns:minmax(0, 1fr); gap:var(--space-16); }
   .il-menu { border:0; padding:0; }
   .il-views .si-tabs { display:none; }

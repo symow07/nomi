@@ -86,6 +86,12 @@ import {
   type WebKit,
 } from './app.js';
 
+const validFilter = (requested: unknown): requested is InboxFilter =>
+  requested === 'personal' || requested === 'drafts' || requested === 'expired' || requested === 'pending'
+  || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant'
+  || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done'
+  || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned' || requested === 'customer';
+
 /** The owner's web surface, one area: split out of app.ts (2026-12-09) with no change to what any route does. */
 export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: WebKit): void {
   const {
@@ -116,12 +122,14 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    const query = (req.query ?? {}) as { filter?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown; channel?: unknown };
-    const requested = query.filter;
+    const query = (req.query ?? {}) as { filter?: unknown; originView?: unknown; q?: unknown; after?: unknown; before?: unknown; lens?: unknown; label?: unknown; stage?: unknown; channel?: unknown };
     // The warmth run, phase 4 — two lenses on one list, the lens in the address.
     const lens = lensOf(query.lens);
     const ask = { q: query.q, after: query.after, before: query.before, lens, label: query.label };
     const searching = typeof ask.q === 'string' && ask.q.trim() !== '';
+    // Search spans everyone. Both Clear and submitting an empty field restore the originating queue.
+    const originView = query.filter === 'all' && validFilter(query.originView) ? query.originView : undefined;
+    const requested = !searching && originView ? originView : query.filter;
     // Jury fix C9 (DESK-4) — "Mine" is a view again, and "Unassigned" beside it, where two or more people answer
     // customers. Alone, both mean the whole list: their addresses lead to it, keeping the lens and the search.
     if ((requested === 'mine' || requested === 'unassigned') && (await loadPeople(deps.db, s.businessId)).length < 2) {
@@ -136,13 +144,14 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
     {
-      const view: InboxFilter = requested === 'personal' || requested === 'drafts' || requested === 'expired' || requested === 'pending' || requested === 'blocked' || requested === 'deletion' || requested === 'quiet' || requested === 'assistant' || requested === 'team' || requested === 'all' || requested === 'snoozed' || requested === 'done' || requested === 'notcustomers' || requested === 'mine' || requested === 'unassigned' || requested === 'customer'
+      const view: InboxFilter = validFilter(requested)
         ? requested
         // It opens on who needs the owner while someone does; a find looks across everyone.
         : !searching && (needsYouCount() ?? 0) > 0 ? 'pending' : 'all';
       const source = new URL(safeInboxReturn(req.url) ?? '/app/inbox', 'http://localhost');
       source.searchParams.set('filter', view);
       const shown = { ...await loadInboxList(deps.db, s.businessId, view, me, { ...ask, stage: query.stage, channel: query.channel, views: true }),
+        ...(searching && originView ? { originView } : {}),
         returnHref: safeInboxReturn(source.pathname + source.search) ?? '/app/inbox' };
       return reply.type('text/html; charset=utf-8').send(page(req, {
         title: t(locale, 'nav.inbox'), active: 'inbox', wide: true, split: splitRail(personOf(s), locale),
@@ -203,12 +212,12 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const returnHref = safeInboxReturn((req.query as { from?: unknown } | undefined)?.from) ?? '/app/inbox';
     const source = new URL(returnHref, 'http://localhost').searchParams;
     const requestedView = source.get('filter');
-    const listFilter: InboxFilter = requestedView === 'personal' || requestedView === 'drafts' || requestedView === 'expired' || requestedView === 'pending' || requestedView === 'quiet' || requestedView === 'assistant'
-      || requestedView === 'team' || requestedView === 'blocked' || requestedView === 'deletion' || requestedView === 'snoozed' || requestedView === 'done' || requestedView === 'notcustomers' || requestedView === 'mine' || requestedView === 'unassigned' || requestedView === 'customer' ? requestedView : 'all';
+    const listFilter = validFilter(requestedView) ? requestedView : 'all';
+    const originView = source.get('originView');
     const list = { ...await loadInboxList(deps.db, s.businessId, listFilter, me, {
       q: source.get('q'), lens: lensOf(source.get('lens')), label: source.get('label'), stage: source.get('stage'), channel: source.get('channel'),
       after: source.get('after') ?? undefined, before: source.get('before') ?? undefined, views: true,
-    }), returnHref };
+    }), ...(listFilter === 'all' && validFilter(originView) ? { originView } : {}), returnHref };
     // The owner, 2026-11-29: the pane beside a conversation is Copilot alone ("there should be no customer"): the customer's
     // facts are their card and their page (labels included), so only what the head's catch-up line reads is loaded here.
     const customer = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => loadCustomerPanel(tx, conversationId)) : null;

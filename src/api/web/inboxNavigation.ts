@@ -5,7 +5,7 @@ export function safeInboxReturn(raw: unknown): string | null {
     const url = new URL(raw, 'https://nomi.invalid');
     if (url.origin !== 'https://nomi.invalid' || url.pathname !== '/app/inbox') return null;
     const query = new URLSearchParams();
-    for (const key of ['filter', 'lens', 'q', 'label', 'stage', 'after', 'before']) {
+    for (const key of ['filter', 'originView', 'channel', 'lens', 'q', 'label', 'stage', 'after', 'before']) {
       const value = url.searchParams.get(key);
       if (value !== null) query.set(key, value);
     }

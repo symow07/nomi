@@ -781,7 +781,7 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const productId = (b['productId'] ?? '').trim();
-    const r = await saveShopProductRule(deps.db, s.businessId, personOf(s).id, { productId, pct: b['pct'], minimum: b['minimum'] });
+    const r = await saveShopProductRule(deps.db, s.businessId, personOf(s).id, { productId, pct: b['pct'], minimum: b['minimum'], allowIncrease: b['allowIncrease'] === 'yes' });
     if (!r.ok) {
       return reply.code(400).type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
         await loadPriceRules(deps.db, s.businessId), locale, null, {}, { productId }, {}, {}, { pct: b['pct'] ?? '', minimum: b['minimum'] ?? '', productId })));

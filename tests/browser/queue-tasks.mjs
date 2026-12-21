@@ -22,6 +22,39 @@ try {
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
+    await page.goto(base + '/app/inbox');
+    if (width === 390) {
+      await page.setViewportSize({width:320,height:667});
+      const quick = page.locator('.il-quick a');
+      assert.equal(await quick.count(), 3);
+      assert(await quick.evaluateAll(links => links.every(a => a.offsetHeight >= 44 && a.getBoundingClientRect().right <= innerWidth)));
+      await quick.filter({hasText:'Personal replies'}).click();
+      assert.equal(await page.locator('.il-view-form select').inputValue(), 'personal');
+      assert.match(await page.locator('.il-view-form option:checked').innerText(), /Personal replies · [1-9]/);
+      await page.setViewportSize({width,height:844});
+    }
+    for (const term of ['Megan', 'NoSuchCustomerXYZ']) {
+      await page.goto(base + '/app/inbox?filter=drafts');
+      const search = page.locator('.si-search input[type=search]');
+      await search.fill(term);
+      await search.press('Enter');
+      await page.waitForURL(url => url.searchParams.get('q') === term);
+      assert.equal(new URL(page.url()).searchParams.get('filter'), 'all');
+      assert.equal(await page.locator('.si-door').count() > 0, term === 'Megan');
+      await page.getByText('Clear the search',{exact:true}).click();
+      await page.waitForURL('**/inbox?filter=drafts');
+      assert.equal(await page.locator('.si-door').count(), 1);
+    }
+    // A second search, then clearing the input itself, preserves both queue and channel.
+    await page.goto(base + '/app/inbox?filter=drafts&channel=instagram');
+    const field = page.locator('.si-search input[type=search]');
+    for (const term of ['Megan', 'Emma', '']) {
+      await field.fill(term);
+      await Promise.all([page.waitForNavigation(), field.press('Enter')]);
+    }
+    assert.equal(await page.locator('.si-search input[name=originView]').inputValue(), 'drafts');
+    assert.equal(await page.locator('.si-search input[name=channel]').inputValue(), 'instagram');
+    assert.equal(await page.locator('.si-door').count(), 1);
     for (const filter of ['drafts', 'personal', 'expired']) {
       await page.goto(base + '/app');
       const selector = `a[href="/app/inbox?filter=${filter}"]`;
@@ -44,6 +77,9 @@ try {
       if (filter === 'expired') {
         const status = page.locator('.dock-state .pill');
         await status.waitFor();
+        assert.match(await page.locator('.cu-state').innerText(), /Waiting for a new message/);
+        assert.doesNotMatch(await page.locator('.cu-state').innerText(), /Needs you/);
+        assert(await page.getByText('Taking over won’t reopen replies.').isVisible());
         assert.equal(await status.innerText(), 'Window closed. Wait for a new message.');
         assert(await status.evaluate(e => e.getBoundingClientRect().right <= e.closest('.dock-words').getBoundingClientRect().right + 1));
       }

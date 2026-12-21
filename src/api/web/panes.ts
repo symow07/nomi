@@ -69,7 +69,7 @@ export function renderListPane(
       <h2 class="lp-h"><a href="${esc(inboxReturnHref(data))}">${esc(t(locale, 'nav.inbox'))}</a></h2>
       <details class="lp-find"${data.query ? ' open' : ''}><summary class="lp-find-mark" title="${esc(t(locale, 'buyers.search.label'))}">${icon('search', 'mi')}<span class="sr">${esc(t(locale, 'buyers.search.label'))}</span></summary>
       <form class="search" method="get" action="/app/inbox" role="search">
-        <input type="hidden" name="filter" value="all" />
+        <input type="hidden" name="filter" value="all" /><input type="hidden" name="originView" value="${esc(data.originView ?? data.filter)}" />
         <span class="field-search"><input type="search" name="q" value="${esc(data.query ?? '')}" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" aria-label="${esc(t(locale, 'buyers.search.label'))}" /></span>
         <button class="btn find-quiet" type="submit">${esc(t(locale, 'verb.search'))}</button>
       </form></details>
