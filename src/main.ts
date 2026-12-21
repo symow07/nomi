@@ -2636,7 +2636,8 @@ export async function buildProduction(
 const isMain = process.argv[1] !== undefined &&
   import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  loadDotEnv();
+  const localDemo = process.argv.includes('--local-demo');
+  if (!localDemo) loadDotEnv();
   const generated = ensureGeneratedSecrets();
   if (generated.length) {
     console.error(`generated internal secrets (values in .env, never logged): ${generated.join(', ')}`);
@@ -2659,7 +2660,7 @@ if (isMain) {
     exit: (code) => process.exit(code),
     log: (line, err) => console.error(line, loggableLine(err)),
   });
-  await prod.app.listen({ port: v.cfg.PORT, host: '0.0.0.0' });
+  await prod.app.listen({ port: v.cfg.PORT, host: localDemo ? '127.0.0.1' : '0.0.0.0' });
   { const role = processRoleFrom(process.env);
     console.log(role === 'web' ? 'Process role: web — serves pages and queues jobs; a worker process takes them (NOMI_ROLE).'
       : role === 'worker' ? 'Process role: worker — takes every queue\'s jobs and runs the cron; its pages are for the health check (NOMI_ROLE).'

@@ -105,9 +105,8 @@ echo "[3/6] build (tsc → dist)"
 npm run build >/dev/null 2>&1 || fail "build"
 
 echo "[4/6] launch server (disabled mode) on :$APPPORT"
-# Local, safe env. `env -u NODE_ENV` keeps cookies non-Secure so login works
-# over http; DATABASE_URL/ANTHROPIC override anything in .env.
-env -u NODE_ENV \
+# Keep provider settings out of the demo, including those in the project's .env.
+env -i PATH="$PATH" HOME="$HOME" \
   WHATSAPP_PROVIDER=disabled \
   DATABASE_URL="postgresql://nomi_app@127.0.0.1:$PGPORT/$DB_NAME" \
   ANTHROPIC_API_KEY="sk-ant-smoke-not-a-real-key-00000000" \
@@ -119,7 +118,7 @@ env -u NODE_ENV \
   LEGAL_CONTACT_EMAIL="privacy@example.com" \
   COMPONENT_GALLERY=on \
   PORT="$APPPORT" \
-  node dist/main.js &> "$SK/app.log" &
+  node dist/main.js --local-demo &> "$SK/app.log" &
 APP_PID=$!
 
 echo "[5/6] wait for /health"
@@ -134,24 +133,33 @@ HEALTH="$(curl -sS "$BASEURL/health" 2>/dev/null)" || fail "health never came up
 echo "  health: $HEALTH"
 
 foreground() {
+  printf '\nWebsite: %s/site\n' "$BASEURL"
   if [ "$DB_NAME" = showcase_university ] && [ -f "$HOME/nomi-private/nomi-university-email.txt" ]; then
+    printf 'Email sign-in: %s/login\n' "$BASEURL"
     PGPORT="$PGPORT" node tools/local-university-login.mjs || fail "local email sign-in"
   fi
-  printf '\nNomi demo ready. Customer sending is off.\nWebsite: %s/site\nSign in: %s/login\nDemo login code: %s\nPress Ctrl+C to stop.\n' "$BASEURL" "$BASEURL" "$CODE"
+  printf 'Access-code sign-in: %s/login?with=code\nDemo login code: %s\n' "$BASEURL" "$CODE"
+  printf 'Nomi demo ready. Customer sending is off.\nPress Ctrl+C to stop.\n'
   wait "$APP_PID"
   exit $?
 }
 
 if [ "$DB_NAME" = showcase_university ]; then
   echo "[6/6] set up the university office"
-  OWNER_ACCESS_CODE="$CODE" node tools/showcase.mjs setup university --app "$BASEURL" >>"$SK/showcase.log" 2>&1 || fail "university setup (see $SK/showcase.log)"
+  OWNER_ACCESS_CODE="$CODE" node tools/showcase.mjs setup university --app "$BASEURL" >>"$SK/showcase.log" 2>&1 || {
+    if grep -q "Executable doesn't exist" "$SK/showcase.log"; then
+      fail "Chromium is missing. Run npx playwright install chromium while online, then retry npm run dev."
+    fi
+    fail "university setup (see $SK/showcase.log)"
+  }
   if [ "${1:-}" = "--foreground" ]; then foreground; fi
   SERVE_ONLY=1
 fi
 
 # SERVE_ONLY=1: stop here and leave the server running, to click through it in a browser.
 if [ -n "${SERVE_ONLY:-}" ]; then
-  echo "Running at $BASEURL — log in with \"I have an access code\" → $CODE"
+  echo "Access-code sign-in: $BASEURL/login?with=code"
+  echo "Demo login code: $CODE"
   echo "Stop everything: kill $APP_PID; pg_ctl -D $SK/pg stop"
   exit 0
 fi
@@ -242,7 +250,8 @@ PASS — Nomi is running and the owner walkthrough was driven end-to-end.
                 sandbox channel credentials: $CREDS (must be 0 — nothing delivered)
   URL:          $BASEURL
   health:       $HEALTH
-  login code:   $CODE          (POST /login  code=$CODE)
+  sign in:      $BASEURL/login?with=code
+  login code:   $CODE
   pages:        $SK/app-home.html · app-settings.html · app-permissions.html · app-promises.html · app-onboard.html · app-sandbox.html
   cookie jar:   $SK/cookies.txt     (authenticated session)
   app log:      $SK/app.log

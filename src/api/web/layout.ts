@@ -3762,7 +3762,7 @@ export function loginPage(input: {
   readonly notice?: string | null;
   /** PWR — the door can e-mail a link (the installation sends system mail). */
   readonly recoveryOn?: boolean;
-  /** The design pass (UI-PASS 10) — the access-code form, reached by its small door. */
+  /** The access-code form is available by direct link only. */
   readonly withCode?: boolean;
 }): string {
   const { locale } = input;
@@ -3778,14 +3778,7 @@ export function loginPage(input: {
   const missing = problem === 'email_missing' ? 'email' : problem === 'password_missing' ? 'password' : null;
   const tied = (id: string, on: boolean): string => (on ? ` class="err-field" aria-invalid="true" aria-describedby="${id}-err"` : '');
   const under = (id: string, words: string): string => `<div class="fld-err" id="${id}-err" role="alert">${esc(words)}</div>`;
-  // THE DESIGN PASS (UI-PASS 10): the door leads with the e-mail. The access
-  // code is for the pilot's owner and staff codes; most owners never need it,
-  // so it is no longer a question on the page but a small door at its foot,
-  // to a card of its own — and a door back.
-  // Phase 9 (V1-041, V1-043) — the card says what the code is and where it comes
-  // from. The code is shown as it is typed: it is made to be read out and copied
-  // off a message (no O/0, no I/l/1), like the e-mailed code on /verify. It
-  // posts to the address it is on, so a wrong code comes back to this card.
+  // Post back to the code URL so a failed attempt keeps the same form.
   const codeCard = `
     <h1>${esc(t(locale, 'login.code.title'))}</h1>
     <p class="lead">${esc(t(locale, 'login.code.lead'))}</p>
