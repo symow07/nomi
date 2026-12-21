@@ -134,6 +134,9 @@ HEALTH="$(curl -sS "$BASEURL/health" 2>/dev/null)" || fail "health never came up
 echo "  health: $HEALTH"
 
 foreground() {
+  if [ "$DB_NAME" = showcase_university ] && [ -f "$HOME/nomi-private/nomi-university-email.txt" ]; then
+    PGPORT="$PGPORT" node tools/local-university-login.mjs || fail "local email sign-in"
+  fi
   printf '\nNomi demo ready. Customer sending is off.\nWebsite: %s/site\nSign in: %s/login\nDemo login code: %s\nPress Ctrl+C to stop.\n' "$BASEURL" "$BASEURL" "$CODE"
   wait "$APP_PID"
   exit $?
