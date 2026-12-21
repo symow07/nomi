@@ -10,7 +10,7 @@ import { openSuggestionCount } from '../../db/persons.js';
 import { decisionExtras, loadActivity, loadDayLine, loadMonthLine, loadSplitBooks, loadSplitSales, type ActivityItem, type DayLine, type DecisionExtras, type MonthLine, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
 import { markSmall, copilotMark } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
-import { t, tn, assistantName, messagingOff, workspaceFrozen, outreachShown } from './say.js';
+import { t, tn, assistantName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
 import { channelMark } from './splitInbox.js';
@@ -53,11 +53,11 @@ export type SplitData = {
   readonly activity?: readonly ActivityItem[];
 };
 
-export async function loadSplitData(db: Db, businessId: string, opts: { readonly showBooks: boolean; readonly needs: readonly { readonly conversationId: string; readonly awaitingReview: boolean; readonly orderWaiting?: boolean }[] }, now: Date): Promise<SplitData> {
+export async function loadSplitData(db: Db, businessId: string, opts: { readonly showBooks: boolean; readonly needs: readonly { readonly conversationId: string; readonly awaitingReview: boolean; readonly orderWaiting?: boolean; readonly deletionWaiting?: boolean; readonly windowExpired?: boolean; readonly ownership?: ConversationSummary['ownership'] }[] }, now: Date): Promise<SplitData> {
   const bid = parseBusinessId(businessId);
   if (!bid.ok) throw new Error('splitToday: no business');
   const B = bid.value;
-  const first = opts.needs.find((c) => c.awaitingReview && !c.orderWaiting);
+  const first = opts.needs.find((c) => c.awaitingReview && !c.orderWaiting && !c.deletionWaiting && !c.windowExpired && (!c.ownership || c.ownership === 'AI'));
   const detail = first ? await loadConversationDetail(db, businessId, first.conversationId, now) : null;
   return withTenantTx(db, B, async (tx) => {
     const zone = await zoneOf(tx, B);
@@ -98,8 +98,8 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
   const p = d.pendingDraft!;
   const cid = encodeURIComponent(d.conversationId);
   const to = { act: `/app/inbox/${cid}/act`, handTo: `/app/inbox/${cid}/takeover`, translate: `/app/inbox/${cid}/translate`, fix: true };
-  const { closing, state, foreign, how, window, statesPrice, fixes, cutSend } = approvalChecks(d, p, locale, now, to);
-  const primary = cutSend ? (cutSend.clean ? { command: 'cutsend', label: cutSend.label } : null)
+  const { closing, state, foreign, how, window, statesPrice, fixes, cutSend, unavailable } = approvalChecks(d, p, locale, now, to);
+  const primary = !unavailable && cutSend ? (cutSend.clean ? { command: 'cutsend', label: cutSend.label } : null)
     : { command: 'send', label: t(locale, 'inbox.action.send') };
   const name = d.buyer ?? t(locale, 'common.buyer');
   const first = addressable(d.buyer);
@@ -133,12 +133,12 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
       ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
       <textarea id="reply" class="sp-reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
       ${fixes}
-      ${messagingOff() || workspaceFrozen() ? `<p class="sp-window">${esc(t(locale, 'launch.blocked'))}</p>` : ''}
+      ${unavailable ? `<p class="sp-window" id="send-off" role="note">${esc(unavailable)}</p>` : ''}
       ${window ? `<p class="sp-window">${window}</p>` : ''}
       <div class="sp-acts">
         ${/* Jury fix D5 — an unconfirmed claim takes the strong button from Send, as on the conversation page. */ ''}${primary
-          ? `<button class="sp-btn sp-send needs" type="submit" name="command" value="${primary.command}">${esc(primary.label)}</button>` : ''}
-        ${cutSend ? `<button class="sp-btn" type="submit" name="command" value="send">${esc(t(locale, 'card.d5.sendAsIs'))}</button>` : ''}
+          ? `<button class="sp-btn sp-send needs" type="${unavailable ? 'button' : 'submit'}" name="command" value="${primary.command}"${unavailable ? ' disabled aria-describedby="send-off"' : ''}>${esc(primary.label)}</button>` : ''}
+        ${!unavailable && cutSend ? `<button class="sp-btn" type="submit" name="command" value="send">${esc(t(locale, 'card.d5.sendAsIs'))}</button>` : ''}
         <button class="sp-btn" type="submit" formaction="${esc(to.handTo)}">${esc(t(locale, 'card.handToMe'))}</button>
       </div>
       <div class="sp-acts-more">
@@ -565,13 +565,13 @@ function dayBand(today: TodayData, data: SplitData, locale: Locale, ordersWaitin
 /** One person waiting: where they wrote, who, why they wait, since when, and Reply. The whole row opens the conversation. */
 function waitingRow(c: ConversationSummary, locale: Locale, now: Date, faceOf?: TodayData['needs']['faces']): string {
   const name = c.buyer ?? t(locale, 'common.buyer');
-  const why = rowState(c) === 'yours' ? t(locale, 'buyers.group.yours') : needsWhy(locale, c);
+  const why = c.windowExpired && !c.orderWaiting && !c.deletionWaiting ? t(locale, 'queue.next') : rowState(c) === 'yours' ? t(locale, 'buyers.group.yours') : needsWhy(locale, c);
   const f = faceOf?.[c.conversationId];
   return `<li><a class="dy-row fc-row" href="${conversationUrl(c.conversationId)}">
     <span class="fc-who">${f ? face(f, 's') : face({ clientId: c.conversationId, name: c.buyer }, 's')}<span class="dy-ch">${c.channel ? `${channelMark(c.channel)}<span class="sr">${esc(channelName(locale, c.channel))}</span>` : ''}</span></span>
     <span class="fc-rt"><bdi class="dy-name">${esc(name)}</bdi><span class="dy-why"><bdi>${esc(why)}</bdi></span></span>
     <span class="dy-age">${c.latestAt ? esc(show.shortWhen(locale, c.latestAt, now)) : ''}</span>
-    <span class="fc-pill">${esc(t(locale, 'face.reply'))}${GO}</span>
+    <span class="fc-pill">${esc(t(locale, c.windowExpired ? 'queue.open' : 'face.reply'))}${GO}</span>
   </a></li>`;
 }
 
@@ -722,6 +722,12 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   <div class="dy-grid">
     <section class="dy-main"${needsHead ? ' aria-labelledby="today-now"' : ''}>
       ${needsHead}
+      ${today.needs.total ? `<div class="sp-acts">
+        ${(['pending', 'drafts', 'expired'] as const).map((filter) => {
+          const count = filter === 'pending' ? today.needs.total : filter === 'drafts' ? today.needs.draftCount : today.needs.expiredCount;
+          return count ? `<a class="sp-btn" href="/app/inbox?filter=${filter}">${esc(t(locale, filter === 'pending' ? 'inbox.filter.pending' : filter === 'drafts' ? 'queue.drafts' : 'queue.expired'))} · <bdi>${esc(show.count(locale, count))}</bdi></a>` : '';
+        }).join('')}
+      </div>` : ''}
       ${data.decision ? decisionCard(data.decision.detail, data.decision.extras, locale, now) : ''}
       ${also ? `<div class="sp-attention">${also}</div>` : ''}
       ${lead ? `<div class="dy-block today-worth">${lead}</div>` : ''}

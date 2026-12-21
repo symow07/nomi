@@ -66,7 +66,7 @@ try {
     await page.fill('[name=dueDate]', '2035-06-10');
     await page.click('.bd-more-details summary');
     await page.fill('[name=terms]', 'Local draft terms');
-    if (!await page.locator('[data-picker]').isVisible()) await page.click('#customer summary');
+    assert(await page.locator("[data-picker]").isVisible());
     await page.click('[data-picker]');
     const query = page.locator('.bp-from-sales input[type=search]');
     await query.fill('Delayed search');

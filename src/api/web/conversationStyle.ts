@@ -109,6 +109,7 @@ export const CONVERSATION_CSS = `
 @media (max-width:720px) and ${TALL} {
   ${sized('take', TAKE, '64px')}
   ${sized('reply', REPLY, 'clamp(168px, 24dvh, 220px)')}
+  ${sized('reply', `${REPLY}:has(> #reply-off)`, 'clamp(232px, 32dvh, 284px)', ' .answer > #reply-off')}
   ${sized('approve', APPROVE, APPROVAL_HEIGHT.phone)}
   /* A note in the band (the owner's kept words, why a reply waits) takes its room from the band, not from the box. */
   ${sized('approve', `${APPROVE}:has(> p)`, APPROVAL_HEIGHT.kept, ' form.approve > p')}

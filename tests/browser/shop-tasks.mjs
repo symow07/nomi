@@ -100,7 +100,7 @@ try {
     await page.reload();
     assert.equal(await page.locator('[name=options]').inputValue(), 'Size: Small, Medium, Large\nColour: Blue, Pink');
     assert(await page.getByRole('button', { name:'Save product details' }).isVisible());
-    await page.getByRole('link', { name:'Set minimum price', exact:true }).click();
+    await page.getByRole('link', { name:'Set minimum selling price', exact:true }).click();
     await page.waitForURL('**/assistant/prices?product=*#p-*');
     assert.deepEqual(errors, []);
     await context.close();

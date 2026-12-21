@@ -149,7 +149,6 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
   const data = [
     email ? row(t(locale, 'rec.email'), `<bdi dir="ltr">${esc(email)}</bdi>`) : '',
     phone ? row(t(locale, 'rec.phone'), `<bdi dir="ltr">${esc(/^\+?\d+$/.test(phone) ? withCallingCode(phone.replace(/^\+/, '')) : phone)}</bdi>`) : '',
-    channels ? row(t(locale, 'rec.channels'), channels) : '',
     lang ? row(t(locale, 'rec.language'), esc(lang)) : '',
     p.firstWrote ? row(t(locale, 'conv.file.firstContact'), esc(show.date(locale, p.firstWrote))) : '',
     row(t(locale, 'rec.orders'), (card.value.orders > 1
@@ -183,11 +182,11 @@ export function renderRecord(v: RecordView, locale: Locale, now: Date): string {
         ${p.since ? `<p class="rc-role">${esc(t(locale, 'rec.since', { date: monthYear(locale, p.since) }))}</p>` : ''}
         ${chips}${where ? `<p class="rc-where">${where}</p>` : ''}</div>
       <section class="rc-sec"><h3 class="rc-sec-h">${esc(t(locale, 'rec.info'))}</h3><dl class="rc-dl">${info}</dl></section>
+      ${channels || v.personHtml ? `<section class="rc-sec rc-person"><h3 class="rc-sec-h">${esc(t(locale, 'rec.channels'))}</h3>${channels}${v.personHtml}</section>` : ''}
       <section class="rc-sec"><h3 class="rc-sec-h">${esc(t(locale, 'rec.data'))}${v.mayEdit
         ? `<a class="rc-edit" href="/app/customers/${encodeURIComponent(card.clientId)}/details">${esc(t(locale, 'rec.edit'))}</a>` : ''}</h3><dl class="rc-dl">${data}</dl>${notes}</section>
       ${rate}${convs}
       <section class="rc-sec rc-labels">${v.labelsHtml}</section>
-      ${v.personHtml ? `<section class="rc-sec rc-person">${v.personHtml}</section>` : ''}
     </div></aside>`;
 
   const open = main ? `<a class="rc-open" href="${esc(conversationUrl(main))}">${esc(t(locale, card.waiting ? 'alerts.go.draft' : 'customers.openConversation'))}${GO}</a>` : '';

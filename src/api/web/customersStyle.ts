@@ -211,7 +211,9 @@ main:has(.customer-area){max-width:var(--measure-column);}
 .ca-about-rows dt{color:var(--color-ink-secondary);font-size:var(--font-size-small);}
 .ca-about-rows dd{margin:0;overflow-wrap:anywhere;}
 .ca-note{margin:0 0 var(--space-12);white-space:pre-line;overflow-wrap:anywhere;}
-.ca-filters .ca-export{align-self:end;}
+.customers-page .ca-filters .fbar-acts{flex-wrap:wrap;}
+.customers-page .ca-filters .ca-export{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);white-space:normal;}
+.customers-page .ca-results{font-size:var(--font-size-small);margin-block:var(--space-8);}
 .ca-form{max-width:var(--measure-prose);}
 .customers-page .sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .ca-saved{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-12);margin-block:var(--space-8) var(--space-16);font-size:var(--font-size-small);}

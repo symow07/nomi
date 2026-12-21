@@ -34,6 +34,8 @@ export const SHOP_CSS = `
 @media(max-width:960px) {
   .owner-shell:has(.area-nav .sa-back) main [data-setup-return] { display:none; }
 }
+.owner-shell .customer-tools-link { display:inline-flex; align-items:center; gap:var(--space-4); max-inline-size:100%; }
+.owner-shell .customer-tools-link .shop-browse { margin-inline-start:var(--space-4); }
 .owner-shell .shop-sample { display:none; }
 @media(max-width:720px) {
   .owner-shell .area-chooser:not([open]) .shop-sample { display:block; margin-block-start:var(--space-4); font-weight:400; font-size:var(--font-size-caption); color:var(--color-ink-secondary); white-space:normal; }

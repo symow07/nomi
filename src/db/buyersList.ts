@@ -1,3 +1,4 @@
+import { CHANNEL_REGISTRY } from '../core/channel/registry.js';
 import { sql, type RawBuilder } from 'kysely';
 import type { Tx } from './client.js';
 import { WAITING_HUMAN_AGENT, OWNER_AGENT } from '../core/conversation/ownership.js';
@@ -64,7 +65,7 @@ import { SOLVED_AFTER_DAYS } from '../core/report/support.js';
 /** How many rows a page shows. The old window's size: the page reads the same, it only stops dropping people. */
 export const BUYERS_PAGE = 50;
 
-export type BuyersFilter = 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned' | 'customer';
+export type BuyersFilter = 'drafts' | 'expired' | 'pending' | 'all' | 'blocked' | 'mine' | 'deletion' | 'quiet' | 'assistant' | 'team' | 'snoozed' | 'done' | 'notcustomers' | 'unassigned' | 'customer';
 
 /** The two orders of the one list (phase 4): who is waiting now, and who matters most by what they spent. */
 export type BuyersLens = 'waiting' | 'value';
@@ -154,11 +155,26 @@ export const WAITING_CUSTOMER = sql<boolean>`(c.is_active and not c.owner_testin
   and coalesce((select m.direction = 'outbound' and m.sent_at > now() - make_interval(days => ${SOLVED_AFTER_DAYS})
                   from messages m where m.conversation_id = c.id order by m.sent_at desc, m.id desc limit 1), false))`;
 
+// Use the inbound clock on this conversation only. A linked channel cannot extend it.
+export const WINDOW_EXPIRED = sql<boolean>`(case c.channel::text
+  ${sql.join(Object.entries(CHANNEL_REGISTRY).flatMap(([channel, capability]) =>
+    capability.replyWindowHours === null ? [] : [sql`when ${channel} then not exists (
+      select 1 from messages m where m.conversation_id = c.id and m.direction = 'inbound'
+        and m.sent_at > now() - make_interval(hours => ${capability.replyWindowHours}))`]), sql` `)}
+  else false end)`;
+
+const REVIEWABLE = sql<boolean>`(c.assigned_to is null and not ${IS_NOT_CUSTOMER}
+  and not ${ORDER_WAITING} and not ${DELETION_WAITING}
+  and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
+  and not ${WINDOW_EXPIRED})`;
+
 /** Which rows a tab holds, decided BEFORE any page is cut. 'mine' with no viewer is nobody's. */
 export const eligibleFor = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
   // Jury fix C7 (0248) — a sender set aside is in their own view ("Not customers") and in no other, except where a
   // deletion request of theirs still waits ("Needs you", rule 18).
-  filter === 'notcustomers' ? IS_NOT_CUSTOMER
+  filter === 'drafts' ? REVIEWABLE
+    : filter === 'expired' ? sql<boolean>`(${needsOwnerFor(viewerId)} and ${WINDOW_EXPIRED})`
+    : filter === 'notcustomers' ? IS_NOT_CUSTOMER
     : filter === 'pending' ? needsOwnerFor(viewerId)
     : sql<boolean>`(not ${IS_NOT_CUSTOMER} and ${eligibleBeside(filter, viewerId)})`;
 const eligibleBeside = (filter: BuyersFilter, viewerId?: string): RawBuilder<boolean> =>
@@ -523,13 +539,15 @@ export async function readBuyersPage(tx: Tx, o: {
  * channels is one person waiting, one row, one in the count.
  */
 export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
-  readonly waiting: number; readonly blocked: number; readonly mine: number;
+  readonly drafts: number; readonly expired: number; readonly waiting: number; readonly blocked: number; readonly mine: number;
   readonly deletion: number; readonly channels: number;
   readonly assistant: number; readonly team: number; readonly everyone: number; readonly snoozed: number; readonly done: number;
   readonly notCustomers: number; readonly unassigned: number; readonly customer: number;
 }> {
-  return (await sql<{ waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number; customer: number }>`
+  return (await sql<{ drafts: number; expired: number; waiting: number; blocked: number; mine: number; deletion: number; channels: number; assistant: number; team: number; everyone: number; snoozed: number; done: number; notCustomers: number; unassigned: number; customer: number }>`
     select count(distinct cp.person_id) filter (where ${needsOwnerFor(viewerId)})::int as waiting,
+           count(distinct cp.person_id) filter (where ${eligibleFor('drafts', viewerId)})::int as drafts,
+           count(distinct cp.person_id) filter (where ${eligibleFor('expired', viewerId)})::int as expired,
            count(distinct cp.person_id) filter (where ${eligibleFor('blocked')})::int as blocked,
            count(distinct cp.person_id) filter (where ${eligibleFor('mine', viewerId)})::int as mine,
            count(distinct cp.person_id) filter (where ${DELETION_WAITING})::int as deletion,
@@ -545,7 +563,7 @@ export async function readBuyerCounts(tx: Tx, viewerId?: string): Promise<{
       from conversations c
       -- Block P (0244) — of PERSONS, as the rows are: one person on two linked records is one in the count.
       join clients cp on cp.id = c.client_id`.execute(tx)).rows[0]
-    ?? { waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0, customer: 0 };
+    ?? { drafts: 0, expired: 0, waiting: 0, blocked: 0, mine: 0, deletion: 0, channels: 0, assistant: 0, team: 0, everyone: 0, snoozed: 0, done: 0, notCustomers: 0, unassigned: 0, customer: 0 };
 }
 
 /**

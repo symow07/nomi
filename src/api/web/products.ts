@@ -938,9 +938,10 @@ export function renderProductDetail(
   // Block 4 fix1: they come straight after the name (the other name, code, status and photo note follow), so they
   // are on the first screen at 200 % in every language, a two-line name included.
   const first = d.tiers[0];
-  const floorFigure = !viewer.isOwner ? '' : `<div><dt>${esc(t(locale, 'data.export.rule.floor'))}</dt><dd>${d.floor
+  const floorFigure = !viewer.isOwner ? '' : `<div><dt>${esc(t(locale, 'discover.floor'))}</dt><dd>${d.floor
     ? `<b>${iso(shownPrice(locale, d.floor.price, d.unit, d.businessKind))}</b>${d.floor.own ? '' : `<span class="caption muted">${esc(t(locale, 'prices.inherited.title'))}</span>`}`
-    : `<span class="muted">${esc(t(locale, 'product.head.floorNone'))}</span>`}</dd></div>`;
+    : `<span class="muted">${esc(t(locale, 'product.head.floorNone'))}</span>`}</dd>
+      <dd><a class="shop-link" href="${esc(`${PRICES_PATH}?product=${pid}#p-${pid}`)}">${esc(t(locale, 'discover.edit'))}</a></dd></div>`;
   const head = `<header class="pd-head">
     ${back(esc(returnHref), t(locale, 'product.detail.back'))}
     <h1 class="page"><bdi>${esc(title)}</bdi></h1>
@@ -959,7 +960,7 @@ export function renderProductDetail(
   </header>`;
 
   // Phase 9 (V1-315, V1-376) — the product's other pages, one door each.
-  const limitsDoor = viewer.isOwner ? `<div class="doors">${deeper(`${PRICES_PATH}?product=${pid}#p-${pid}`, t(locale, 'product.detail.limitsDoor'))}</div>` : '';
+  const limitsDoor = viewer.isOwner ? `<div class="doors">${deeper(`${PRICES_PATH}?product=${pid}#p-${pid}`, t(locale, 'discover.edit'))}<p class="caption muted">${esc(t(locale,'discover.explain',{name:assistantName(locale)}))}</p></div>` : '';
   const knowledgeDoor = `<div class="doors">${deeper(`/app/assistant/knowledge/products/${pid}`, t(locale, 'product.detail.knowledgeDoor', { name }))}</div>`;
   const ownerNote = viewer.isOwner ? '' : ownerDecides(locale);
 

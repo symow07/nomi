@@ -34,8 +34,9 @@ const team = (byPerson: [string, SeatFigures][], o: { before?: [string, SeatFigu
 });
 const seatBase = { period: 'week' as const, before: null, series: null, unit: 'day' as const, steps: [], show: 'all' as const, flash: null };
 
+const base = { people: [OWNER, AMINA, BOOKS], period: 'week' as const, holdings: new Map(), waitingForAnyone: 0, flash: null };
+
 describe('rule 172 · who sees whose figures', () => {
-  const base = { people: [OWNER, AMINA, BOOKS], period: 'week' as const, holdings: new Map(), waitingForAnyone: 0, flash: null };
   it('the owner sees every person and Nomi as cards, ranked, the accountant apart', () => {
     const html = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: team([[OWNER.id, figs(11)], [AMINA.id, figs(17)]], { before: [[AMINA.id, figs(9)]] }) }, 'en', at);
     expect(html).toContain('Rank by');
@@ -120,4 +121,20 @@ describe('rule 172 · who sees whose figures', () => {
     const two = renderTeamPage({ ...base, me: OWNER.id, seesAll: true, figures: team([[OWNER.id, figs(2)]]) }, 'en', at);
     expect(two).not.toContain('class="ts-alone"');
   });
+});
+
+it('shows the current sending state separately from historical figures and reserves management for owners', () => {
+  for (const viewerRole of ['owner','lead','team'] as const) {
+    for (const [sending, messagingEnabled, words] of [
+      ['alone', false, 'Sending is off'], ['waits', true, 'Replies wait for you'],
+      ['stopped', true, 'Replies are stopped'], ['alone', true, 'Replies go out alone'],
+    ] as const) withWorkspace({name:null, several:false, outreach:false, setup:null, viewerRole, sending, messagingEnabled}, () => {
+      const html = renderTeamPage({...base, me:OWNER.id, seesAll:viewerRole !== 'team', figures:team([])}, 'en', at);
+      expect(html).toContain(words);
+      expect(html).not.toContain('Answers on its own');
+      for (const url of ['/app/settings/team', '/app/settings/team/invite']) {
+        expect(html.includes('href="' + url + '"')).toBe(viewerRole === 'owner');
+      }
+    });
+  }
 });

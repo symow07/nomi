@@ -61,6 +61,25 @@ d('E5 · one search for the workspace; E7 · the alerts list (requires DATABASE_
     expect(page).not.toContain('Rosa Spam');
   });
 
+  it('moves a draft between queues on expiry and a fresh inbound without losing the customer', async () => {
+    const { loadInboxList } = await import('../../src/api/web/inbox.js');
+    const a = await seed('Inbox queues');
+    await seed('Other queues');
+    const check = async (expired: boolean) => {
+      const pending = await loadInboxList(db, a.biz, 'pending', 'owner');
+      expect(pending).toMatchObject({ waitingCount: 1, draftCount: expired ? 0 : 1, expiredCount: expired ? 1 : 0 });
+      for (const filter of ['drafts', 'expired'] as const) {
+        const rows = (await loadInboxList(db, a.biz, filter, 'owner')).conversations;
+        expect(rows.map(r => [r.conversationId, r.windowExpired])).toEqual((filter === 'expired') === expired ? [[a.conv, expired]] : []);
+      }
+    };
+    await check(false);
+    await admin.query(`update messages set sent_at = now() - interval '24 hours' where conversation_id = $1`, [a.conv]);
+    await check(true);
+    await admin.query(`insert into messages (conversation_id, direction, text_content, sent_at) values ($1, 'inbound', 'Hello again', now())`, [a.conv]);
+    await check(false);
+  });
+
   it('the alerts list counts the reply waiting and the closing window, and nothing of another workspace', async () => {
     const a = await seed('Alerts A');
     const now = await tx(a.biz, (t) => readAlertsNow(t));

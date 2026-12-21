@@ -397,7 +397,12 @@ it('keeps an unanswered customer visible even after the channel reply window clo
   expect(strip(html)).toContain('Customer wrote 15 days ago');
   expect(strip(html)).toContain('WhatsApp reply window closed');
   expect(strip(html)).not.toContain('Gone quiet');
-  expect(html).toContain('Waiting for your reply');
+  expect(html).toContain('Window closed. Wait for a new message.');
+  expect(html).not.toContain('Waiting for your reply');
+  const recent = ago(60_000);
+  const open = page(detail({ waitingReply:true }, {lastFromThemAt:recent, lastMessage:{from:'buyer',at:recent}}), 'en');
+  expect(open).toContain('Waiting for your reply');
+  expect(open).not.toContain('Window closed. Wait for a new message.');
   expect(html).toContain('Private team note');
   expect(html.indexOf('class="conv-note"')).toBeLessThan(html.indexOf('class="conv-notcustomer"'));
 });

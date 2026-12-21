@@ -193,6 +193,10 @@ d('the Split Today preview (requires DATABASE_URL)', { timeout: 120_000 }, () =>
     expect(html).toContain('class="muted notlive"');
     expect(html).toContain('Sending is not switched on here yet');
     expectSingleDecisionSend(html);
+    expect(html).toContain('type="button" name="command" value="send" disabled aria-describedby="send-off"');
+    expect(html).toContain('id="send-off" role="note">Sending is off.');
+    expect(html).not.toContain('value="cutsend"');
+    expect(html).toContain('name="edit"');
   });
 
   it('counts real rows: a conversation marked as the owner testing counts for nothing', async () => {

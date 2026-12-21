@@ -36,6 +36,23 @@ describe('Customers area presents the stored records without changing commands',
    }
   });
  }
+ it('submits the current search and label for owner downloads, with the total across pages',()=>{
+  const list=renderCustomers({...page,total:68},'en',now,{owner:true});
+  const form=list.match(/<form method="get" action="\/app\/customers"[^>]*>[\s\S]*?<\/form>/)?.[0]??'';
+  expect(form).toContain('name="q" value="A &amp; B"');
+  expect(form).toContain('name="label" value="label-id"');
+  expect(form).toContain('formaction="/app/customers/export.csv"');
+  expect(form).not.toContain('name="after"');
+  expect(list).toContain('List results <bdi>68</bdi>');
+  expect(renderCustomers(page,'en',now,{owner:false})).not.toContain('/app/customers/export.csv');
+  const menu=(viewerRole:'owner'|'team'|'accountant')=>withWorkspace({name:null,several:false,outreach:false,setup:null,viewerRole},
+    ()=>sectionChooser('en','customers','/app/customers','body').match(/<small class="shop-sample">([^<]*)/)?.[1]??'');
+  expect(menu('owner')).toContain('Import');
+  for (const role of ['team','accountant'] as const) {
+    expect(menu(role)).toContain('Orders');
+    expect(menu(role)).not.toContain('Import');
+  }
+ });
  it('keeps directory search, filter, pagination and row return anchor, and qualifies monetary totals',()=>{
   const html=renderCustomers(page,'en',now,{returnHref:'/app/customers?q=A%20%26%20B&label=label-id&after=previous'});
   expect(html).toContain('A &lt;shop&gt;');expect(html).toContain('VIP &lt;local&gt;');expect(html).toContain(`id="customer-${id}"`);

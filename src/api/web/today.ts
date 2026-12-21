@@ -58,6 +58,7 @@ export type TodayData = {
   readonly now: Date;
   /** The Inbox's "Needs you": how many in all, and the first few rows. */
   readonly needs: {
+    readonly draftCount?: number; readonly expiredCount?: number;
     readonly total: number;
     readonly rows: readonly ConversationSummary[];
     /** Each named row's face, by conversation. A row absent here draws its initial, with no card to open. */
@@ -137,7 +138,7 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
     }),
   ]);
   const rows = needs.conversations.slice(0, TODAY_PEOPLE);
-  const review = needs.conversations.find((c) => c.awaitingReview && !c.orderWaiting);
+  const review = needs.conversations.find((c) => c.awaitingReview && !c.orderWaiting && !c.deletionWaiting && !c.windowExpired && c.ownership === 'AI');
   const faces = rows.length === 0 ? {} : await withTenantTx(db, B, (tx) => facesOf(tx, rows.map((r) => r.conversationId)));
   // The home run — the next dates, from the calendar's own loader: what is still to come or still owed, in time order.
   const todayKey = dayKey(now, day.zone);
@@ -152,7 +153,7 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
   const next = soon.length > 0 ? soon : await ahead(HOME_FAR);
   return {
     now,
-    needs: { total: needs.waitingCount, rows, faces, ...(review ? { review } : {}) },
+    needs: { total: needs.waitingCount, draftCount: needs.draftCount ?? 0, expiredCount: needs.expiredCount ?? 0, rows, faces, ...(review ? { review } : {}) },
     waiting: day.waiting,
     handled: day.handled,
     tally: day.tally,

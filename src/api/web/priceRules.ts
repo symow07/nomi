@@ -615,7 +615,7 @@ export function renderPriceRules(
          and as the form's own name, so a reader reaching its Save knows which product it saves. */ ''}
       ${title ? `<${heading} class="${heading === 'h2' ? 'pr-h2' : 'sub3'}"${productId ? ` id="pf-${esc(productId)}"` : ''}>${esc(title)}</${heading}>` : ''}
       ${sub ? `<p class="fdesc">${esc(sub)}</p>` : ''}
-      <label class="pq"><span>${esc(t(locale, productId ? 'prices.q.floor' : 'prices.q.floorAll', { name, currency: v.currency }))}</span>
+      <label class="pq"><strong>${esc(t(locale,'discover.floor'))}</strong><span>${esc(t(locale, productId ? 'prices.q.floor' : 'prices.q.floorAll', { name, currency: v.currency }))}</span>
         <input name="floor" inputmode="decimal" required${field('floor')}
                value="${value('floor', current ? String(current.floor.amount) : null)}" />${fe('floor')}</label>
       <label class="pq"><span>${esc(t(locale, 'prices.q.maxDiscount', { name }))}</span>
@@ -650,7 +650,7 @@ export function renderPriceRules(
   // F28 (Block 4) — the limits are read as a comparison: one row a product, its figures in columns that line
   // up (price, lowest price, the most that may come off, where you are asked first), the policy said once above.
   // A product being answered, or needing an answer, has its form in a full-width row under its figures.
-  const cols = [t(locale, 'data.export.col.product'), t(locale, 'data.export.col.price'), t(locale, 'data.export.rule.floor'),
+  const cols = [t(locale, 'data.export.col.product'), t(locale, 'data.export.col.price'), t(locale, 'discover.floor'),
     t(locale, 'data.export.col.maxOff'), t(locale, 'data.export.col.askAbove')];
   const cell = (i: number, html: string, cls = ''): string => `<td data-label="${esc(cols[i]!)}"${cls ? ` class="${cls}"` : ''}>${html}</td>`;
   const productRow = (p: ProductRules): string => {

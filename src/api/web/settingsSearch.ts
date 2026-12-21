@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc } from './layout.js';
 import { t } from './say.js';
 import { GO } from './icons.js';
-import { settingsRowsShown } from './sections.js';
+import { isSectionPage, settingsRowsShown } from './sections.js';
 import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 
 /**
@@ -68,7 +68,7 @@ export const SEARCH_ENTRIES: readonly Entry[] = [
   { id: 'activity', row: '/app/assistant/activity', href: '/app/assistant/activity', label: 'assistantArea.activity', page: 'settings.row.assistant' },
   { id: 'knowledge', row: '/app/assistant/knowledge', href: '/app/assistant/knowledge', label: 'assistantArea.knowledge', page: 'settings.row.assistant' },
   { id: 'firstlook', row: '/app/assistant/first-look', href: '/app/assistant/first-look', label: 'j4.title', page: 'settings.row.assistant' },
-  { id: 'prices', row: '/app/assistant/prices', href: '/app/assistant/prices', label: 'prices.d13.title', page: 'settings.row.assistant' },
+  { id: 'prices', row: '/app/assistant/prices', href: '/app/assistant/prices', label: 'prices.d13.title', page: 'nav.products' },
   { id: 'procedures', row: '/app/assistant/knowledge/procedures', href: '/app/assistant/knowledge/procedures', label: 'procedures.title', page: 'settings.row.assistant' },
   { id: 'knows', row: '/app/assistant/knows', href: '/app/assistant/knows', label: 'kh.title', page: 'settings.row.assistant' },
   { id: 'topics', row: '/app/assistant/knowledge/to-you', href: '/app/assistant/knowledge/to-you', label: 'd9.topics.title', page: 'settings.row.assistant' },
@@ -118,7 +118,7 @@ const synonyms = (locale: Locale, id: string): string[] =>
   t(locale, `ss.syn.${id}` as MessageKey).split(',').map(foldText).filter(Boolean);
 
 /** The places a query finds, best first: a label that begins with it, then a label holding it, then another word. */
-export function searchSettings(locale: Locale, query: string, shown: ReadonlySet<string> = settingsRowsShown()): readonly Entry[] {
+export function searchSettings(locale: Locale, query: string, shown?: ReadonlySet<string>): readonly Entry[] {
   const q = foldText(query);
   if (!q) return [];
   const words = q.split(' ');
@@ -129,11 +129,15 @@ export function searchSettings(locale: Locale, query: string, shown: ReadonlySet
     return phrases.some((p) => p.includes(q)) || words.every((w) => all.includes(w))
       || phrases.some((p) => p.length >= 3 && ` ${q} `.includes(` ${p} `));
   };
-  const scored = SEARCH_ENTRIES.filter((e) => shown.has(e.row)).map((e, i) => {
+  // Pricing moved to Products. Use its real visibility rule when building the live index.
+  const allowed = shown ?? settingsRowsShown();
+  const scored = SEARCH_ENTRIES.filter(e => allowed.has(e.row)
+    || (!shown && e.id === 'prices' && isSectionPage('products', e.row))).map((e, i) => {
     const labels = [...new Set([foldText(t(locale, e.label)), foldText(t('en', e.label))])];
     const score = labels.some((l) => l.startsWith(q)) ? 3 : has(labels) ? 2
       : has([...synonyms(locale, e.id), ...(locale === 'en' ? [] : synonyms('en', e.id))]) ? 1 : 0;
-    return { e, i, score };
+    const exact = e.id === 'prices' && (synonyms(locale, e.id).includes(q) || synonyms('en', e.id).includes(q));
+    return { e, i, score: exact ? 4 : score };
   }).filter((s) => s.score > 0);
   return scored.sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 10).map((s) => s.e);
 }
