@@ -397,36 +397,11 @@ const GENERATED_SECRETS: readonly { name: string; bytes: number }[] = [
 ];
 
 /**
- * Generate any missing internal secret with crypto.randomBytes, persist it to
- * .env (append-only — an existing value is NEVER overwritten), and export it
- * to the current process. Values are never logged; callers get names only.
- *
- * ON EPHEMERAL HOSTS THIS IS A DATA-LOSS HAZARD, NOT A CONVENIENCE.
- *
- * .env does not survive a Railway deploy. An installation that never set these
- * in the HOST environment regenerates them on every boot, and the three
- * secrets fail very differently:
- *
- *   WEBHOOK_VERIFY_TOKEN  regenerating breaks provider registration — the
- *                         webhook stops verifying until it is re-registered.
- *
- *   CREDENTIAL_KEY        regenerating is unrecoverable. It is the AES-256-GCM
- *                         key for `channel_credentials` (src/security/credentials.ts),
- *                         so every stored WhatsApp credential becomes
- *                         permanently undecryptable — the ciphertext is still
- *                         there and nothing can read it again. It is ALSO the
- *                         seed for the web session secret (see `sessionSecret`
- *                         below), so every owner session is invalidated at the
- *                         same moment. The owner is logged out of a product
- *                         whose channel has just gone dark, and re-entering the
- *                         credentials is the only way back.
- *
- * validateEnv cannot catch any of this: generation runs first and always
- * succeeds, so by the time validation looks, the variable is present and
- * well-formed. Presence is not stability. That is what
- * `assertStableCredentialKey` below is for.
- *
- * Run locally once and paste the .env values into the host's environment.
+ * Append missing secrets to the local env file and return only their names.
+ * On ephemeral hosts, persist secrets in the host environment before deployment.
+ * Regenerating CREDENTIAL_KEY loses access to stored credentials and invalidates
+ * sessions derived from it. Changing WEBHOOK_VERIFY_TOKEN breaks verification.
+ * Validation after generation cannot detect rotation. See assertStableCredentialKey.
  */
 export function ensureGeneratedSecrets(envPath = '.env'): string[] {
   const generated: string[] = [];

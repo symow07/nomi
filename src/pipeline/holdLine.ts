@@ -11,19 +11,9 @@ import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.j
 import { parseWeek } from '../core/owner/week.js';
 
 /**
- * B4 (jury fix, the rest) — THE DAY'S ALLOWANCE IS USED, AND THE CUSTOMER IS STILL TOLD.
- *
- * While the allowance is used no model may be asked (G3, 0101), so the turn is held and the conversation handed to a
- * person. Before this the customer heard nothing until the morning: a dead end at night, the jury's AGENT-19. Now the
- * fixed hand-off sentence goes, with when a person is there (rule 126) — a sentence of Nomi's own, no model, nothing
- * of the writer's, so it costs nothing the allowance counts.
- *
- * Said ONCE: only when this hold is what moves the conversation from the assistant to a person. A second message that
- * night finds it already waiting and is answered by nobody, as before. And never where nothing may be said:
- *   · a customer who asked to stop (0135) or for their data to be deleted (rule 18: nothing sent);
- *   · a language nobody can tell, or whose disclosure has no native read (rule 1), and an unconfirmed name (rule 2);
- *   · a conversation not yet told it is the assistant, unless the disclosure can go in front (rule 3).
- * The owner's Stop and the operator's silence are holds of their own and never reach here; the send gate still binds.
+ * Once the daily allowance runs out, use a fixed reply on the transition to
+ * human support. Never send it after an opt-out or deletion request, in an
+ * unreleased or unknown language, or without any required disclosure.
  */
 export async function allowanceHandoffLine(
   tx: Tx,

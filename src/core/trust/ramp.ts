@@ -8,8 +8,8 @@
  *   rung 1 · talks — greet, qualify, recommend, follow_up. Of the last 20
  *     decided drafts, at least 17 sent as written; at least 5 customers and 3
  *     days among them; none of them flagged (a guard trip on the kept reply, an
- *     identity slip, a deletion promise); the Practice checklist complete; the
- *     name confirmed. Staff decisions count (decision 12).
+ *     identity slip, a deletion promise). The Practice checklist must be
+ *     complete. Staff decisions count.
  *   rung 2 · sells — quote, negotiate. Rung 1, plus: the last 30 priced
  *     drafts the OWNER decided, none with a figure changed (wording edits are
  *     fine; a skipped one is not a pass); at least 10 customers and 7 days

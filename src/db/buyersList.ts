@@ -11,55 +11,13 @@ import { IS_NOT_CUSTOMER } from './notCustomers.js';
 import { SOLVED_AFTER_DAYS } from '../core/report/support.js';
 
 /**
- * A — Buyers and Customers are ONE list (the owner's decision 5, 2026-09-28;
- * `docs/architecture/IA-PROPOSAL.md` §A). Two pages listed the same people: Buyers ordered
- * them by who needs the owner and stopped at fifty; Customers searched them
- * and stopped at a hundred. This is the one read both became — every
- * conversation of the workspace, in the order the Buyers page groups them,
- * searchable, and paged so that nobody is left behind a cap.
+ * Count each customer once across channels. Open the conversation that
+ * needs attention most and use the latest activity across all conversations.
+ * Keep LIST_RANK aligned with the Inbox groups so urgent rows appear first.
  *
- * THE ORDER IS THE GROUPS. The page groups rows under "asked for their data to
- * be deleted", "needs you", "you are handling" and "{name} is handling", in
- * that order. `LIST_RANK` below ranks by exactly those groups, with the same
- * predicates the page groups by, so a page is always a run of whole groups
- * and a buyer who needs the owner can never sit behind one who does not.
- * A9's `limit 50` ranked a conversation handed to a NAMED person with the
- * assistant's own; with paging that would have put "you are handling" on
- * page three. Within a group: waiting for a person before a reply waiting for
- * review; a buyer who wrote last (nothing has answered them) before the rest;
- * then the newest first.
- *
- * PAGING IS BY KEYSET, never by offset — the transcript's rule (`transcript.ts`),
- * for the transcript's reason: an offset shifts under every message that
- * arrives while the owner reads, and shows one buyer twice or loses one at the
- * boundary. The key is (rank, newest message, id), the id breaking ties, so
- * two conversations stamped with the same instant sort the same way on every
- * request. The cursor carries the key itself, not just an id: the row it names
- * may have moved or left the tab since, and the next page must still start
- * exactly where the last one stopped.
- *
- * COUNTS ARE OF EVERYTHING (A9). The tab counts never read the page; the
- * page's own position — "51–100 of 312" — is counted over every row the tab
- * and the search hold, in the same statement that reads the page.
- *
- * THE WARMTH RUN, PHASE 4 (2026-10-03) — ONE CUSTOMER, ONE ROW. The owner:
- * "The customer list and the inbox are one page. One customer, one
- * conversation, one row." A customer who wrote on two channels has two
- * conversations and is still one row. The row stands for the customer and
- * opens ONE conversation: the one that needs the owner most (the best rank
- * below), else their newest. Its place in the list is that rank and the
- * customer's last contact on any of their conversations. Counts are of
- * customers too, so the rail's number, the tabs and "51–100 of 312" count the
- * same people the rows show.
- *
- * TWO LENSES ON THE SAME LIST (`BuyersLens`): "waiting now", the order above
- * (who needs the owner first, then the newest contact), and "matters most",
- * by what each customer has spent (`customerValue.ts`'s SPENT, in SQL below),
- * then — phase 9 of the warmth run (w4-customers-04) — those with nothing
- * spent by the price they were last given (`QUOTED`, `PRICE_GIVEN`), the
- * biggest first, then by newest contact. Without the second tier the lens
- * was one row and then "Waiting now" without its groups. Each lens pages by
- * its own keyset, its cursor carrying its own key.
+ * Each sort order needs its own cursor. Store the complete sort key because
+ * new messages can move the previous row or remove it from a tab.
+ * Counts cover the full filtered list, including rows outside this page.
  */
 
 /** How many rows a page shows. The old window's size: the page reads the same, it only stops dropping people. */

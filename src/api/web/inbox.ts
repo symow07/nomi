@@ -2175,41 +2175,9 @@ function expiredCard(d: ConversationDetail, locale: Locale): string {
 }
 
 /**
- * THE APPROVAL CARD (the design pass, 2026-09-29; rebuilt in phase 2 of the UI
- * rebuild, 2026-10-02). One card, one decision, drawn decision first: who
- * drafted it and where it goes; what made it wait, if anything; the reply ONCE,
- * in the only box on the page; the acts — Send (the one fill), then Hand to me
- * and No reply needed, both outlined; and last, one quiet line that opens to
- * what was understood and how the reply was read.
- *
- * Phase 2 took out what the page already shows or what did nothing: the
- * customer's message is directly above the card in the transcript, so the card
- * no longer repeats it, nor who asked and when; "Edit" only put the cursor in
- * a box that is always editable, so it went; and the card stays in the page's
- * own order on every width — it no longer docks over the transcript, so
- * opening "How … read this" pushes nothing over the customer's words.
- *
- * ONE FORM, ONE SEND. The box is the reply: Send posts what is in it, and the
- * route sends it as it was drafted or as the owner's edit, through the same
- * approval path as before (`command=send`). Hand to me posts the same form to
- * the take-over route. Nothing here needs the script.
- *
- * "No reply needed" is its own act, not a fourth button: the customer wrote
- * "thanks 👍", a reply was drafted, and the right answer is silence without
- * taking the conversation over (it was Skip). It changes something, so it is
- * a button; it is the quiet one, words at the far end, so the row still reads
- * as three choices about the reply.
- *
- * Moved off the card: "Stop doing this alone" lives on the assistant's page,
- * where how much it sends alone is set; the paragraphs that explained the
- * buttons are gone — the labels say what the buttons do. What made the draft
- * wait (its hold, the disclosure, a contradicted price, a forbidden word) is
- * the card's state line, drawn before anything else on it.
- */
-/**
- * Where the card's two forms post. A conversation's own routes, unless the card
- * is drawn elsewhere: Practice (P4) draws this same card for the practice copy's
- * reply, posting to its own routes — one card, one approval path.
+ * Send submits the current text through the same approval path for drafts and edits.
+ * Hand to me transfers control. No reply needed closes the draft without taking over.
+ * Practice supplies its own routes so these actions stay in the practice workspace.
  */
 export type ApprovalTargets = {
   readonly act: string; readonly handTo: string;
