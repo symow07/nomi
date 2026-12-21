@@ -229,7 +229,7 @@ export type InboxList = {
   readonly blockedCount: number;
   /** 0076 — conversations with a deletion request waiting for the owner. Absent = none. */
   readonly deletionCount?: number;
-  readonly draftCount?: number;
+  readonly personalCount?: number; readonly draftCount?: number;
   readonly expiredCount?: number;
   readonly waitingCount: number;
   readonly conversations: readonly ConversationSummary[];
@@ -447,7 +447,7 @@ export async function loadInboxList(
         teamSize: (await sql<{ n: number }>`select count(*)::int as n from people where archived_at is null`.execute(tx)).rows[0]?.n ?? 1,
         sampled: sampled ? sampled.any || sellsByQuantity(sampled.kind) : false,
       } : {}),
-      waitingCount: counts.waiting, draftCount: counts.drafts, expiredCount: counts.expired,
+      waitingCount: counts.waiting, personalCount: counts.personal, draftCount: counts.drafts, expiredCount: counts.expired,
       blockedCount: counts.blocked,
       mineCount: counts.mine,
       deletionCount: counts.deletion,
@@ -3124,6 +3124,11 @@ export function renderConversationDetail(
   const setAsideForm = d.notCustomer ? '' : `<form method="post" action="/app/inbox/${cid}/not-customer" class="conv-notcustomer"><p class="conv-menu-h">${esc(t(locale, 'conv.notCustomer.h'))}</p>${
     (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
   const more = `<details class="conv-more"><summary title="${esc(t(locale, 'inbox.cue.actions'))}"><span class="conv-more-name">${esc(t(locale, 'inbox.cue.actions'))}</span></summary><div class="conv-more-menu">
+    ${!d.notCustomer && !d.setAside ? `<div class="conv-menu-shortcuts">
+      <details><summary>${esc(t(locale,'conv.shelf.snooze'))}</summary>
+        <form method="post" action="/app/inbox/${cid}/snooze">${(['hours','tomorrow','week'] as const).map(k =>
+          `<button class="btn ghost quiet" type="submit" name="for" value="${k}">${esc(t(locale,`conv.shelf.${k}`))}</button>`).join('')}</form></details>
+      <form method="post" action="/app/inbox/${cid}/done"><button class="btn ghost quiet" type="submit">${esc(t(locale,'conv.shelf.done'))}</button></form></div>` : ''}
     ${(d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : ''}
     ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'inbox.cue.private'))}</label></p>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}" aria-describedby="conv-note-hint"></textarea>

@@ -30,6 +30,7 @@ try {
     const download = async (value, expected) => {
       await query.fill(value);
       assert(await page.locator('[data-export-count]').isHidden());
+      if (javaScriptEnabled) assert(await page.locator('[data-filter-notice]').isVisible());
       const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.ca-export').click()]);
       const params = new URL(file.url()).searchParams;
       assert.equal(params.get('q'), value);
@@ -48,6 +49,8 @@ try {
     await page.locator('.ca-person').click();
     const panel = page.locator('.rc-person:has(.rc-chs) #person');
     await panel.locator('summary').waitFor();
+    await page.locator('.rc-link-account').click();
+    assert(await panel.evaluate(el => el.open));
     if (await panel.getAttribute('open') === null) await panel.locator('summary').click();
     assert(await panel.locator('.sm-code button').isVisible());
     assert.match(await panel.innerText(), /shared name or topic/i);

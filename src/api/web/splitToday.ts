@@ -674,7 +674,8 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   // Every word of what is held, in Today's own sentences, first.
   const notices = `<div class="sp-notices">${parts.refusing}${parts.silenced}${parts.stopped}${parts.budget}${parts.notLive}</div>`;
   // The head is Today's own sentence of who waits (`homeParts`): the one place the count is said.
-  const needsHead = parts.head;
+  const needsHead = today.needs.expiredCount && parts.head
+    ? `<h2 id="today-now" class="tw-head">${esc(t(locale,'discover.total'))} · ${esc(show.count(locale,today.needs.total))}</h2>` : parts.head;
   const team = (today.waiting?.byHolder.some((h) => h.holder !== null) ?? false) || (today.needs.rows.some((r) => r.heldBy !== undefined && r.heldBy !== null));
   const glance = today.waiting ? waitingGlance(today.waiting, locale, now, team) : '';
   const also = glance || parts.more || people
@@ -689,7 +690,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   const headSetup = busy ? '' : setup;
   const answered = data.day ? data.day.today.reduce((a, b) => a + b, 0) : 0;
   const said = [
-    today.needs.total > 0 ? tn(locale, 'day.lead.waiting', today.needs.total) : t(locale, 'day.lead.clear'),
+    today.needs.total > 0 ? (today.needs.expiredCount ? `${t(locale,'discover.total')} · ${show.count(locale,today.needs.total)}` : tn(locale, 'day.lead.waiting', today.needs.total)) : t(locale, 'day.lead.clear'),
     answered > 0 ? tn(locale, 'day.lead.answered', answered, { name }) : '',
   ].filter(Boolean).join(' ');
   // Rule 166, round 5 (the owner, 2026-12-11) — who waits and what Nomi answered sit beside the deck's tabs as two
@@ -699,7 +700,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
       return f ? face(f, 's') : face({ clientId: id, name: c?.buyer ?? null }, 's'); }).join('');
   const notes = `<ul class="fc-notes" aria-label="${esc(said)}">
     ${today.needs.total > 0
-      ? `<li><a class="fc-note is-waiting" href="#today-now"><strong>${esc(t(locale,'shop.waiting'))}</strong><span class="fc-faces" aria-hidden="true">${firstFaces}</span><span>${esc(tn(locale, 'face.chip.waiting', today.needs.total))}</span>${GO}</a></li>`
+      ? `<li><a class="fc-note is-waiting" href="#today-now"><strong>${esc(t(locale,'shop.waiting'))}</strong><span class="fc-faces" aria-hidden="true">${firstFaces}</span><span>${esc((today.needs.expiredCount ? `${t(locale,'discover.total')} · ${show.count(locale,today.needs.total)}` : tn(locale, 'face.chip.waiting', today.needs.total)))}</span>${GO}</a></li>`
       : `<li><span class="fc-note is-clear">${signalMark('ok')}<span>${esc(t(locale, 'face.chip.clear'))}</span></span></li>`}
     ${answered > 0 ? `<li><span class="fc-note is-nomi">${copilotMark(18, 'cm')}<span>${esc(tn(locale, 'face.chip.answered', answered, { name }))}</span></span></li>` : ''}
   </ul>`;
@@ -722,10 +723,11 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   <div class="dy-grid">
     <section class="dy-main"${needsHead ? ' aria-labelledby="today-now"' : ''}>
       ${needsHead}
+      ${today.needs.expiredCount ? `<p class="caption muted">${esc(t(locale,'discover.groups'))}</p>` : ''}
       ${today.needs.total ? `<div class="sp-acts">
-        ${(['pending', 'drafts', 'expired'] as const).map((filter) => {
-          const count = filter === 'pending' ? today.needs.total : filter === 'drafts' ? today.needs.draftCount : today.needs.expiredCount;
-          return count ? `<a class="sp-btn" href="/app/inbox?filter=${filter}">${esc(t(locale, filter === 'pending' ? 'inbox.filter.pending' : filter === 'drafts' ? 'queue.drafts' : 'queue.expired'))} · <bdi>${esc(show.count(locale, count))}</bdi></a>` : '';
+        ${(['drafts', 'personal', 'expired', 'pending'] as const).map((filter) => {
+          const count = filter === 'personal' ? today.needs.personalCount : filter === 'pending' ? today.needs.total : filter === 'drafts' ? today.needs.draftCount : today.needs.expiredCount;
+          return count ? `<a class="sp-btn" href="/app/inbox?filter=${filter}">${esc(t(locale, filter === 'personal' ? 'discover.action' : filter === 'pending' ? 'discover.total' : filter === 'drafts' ? 'queue.drafts' : 'discover.wait'))} · <bdi>${esc(show.count(locale, count))}</bdi></a>` : '';
         }).join('')}
       </div>` : ''}
       ${data.decision ? decisionCard(data.decision.detail, data.decision.extras, locale, now) : ''}

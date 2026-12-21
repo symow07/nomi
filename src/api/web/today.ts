@@ -58,7 +58,7 @@ export type TodayData = {
   readonly now: Date;
   /** The Inbox's "Needs you": how many in all, and the first few rows. */
   readonly needs: {
-    readonly draftCount?: number; readonly expiredCount?: number;
+    readonly personalCount?: number; readonly draftCount?: number; readonly expiredCount?: number;
     readonly total: number;
     readonly rows: readonly ConversationSummary[];
     /** Each named row's face, by conversation. A row absent here draws its initial, with no card to open. */
@@ -153,7 +153,7 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
   const next = soon.length > 0 ? soon : await ahead(HOME_FAR);
   return {
     now,
-    needs: { total: needs.waitingCount, draftCount: needs.draftCount ?? 0, expiredCount: needs.expiredCount ?? 0, rows, faces, ...(review ? { review } : {}) },
+    needs: { total: needs.waitingCount, personalCount: needs.personalCount ?? 0, draftCount: needs.draftCount ?? 0, expiredCount: needs.expiredCount ?? 0, rows, faces, ...(review ? { review } : {}) },
     waiting: day.waiting,
     handled: day.handled,
     tally: day.tally,

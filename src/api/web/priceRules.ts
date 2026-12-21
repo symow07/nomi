@@ -2,7 +2,8 @@ import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { currencyOf } from '../../db/currency.js';
 import { sql } from 'kysely';
 import { type Money, type Currency, isBelow, moneyFromRow } from '../../core/types/money.js';
-import { decimal } from '../../core/types/decimal.js';
+import { readTypedAmount } from '../../core/commerce/amount.js';
+import { compareDecimal, decimal, divDecimal, mulDecimal, subDecimal, roundDecimal, signOf } from '../../core/types/decimal.js';
 import type { Db, Tx } from '../../db/client.js';
 import { withTenantTx } from '../../db/client.js';
 import { parseBusinessId, type BusinessId } from '../../core/types/ids.js';
@@ -10,7 +11,7 @@ import { type Locale } from '../../core/owner/i18n/locale.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t, assistantName } from './say.js';
 
-import { esc, back, deeper } from './layout.js';
+import { esc, back, deeper, MINIMUM_JS } from './layout.js';
 import { flashBanner, type Flash } from './flash.js';
 import { productName } from './inbox.js';
 import { ownSku } from '../../core/owner/sku.js';
@@ -432,14 +433,39 @@ export async function saveShopRule(
 }
 
 /**
- * D13 — one product's own answer, for a shop: the most that may come off it. Written as K2 writes it (floor = the
- * listed price less N%, max = ask = N) through the one audited save, so the floor is never a second number she types.
+ * Shops enter one minimum in money. Preserve any stricter approval limit and use the same audited save
+ * as imports. Older percentage-only forms are still accepted.
  */
 export async function saveShopProductRule(
-  db: Db, businessIdRaw: string, actor: string, input: { readonly productId: string; readonly pct: string | undefined },
+  db: Db, businessIdRaw: string, actor: string, input: { readonly productId: string; readonly pct: string | undefined; readonly minimum?: string | undefined },
 ): Promise<SaveRulesResult> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok || !PRODUCT_ID.test(input.productId)) return { ok: false, errors: { maxDiscountPct: 'missing' } };
+  // Older forms submit a percentage. A money edit is authoritative, including on an unchanged save.
+  if (input.minimum !== undefined) {
+    if (typeof input.minimum !== 'string' || input.minimum.length > 24) return { ok:false, errors:{floor:'not_a_number'} };
+    const typed = input.minimum;
+    const floor = readTypedAmount(typed);
+    if (!floor || floor === 'ambiguous' || signOf(floor) <= 0 || compareDecimal(roundDecimal(floor, 4), floor) !== 0) {
+      return { ok: false, errors: { floor: 'not_a_number' } };
+    }
+    return withTenantTx(db, bid.value, async tx => {
+      const row = (await sql<{ price: string | null; previous: string | null; max: string | null; ask: string | null }>`
+        select p.price_usd_per_unit as price, pp.floor_price_usd as previous,
+          pp.max_discount_pct as max, pp.human_required_above_pct as ask
+        from products p left join pricing_policy pp on pp.product_id=p.id and pp.business_id=p.business_id
+        where p.business_id=${bid.value} and p.id=${input.productId} for update of p`.execute(tx)).rows[0];
+      if (!row?.price || compareDecimal(floor, decimal(row.price)) > 0) return { ok: false, errors: { floor: 'floor_above_list' } } as const;
+      const list = decimal(row.price);
+      const unchanged = row.previous && compareDecimal(decimal(row.previous), floor) === 0;
+      const pct = divDecimal(mulDecimal(subDecimal(list, floor), decimal('100')), list, 2);
+      const max = unchanged && row.max ? decimal(row.max) : pct;
+      // Keep an independently configured approval threshold when changing the floor.
+      const ask = row.ask && row.max && (unchanged || compareDecimal(decimal(row.ask), decimal(row.max)) < 0)
+        && compareDecimal(decimal(row.ask), max) < 0 ? decimal(row.ask) : max;
+      return savePriceRulesTx(tx, bid.value, actor, { productId: input.productId, floor: typed, maxDiscountPct: max, askAbovePct: ask });
+    });
+  }
   const read = readDiscount(input.pct ?? '');
   if (read === null) return { ok: false, errors: { maxDiscountPct: 'missing' } };
   if (read === 'invalid') return { ok: false, errors: { maxDiscountPct: 'pct_out_of_range' } };
@@ -576,7 +602,7 @@ export function renderPriceRules(
   draft: { productId?: string | null; values?: Partial<Record<PriceRuleField, string>> } = {},
   volumeErrors: Partial<Record<VolumeField, VolumeError>> = {},
   volumeDraft: Partial<Record<VolumeField | 'productId', string>> = {},
-  shopError: { readonly pct?: string; readonly productId?: string } | null = null,
+  shopError: { readonly minimum?: string; readonly pct?: string; readonly productId?: string } | null = null,
 ): string {
   // D13 — shops and brands answer one switch; the three-number table stays for wholesale kinds.
   // A shop's three-number form refused (an old address, or the store import's way) comes back as that form, with what
@@ -756,13 +782,12 @@ export function renderPricesToMe(locale: Locale, on: boolean, onPrices = false):
  * Jury fix D13 (SELLER-35, IA-7, DESIGN-13, AGENT-27) — the Prices page for shops and brands.
  *
  * One switch, "Never discount" (the default) or "Allow up to N%", and the rule in force said as a sentence above it.
- * Below it only the products that differ from the rule, each as a sentence with Change; a product's own answer is
- * one percentage, never a floor typed beside it. Volume discounts appear once a discount is allowed or one exists:
+ * The selected product has its own money editor. The overview lists exceptions to the shop rule. Volume discounts appear once a discount is allowed or one exists:
  * a discount comes only from one she wrote (G22), so "up to N%" with none written says so.
  */
 function renderShopPrices(
   v: PriceRulesView, locale: Locale, flash: Flash | null, opened: string | null,
-  shopError: { readonly pct?: string; readonly productId?: string } | null,
+  shopError: { readonly minimum?: string; readonly pct?: string; readonly productId?: string } | null,
   volumeErrors: Partial<Record<VolumeField, VolumeError>>, volumeDraft: Partial<Record<VolumeField | 'productId', string>>,
 ): string {
   const name = assistantName(locale);
@@ -781,6 +806,7 @@ function renderShopPrices(
   const typedPct = shopError && !shopError.productId ? shopError.pct ?? '' : upTo ? String(rulePct) : '';
   const pctBad = shopError !== null && !shopError.productId;
 
+  const selected = v.products.find(p => p.productId === opened);
   const differ = v.products.filter((p) => p.own !== null
     && !(p.own.maxDiscountPct === effective && p.own.askAbovePct === effective));
   const productSentence = (p: ProductRules): string => p.own!.maxDiscountPct === 0
@@ -792,23 +818,38 @@ function renderShopPrices(
     const anchor = `p-${p.productId}`;
     const open = opened === p.productId;
     const bad = shopError?.productId === p.productId;
-    const form = open ? `<form method="post" action="${PRICES_PATH}/product" class="pform pr-own">
-        <input type="hidden" name="productId" value="${esc(p.productId)}" />
-        <label class="pq"><span>${esc(t(locale, 'prices.d13.differ.q'))}</span>
-          <input name="pct" inputmode="decimal" required value="${esc(bad ? shopError!.pct ?? '' : String(p.own!.maxDiscountPct))}"${bad ? ' aria-invalid="true" aria-describedby="pr-own-err" autofocus' : ''} />
-          ${bad ? `<p class="perr" role="alert" id="pr-own-err">${esc(t(locale, 'prices.d13.error.pctProduct'))}</p>` : ''}</label>
-        <div class="acts"><button class="btn send" type="submit">${esc(t(locale, 'prices.save'))}</button>
-          <a class="deeper" href="${PRICES_PATH}#${esc(anchor)}">${esc(t(locale, 'prices.close'))}</a></div>
-      </form>
-      <form method="post" action="${PRICES_PATH}/shop" class="pr-align">${ruleFields}<input type="hidden" name="align" value="${esc(p.productId)}" />
-        <button class="btn" type="submit">${esc(t(locale, 'prices.d13.differ.useRule'))}</button></form>` : '';
+    // A single group of three decimal digits is ambiguous to the typed-money parser.
+    const stored = (p.own?.floor.amount ?? '').replace(/\.\d{3}$/, digits => digits + '0');
+    const minimum = bad ? shopError?.minimum ?? '' : stored;
+    const moneyForm = p.listPrice ? `<form method="post" action="${PRICES_PATH}/product" class="pform pr-own" data-ap-src="${MINIMUM_JS}">
+      <input type="hidden" name="productId" value="${esc(p.productId)}" />
+      <label class="pq"><span>${esc(t(locale, 'discover.floor'))} (${esc(p.listPrice.currency)})</span>
+        <input name="minimum" data-list-price="${esc(p.listPrice.amount)}" data-current="${esc(stored)}" data-rate="${p.own?.maxDiscountPct ?? ''}" inputmode="decimal" required maxlength="24" value="${esc(minimum)}"${bad ? ' aria-invalid="true" aria-describedby="minimum-error" autofocus' : ''} />
+      </label>
+      ${bad ? `<p class="perr" role="alert" id="minimum-error">${esc(t(locale,'discover.range',{price:show.money(locale,p.listPrice)}))}</p>` : ''}
+      <p class="fdesc">${esc(t(locale,'discover.explain',{name}))}</p>
+      <p class="fdesc">${esc(t(locale,'prices.d13.differ.q'))} · <output data-preview-rate>${p.own && !bad ? esc(pct(p.own.maxDiscountPct)) : '—'}</output></p>
+      <div class="acts"><button class="btn send" type="submit">${esc(t(locale,'prices.save'))}</button>
+        <a class="deeper" href="/app/products/${esc(p.productId)}">${esc(t(locale,'prices.close'))}</a></div>
+    </form>` : deeper(`/app/products/${p.productId}`, t(locale,'nav.products'));
+
     return `<li class="row lines pr-differ" id="${esc(anchor)}">
       <div class="pr-name"><b><bdi>${esc(label)}</bdi></b>${p.listPrice ? ` <span class="muted"><bdi>${esc(show.money(locale, p.listPrice))}</bdi></span>` : ''}</div>
-      <p class="fdesc">${esc(productSentence(p))}</p>
-      ${open ? form : `<a class="deeper pr-door" href="${PRICES_PATH}?product=${encodeURIComponent(p.productId)}#${esc(anchor)}">${esc(t(locale, 'prices.d13.change'))}${GO}</a>`}
+      <p class="fdesc">${p.own ? esc(productSentence(p)) : esc(t(locale,'product.head.floorNone'))}</p>
+      ${open ? moneyForm : `<a class="deeper pr-door" href="${PRICES_PATH}?product=${encodeURIComponent(p.productId)}#${esc(anchor)}">${esc(t(locale, 'prices.d13.change'))}${GO}</a>`}
     </li>`;
   };
 
+  if (selected) return `<section class="product-limits shop-prices">
+    ${back(`/app/products/${selected.productId}`,t(locale,'nav.products'))}
+    <h1 class="page">${esc(t(locale,'discover.floor'))}</h1>${flashBanner(flash)}
+    <ul class="rows">${differRow(selected)}</ul>
+    <section class="fblock pr-block"><h2>${esc(t(locale,'prices.d13.discounts'))}</h2>
+    ${rulePct === null ? '' : `<p class="pr-rule">${esc(sentence)}</p>`}
+    ${selected.own && rulePct !== null ? `<form method="post" action="${PRICES_PATH}/product" class="pr-align">
+      <input type="hidden" name="pct" value="${esc(String(rulePct))}" /><input type="hidden" name="productId" value="${esc(selected.productId)}" />
+      <button class="btn" type="submit">${esc(t(locale,'prices.d13.differ.useRule'))} · ${esc(productName(locale,selected) ?? selected.sku)}</button></form>` : ''}
+    ${deeper(PRICES_PATH,t(locale,'prices.d13.title'))}</section></section>`;
   return `<section class="product-limits shop-prices">${back(ASSISTANT_PAGE_NOW, t(locale, 'nav.settings'))}
     <h1 class="page">${esc(t(locale, 'prices.d13.title'))}</h1>
     ${flashBanner(flash)}

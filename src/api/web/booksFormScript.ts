@@ -3,6 +3,47 @@ export const BOOKS_FORM_SCRIPT = `
 const invoice = document.getElementById('invoice-form');
 if (invoice) {
   const editor = invoice.closest('.book-doc-editor');
+  // Keep draft values in this tab only. Reload just the new accounting options after setup.
+  const setup = editor.querySelector('[data-setup]');
+  if (setup && editor.dataset.invoiceWorkspace) {
+    const link = setup.querySelector('a');
+    const note = setup.querySelector('[data-setup-note]');
+    const check = setup.querySelector('[data-reload]');
+    const problem = setup.querySelector('[role=alert]');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    note.textContent = note.dataset.enhanced;
+    check.hidden = false;
+    let started = false;
+    link.addEventListener('click', () => { started = true; });
+    async function refresh() {
+      if (check.disabled || !setup.isConnected) return;
+      check.disabled = true;
+      problem.hidden = true;
+      try {
+        const res = await fetch(location.href, { cache:'no-store', redirect:'error' });
+        if (!res.ok) throw Error();
+        const next = new DOMParser().parseFromString(await res.text(),'text/html').querySelector('.book-doc-editor');
+        if (!next || next.dataset.invoiceWorkspace !== editor.dataset.invoiceWorkspace || next.querySelector('[data-setup]')) throw Error();
+        const refreshed = next.querySelector('#invoice-form');
+        for (const select of invoice.querySelectorAll('select[name^=account],select[name^=tax]')) {
+          const updated = refreshed.elements.namedItem(select.name);
+          if (!updated) continue;
+          const previous = select.value;
+          select.replaceChildren(...updated.options);
+          if (previous && Array.from(select.options).some(o => o.value === previous)) select.value = previous;
+          if (select.name.startsWith('account') && select.value && !previous) select.closest('details').open = false;
+        }
+        setup.remove();
+        window.removeEventListener('focus', resume);
+        invoice.elements.namedItem('account0').dispatchEvent(new Event('change',{bubbles:true}));
+      } catch { problem.hidden = false; }
+      finally { check.disabled = false; }
+    }
+    function resume() { if (started) refresh(); }
+    check.addEventListener('click', refresh);
+    window.addEventListener('focus', resume);
+  }
   const party = invoice.elements.namedItem('party');
   const details = editor.querySelector('#customer');
   const picker = editor.querySelector('[data-picker]');

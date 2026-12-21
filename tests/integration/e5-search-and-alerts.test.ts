@@ -67,7 +67,7 @@ d('E5 · one search for the workspace; E7 · the alerts list (requires DATABASE_
     await seed('Other queues');
     const check = async (expired: boolean) => {
       const pending = await loadInboxList(db, a.biz, 'pending', 'owner');
-      expect(pending).toMatchObject({ waitingCount: 1, draftCount: expired ? 0 : 1, expiredCount: expired ? 1 : 0 });
+      expect(pending).toMatchObject({ waitingCount: 1, personalCount: 0, draftCount: expired ? 0 : 1, expiredCount: expired ? 1 : 0 });
       for (const filter of ['drafts', 'expired'] as const) {
         const rows = (await loadInboxList(db, a.biz, filter, 'owner')).conversations;
         expect(rows.map(r => [r.conversationId, r.windowExpired])).toEqual((filter === 'expired') === expired ? [[a.conv, expired]] : []);
@@ -78,6 +78,10 @@ d('E5 · one search for the workspace; E7 · the alerts list (requires DATABASE_
     await check(true);
     await admin.query(`insert into messages (conversation_id, direction, text_content, sent_at) values ($1, 'inbound', 'Hello again', now())`, [a.conv]);
     await check(false);
+    await admin.query(`update drafts set status = 'rejected' where conversation_id = $1`, [a.conv]);
+    const personal = await loadInboxList(db,a.biz,'personal','owner');
+    expect(personal.personalCount).toBe(1);
+    expect(personal.conversations.map(r => r.conversationId)).toEqual([a.conv]);
   });
 
   it('the alerts list counts the reply waiting and the closing window, and nothing of another workspace', async () => {

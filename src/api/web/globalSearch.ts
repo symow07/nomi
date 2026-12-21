@@ -104,7 +104,7 @@ const group = (locale: Locale, key: MessageKey, hits: readonly SearchHit[]): str
 
 /** Match complete task names in either vocabulary. Keep account records and page links distinct. */
 function taskLinks(locale: Locale, query: string): SearchHit[] {
-  const q = foldText(query);
+  const q = foldText(query).replace(/\b(?:a|an|the)\s+/gu, '');
   if (!q) return [];
   const matches = (...keys: MessageKey[]) => keys.some(key => [locale, 'en' as const].some(l => foldText(t(l, key)) === q));
   const hits: SearchHit[] = [];
@@ -112,16 +112,30 @@ function taskLinks(locale: Locale, query: string): SearchHit[] {
   if (viewerRole() !== 'accountant' && (matches('savedReplies.title') || alias('discover.replies'))) {
     hits.push({ href: '/app/inbox/replies', title: t(locale, 'savedReplies.title') });
   }
+  if (viewerRole() !== 'accountant') {
+    if (alias('discover.draftSearch') || matches('queue.drafts')) hits.push({href:'/app/inbox?filter=drafts',title:t(locale,'queue.drafts')});
+    if (alias('discover.expiredSearch') || matches('queue.expired','discover.wait')) hits.push({href:'/app/inbox?filter=expired',title:t(locale,'discover.wait')});
+    if (matches('discover.action')) hits.push({href:'/app/inbox?filter=personal',title:t(locale,'discover.action')});
+  }
   if (viewerRole() !== 'owner') return hits;
+  if (alias('discover.importPeople')) hits.push({ href: '/app/customers/import', title: t(locale,'side.import'), detail: t(locale,'customers.all') });
+  if (alias('discover.download')) hits.push({ href: '/app/customers#customer-download', title: t(locale,'customers.all'), detail: t(locale,'discover.exportList') });
+  if (matches('customers.orders')) hits.push({ href: '/app/customers/orders', title: t(locale,'customers.orders') });
+  if (matches('customers.feedback')) hits.push({ href: '/app/customers/feedback', title: t(locale,'customers.feedback') });
   if (alias('discover.merge') || matches('customerTasks.link', 'discover.link')) {
     hits.push({ href: '/app/customers', title: t(locale, 'discover.link'), detail: t(locale, 'discover.linkHelp') });
   }
   if (alias('discover.add') || matches('products.add')) hits.push({ href: '/app/products/add', title: t(locale, 'products.add') });
   if (alias('discover.import') || matches('shop.import')) hits.push({ href: '/app/products/add#pa-choose', title: t(locale, 'shop.import'), detail: t(locale, 'nav.products') });
   if (paymentLinksShown() && (alias('discover.paylink') || matches('paymentLinks.title'))) hits.push({ href: '/app/payments/stripe', title: t(locale, 'paymentLinks.title') });
-  if (alias('discover.pause')) hits.push({ href: '/app/assistant/go-live', title: t(locale, 'business.row.live') });
+  if (alias('discover.pause') || alias('discover.start')) hits.push({ href: '/app/assistant/go-live', title: t(locale, 'business.row.live') });
   if (matches('shop.reports', 'nav.reports')) hits.push({ href: '/app/results', title: t(locale,'nav.reports') });
-  if (!booksShown()) return hits;
+  if (!booksShown()) {
+    if (alias('discover.invoice') || matches('booksArea.newInvoice', 'books.invoices.new')) {
+      hits.push({ href: '/app/settings/books/switch?from=invoice', title: t(locale,'discover.setup'), detail: t(locale,'booksOn.nav') });
+    }
+    return hits;
+  }
   if (alias('discover.expense') || matches('booksInvoiceForm.expense')) hits.push({ href: '/app/books/spending#bill', title: t(locale, 'booksInvoiceForm.expense') });
   if (alias('discover.invoice') || matches('booksArea.newInvoice', 'books.invoices.new')) hits.push({ href: '/app/books/invoices/new', title: t(locale, 'books.invoices.new') });
   if (matches('shop.pay','booksArea.getPaid','booksArea.newInvoice')) {
@@ -142,9 +156,10 @@ export function renderSearch(locale: Locale, query: string, hits: WorkspaceHits 
     <button class="btn" type="submit">${esc(t(locale, 'search.go'))}</button></div></form>`;
   const head = `<h1 class="page">${esc(t(locale, 'search.title'))}</h1>`;
   if (!q || !hits) return `<div class="search-page">${head}${form}<p class="muted">${esc(t(locale, 'search.empty'))}</p></div>`;
-  const settings = searchSettings(locale, q).map((e) => ({ href: e.href, title: t(locale, e.label), detail: e.page ? t(locale, e.page) : undefined }));
+  const tasks = taskLinks(locale, q);
+  const settings = searchSettings(locale, q).filter(e => !tasks.length || (e.id !== 'billing' && e.id !== 'ownKey' && !tasks.some(hit => hit.href === e.href))).map((e) => ({ href: e.href, title: t(locale, e.label), detail: e.page ? t(locale, e.page) : undefined }));
   const help = searchHelp(locale, q).map((id) => ({ href: `/app/help?q=${encodeURIComponent(q)}#guide-${id}`, title: t(locale, guideTitle(id)) }));
-  const body = group(locale, 'nav.sections', taskLinks(locale, q)) + group(locale, 'search.g.customers', hits.customers) + group(locale, 'search.g.conversations', hits.conversations)
+  const body = group(locale, 'nav.sections', tasks) + group(locale, 'search.g.customers', hits.customers) + group(locale, 'search.g.conversations', hits.conversations)
     + group(locale, 'search.g.products', hits.products) + group(locale, 'search.g.orders', hits.orders)
     + group(locale, 'search.g.invoices', hits.invoices) + group(locale, 'search.g.settings', settings) + group(locale, 'search.g.help', help);
   return `<div class="search-page">${head}${form}<div class="gs-results" aria-live="polite">${body

@@ -786,7 +786,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     if (!personOf(s).isOwner) return reply.callNotFound();
     const locale = localeOf(req);
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'booksOn.nav'), active: 'settings',
-      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksSwitchPage(locale, booksShown()) }));
+      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksSwitchPage(locale, booksShown(), (req.query as {from?:string}).from === 'invoice') }));
   });
   app.post(BOOKS_SWITCH_PATH, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -797,7 +797,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     await withTenantTx(deps.db, bid, (tx) => sql`update businesses set books_area = ${state === 'on'} where id = ${bid}::uuid`.execute(tx));
     // The rail, the menus and every Books page read the facts: forget them, so the next page says the new state.
     facts.evict(s.businessId);
-    return flashTo(reply, state === 'on' ? '/app/books' : BOOKS_SWITCH_PATH, state === 'on' ? 'booksOn.flash.on' : 'booksOn.flash.off');
+    const destination = (req.body as {from?:string}).from === 'invoice' ? '/app/books/invoices/new' : '/app/books';
+    return flashTo(reply, state === 'on' ? destination : BOOKS_SWITCH_PATH, state === 'on' ? 'booksOn.flash.on' : 'booksOn.flash.off');
   });
   app.get('/app/settings/books/invoices-out', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -897,7 +898,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     // without one the posting is refused (0173), so the form never offers it.
     const rated = (await sql<{ c: string }>`select distinct from_currency as c from owner_rates where business_id = ${bid}::uuid
       and to_currency = ${c.bookCurrency} and from_currency <> ${c.bookCurrency} order by 1`.execute(tx)).rows.map((r) => r.c);
-    return { parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products: products.map(p => ({ ...p, price: p.price === null ? null : formPrice(p.price) })), termsDays: terms.days, rated };
+    return { workspace: bid, parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products: products.map(p => ({ ...p, price: p.price === null ? null : formPrice(p.price) })), termsDays: terms.days, rated };
   });
   const invoiceRefusedWhy = (locale: Locale, r: { reason: string; detail: string | null }) =>
     r.reason === 'accounts_not_set' ? t(locale, 'books.orders.setFirst')
@@ -1891,7 +1892,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       confirmed: await sql<{system:string;code:string;label:string;day:string}>`select d.system,d.code,coalesce((select t.label from tax_codes t where t.business_id=d.business_id and t.code=d.code order by valid_from desc limit 1),d.code) as label,d.valid_from::text as day from tax_start_dates d where d.business_id=${bid}::uuid and d.system in ('odoo','xero') order by d.system,d.code`.execute(tx).then(r=>r.rows) }));
     const forms=(['odoo','xero'] as const).map(system=>{const rows=v.confirmed.filter(r=>r.system===system);return rows.length?taxStartForm(locale,system,rows,Object.fromEntries(rows.map(r=>[r.code,r.day])),'tax-start-'+system):'';}).join('');
     return reply.code(status).type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.country.title'), active: 'settings', booksPath: '/app/settings/books/country',
-      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksCountry(locale, v.view, form, v.states, booksToday(), (await loadCurrencyChoice(deps.db, bid))?.fixed ?? false) + renderTaxSection(locale, forms) }));
+      bodyHtml: flashBanner(takeFlash(req, reply)) + renderBooksCountry(locale, v.view, form, v.states, booksToday(), (await loadCurrencyChoice(deps.db, bid))?.fixed ?? false,
+        (req.query as {from?:string}).from === 'invoice' || (req.body as {from?:string} | undefined)?.from === 'invoice') + renderTaxSection(locale, forms) }));
   };
   app.get('/app/settings/books/country', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -1975,7 +1977,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         if (taxBasisChosen(country) && isTaxBasis(basis)) await saveTaxBasis(tx, bid, basis, by);
         return loadCountryPack(tx, bid, pack, year.startsOn);
       });
-      return flashTo(reply, '/app/settings/books/country', 'books.flash.countrySaved',
+      return flashTo(reply, str('from') === 'invoice' ? '/app/settings/books/country?from=invoice&saved=1' : '/app/settings/books/country', 'books.flash.countrySaved',
         { country: countryName(locale, country) ?? country, accounts: out.accounts, journals: out.journals, taxes: out.taxCodes });
     } catch (e) {
       if (e instanceof Refused) return flashTo(reply, '/app/settings/books/country', e.key, e.params);

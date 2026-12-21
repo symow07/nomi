@@ -1,6 +1,9 @@
 /** Owner documents and editors. Commands stay outside printable paper. */
 export const BOOKS_INVOICE_CSS = String.raw`
 .books-invoices,.book-doc-page,.book-doc-editor{font-size:var(--font-size-base);line-height:var(--line-height);}
+.bd-setup{padding:var(--space-16);border:1px solid var(--color-border);border-radius:var(--radius-control);margin-block:var(--space-16);}
+.bd-setup h2{margin:0;}
+.bd-setup .deeper{display:inline-flex;align-items:center;min-height:44px;}
 .bd-filters{display:flex;flex-wrap:wrap;gap:var(--space-16);align-items:end;margin-block:var(--space-24);}
 .bd-filters label{display:grid;gap:var(--space-8);min-width:0;flex:1;}
 .bd-filters input,.bd-filters select{width:100%;}

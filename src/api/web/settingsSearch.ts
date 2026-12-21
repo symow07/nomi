@@ -139,7 +139,8 @@ export function searchSettings(locale: Locale, query: string, shown?: ReadonlySe
     const exact = e.id === 'prices' && (synonyms(locale, e.id).includes(q) || synonyms('en', e.id).includes(q));
     return { e, i, score: exact ? 4 : score };
   }).filter((s) => s.score > 0);
-  return scored.sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 10).map((s) => s.e);
+  const priceTask = scored.some(s => s.e.id === 'prices') && (synonyms(locale,'prices').includes(q) || synonyms('en','prices').includes(q));
+  return scored.filter(s => !priceTask || s.e.id !== 'billing').sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 10).map((s) => s.e);
 }
 
 /** The field at the top of the menu page and, when a query was sent, what it found (or a line saying nothing did). */
@@ -151,7 +152,7 @@ export function renderSettingsSearch(locale: Locale, query: string): string {
     <button class="btn" type="submit">${esc(t(locale, 'ss.go'))}</button></div></form>`;
   if (!q) return form;
   const found = searchSettings(locale, q);
-  const clear = `<p><a href="/app/settings">${esc(t(locale, 'ss.clear'))}</a></p>`;
+  const clear = `<p><a class="deeper" href="/app/search?q=${esc(encodeURIComponent(q))}">${esc(t(locale,'discover.workspace'))}</a></p><p><a href="/app/settings">${esc(t(locale, 'ss.clear'))}</a></p>`;
   if (found.length === 0) return `${form}<section class="ss-results" aria-live="polite"><p class="muted" role="status">${esc(t(locale, 'ss.none', { q }))}</p>${clear}</section>`;
   const rows = found.map((e) => `<li><a href="${esc(e.href)}"><span class="sa-menu-words"><span>${esc(t(locale, e.label))}</span>${
     e.page ? `<span class="sa-menu-desc">${esc(t(locale, e.page))}</span>` : ''}</span>${GO}</a></li>`).join('');

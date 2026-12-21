@@ -163,7 +163,7 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     expect(names(html)).toContain('Quentin Quiet');
     expect(names(html)).not.toContain('Omar Order');
     const chooser = withoutIsolates(html.split('<select name="filter"')[1]!.split('>').slice(1).join('>').split('</select>')[0]!);
-    expect([...chooser.matchAll(/<option[^>]*>[^<]* · (\d+)<\/option>/g)].map((m) => m[1])).toEqual(['4', '1', '1', '4', '1', '9', '3']);
+    expect([...chooser.matchAll(/<option[^>]*>[^<]* · (\d+)<\/option>/g)].map((m) => m[1])).toEqual(['4', '1', '3', '1', '4', '1', '9', '3']);
     const untrusted = await get(`/app/inbox/${conv['quiet']}?from=${encodeURIComponent('https://outside.example/app/inbox')}`);
     expect(untrusted).toContain('class="back" href="/app/inbox"');
     expect(untrusted).not.toContain('outside.example');
@@ -179,6 +179,7 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     // Jury fix C1 — Asma, whom nobody answered, is on "Needs you", not with the assistant.
     expect(need).toEqual(['Asma Asked', 'Dana Draft', 'Hana Waiting', 'Tariq Team']);
     expect(names(await get('/app/inbox?filter=drafts'))).toEqual(['Dana Draft']);
+    expect(names(await get('/app/inbox?filter=personal')).sort()).toEqual(['Asma Asked','Hana Waiting','Tariq Team']);
     expect(names(await get('/app/inbox?filter=expired'))).toEqual([]);
     expect(quiet).toEqual(['Quentin Quiet']);
     expect(asst).toEqual(['Nadia Notgiven', 'Omar Order', 'Priya Price', 'Quentin Quiet']);
@@ -186,7 +187,7 @@ d('the Inbox in the Split look (requires DATABASE_URL)', { timeout: 120_000 }, (
     expect(names(all)).toHaveLength(9);
     // Rule 181 — "Waiting for the customer": the open conversations whose newest word is ours, and no more.
     expect(names(await get('/app/inbox?filter=customer'))).toHaveLength(3);
-    expect(counts(all)).toEqual(['4', '1', '1', '4', '1', '9', '3']);
+    expect(counts(all)).toEqual(['4', '1', '3', '1', '4', '1', '9', '3']);
   });
 
   it('Everyone: the rows that need the owner first, a dot on each, the others plain', async () => {

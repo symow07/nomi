@@ -781,12 +781,12 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const productId = (b['productId'] ?? '').trim();
-    const r = await saveShopProductRule(deps.db, s.businessId, personOf(s).id, { productId, pct: b['pct'] });
+    const r = await saveShopProductRule(deps.db, s.businessId, personOf(s).id, { productId, pct: b['pct'], minimum: b['minimum'] });
     if (!r.ok) {
       return reply.code(400).type('text/html; charset=utf-8').send(pricesPage(req, locale, renderPriceRules(
-        await loadPriceRules(deps.db, s.businessId), locale, null, {}, { productId }, {}, {}, { pct: b['pct'] ?? '', productId })));
+        await loadPriceRules(deps.db, s.businessId), locale, null, {}, { productId }, {}, {}, { pct: b['pct'] ?? '', minimum: b['minimum'] ?? '', productId })));
     }
-    return flashTo(reply, `${PRICES_PATH}#p-${productId}`,
+    return flashTo(reply, `${PRICES_PATH}?product=${productId}#p-${productId}`,
       r.activated ? 'prices.flash.savedAndLive' : r.changed.length ? 'prices.flash.saved' : 'prices.flash.unchanged');
   });
   app.post('/app/business/prices', async (req, reply) => {

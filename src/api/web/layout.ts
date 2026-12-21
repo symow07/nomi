@@ -1,5 +1,6 @@
 import { SHOP_CSS } from './shopStyle.js';
 import { OPTION_BUILDER } from './optionBuilder.js';
+import { MINIMUM_SCRIPT } from './minimumScript.js';
 import { BOOKS_FORM_SCRIPT } from './booksFormScript.js';
 import { SETTINGS_SCRIPT } from './settingsScript.js';
 import { SETTINGS_LOOK } from './settingsLook.js';
@@ -3265,6 +3266,7 @@ export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
  */
 export const COMPOSER_JS = asset('composer', 'js', COMPOSER_SCRIPT);
 export const OPTION_JS = asset('options', 'js', OPTION_BUILDER);
+export const MINIMUM_JS = asset('minimum', 'js', MINIMUM_SCRIPT);
 export const BOOKS_FORM_JS = asset('booksform', 'js', BOOKS_FORM_SCRIPT);
 export const SETTINGS_JS = asset('settings', 'js', SETTINGS_SCRIPT);
 /** Rule 191 — the phone's tab bar: the highlight that slides to the tab pressed (tabsScript.ts). */

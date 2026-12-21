@@ -340,6 +340,7 @@ function currencyField(locale: Locale, c: InvoiceChoices, asked: string | undefi
 }
 
 export type InvoiceChoices = {
+  readonly workspace?: string;
   readonly parties: readonly { id: string; code: string; name: string }[];
   readonly accounts: readonly { id: string; code: string; name: string }[];
   readonly taxCodes: readonly { id: string; code: string; label: string }[];
@@ -428,10 +429,16 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
   const total = `<div class="bd-editor-total" data-total-out aria-live="polite">${opts.savedTotal
     ? renderInvoiceTotal(locale, opts.savedTotal, 'booksDocs.totalSaved')
     : `<p class="caption muted">${esc(t(locale,'booksDocs.totalOnSave'))}</p>`}</div>`;
-  return `<section class="book-doc-editor" data-ap-src="${BOOKS_FORM_JS}" data-missing="${esc(t(locale,'booksInvoiceForm.missing'))}" data-mismatch="${esc(t(locale,'booksInvoiceForm.mismatch'))}">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}<h1 class="page">${esc(t(locale, editing ? 'books.draft.editTitle' : 'books.invoices.new'))}</h1>
+  return `<section class="book-doc-editor" data-invoice-workspace="${esc(c.workspace ?? '')}" data-ap-src="${BOOKS_FORM_JS}" data-missing="${esc(t(locale,'booksInvoiceForm.missing'))}" data-mismatch="${esc(t(locale,'booksInvoiceForm.mismatch'))}">${back(esc(invoiceReturnHref(opts.returnHref)),t(locale,'books.invoices.title'))}<h1 class="page">${esc(t(locale, editing ? 'books.draft.editTitle' : 'books.invoices.new'))}</h1>
     <p class="lede">${esc(t(locale, 'books.invoice.newLede'))}</p>
     ${problems.map((p) => `<p class="perr" role="alert">${esc(p)}</p>`).join('')}
-    ${!c.salesAccountId ? `<p role="status">${esc(t(locale, c.accounts.length ? 'discover.account' : 'discover.country'))} <a class="deeper" href="${c.accounts.length ? '/app/settings/books/accounts' : '/app/settings/books/country'}">${esc(t(locale, c.accounts.length ? 'books.accounts.title' : 'books.country.nav'))}</a></p>` : ''}
+    ${!c.salesAccountId ? `<section class="bd-setup" data-setup aria-live="polite">
+      <h2>${esc(t(locale,'discover.setup'))}</h2>
+      <p>${esc(t(locale, c.accounts.length ? 'discover.accountGuide' : 'discover.intro'))}</p>
+      <a class="deeper" href="${c.accounts.length ? '/app/settings/books/accounts' : '/app/settings/books/country?from=invoice'}">${esc(t(locale,c.accounts.length ? 'books.accounts.title' : 'books.country.nav'))}</a>
+      <p class="caption muted" data-setup-note data-enhanced="${esc(t(locale,'discover.stay'))}">${esc(t(locale, c.accounts.length ? 'discover.account' : 'discover.country'))}</p>
+      <button type="button" class="btn" hidden data-reload>${esc(t(locale,'discover.refresh'))}</button>
+      <p role="alert" hidden>${esc(t(locale,'discover.incomplete'))}</p></section>` : ''}
     <section class="bd-customer" aria-labelledby="bd-customer-h"><h2 id="bd-customer-h">${esc(t(locale, 'books.invoice.customer'))}</h2>
       <label class="pq"${none ? ' hidden' : ''}><span>${esc(t(locale, 'discover.inBooks'))}</span><select name="party" form="invoice-form" required>${options(c.parties, 'party', true)}</select></label>
       ${partyForm}

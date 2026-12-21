@@ -338,4 +338,10 @@ export const CONVERSATION_CSS = `
   .conversation-workspace .conv-acts:empty { display:none; }
   .conversation-workspace .conv-acts > .draft:first-child { border-block-start:0; }
 }
+
+.conv-menu-shortcuts { display:none; }
+@media(max-width:720px){
+  .conv-menu-shortcuts { display:block; }
+  .conv-menu-shortcuts summary { cursor:pointer; min-block-size:44px; align-content:center; }
+}
 `;
