@@ -1,9 +1,5 @@
 /**
- * Block 4.3 — "WHAT NOMI DID FOR YOU": the monthly e-mail, the Results tab, and the notices after the month page's two
- * owner-only forms (the minutes per reply, the e-mail switch). The backend's keys; the page's own are
- * `monthReport.` (./monthReport.ts, the frontend's). English only, for every owner (new owner text is English only):
- * spread into every locale's catalogue through REDESIGN_EN. The words are the design spec's
- * (docs/architecture/design/block4/month-report.md §4.2).
+ * Monthly email and owner form notices. Page labels live in monthReport.ts.
  *
  * The e-mail names no customer and carries one address, the month's page. `monthMail.off` and `monthMail.flash.mailOn`
  * are kept by the switch on that page (POST /app/results/month/mail) and the 1st-of-month job (src/pipeline/monthMail.ts).

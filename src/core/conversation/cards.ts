@@ -1,26 +1,4 @@
-
-/**
- * Owner-facing cards, rendered in Chinese. Pure text (WhatsApp/WeChat native).
- *
- * The calculator reframe (TRUST-PSYCHOLOGY correction #2): computed things
- * look like an INVOICE, composed things look like chat. A quote card must be
- * visually unmistakable as "arithmetic from your price table", never prose.
- */
-
-
-/** 报价卡 — the invoice-style quote card. */
-
-/*
- * M34.11 — `renderQuoteCard` and `renderApprovalCard` were deleted here.
- *
- * They were the M1 text cards: a boxed quote and the approval card that wrapped
- * it, both written for a chat interface. api/web/inbox.ts renders the live
- * equivalents from stored rows — the quote line (quantity · unit price · total)
- * in the conversation context, and the draft card with the 发送 / 不回 / 收回
- * actions that post to the one approval path. Neither renderer had a production
- * caller; only `parseOwnerReply` below does, and it is what reads those same
- * wire words back.
- */
+/** Commands accepted from owner replies. Keep these aliases compatible with existing messages. */
 
 export type OwnerCommand =
   | { readonly kind: 'approve' }

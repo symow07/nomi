@@ -626,7 +626,6 @@ export function renderCustomerFile(
   opts: { readonly embedded?: boolean; readonly returnHref?: string; readonly needSaid?: boolean } = {},
 ): string {
   const p = f.profile;
-  const pcs = t(locale, 'product.unit.pcs');
   // CC-13 — each locale's own list, not the Chinese enumeration comma in every language.
   const productsLabel = formatList(locale, p.products.map((pr) => productName(locale, pr)).filter((x): x is string => Boolean(x)));
   const profileRows = [

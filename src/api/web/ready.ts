@@ -1,4 +1,3 @@
-import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
 import type { BusinessId } from '../../core/types/ids.js';
 import { readinessOf, type ChecklistItem } from '../../db/practiceChecklist.js';

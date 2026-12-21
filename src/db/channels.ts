@@ -478,21 +478,9 @@ export async function pilotFactsFor(
       ) cc on true
      where c.id = ${conversationId} limit 1`.execute(tx)).rows[0];
   const pilotMode = row?.pilot_mode ?? true;
-  /**
-   * F1 — THE PILOT LIST IS WHATSAPP'S LIST, here as on the send path.
-   *
-   * It is digits only (0021): an Instagram account, a Page visitor or an e-mail
-   * address cannot be on it. This read the buyer's WHATSAPP identity for every
-   * conversation, so the moment the owner started her (2026-09-19) every buyer
-   * on another channel had no such identity, read as "not on the list", and was
-   * recorded and never answered — silently, on three of four channels, while
-   * WhatsApp worked. The send path already knew (`sendFactsFor`: "the pilot
-   * allowlist is WhatsApp's list, by its own column"); the door in did not.
-   *
-   * What limits those channels instead is theirs: a buyer there wrote FIRST, a
-   * reply is only possible inside the platform's own window, and e-mail is
-   * limited by consent. An unknown conversation is still treated as WhatsApp.
-   */
+  // The pilot list contains WhatsApp numbers. Applying it to other channel
+  // identities would silently exclude those customers. Treat an unknown
+  // channel as WhatsApp so a missing row cannot bypass the restriction.
   const onWhatsApp = (row?.channel ?? 'whatsapp') === 'whatsapp';
   return {
     activated: row?.activated === true,

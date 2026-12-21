@@ -15,19 +15,9 @@ import { GO } from './icons.js';
 import { rowSwitch } from './settingsPage.js';
 
 /**
- * M13 — the owner's teach/correct surface for factory knowledge.
- *
- * Descriptive facts (specs/materials/notes/answers/usage/restrictions) go to
- * product_knowledge. Certifications are NOT knowledge rows — the cert panel
- * writes claims_policy (the claims guard's allowlist), so teaching a cert both
- * records it AND authorises the employee to state it. Corrections ARCHIVE the
- * old row and add a new owner_corrected one (never delete, never overwrite).
- *
- * The warmth run, phase 9 (w4-products-knowledge-02) — ONE PLACE for each
- * fact. The certifications are what the business may claim, a fact about the
- * business: they are switched on My business › What you promise customers
- * (`certRows`, drawn there), and this page says which are on, with a door to
- * that screen. It no longer offers a second set of switches.
+ * Corrections archive the old product knowledge row and add an owner correction.
+ * Certifications grant permission to make claims, so they belong in claims_policy.
+ * Show them here, but keep editing in the business settings.
  */
 
 /** Where the certifications are switched on and off: My business › What you promise customers. */

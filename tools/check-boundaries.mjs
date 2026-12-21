@@ -1,17 +1,7 @@
 #!/usr/bin/env node
 /**
- * Enforces the ONE architectural rule that matters (ADR-0002):
- *
- *   src/core/ is PURE. No I/O, no network, no clock, no randomness.
- *
- * This property is already accidentally true of the n8n Code nodes — it is the
- * only reason tools/test-logic.mjs can test them at all. We are not inventing
- * the boundary; we are refusing to lose it.
- *
- * A lint plugin would also work. This is 40 lines, has no config, and cannot
- * itself break — which is the right trade for a solo developer.
- *
- * Run: node tools/check-boundaries.mjs
+ * Enforce ADR-0002. Pass time, random values and external data into src/core
+ * so that core logic remains deterministic and independently testable.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

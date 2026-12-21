@@ -1,5 +1,3 @@
-import { COPILOT_PICTURE_WEBP } from '../../core/owner/copilotPicture.js';
-
 /**
  * The multi-page site's own rules (2026-12-04), after `SITE_CSS`: the bar's Product menu, the pictures of Nomi, the
  * tabs, and the parts of the feature pages. The same theme, fonts and five text sizes (14, 16, 18, 22, 28, plus the

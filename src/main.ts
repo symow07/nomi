@@ -168,15 +168,9 @@ import { sendHelpdeskCase, takeHelpdeskReply, type HelpdeskJob } from './pipelin
 import { helpdeskSigner } from './channels/email/helpdeskRef.js';
 
 /**
- * PRODUCTION ENTRYPOINT (audit C1). Composes existing components — worker,
- * ingress, channel store, outbound drive — into the one process `npm start`
- * runs. No business logic lives here; only wiring.
- *
- * Routes mounted: GET/POST /webhook/whatsapp + GET /health. Tenant identity
- * comes exclusively from the channel credential (phone_number_id) — never from
- * anything a caller supplies. The /shadow/turn server that once broke that rule
- * (it read business_id from the request body, safe only for the trusted n8n
- * caller) was never mounted, and was deleted with n8n in M28.
+ * Compose the web app, channel ingress, workers and outbound delivery.
+ * Resolve WhatsApp tenants from registered channel credentials. Never
+ * accept a business ID from the incoming webhook body.
  */
 
 /** ── Env: validate names and shapes; never print values ─────────────────── */
@@ -397,36 +391,11 @@ const GENERATED_SECRETS: readonly { name: string; bytes: number }[] = [
 ];
 
 /**
- * Generate any missing internal secret with crypto.randomBytes, persist it to
- * .env (append-only — an existing value is NEVER overwritten), and export it
- * to the current process. Values are never logged; callers get names only.
- *
- * ON EPHEMERAL HOSTS THIS IS A DATA-LOSS HAZARD, NOT A CONVENIENCE.
- *
- * .env does not survive a Railway deploy. An installation that never set these
- * in the HOST environment regenerates them on every boot, and the three
- * secrets fail very differently:
- *
- *   WEBHOOK_VERIFY_TOKEN  regenerating breaks provider registration — the
- *                         webhook stops verifying until it is re-registered.
- *
- *   CREDENTIAL_KEY        regenerating is unrecoverable. It is the AES-256-GCM
- *                         key for `channel_credentials` (src/security/credentials.ts),
- *                         so every stored WhatsApp credential becomes
- *                         permanently undecryptable — the ciphertext is still
- *                         there and nothing can read it again. It is ALSO the
- *                         seed for the web session secret (see `sessionSecret`
- *                         below), so every owner session is invalidated at the
- *                         same moment. The owner is logged out of a product
- *                         whose channel has just gone dark, and re-entering the
- *                         credentials is the only way back.
- *
- * validateEnv cannot catch any of this: generation runs first and always
- * succeeds, so by the time validation looks, the variable is present and
- * well-formed. Presence is not stability. That is what
- * `assertStableCredentialKey` below is for.
- *
- * Run locally once and paste the .env values into the host's environment.
+ * Append missing secrets to the local env file and return only their names.
+ * On ephemeral hosts, persist secrets in the host environment before deployment.
+ * Regenerating CREDENTIAL_KEY loses access to stored credentials and invalidates
+ * sessions derived from it. Changing WEBHOOK_VERIFY_TOKEN breaks verification.
+ * Validation after generation cannot detect rotation. See assertStableCredentialKey.
  */
 export function ensureGeneratedSecrets(envPath = '.env'): string[] {
   const generated: string[] = [];
@@ -2667,7 +2636,8 @@ export async function buildProduction(
 const isMain = process.argv[1] !== undefined &&
   import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  loadDotEnv();
+  const localDemo = process.argv.includes('--local-demo');
+  if (!localDemo) loadDotEnv();
   const generated = ensureGeneratedSecrets();
   if (generated.length) {
     console.error(`generated internal secrets (values in .env, never logged): ${generated.join(', ')}`);
@@ -2690,7 +2660,7 @@ if (isMain) {
     exit: (code) => process.exit(code),
     log: (line, err) => console.error(line, loggableLine(err)),
   });
-  await prod.app.listen({ port: v.cfg.PORT, host: '0.0.0.0' });
+  await prod.app.listen({ port: v.cfg.PORT, host: localDemo ? '127.0.0.1' : '0.0.0.0' });
   { const role = processRoleFrom(process.env);
     console.log(role === 'web' ? 'Process role: web — serves pages and queues jobs; a worker process takes them (NOMI_ROLE).'
       : role === 'worker' ? 'Process role: worker — takes every queue\'s jobs and runs the cron; its pages are for the health check (NOMI_ROLE).'

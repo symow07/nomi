@@ -18,7 +18,7 @@
  * `META_GRAPH_API_VERSION` from the environment — never from the command line.
  * Prints Page names and ids, never a token. Needs `npm run build` first.
  *
- * NEVER RUN AGAINST LIVE META YET (docs/history/PROGRESS.md, "Never run against live Meta").
+ * Treat live use as unverified. Review the targets before applying changes.
  */
 import { toolClient } from './lib/db.mjs';
 

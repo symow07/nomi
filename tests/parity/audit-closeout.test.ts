@@ -42,7 +42,7 @@ import { decimal } from '../../src/core/types/decimal.js';
 const columnless = (s: string): string => s.replace(/<span class="prod-(?:price|sep|moq|k)">/g, '').replace(/<\/span>/g, '');
 
 /**
- * The audit of 2026-09-20 (`docs/history/AUDIT-2026-09-20.md`), its last open rows,
+ * The audit of 2026-09-20, its last open rows,
  * closed on 2026-09-28: one `describe` per row, named by its number. Each
  * holds what was measured on the rendered pages that day and what closes it,
  * in the three languages wherever there is copy.

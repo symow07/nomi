@@ -1213,15 +1213,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
 }
 
 /**
- * What she promises customers — the claims guard's OWN allowlist in her words,
- * and the price rules it enforces. Everything not listed is refused; that rule
- * is stated, never implied.
- *
- * The warmth run, phase 9 (w4-products-knowledge-02) — the ONE place the
- * certifications are switched on and off (`certRows`, the knowledge page's
- * rows moved here whole): "anything not turned on here" is now true of the page
- * that says it. What may be promised about returns, delivery and what is sold
- * is answered in How you sell, and the page says so with its door.
+ * Edit the claims allowlist here using certTable. The knowledge page is
+ * read-only for certifications. Explain that unlisted claims are refused.
  */
 function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = '', promisesHtml = '',
   certs: { readonly kind: string | null; readonly reviewed: boolean } = { kind: null, reviewed: false }): string {

@@ -68,10 +68,6 @@ export type AskContext = {
 export const LANGUAGE: Readonly<Record<Locale, string>> = { en: 'English', zh: 'Simplified Chinese', ar: 'Arabic', es: 'Spanish', fr: 'French' };
 const PERIODS = new Set(['today', 'week', 'month']);
 
-export async function answerQuestion(a: AskContext, question: string): Promise<AdvisorAnswer> {
-  return (await answerFollowUp(a, question, [])).answer;
-}
-
 /** The answer, and what a kept turn records of it: the entry it resolved to, what it named, and whom. */
 export type Answered = {
   readonly answer: AdvisorAnswer;

@@ -7,7 +7,7 @@ import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import { t } from '../../src/core/owner/i18n/messages.js';
 
 /**
- * AGE (docs/PRE-LAUNCH.md item 1, 2026-10-08; jury fix J1, 2026-12-07) — sign-up asks for one tick, "I am 18 or
+ * AGE (2026-10-08; jury fix J1, 2026-12-07) — sign-up asks for one tick, "I am 18 or
  * older", and refuses the sign-up by name without it: the terms are agreed for a business, and every child under
  * COPPA's thirteen is kept out with them. The number asked before was personal data with no reason given
  * (SELLER-16, STRAT-29). Only that it was ticked is kept. Over Postgres: tests/integration/g1-signup.test.ts.

@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { showcaseSql } from './lib/showcase-sql.mjs';
 import { toolClient } from './lib/db.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,8 +35,8 @@ const has = (name) => args.includes(`--${name}`);
 const die = (msg, code = 2) => { console.error(msg); process.exit(code); };
 
 const SHOWCASES = {
-  halden: { module: 'tools/showcase/halden.ts', business: '5d0e0000-0000-4000-8000-b00000000001', owner: '5d0e0000-0000-4000-8000-f00000000001' },
-  university: { module: 'tools/showcase/university.ts', business: '2e5a0000-0000-4000-8000-b00000000001', owner: '2e5a0000-0000-4000-8000-f00000000001' },
+  halden: { business: '5d0e0000-0000-4000-8000-b00000000001', owner: '5d0e0000-0000-4000-8000-f00000000001' },
+  university: { business: '2e5a0000-0000-4000-8000-b00000000001', owner: '2e5a0000-0000-4000-8000-f00000000001' },
 };
 
 const adminUrl = process.env.MIGRATE_DATABASE_URL;
@@ -44,24 +45,11 @@ const local = (u) => ['127.0.0.1', 'localhost', '::1'].includes(new URL(u).hostn
 const withDb = (u, db) => { const x = new URL(u); x.pathname = `/${db}`; return x.toString(); };
 const appUrlOf = (u) => { const x = new URL(u); x.username = 'nomi_app'; x.password = ''; return x.toString(); };
 
-/** Renders a showcase's SQL from its TypeScript module (tsx). */
-function render(name) {
-  const s = SHOWCASES[name] ?? die(`unknown showcase '${name}'`);
-  const dir = `${root}/tools/site-demo-photos`;
-  return execFileSync('npx', ['-y', 'tsx', '-e', `
-    import { readdirSync, readFileSync } from 'node:fs';
-    import { showcaseSql } from '${root}/${s.module}';
-    const files = new Map(readdirSync('${dir}').filter((f) => f.endsWith('.jpg')).map((f) => [f, readFileSync('${dir}/' + f)]));
-    // The showcases' own photos (tools/showcase/photos/<name>/…), keyed by their path under that folder.
-    const own = '${root}/tools/showcase/photos';
-    for (const f of readdirSync(own, { recursive: true })) if (String(f).endsWith('.jpg')) files.set(String(f), readFileSync(own + '/' + f));
-    process.stdout.write(showcaseSql(files));
-  `], { encoding: 'utf8', cwd: root, maxBuffer: 256 * 1024 * 1024 });
-}
-
 async function build(name) {
   const s = SHOWCASES[name] ?? die(`unknown showcase '${name}'`);
   if (!local(adminUrl)) die('refusing: build runs on a local database only');
+  // Validate the fixture before replacing a previous local demo.
+  const sql = await showcaseSql(name);
   const dbName = `showcase_${name}`;
   const server = toolClient(withDb(adminUrl, 'postgres'), { replyTimeoutMs: 120_000 });
   await server.connect();
@@ -73,7 +61,6 @@ async function build(name) {
   await server.end();
   const url = withDb(adminUrl, dbName);
   execFileSync('node', ['tools/migrate.mjs'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, MIGRATE_DATABASE_URL: url } });
-  const sql = render(name);
   const c = toolClient(url, { replyTimeoutMs: 300_000 });
   await c.connect();
   try {

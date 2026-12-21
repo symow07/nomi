@@ -1,5 +1,5 @@
 /**
- * R1 (docs/PRE-LAUNCH.md, 2026-10-09) — WHO SENT IT, as the receiving server saw it.
+ * R1 — WHO SENT IT, as the receiving server saw it.
  *
  * The From line is whatever the sender typed. What says it is true is the receiving server's own verdict, in its
  * Authentication-Results header (RFC 8601): DMARC passed for the From domain, or DKIM or SPF passed for a domain

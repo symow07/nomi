@@ -1,26 +1,9 @@
 import type { TemplateState } from './window.js';
 
 /**
- * M22 §B — template readiness, stated honestly and stated ONCE.
- *
- * WHAT A TEMPLATE IS FOR. WhatsApp lets a business reply freely only within 24
- * hours of the buyer's last message. After that, the only way to reach them is
- * a message whose exact wording Meta approved in advance. Every overnight
- * conversation in a real pilot hits this.
- *
- * WHAT EXISTS TODAY. The state machine is complete and correct: `sendPlan`
- * already returns `send_template` when — and only when — a template is
- * approved, `gateOutbound` already reports it as `viaTemplate`, and the worker
- * already refuses rather than sending. What does not exist is an approved
- * template, because that is Meta's decision and not a line of code.
- *
- * SO THIS FILE PROMISES NOTHING. It reports which of the two independent
- * things is missing — the credentials (ours to configure) or the approval
- * (Meta's to grant) — and it never conflates them. `checkMetaReadiness` covers
- * the credentials; this covers the approval; neither infers the other.
- *
- * There is exactly ONE line to change when a template is approved, and
- * `templateEntryPoint()` names it so nobody has to go looking.
+ * Outside the WhatsApp reply window, eligibility depends on both provider
+ * credentials and approved templates. Credentials alone prove no approval.
+ * TEMPLATE_ENTRY_POINT records where the send path reads this state.
  */
 
 export type TemplateReadiness = {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { loginPage } from '../../src/api/web/layout.js';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
 
@@ -37,6 +38,16 @@ const smokePaths = (): string[] => [
 ];
 
 describe('the smoke script checks the app as it is', () => {
+  it('points each local sign-in method at the form that accepts it', () => {
+    const link = SMOKE.match(/Access-code sign-in: %s([^\s\\]+)/)?.[1];
+    expect(link).toBe('/login?with=code');
+    const path = new URL(link!, 'http://localhost');
+    const code = loginPage({ locale: 'en', path: link!, withCode: path.searchParams.get('with') === 'code' });
+    expect(code).toContain('name="code"');
+    expect(SMOKE).toContain('Email sign-in: %s/login');
+    expect(loginPage({ locale: 'en', path: '/login' })).toContain('name="password"');
+  });
+
   it('finds the redirects it must avoid (the old assistant address among them) and the pages it checks', () => {
     expect(redirectOnly()).toContain('/app/employee');
     expect(smokePaths()).toContain('/app/assistant/permissions');

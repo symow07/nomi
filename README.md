@@ -176,10 +176,24 @@ cannot bypass it. At start the program refuses to serve if that role could, or i
 
 ## 5. Running it
 
-It needs Node 22 and a local Postgres.
+Use Node 22 and install PostgreSQL locally. Make sure `initdb`, `pg_ctl`, `createdb` and `psql` are on your PATH.
+
+For the university demo, install the dependencies and browser once while online.
 
 ```bash
-npm install
+npm ci
+npx playwright install chromium
+```
+
+Then run `npm run dev` from the project folder. The demo builds a fresh sample workspace on your computer with
+customer sending disabled. The server listens only on this computer and ignores the project’s `.env`.
+Open **Access-code sign-in** in Terminal and enter the demo login code. If you have a
+local demo email, use **Email sign-in** with the separate password printed for this run. Press Control+C to stop the
+server and database. Restarting resets the sample data.
+
+For the shop walkthrough, run
+
+```bash
 bash tools/demo.sh
 ```
 

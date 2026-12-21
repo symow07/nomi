@@ -519,7 +519,7 @@ const LOGISTICS_PHRASES = [
  * are left, sold out, when more arrive. Options (sizes, colours) are answered
  * from the product; stock is not on record anywhere, so the owner answers it.
  * Never "available in black?" (an option), never "stock photo" or "card
- * stock", never "how many colours". tests/parity/var-stock.test.ts holds a
+ * stock", never "how many colours". tests/parity/var-options.test.ts holds a
  * corpus both ways, in the six languages; a new phrasing goes there first.
  * `asksAboutStock` decides the hand-off; `stockQuestionLanguage` names the
  * language of the pattern that caught it (LG: a hand-off before any model is

@@ -41,7 +41,7 @@ const $ = (n: number, cents = false) => `$${cents ? n.toFixed(2) : n}`;
 function tabs(slug: string, list: readonly Tab[]): string {
   const id = (i: number) => `t-${slug}-${i + 1}`;
   return `<section class="tabsec rv" aria-label="${esc(list.map((t) => t.name).join(', '))}"><div class="wrap"><div class="tabs" data-auto="8">
-${list.map((t, i) => `<input type="radio" name="t-${slug}" id="${id(i)}"${i === 0 ? ' checked' : ''}>`).join('')}
+${list.map((_, i) => `<input type="radio" name="t-${slug}" id="${id(i)}"${i === 0 ? ' checked' : ''}>`).join('')}
 <div class="tl3">${list.map((t, i) => `<label for="${id(i)}"><i></i><small>${i + 1}</small><b>${esc(t.name)}</b></label>`).join('')}</div>
 <div class="tp">${list.map((t) => `<div class="pn"><div class="pt2"><h2>${esc(t.title)}</h2><p>${t.text}</p></div><div class="pv">${t.visual}</div></div>`).join('')}</div>
 </div></div></section>`;

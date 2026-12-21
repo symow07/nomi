@@ -59,7 +59,7 @@ const SANS = {
  */
 export const DESIGN_TOKENS = {
   /**
-   * Type scale — V1, decided by Symow 2026-09-24 (docs/history/DESIGN-V1-BRIEF.md §8):
+   * Type scale — V1, decided by Symow 2026-09-24:
    * base 17 kept for 45+ eyes; the scale is 13/15/17/20/26/34, and the
    * line-height is PER SCRIPT — the one value for three scripts was the rule
    * V1 dropped. `hero` (34) is new and has no use yet; `micro` (12), `note`

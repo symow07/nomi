@@ -207,18 +207,8 @@ export async function loadInsights(db: Db, businessIdRaw: string, viewerId?: str
       });
     }
 
-    /**
-     * 5. M51.5 — WHY DID THIS MONTH CHANGE?
-     *
-     * Last, and deliberately: the four above are things to DO, and this is
-     * something to KNOW. It appears only when there is something to say, and
-     * it says it as two counts — never a rate, which is the whole reason its
-     * first implementation was deleted rather than wired.
-     *
-     * A month boundary in the WORKSPACE's zone (TZ): "this month" for a shop is not
-     * this month in UTC, and a driver that moved because of a date line is a
-     * fact about our servers rather than about her business.
-     */
+    // Compare monthly counts in the workspace time zone so a UTC date
+    // boundary cannot shift activity into a different month.
     const zone = await zoneOf(tx, bid.value);
     const months = (await sql<{
       driver: string; from_count: number; to_count: number; days: number | null;

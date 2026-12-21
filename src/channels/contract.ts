@@ -179,18 +179,3 @@ export interface ChannelAdapter {
 /** Actions that must leave an audit record (who, when, outcome). */
 export type ConnectionAction =
   | 'connect' | 'reconnect' | 'disconnect' | 'test' | 'rotate_credential';
-
-/** Connection lifecycle as stored — mirrors core/channel/health statuses. */
-export type ConnectionRecord = {
-  readonly id: string;
-  readonly businessId: string;
-  readonly kind: ChannelKind;
-  readonly status: 'connected' | 'connecting' | 'needs_attention' | 'disconnected' | 'degraded';
-  readonly displayPhone: string | null;
-  readonly lastInboundAt: Date | null;
-  readonly lastDeliveredAt: Date | null;
-  readonly lastWebhookAt: Date | null;
-  readonly consecutiveSendFailures: number;
-  readonly connectedAt: Date | null;
-  readonly disconnectedAt: Date | null;
-};

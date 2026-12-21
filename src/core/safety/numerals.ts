@@ -224,8 +224,6 @@ export function currencyBeside(text: string, at: readonly [number, number]): rea
  * reading would take "150.000" for 150 and hold a right reply. Each such
  * figure, read their way, with its place in the text.
  */
-/** A1 — currencies whose replies may write a decimal comma; only a figure that reads one way is credited. */
-const COMMA_DECIMAL: ReadonlySet<Currency> = new Set<Currency>(['EUR', 'MAD']);
 const DOT_FIGURE = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d{1,2})?|\d+,\d{1,2})(?![\d.,]*\d)/g;
 function dotFigures(text: string): { value: number; at: [number, number]; oneWay: boolean }[] {
   const out: { value: number; at: [number, number]; oneWay: boolean }[] = [];

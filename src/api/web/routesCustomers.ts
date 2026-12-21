@@ -13,7 +13,6 @@ import { readCustomerOrdersPage } from '../../db/customerOrders.js';
 import { renderCustomers, customerArea, CUSTOMER_EXPORT_MAX } from './customers.js';
 import { suggestedPairs } from '../../db/persons.js';
 import { renderCustomerOrders } from './customerOrders.js';
-import { readAttention } from './operations.js';
 import { ASSISTANT_PAGE_NOW } from './settingsNavigation.js';
 import { foldDoors } from './folds.js';
 import { contactImportScope } from './contactImportRoutes.js';
@@ -59,7 +58,6 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     customerQuery,
     facts,
     flashTo,
-    herContext,
     keptFrom,
     localeOf,
     movedPage,
@@ -472,8 +470,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     evict: (businessId) => facts.evict(businessId),
   });
 
-  // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/history/JURY-FIXES.md, the
-  // Assistant-area map): the one list, Start, Stop and what waits on others. The old addresses answer with it.
+  // Keep old setup links working after the move to the Go live page.
   app.get('/app/get-started', movedPage(GO_LIVE_PATH));
   app.get('/app/assistant/permissions/ready', movedPage(GO_LIVE_PATH));
 

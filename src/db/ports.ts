@@ -33,7 +33,7 @@ import type { Agreement, OwnUnderstanding } from '../core/conversation/understan
  *
  * TWO RULES, both non-negotiable (ADR-0005):
  *
- * 1. Every implementation runs inside `withTenant()` — a transaction that has
+ * 1. Run tenant operations inside `withTenantTx()`, a transaction that has
  *    executed `set_config('app.business_id', $id, true)`. RLS does the actual
  *    isolation; these interfaces cannot express a cross-tenant read because
  *    they never take a foreign BusinessId.
@@ -301,11 +301,6 @@ export interface AuditRepo {
     };
   }): Promise<void>;
 }
-
-export type WithTenant = <T>(
-  businessId: BusinessId,
-  fn: (t: Tenant) => Promise<T>,
-) => Promise<T>;
 
 export interface ConversationRepo {
   loadState(id: ConversationId): Promise<ConversationState | null>;

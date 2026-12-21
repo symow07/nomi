@@ -33,8 +33,7 @@ import {
  *     floor, three days, one day, and "no longer available" (`balanceSweep`).
  *     Figures go to the operator only.
  *
- * Auto-topup is not built: neither provider offers a way to add credit by API
- * (docs/history/PROGRESS.md — the finding and its sources). These alerts are what is left.
+ * These alerts notify the operator without purchasing additional credit.
  */
 
 export type ProviderWatchDeps = {

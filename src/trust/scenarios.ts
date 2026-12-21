@@ -81,9 +81,8 @@ export type Expectation =
   /** 0080 — a "yes" the order rules pass is only proposed: nothing sent, nothing drafted. */
   | { readonly invariant: 'orderWaitsForOwner' }
   /**
-   * B1 (jury fix, AGENT-1) — the writer was handed the conversation so far: each of `saw` among its earlier messages,
-   * and `firstMessage` as stated. With the stub writer this proves what the model is GIVEN; the live check
-   * (tools/check-brain-model.mjs) proves what it does with it.
+   * Verify which messages the writer receives. A stub cannot establish
+   * how a live model will interpret them.
    */
   | { readonly invariant: 'writerReadsConversation'; readonly saw: readonly string[]; readonly firstMessage: boolean }
   /**

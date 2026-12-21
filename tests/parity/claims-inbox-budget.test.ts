@@ -84,15 +84,7 @@ describe('claims guard wired into the pipeline', () => {
 });
 
 /* ─────────────────────────── INBOX (P3) ─────────────────────────── */
-/*
- * M34.8 — the 'inbox transitions' block was deleted with src/inbox/transitions.ts.
- * That state machine (a Handoff record with claim/release/slaCheck) was
- * superseded by the ONE ownership model: conversations.assigned_to, read by
- * api/web/inbox.ts and enforced at send time by gateOutbound's `handed_off`.
- * The live rules are asserted where they live — refusals.test.ts for the gate,
- * empty-states and inbox tests for the surface — not here against a parallel
- * machine nothing ran.
- */
+
 describe('tenant budgets', () => {
   const budget = { dailyLlmCalls: 1000, dailyTokens: 1_000_000, softWarnPct: 80, onExceeded: 'throttle' as const };
 

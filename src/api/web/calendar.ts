@@ -686,7 +686,6 @@ function owedList(locale: Locale, v: CalendarView, ask: CalendarAsk, now: Date):
   const days = new Map<string, CalendarEntry[]>();
   for (const e of v.entries) if (inMonth(e.day) && !isOwed(e, now)) days.set(e.day, [...(days.get(e.day) ?? []), e]);
   const keys = [...days.keys()].sort();
-  const last = addDays(addMonths(ask.month, 1), -1);
   const todayIn = inMonth(v.today);
   const ahead = todayIn ? keys.filter((d) => d >= v.today) : keys;
   const before = todayIn ? keys.filter((d) => d < v.today) : [];

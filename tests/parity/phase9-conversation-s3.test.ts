@@ -12,10 +12,8 @@ import { linkedCss } from './linked-css.js';
 import { labelled, formatDay } from '../../src/core/owner/i18n/format.js';
 
 /**
- * Phase 9, round two — the conversation area's S3 and S4 findings
- * (docs/history/UI-AUDIT-V2.md §5): the conversation page, the draft card, the customer's
- * file, the customer panel and Practice. Each is checked on the rendered page,
- * in every locale where the words matter.
+ * Check the conversation page, draft card, customer record, customer panel
+ * and Practice in every locale where the wording matters.
  */
 
 const NOW = new Date('2026-10-02T09:53:00Z');

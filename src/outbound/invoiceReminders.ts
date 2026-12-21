@@ -21,11 +21,9 @@ import { dateFormat } from '../core/owner/intl.js';
  * on, the invoice issued and owed, sent three or ten days ago, that reminder not yet made). For each, within the
  * workspace's own daytime (`REMINDER_HOURS`, so nobody is reminded at three in the morning), it decides per invoice:
  *
- *   SENT ALONE, in the assistant's voice, when every one of these holds — the assistant may speak in the conversation
- *   (nobody holds it), the customer writes in ENGLISH (the only language the sentence exists in: the owner, 2026-11-06),
- *   the channel can carry it now (e-mail: a mailbox this installation can send from; a windowed channel: inside its
- *   window — never a template, nothing is submitted to Meta), and the assistant has a confirmed name to say who writes
- *   (rule 3: the first message nobody approved carries the disclosure).
+ *   Automatic reminders require an unheld English conversation and either
+ *   a sending mailbox or an eligible channel window. Before the first
+ *   disclosure, this path also checks for an assistant name.
  *
  *   A DRAFT FOR THE OWNER otherwise: the same sentence waits on the conversation page as a `follow_up` draft, with the
  *   card saying why (`withheld.reason`: invoice_window, invoice_language, invoice_mailbox, invoice_held,

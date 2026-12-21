@@ -8,7 +8,7 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import { zoneOf } from '../../db/zone.js';
 import { openSuggestionCount } from '../../db/persons.js';
 import { decisionExtras, loadActivity, loadDayLine, loadMonthLine, loadSplitBooks, loadSplitSales, type ActivityItem, type DayLine, type DecisionExtras, type MonthLine, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
-import { markSmall, copilotMark } from '../../core/owner/brand.js';
+import { copilotMark } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
 import { t, tn, assistantName, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';

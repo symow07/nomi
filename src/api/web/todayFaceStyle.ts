@@ -10,7 +10,6 @@ import { FACES_DISPLAY_CSS } from './type.js';
 const GUT = `max(var(--space-24), calc((100% - 1240px) / 2))`;
 const BLUSH = 'color-mix(in srgb, var(--color-cue) 6%, var(--color-surface))';
 const BLUSH2 = 'color-mix(in srgb, var(--color-cue) 12%, var(--color-surface))';
-const LINE = 'color-mix(in srgb, var(--color-cue) 12%, var(--color-border))';
 /** White at a share over whatever is behind: the deck's cards are a gradient, so their lines and washes see through. */
 const ON_INK = (pct: number): string => `color-mix(in srgb, var(--color-surface) ${pct}%, transparent)`;
 /** The deck's chart ink: near white with a breath of the brand. */

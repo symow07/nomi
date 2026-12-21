@@ -1,25 +1,11 @@
 /**
- * D18 (the data-protection audit, 2026-10-12) — NO SERVICE RECEIVES ANYONE'S
- * DATA BEFORE THE PRIVACY PAGE NAMES IT.
- *
- * Six services this build can use are off in production, and the privacy page
- * does not name them. Switched on, each would receive someone's data unnamed:
- * Stripe (an owner's billing), the browsers' push services (alerts), Resend or
- * Postmark (sign-in codes and alerts), 360dialog (every WhatsApp message), the
- * installation's own SMTP server (mail to customers), and Apollo (prospect
- * searches). (Resend or Postmark was named on 2026-10-30, the owner's line;
- * Stripe and the push services on 2026-11-06, in the business section.)
- * Each is listed here with what switches it on. While `named` is
- * false, switching it on fails: the boot refuses the variable (`validateEnv`),
- * and Apollo, switched on per business by a stored key, is not wired at all.
- *
- * To switch one on: give the privacy page its line (who receives what, where,
- * on what terms) in every language, set `named: true` with that line's key, and
- * the test that every named service's line exists holds it.
+ * Name each recipient on the privacy page before enabling data transfers.
+ * Environment-controlled services are checked at startup. For credentials
+ * supplied by a business, check recipientNamed when wiring the connector.
+ * Include the disclosure in every supported language.
  */
 export type OptionalRecipient = {
   readonly id: 'stripe' | 'webPush' | 'httpsMail' | 'd360' | 'smtp' | 'apollo'
-    // A5 (Phase 5, PHASE-5.md §6.3) — the books' new processors, none named yet.
     | 'googleSheets' | 'odoo' | 'xero' | 'intuit' | 'documentReader' | 'telegram' | 'tiktok' | 'tiktokShop' | 'yonyou' | 'kingdee';
   readonly name: string;
   /** The variables that switch it on, as the boot reads them; none for one switched on inside the product. */

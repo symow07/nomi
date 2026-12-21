@@ -47,9 +47,3 @@ export interface Retriever {
   /** B2 — what the meanings asked so far cost: calls and input tokens, for the turn's ledger (rule 29). */
   spent?(): { readonly calls: number; readonly inputTokens: number };
 }
-
-/** Ingestion side: called by the catalog pipeline after upsert. */
-export interface EmbeddingIndexer {
-  reindexProduct(productId: ProductId): Promise<void>;
-  reindexAll(): Promise<{ indexed: number }>;
-}

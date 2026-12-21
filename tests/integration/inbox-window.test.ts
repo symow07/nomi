@@ -4,34 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { seedRunTenant } from './tenant.js';
 
 /**
- * A9 — a conversation that needs a person must not fall out of the window.
- *
- * WHAT THE AUDIT SAID, AND WHY IT WAS HALF RIGHT. `docs/history/AUDIT-2026-09-20.md`
- * reported that `limit 50` runs before the filters, "so past 50 conversations a
- * buyer silently vanishes from Needs you". The query does order before it caps,
- * and its `order by` deliberately floats the urgent cases — a comment in
- * `inbox.ts` says "a waiting HUMAN outranks everything, so a handoff can never
- * fall out of the 50-row window", and for THAT case it is correct.
- *
- * But "needs you" is wider than the two cases the ordering protects. It is
- *
- *     pending drafts > 0   OR   assigned_to is not null
- *
- * while the ordering floats only `assigned_to = 'unclaimed' and is_active`
- * (a buyer who asked for a person) and `pending > 0` (a draft waiting). A
- * conversation HANDED TO A NAMED PERSON (G12) is `assigned_to = <their id>` —
- * not the sentinel — so once she has replied and the last message is outbound
- * it scores the LOWEST priority in the ordering while still counting as "needs
- * you" and as that person's "Mine".
- *
- * That is the sharper version of the same bug, and it lands on the one case
- * with no other way through: `inbox.ts` says of Mine, "a staff member has no
- * phone, so this list is the only way a hand-off reaches them."
- *
- * THE COUNTS HAVE THE SAME SHAPE OF ERROR. `waitingCount`, `blockedCount` and
- * `mineCount` are computed by filtering the already-capped fifty rows, so each
- * one understates as soon as a business has more than fifty conversations —
- * and `defaultFilter` decides which tab opens from `waitingCount`.
+ * Urgent conversations must remain accessible beyond the first fifty rows.
+ * Tab counts must include the full result set, even on a partial page.
  */
 
 const DATABASE_URL = process.env['DATABASE_URL'];

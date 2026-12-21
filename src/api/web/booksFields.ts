@@ -49,7 +49,7 @@ export function renderFields(locale: Locale, viewer: Who, rows: readonly FieldRo
 }
 
 /** One input per field of this kind of row, named `<prefix><key>`, holding `values` (a form sent back keeps them). */
-export function customInputs(locale: Locale, fields: readonly BooksField[], applies: BooksField['appliesTo'], prefix: string,
+export function customInputs(_locale: Locale, fields: readonly BooksField[], applies: BooksField['appliesTo'], prefix: string,
   values: Readonly<Record<string, string>>, o: { readonly bare?: boolean; readonly n?: number } = {}): string {
   return fields.filter((f) => f.appliesTo === applies).map((f) => {
     const name = `${prefix}${f.key}`;

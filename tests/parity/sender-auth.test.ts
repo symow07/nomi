@@ -4,7 +4,7 @@ import { readGmailMessage } from '../../src/channels/email/gmailMessage.js';
 import { parseInboundMail } from '../../src/channels/email/inbound.js';
 
 /**
- * R1 (docs/PRE-LAUNCH.md, 0132) — an e-mail is its From address's words only when the receiving server confirmed
+ * R1 (0132) — an e-mail is its From address's words only when the receiving server confirmed
  * the sender. Over Postgres, both ways in: tests/integration/email-replies.test.ts (a reply, by webhook) and
  * tests/integration/mail-accounts.test.ts (the connected Gmail inbox).
  */

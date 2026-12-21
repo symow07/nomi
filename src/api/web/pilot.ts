@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 import { withTenantTx, type Db } from '../../db/client.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { parseLocale, type Locale } from '../../core/owner/i18n/locale.js';
-import { defaultAssistantName, validateAssistant } from '../../core/owner/assistants.js';
+import { defaultAssistantName } from '../../core/owner/assistants.js';
 import { type MessageKey } from '../../core/owner/i18n/messages.js';
 import { t } from './say.js';
 
@@ -12,7 +12,7 @@ import { runAll } from '../../trust/harness.js';
 import { SCENARIOS } from '../../trust/scenarios.js';
 import { type RehearsalReport } from '../../trust/factoryRehearsal.js';
 import type { TemplateState } from '../../core/channel/window.js';
-import { type OperationsSnapshot, type Range } from './operations.js';
+import { type Range } from './operations.js';
 import { type DeploymentInfo } from './deployment.js';
 import { costsDoor } from './costReport.js';
 import { type MetaReadiness } from '../../core/channel/metaReadiness.js';
@@ -180,49 +180,6 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
     };
   });
 }
-
-/**
- * M16.2d — the Pilot Operations Runbook. A READ-ONLY composition that answers
- * the operator's whole-lifecycle questions (before / during / after) by reusing
- * existing read models — it duplicates no SQL and writes nothing:
- *   - before-launch readiness → loadPilotReadiness (M15)
- *   - during-pilot operations → loadOperationsSnapshot (M16.2a, which itself
- *     reuses loadKnowledgeOps + loadChannels)
- *   - rehearsal progress      → DERIVED from existing events, no progress table:
- *       takeover/ownerReply/resume ← the sandbox tenant's conversation_events
- *       knowledgeCorrection        ← the pilot tenant has an owner-corrected fact
- *       validationPassed           ← M15's stored validation, all scenarios pass
- * Everything is ✓/○ + real counts + timestamps. No scores, no percentages.
- */
-export type RehearsalStep = 'takeover' | 'ownerReply' | 'resume' | 'knowledgeCorrection' | 'validationPassed';
-
-/**
- * M17.4 — the one operational health fact an owner can act on: messages that
- * were accepted for sending but have not gone out. A plain COUNT of queued
- * outbound rows older than STUCK_AFTER_MINUTES, plus how long the oldest has
- * waited. Deliberately on the runbook, NOT the Operations Home — the Home
- * answers "what needs my attention today?", not "how is the plumbing?".
- */
-export const STUCK_AFTER_MINUTES = 15;
-
-export type Reliability = {
-  readonly stuckOutbound: number;
-  readonly oldestQueuedAt: Date | null;
-  /** Phase 9 (V1-125) — replies that ever went out; absent, unknown (read as some). */
-  readonly sent?: number;
-};
-
-export type PilotRunbook = {
-  readonly readiness: PilotReadiness;       // before launch (M15)
-  readonly operations: OperationsSnapshot;  // during pilot (M16.2a)
-  readonly rehearsal: {
-    readonly available: boolean;                       // the workspace has practised (its copy exists)
-    readonly done: Record<RehearsalStep, boolean>;
-    readonly completed: number;
-    readonly total: number;
-  };
-  readonly reliability: Reliability;        // M17.4
-};
 
 /**
  * M17.6 — the pilot feedback loop: "what actually happened, and what keeps
@@ -475,14 +432,6 @@ out: ${esc(v.engine)}</pre>
 }
 
 /**
- * THE WARMTH RUN, PHASE 9 (w4-today-setup-15) — the two screens a tap under
- * the checklist. The checklist is the owner's chores and nothing else; what
- * to try in Practice, and how things are going (this week's counts, whether
- * replies go out, what happened, what to look at afterwards), are a row each.
- */
-export type PilotScreen = 'practice' | 'activity';
-
-/**
  * `/app/onboarding/technical` — the machine room, owner-only (the route's
  * guard is the one that switches messaging on). What whoever runs the
  * installation reads: which WhatsApp credentials are set and well-formed (never
@@ -519,5 +468,3 @@ export function renderTechnicalSection(locale: Locale, o: TechnicalParts, open =
   return `<details class="sa-subject ch-fold set-tech" id="technical"${open ? ' open' : ''}><summary><h2 class="sa-sname">${esc(t(locale, 'pilot.technical.title'))}</h2></summary>
     <div class="sa-body"><p class="muted">${esc(t(locale, 'pilot.technical.intro'))}</p>${technicalBody(locale, o)}${costsDoor(locale)}</div></details>`;
 }
-
-

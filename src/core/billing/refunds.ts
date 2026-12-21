@@ -1,5 +1,5 @@
 /**
- * The refund terms (docs/PRE-LAUNCH.md item 5; the page is `renderRefunds` in api/web/legal.ts).
+ * The refund terms (see `renderRefunds` in api/web/legal.ts).
  *
  * The page describes MONTHLY subscriptions and nothing else, because Nomi sells nothing else. Every place that
  * offers a plan beside the page's link asks `coveredByRefundTerms` first, and a plan it does not describe is not

@@ -137,7 +137,7 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
 
   // Plans are chosen before a subscription exists; after, Stripe's page is for the card, the invoices and cancelling.
   // Beside the button, in plain text and not greyed: the plan renews every month, at its price, until cancelled,
-  // where to cancel, and that a cancelled plan runs to the end of the month paid for (docs/PRE-LAUNCH.md item 4) —
+  // where to cancel, and that a cancelled plan runs to the end of the month paid for —
   // true because Stripe's page opens only with Nomi's configuration (billing/stripe.ts `PORTAL_FEATURES`). Then
   // the refund terms (item 5), which cover every plan offered here: monthly ones only (`plansOnOffer`).
   const plans = v.plans.length === 0 ? `<p class="muted">${esc(t(locale, 'billing.noPlans'))}</p>`

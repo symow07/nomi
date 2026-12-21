@@ -162,7 +162,7 @@ export function registerOutreachRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
 
   // Permanent, so it takes two presses. The row links here; this page posts.
-  app.get('/app/customers/outreach/suppress', customerTool('nav.contacts', async (sess, req, locale, reply) => {
+  app.get('/app/customers/outreach/suppress', customerTool('nav.contacts', async (sess, req, locale) => {
     const q = req.query as { channel?: string; identity?: string };
     const found = (await loadContacts(deps.db, sess.businessId)).contacts
       .find((c) => c.channel === q.channel && c.identity === q.identity);
@@ -191,7 +191,7 @@ export function registerOutreachRoutes(app: FastifyInstance, deps: WebDeps, kit:
    * who knows him, and the message carries the name of whoever sends it. What
    * IS owner-only is the switch that lets anyone write first at all.
    */
-  app.get('/app/customers/outreach/write', customerTool('nav.contacts', async (sess, req, locale, reply) => {
+  app.get('/app/customers/outreach/write', customerTool('nav.contacts', async (sess, req, locale) => {
     const q = req.query as { channel?: string; identity?: string };
     const view = await loadContacts(deps.db, sess.businessId, deps.templateState ?? 'none');
     const found = view.contacts.find((c) => c.channel === q.channel && c.identity === q.identity);

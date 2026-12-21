@@ -385,15 +385,6 @@ export type InboundJob = {
   answerOnly?: boolean;
 };
 
-export type OutboundJob = {
-  /** 0224 — the quote whose figure the reply carries, if any. */
-  quoteId?: string | null;
-  businessId: string;
-  conversationId: string;
-  reply: string;
-  channel: string;
-};
-
 export type NotifyJob = {
   businessId: string;
   // Language-NEUTRAL event code (P3): the notify consumer localizes via t().

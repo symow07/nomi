@@ -21,10 +21,12 @@ CODE="${OWNER_ACCESS_CODE:-smoke-code}"
 SK="${SK:-/tmp/yf-run}"                 # scratch: ephemeral PG data + logs + HTML
 BASEURL="http://127.0.0.1:${APPPORT}"
 # Whose workspace the owner signs in to: the beauty brand (jury fix L1), or DEMO=home for the homeware shop.
+DB_NAME=nomi
 case "${DEMO:-beauty}" in
+  university) DEMO_BUSINESS="2e5a0000-0000-4000-8000-b00000000001"; DB_NAME=showcase_university ;;
   beauty)  DEMO_BUSINESS="bea70000-0000-4000-8000-0000000000b1" ;;
   home)    DEMO_BUSINESS="de300000-0000-4000-8000-0000000000b1" ;;
-  *) echo "FAIL: DEMO must be beauty or home (got '$DEMO')" >&2; exit 1 ;;
+  *) echo "FAIL: DEMO must be beauty, home or university (got '$DEMO')" >&2; exit 1 ;;
 esac
 
 # An earlier run still up would be wiped under its own feet (its data directory
@@ -58,6 +60,22 @@ fail() {
   exit 1
 }
 
+if [ "${1:-}" = "--foreground" ]; then
+  stop_demo() {
+    trap - EXIT
+    trap '' INT TERM HUP
+    if [ -n "${APP_PID:-}" ]; then
+      kill "$APP_PID" 2>/dev/null || true
+      wait "$APP_PID" 2>/dev/null || true
+    fi
+    if pg_ctl -D "$SK/pg" status >/dev/null 2>&1; then
+      pg_ctl -D "$SK/pg" -w stop >/dev/null
+    fi
+  }
+  trap stop_demo EXIT
+  trap 'exit 0' INT TERM HUP
+fi
+
 echo "[1/6] ephemeral Postgres on :$PGPORT"
 initdb -D "$SK/pg" -U postgres --auth-local=trust --auth-host=trust >/dev/null 2>&1 || fail "initdb"
 pg_ctl -D "$SK/pg" -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories=$SOCK -c timezone=UTC" \
@@ -66,14 +84,20 @@ createdb -h 127.0.0.1 -p "$PGPORT" -U postgres nomi || fail "createdb"
 
 echo "[2/6] migrate + grant app-role login + seed the demo tenant"
 export MIGRATE_DATABASE_URL="postgresql://postgres@127.0.0.1:$PGPORT/nomi"
-node tools/migrate.mjs >/dev/null 2>&1 || fail "migrate"
+if [ "$DB_NAME" = showcase_university ]; then
+  npm_config_offline=true node tools/showcase.mjs build university >"$SK/showcase.log" 2>&1 || fail "university build (see $SK/showcase.log)"
+else
+  node tools/migrate.mjs >/dev/null 2>&1 || fail "migrate"
+fi
 # Migration 0005 creates the role NOLOGIN; local runs need it to log in.
 # 0005 creates it under its original name and 0026 renames it to nomi_app;
 # both have run by the time we get here.
 # Host/port/user flags, never the URL as an argument (the rule every tool keeps;
 # tests/parity/no-secret-in-argv.test.ts). Local, so there is no password.
 psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc "alter role nomi_app login;" >/dev/null 2>&1 || fail "grant login"
-node tools/seed-demo.mjs >/dev/null 2>&1 || fail "seed demo"
+if [ "$DB_NAME" = nomi ]; then
+  node tools/seed-demo.mjs >/dev/null 2>&1 || fail "seed demo"
+fi
 # Practice needs no seed: each workspace practises on its own copy, made on its
 # first practice message (docs/architecture/PRACTICE.md).
 
@@ -81,11 +105,10 @@ echo "[3/6] build (tsc → dist)"
 npm run build >/dev/null 2>&1 || fail "build"
 
 echo "[4/6] launch server (disabled mode) on :$APPPORT"
-# Local, safe env. `env -u NODE_ENV` keeps cookies non-Secure so login works
-# over http; DATABASE_URL/ANTHROPIC override anything in .env.
-env -u NODE_ENV \
+# Keep provider settings out of the demo, including those in the project's .env.
+env -i PATH="$PATH" HOME="$HOME" \
   WHATSAPP_PROVIDER=disabled \
-  DATABASE_URL="postgresql://nomi_app@127.0.0.1:$PGPORT/nomi" \
+  DATABASE_URL="postgresql://nomi_app@127.0.0.1:$PGPORT/$DB_NAME" \
   ANTHROPIC_API_KEY="sk-ant-smoke-not-a-real-key-00000000" \
   CREDENTIAL_KEY="$(printf 'a%.0s' $(seq 1 64))" \
   WEBHOOK_VERIFY_TOKEN="smoke-verify-token-0001" \
@@ -95,7 +118,7 @@ env -u NODE_ENV \
   LEGAL_CONTACT_EMAIL="privacy@example.com" \
   COMPONENT_GALLERY=on \
   PORT="$APPPORT" \
-  node dist/main.js &> "$SK/app.log" &
+  node dist/main.js --local-demo &> "$SK/app.log" &
 APP_PID=$!
 
 echo "[5/6] wait for /health"
@@ -109,9 +132,34 @@ done
 HEALTH="$(curl -sS "$BASEURL/health" 2>/dev/null)" || fail "health never came up"
 echo "  health: $HEALTH"
 
+foreground() {
+  printf '\nWebsite: %s/site\n' "$BASEURL"
+  if [ "$DB_NAME" = showcase_university ] && [ -f "$HOME/nomi-private/nomi-university-email.txt" ]; then
+    printf 'Email sign-in: %s/login\n' "$BASEURL"
+    PGPORT="$PGPORT" node tools/local-university-login.mjs || fail "local email sign-in"
+  fi
+  printf 'Access-code sign-in: %s/login?with=code\nDemo login code: %s\n' "$BASEURL" "$CODE"
+  printf 'Nomi demo ready. Customer sending is off.\nPress Ctrl+C to stop.\n'
+  wait "$APP_PID"
+  exit $?
+}
+
+if [ "$DB_NAME" = showcase_university ]; then
+  echo "[6/6] set up the university office"
+  OWNER_ACCESS_CODE="$CODE" node tools/showcase.mjs setup university --app "$BASEURL" >>"$SK/showcase.log" 2>&1 || {
+    if grep -q "Executable doesn't exist" "$SK/showcase.log"; then
+      fail "Chromium is missing. Run npx playwright install chromium while online, then retry npm run dev."
+    fi
+    fail "university setup (see $SK/showcase.log)"
+  }
+  if [ "${1:-}" = "--foreground" ]; then foreground; fi
+  SERVE_ONLY=1
+fi
+
 # SERVE_ONLY=1: stop here and leave the server running, to click through it in a browser.
 if [ -n "${SERVE_ONLY:-}" ]; then
-  echo "Running at $BASEURL — log in with \"I have an access code\" → $CODE"
+  echo "Access-code sign-in: $BASEURL/login?with=code"
+  echo "Demo login code: $CODE"
   echo "Stop everything: kill $APP_PID; pg_ctl -D $SK/pg stop"
   exit 0
 fi
@@ -188,6 +236,10 @@ CREDS="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc \
   "select count(*) from channel_credentials c join businesses b on b.id = c.business_id where b.practice_of is not null;" 2>/dev/null | tr -d ' ')"
 [ "$CREDS" = "0" ] || fail "a practice copy must have NO channel credentials (found $CREDS)"
 
+if [ "${1:-}" = "--foreground" ]; then
+  foreground
+fi
+
 cat <<EOF
 
 PASS — Nomi is running and the owner walkthrough was driven end-to-end.
@@ -198,7 +250,8 @@ PASS — Nomi is running and the owner walkthrough was driven end-to-end.
                 sandbox channel credentials: $CREDS (must be 0 — nothing delivered)
   URL:          $BASEURL
   health:       $HEALTH
-  login code:   $CODE          (POST /login  code=$CODE)
+  sign in:      $BASEURL/login?with=code
+  login code:   $CODE
   pages:        $SK/app-home.html · app-settings.html · app-permissions.html · app-promises.html · app-onboard.html · app-sandbox.html
   cookie jar:   $SK/cookies.txt     (authenticated session)
   app log:      $SK/app.log

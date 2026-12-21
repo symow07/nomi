@@ -10,59 +10,11 @@ import { faceVersions } from './faces.js';
 import { PRICE_GIVEN } from './quotesGiven.js';
 
 /**
- * THE WARMTH RUN, PHASE 4 (2026-10-03) — THE INBOX'S "NEEDS ATTENTION" BAND.
- *
- * The owner: "went quiet after a quote, waiting on a reply, a regular who has
- * not ordered in a while. Do not duplicate Today's 'waiting right now' — this
- * band is about slipping relationships, not today's urgency."
- *
- * So nobody here is waiting for the reader: anyone with a conversation that
- * needs them (`needsOwnerFor`, the same rule as the list's "Needs you", as
- * this reader sees it) is left out, and so is anyone with a deletion request
- * on record — a customer who asked to be forgotten is not one to follow up.
- * Each customer appears once, under the first kind that applies, in this
- * order:
- *
- *   QUOTE — a price was sent, and they have written nothing since, 3 to 30
- *   days ago. "Sent" is `PRICE_GIVEN` (`quotesGiven.ts`), the rule
- *   `priorQuotesForClient` already uses for "prices he was actually given"
- *   (G7b, `repos.ts`) — a quote whose reply became a draft counts only once
- *   that draft was approved unchanged — plus a line actually left to them
- *   after it was worked out. Today's figure and the calendar read the same. Their NEWEST sent
- *   quote in a conversation still open decides: a fresher price means a
- *   fresher conversation, and a closed one is over, not slipping.
- *
- *   THIS IS THE ONE DEFINITION of "went quiet after a price" (phase 9,
- *   w4-customers-02): Today's line "{buyer} has not answered since they were
- *   given a price" names the first of these (`quietAfterPrice`), so Today
- *   never names someone the band leaves out. Today had its own reading — any
- *   price, given or not, more than two days old — and the band left out
- *   anyone a colleague held, as though they were waiting for the owner; Today
- *   named Omar, the band never did.
- *
- *   REPLY — the last word on every conversation of theirs is ours, it ASKED
- *   them something, and it was sent 3 to 30 days ago. "Asked something" is
- *   read from the words as stored, the one way the rows can say it honestly:
- *   the line holds a question mark — ? ？ or ؟. A last word that asked
- *   nothing ("Thank you, see you soon") is not a reply anyone is owed.
- *
- *   ASKED (phase 9, w4-customers-03) — no longer listed (jury fix C1,
- *   2026-12-01): a customer whose last word nobody answered needs a person
- *   from the first minute, question mark or not, and is in "Needs you"
- *   (`UNANSWERED`, `buyersList.ts`), never filed here as quiet. The kind
- *   stays in the type so an older reader still types.
- *
- *   REGULAR — a regular who has not ordered in a while: `customerValues`'s
- *   `quietSince` (three orders that stand or more, the last one older than
- *   twice their usual gap and at least 30 days old). The candidates are found
- *   in SQL with the same SPEND_STATUSES and REGULAR_ORDERS; the verdict is
- *   `customerValue.ts`'s, so the band and the profile card cannot disagree.
- *
- * Three days, so a conversation still in motion is not "slipping"; thirty, so
- * the band names relationships that can still be picked up, not a list of
- * everyone who ever went silent. The order is by what each customer has spent
- * (the most first), then the most recent: the five the band shows are the
- * ones most worth a word.
+ * Surface one follow-up per customer, excluding deletion requests and anyone
+ * who needs this reader now. Prefer an unanswered quote, then an unanswered
+ * outbound question (3–30 days), then an overdue regular customer.
+ * Share the quote rule with Today and the regular-customer rule with profiles.
+ * An unanswered inbound message belongs in Needs you, regardless of punctuation.
  */
 
 export type AttentionKind = 'quote' | 'reply' | 'asked' | 'regular';

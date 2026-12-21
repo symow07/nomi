@@ -9,10 +9,8 @@ import { messages, t } from '../../src/core/owner/i18n/messages.js';
 import { linkedCss } from './linked-css.js';
 
 /**
- * PHASE 9 — the public pages against the merged defect list (docs/history/UI-AUDIT-V2.md,
- * §2): the door, the access code, sign-up, a spent link, a wrong address, the
- * policies. Each block names the findings it holds; each assertion fails on
- * the page as it was at 29e5e5a.
+ * Cover sign-in, access codes, registration, used links, invalid addresses
+ * and public policies. These checks reproduce failures from 29e5e5a.
  */
 
 

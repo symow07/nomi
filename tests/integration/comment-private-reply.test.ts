@@ -322,8 +322,19 @@ suite('5.4 · the owner\'s one private reply to a comment, end to end', { timeou
   it('customer erasure takes the comment, its reply and its public state, and leaves a used marker', async () => {
     const c = await comment(); await send(c.id, { public: '1' }); await settled(c.id);
     await expect.poll(async () => (await state(c.id)).public_outcome, { timeout: 15_000 }).toBe('accepted');
-    const client = (await q('select client_id from ig_comments where id = $1', [c.id]))[0].client_id;
+    const { client_id: client, conversation_id: conversation } =
+      (await q('select client_id, conversation_id from ig_comments where id = $1', [c.id]))[0];
+    expect(conversation).toBeTruthy();
+    // The reply commits before pg-boss releases its job. Erasure must refuse
+    // active work, so wait for both workers before testing the successful path.
+    const replyJobs = async (activeOnly: boolean) => (await q(`
+      select count(*)::int as n from pgboss.job
+       where data->>'businessId' = $1
+         and (data->>'conversationId' = $2 or data->>'commentId' = $3)
+         and (not $4::boolean or state = 'active')`, [business, conversation, c.id, activeOnly]))[0].n;
+    await expect.poll(() => replyJobs(true), { timeout: 15_000 }).toBe(0);
     await q('select erase_customer_rows($1, $2, null, false)', [business, client]);
+    expect(await replyJobs(false)).toBe(0);
     for (const t of ['ig_comments', 'ig_comment_replies', 'ig_comment_public_replies']) {
       expect((await q(`select count(*)::int n from ${t} where ${t === 'ig_comments' ? 'id' : 'comment_id'} = $1`, [c.id]))[0].n).toBe(0);
     }

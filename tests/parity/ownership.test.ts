@@ -20,9 +20,7 @@ describe('M16.1 · conversation ownership (pure)', () => {
   });
 
   it('the sentinels round-trip through ownershipOf', () => {
-    // `agentFor` was deleted in M34.11 — an ownership→assigned_to mapping with
-    // no caller. takeover.ts writes the sentinels directly, so the property
-    // worth keeping is that THOSE values interpret back to what wrote them.
+    // Takeover writes these values directly to assigned_to.
     expect(ownershipOf(null)).toBe('AI');
     expect(ownershipOf(WAITING_HUMAN_AGENT)).toBe('WAITING_HUMAN');
     expect(ownershipOf(OWNER_AGENT)).toBe('OWNER_CONTROLLED');

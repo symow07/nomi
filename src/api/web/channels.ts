@@ -435,7 +435,7 @@ function problemBlock(locale: Locale, code: Exclude<ChannelProblem, null>): stri
  */
 export function renderDomain(
   locale: Locale, domain: SendingDomain | null, now: Date = new Date(), viewer: Viewer = OWNER_VIEW,
-  /** Rule 104 — on E-mail's own page the two fields are in the page's ONE Save (`domainFields`), not a form here. */
+  /** The email settings page saves these fields with its parent form. */
   o: { readonly form?: boolean } = {},
 ): string {
   // G9a — the domain is hers to set and to check (the routes are owner-only).

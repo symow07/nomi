@@ -70,7 +70,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
       const s = sessionOf(req);
       if (s && (deps.componentGallery !== true || s.businessId !== deps.businessId)) return reply.callNotFound();
     },
-  }, authed('settings', (s, req, locale) => renderComponents(locale)));
+  }, authed('settings', (_session, _request, locale) => renderComponents(locale)));
 
   /**
    * BILL (0117) — Billing: where the workspace stands, the plans, the doors to

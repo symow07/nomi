@@ -442,44 +442,10 @@ ${(Object.keys(SIGNAL_BEFORE) as Signal[]).map((s) => markBefore(s, SIGNAL_BEFOR
 `;
 
 /**
- * PHASE 5 OF THE UI REBUILD (2026-10-02) — MOTION; RETUNED BY THE MOTION PASS
- * (2026-10-04). The owner: "Motion is wired but unfeelable … retune the whole
- * motion layer to land around 200 ms with enough travel to be felt and a
- * natural settle." docs/architecture/MOTION-TRUTH.md measured why nothing read as motion:
- * 8 px on a curve that did 90 per cent of it in 100 ms, played while the page
- * was still appearing; nothing left, nothing moved between pages.
- *
- * Now, from the tokens (`motionMs`, `motionEase`, `motionTravelPx`, `motionScale`):
- *
- *   arriving   220 ms, the gentle ease-out, only for what completes: a notice
- *              after a save, and the draft drawn in place once the assistant
- *              has written it — 16 px, from transparent. UI Block 9 (F44): a
- *              page an owner opens many times a day arrives still — Today's
- *              band and faces, a menu's groups, the at-work line and a fold
- *              drawn open no longer rise in on every arrival
- *   opening    a fold opened by hand fades in and drops 8 px (220 ms); one the
- *              page draws open does not move
- *   dialogs    the question grows in from 0.96 and 16 px; the profile card
- *              springs up 48 px over 250 ms (from the screen's foot on a
- *              phone); both sink away in 160 ms when closed, with their dimming
- *   the toast  slides in 24 px from its own edge, and back out the same way
- *   pages      the next page is simply there (UI Block 9, F44: the content's
- *              fade and 12 px rise played on every navigation). Nothing
- *              crosses from one page to the next (the owner, 2026-11-27): the
- *              cross-document transition could only start once the next page
- *              had arrived, drew the page over the bars for its 250 ms, and
- *              held every click until it ended. No page opts into one
- *   hand       a hover or a press settles both ways (160 ms): a control
- *              presses to 0.97 and comes back; a rail icon lifts 2 px, and
- *              a press sets it back down
- *   the rail   the icon of the page you arrive on settles into its place,
- *              filled (2 px, 220 ms)
- *
- * Every rule that moves anything sits inside `prefers-reduced-motion:
- * no-preference` so a reader who asked for less
- * gets none of it; the block after it stops anything else that would move.
- * `phase5-motion.test.ts` holds that, the durations by name, and that each
- * rule's selector is one the pages really draw.
+ * Enable motion only with no reduced-motion preference. Avoid transitions
+ * on navigation because they can delay clicks. Animate deliberate actions,
+ * such as opening a fold, rather than every render of an open control.
+ * See tests/parity/phase5-motion.test.ts for the selector and timing checks.
  */
 const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
     .btn, .sp-btn, .srow, :is(a,button).navlink, .tab, .deeper, summary, nav.side .ni {
@@ -3241,17 +3207,10 @@ const withType = (locale: Locale, html: string): string => html.replace(TYPE_SLO
  */
 const LIVE_JS = asset('live', 'js', LIVE_SCRIPT);
 
-/**
- * THE ADVISOR'S ORB (2026-10-07) — the drawing core of `thinking-orbs` 0.3.2 (MIT, Jakub Antalik), vendored
- * byte for byte in assets/vendor/thinking-orbs/0.3.2/ (its README: where it came from, its digests, and why
- * the package itself is not a dependency — its React wrapper, and React, never reach the app). Plain canvas
- * geometry; it imports nothing. Served like the script, at an address named by its content, and linked by NO
- * page: the one script imports it on the advisor's page only (advisor.ts names it on the form), once that page
- * has loaded. tests/parity/advisor-orb.test.ts.
- */
+// Keep the licensed orb asset registered for tabs opened before the Assistant redesign.
 const ORB_DIR = new URL('../../../assets/vendor/thinking-orbs/0.3.2/', import.meta.url);
 /** Every copy carries the library's notice (its MIT licence asks it): the licence, then the core, unchanged. */
-const ORB_JS = asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core, unchanged below this note.\n${
+asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core, unchanged below this note.\n${
   readFileSync(new URL('LICENSE', ORB_DIR), 'utf8')}*/\n${readFileSync(new URL('index-B8WsUNf5.js', ORB_DIR), 'utf8')}`);
 /**
  * THE PICTURE OF AN ANSWER (2026-11-26) — the file that joins a picture's boxes with ribbons and moves them
@@ -3803,7 +3762,7 @@ export function loginPage(input: {
   readonly notice?: string | null;
   /** PWR — the door can e-mail a link (the installation sends system mail). */
   readonly recoveryOn?: boolean;
-  /** The design pass (UI-PASS 10) — the access-code form, reached by its small door. */
+  /** The access-code form is available by direct link only. */
   readonly withCode?: boolean;
 }): string {
   const { locale } = input;
@@ -3819,14 +3778,7 @@ export function loginPage(input: {
   const missing = problem === 'email_missing' ? 'email' : problem === 'password_missing' ? 'password' : null;
   const tied = (id: string, on: boolean): string => (on ? ` class="err-field" aria-invalid="true" aria-describedby="${id}-err"` : '');
   const under = (id: string, words: string): string => `<div class="fld-err" id="${id}-err" role="alert">${esc(words)}</div>`;
-  // THE DESIGN PASS (UI-PASS 10): the door leads with the e-mail. The access
-  // code is for the pilot's owner and staff codes; most owners never need it,
-  // so it is no longer a question on the page but a small door at its foot,
-  // to a card of its own — and a door back.
-  // Phase 9 (V1-041, V1-043) — the card says what the code is and where it comes
-  // from. The code is shown as it is typed: it is made to be read out and copied
-  // off a message (no O/0, no I/l/1), like the e-mailed code on /verify. It
-  // posts to the address it is on, so a wrong code comes back to this card.
+  // Post back to the code URL so a failed attempt keeps the same form.
   const codeCard = `
     <h1>${esc(t(locale, 'login.code.title'))}</h1>
     <p class="lead">${esc(t(locale, 'login.code.lead'))}</p>

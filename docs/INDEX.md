@@ -131,6 +131,7 @@ Notes that sit beside the code they describe.
 - [`assets/vendor/thinking-orbs/0.3.2/README.md`](../assets/vendor/thinking-orbs/0.3.2/README.md): thinking-orbs 0.3.2: the drawing core only.
 - [`backup/README.md`](../backup/README.md): The scheduled backup.
 - [`docs/README.md`](../docs/README.md): The documents.
+- [`docs/schema-version-history.md`](../docs/schema-version-history.md): Schema version history through migration 292.
 - [`integrations/shopify-theme/README.md`](../integrations/shopify-theme/README.md): The website chat's Shopify theme app embed (rule 182).
 - [`PRODUCT.md`](../PRODUCT.md): Product.
 - [`README.md`](../README.md): Nomi.

@@ -338,7 +338,7 @@ export type TurnResult = {
   /**
    * Rule 153 (0272) — the answer bank (the owner: "Nomi learns from everything"). `frame`: how this turn's question
    * is filed (null when the writer's place was never reached, or no question words); `whyNot`: why its reply may never
-   * be said to another customer (NOT_REUSABLE); `written`: the writer's reply as it stands, or null; `refused`: every
+   * be said to another customer; `written`: the writer's reply as it stands, or null; `refused`: every
    * attempt of the writer's that a guard refused, or that a hand-off replaced, with why; `used`: the kept answer this
    * reply said again. commitTurn keeps them all. Absent on results built before the bank.
    */
@@ -1986,72 +1986,22 @@ export async function commitTurn(
       });
     };
 
-    /*
-     * SHE MAY NOT SPEAK ALONE UNTIL SHE CAN SAY WHAT SHE IS.
-     *
-     * The gap this closes is a real fleet's, not a hypothetical: every
-     * workspace activated BEFORE Getting ready asked for the name is live
-     * today with no confirmation on file. Without this rung, autonomy on such
-     * a workspace sends messages that skip the disclosure silently — the rule
-     * quietly not applying to exactly the accounts that predate it, which is
-     * the worst way for a safety rule to fail.
-     *
-     * Two conditions, and both are about the same sentence:
-     *   · the owner has CONFIRMED the name (0065), because it is a name a
-     *     buyer reads and she should not meet it in a transcript; and
-     *   · there is actually a name and a business name to say.
-     *
-     * The consequence is a fall back to draft, never a silence: she keeps
-     * working, the owner reads each reply, and the autonomy page says why.
-     * Monotone like the rungs around it — this can only ever remove
-     * authority, never grant it.
-     */
-    /*
-     * D2 (the owner, 2026-10-11) — THE LINE THAT ANSWERS A STOP GOES ALONE,
-     * however its capability is set: a fixed acknowledgement, nothing to
-     * review. So not the rungs about her own writing — the ramp (G4/R2), the
-     * first five in a language (LG), a hold — which a fixed sentence never
-     * needs. Still every rung about saying what she is (a signed sentence in
-     * its language, a confirmed name: an unsigned language drafts it), and the
-     * operator's switches and the owner's Stop, which win everywhere.
-     */
+    // Fixed acknowledgements bypass review of generated text. Disclosure,
+    // language release and operator controls still apply.
     const stopLine = r.notice === 'opt_out';
-    /*
-     * B4 (jury fix, 2026-12-07) — AND THE LINE THAT HANDS A CUSTOMER TO A PERSON, for the same reason as D2: a fixed
-     * sentence ("someone will reply when we open, tomorrow at 09:00") with no price, claim or figure of the writer's,
-     * so the customer is not left in silence while every reply waits. The rungs about saying what she is still bind
-     * (a signed sentence in its language, a confirmed name), and so do her holds, the operator's switches and Stop.
-     */
+    // Only the fixed handoff response qualifies, even if the notice says handoff.
     const handoffLine = r.notice === 'handoff' && r.answerPath === 'handoff';
     const fixedLine = stopLine || handoffLine;
     const speaksAlone = policyMode === 'auto' || fixedLine;
-    // G4 (0102) — a workspace that signed itself up sends nothing alone until
-    // it has earned it (the ramp, or the operator for a pilot); a practice
-    // copy answers as its workspace does. Monotone like the rest: it can only
-    // take authority away.
-    // R2 (0106) — and only as far as its rung: greet/qualify/recommend/follow_up
-    // need rung 1 (talks), quote/negotiate rung 2 (sells).
+    // Generated replies require the workspace to have earned this capability.
     const earned = !speaksAlone || fixedLine || (await tenant.autonomy.earnedRung()) >= rungOf(capability);
     // R3 (0107) — a reply that states a product's price goes alone only after
     // the owner has sent that product's first quote themselves.
     const quotedProduct = r.quote && r.decision.product ? r.decision.product.productId : null;
     const vetted = !speaksAlone || !quotedProduct || await tenant.autonomy.quoteVetted(quotedProduct);
-    // The native-review gate, at the one place that decides whether a
-    // message goes out alone — so it binds capabilities switched on BEFORE
-    // the rule existed, not only new choices made on the owner's page. Per
-    // language (2026-09-30): the customer's, read the way the sentence itself
-    // is chosen. One whose sentence is unread, or that has none, drafts.
-    // LG (decision 16) — the language is the gate's, decided by fixed rules,
-    // never the analysis's word alone; one nobody can tell (`und`) drafts.
+    // Use the gate's language. An unknown language requires review.
     const language = r.gateLanguage;
-    /*
-     * G8 (the messaging-policy audit, 2026-10-10) — and the REPLY's own
-     * language, where the writer chose one. The gate read the customer's
-     * language; the writer writes in the analysis's `replyIn`, which can be
-     * another (a customer who wrote in Spanish before writes "ok" today). A
-     * reply in a language whose sentence is unread waits, whatever the
-     * customer's message was in.
-     */
+    // A short message can prompt a reply in a different language. Check both.
     const replyIn = r.answerPath === 'model' ? (r.analysis?.language.replyIn ?? null) : null;
     const replyDiffers = replyIn !== null && languageHead(replyIn) !== languageHead(language);
     const released = !speaksAlone || (language !== UNDETERMINED && tenant.autonomy.released(language)
@@ -2067,14 +2017,9 @@ export async function commitTurn(
       : replyDiffers && await tenant.autonomy.withdrawnIn(capability, languageHead(replyIn!)) ? languageHead(replyIn!)
       : null;
     const sentence = speaksAlone && released ? await disclosureText() : null;
-    // Rule 154 (the owner, 2026-12-09: "I'm {shop}'s AI assistant") — the sentence names no assistant, so no name is
-    // waited for: only the business's name, without which `sentence` is null and the reply drafts (`no_assistant_name`).
-    /*
-     * S4 — STRICT MODE PER LANGUAGE. In a language whose reader signed a sentence set — the customer's, or (G8) the
-     * reply's own — a reply goes alone only when it is made, end to end, of those sentences, their blanks filled by
-     * this turn's own facts (core/conversation/strict.ts). In force nowhere today: no set is signed. The line that
-     * answers a stop is not held here: it must reach the buyer, and it is Nomi's fixed sentence.
-     */
+    // Disclosure requires a business name, not a separate assistant name.
+    // Check the customer language for strict templates first, then the reply
+    // language. Fixed notices are exempt from this template check.
     const strictLanguage = !speaksAlone || !released || fixedLine ? null
       : strictSetFor(languageHead(language), ports.strict) ? languageHead(language)
       : replyDiffers && strictSetFor(languageHead(replyIn!), ports.strict) ? languageHead(replyIn!) : null;

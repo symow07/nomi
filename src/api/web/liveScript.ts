@@ -1,117 +1,13 @@
 import { COPILOT_SCRIPT } from './copilotScript.js';
 
-/**
- * An answer's picture (askPicture.ts) has a file of its own for its ribbons and its motion: asked for here, from the
- * address the picture names, on a page that has one and on no other. The typing box's tools (composer.ts, 0247) are
- * asked for the same way: every address a page names is asked for, once each, and a card's (Copilot's panel) when it opens.
- */
+// Load optional scripts only on pages that reference them.
 const ASK_PICTURE_LOADER = `function ap(r){r.querySelectorAll('[data-ap-src]').forEach(function(p){import(p.getAttribute('data-ap-src'))})}ap(document);
 `;
 /**
- * CC-26 — THE ONE SCRIPT, as the browser receives it.
- *
- * The audit: "Nothing on the page updates by itself. A new buyer message
- * appears only if she reloads, and there is no script anywhere in the app to
- * tell her." This is that script, and the only one: the shell links it once,
- * at an address named by its content (`/assets/live.<hash>.js`, the stylesheets'
- * mechanism), so the browser fetches it once per build and keeps it.
- *
- * WHAT IT DOES, AND NOTHING ELSE:
- *
- *   1. On a page that declares a watch (a `[data-live]` region, drawn by
- *      `liveRegion` in flash.ts), it asks the address in that attribute every
- *      twenty seconds whether anything arrived since the page was drawn. The
- *      page carries the mark it was drawn at; the app compares — the browser's
- *      clock never decides anything. When the answer is yes it puts the line
- *      the page prepared (a `<template>`) into the region, once, and stops
- *      asking. It never reloads by itself and never moves the page.
- *   2. It does not ask while the tab is hidden, asks at once when it is shown
- *      again, lets an answer that never comes go after fifteen seconds, waits
- *      longer after each failure (up to five minutes), and stops for good when
- *      the answer says the owner is signed out or the page is gone (401, 403,
- *      404, a redirect) — no error loops.
- *   3. The line's door reloads the page when it is the same address — a link
- *      to the address a page already has only scrolls to its mark — and lands
- *      where a fresh page lands (CC-25's `#latest`), not where this one was.
- *   4. The draft's edit box and the owner's own reply box (`textarea[data-keep]`)
- *      keep what she typed in the tab's own memory, by conversation and box,
- *      until it is sent: any reload puts it back in the same box, and after
- *      this script's door, with the caret where it was. CC-24 already keeps a
- *      REFUSED edit or reply on the server; this covers the words that never
- *      left the page. Signing out forgets them.
- *   5. PHASE 5 OF THE UI REBUILD (2026-10-02) — the assistant at work, in
- *      place. A page drawn while the assistant is answering its conversation
- *      (`data-live-working`, live.ts `assistantWorking`) says so where the
- *      reply will be, and asks every four seconds instead of twenty. When the
- *      work is done — or anything else changed — it fetches the same address
- *      and draws that page's main into this one: no reload, the words being
- *      typed kept in their box, the reply brought into view if the line was in
- *      view. If the page cannot be had, the line is shown instead, as above.
- *      Phase 6: fifteen minutes at most; then the page's own last word (its
- *      `slow` line, where it has one — Billing's) instead of asking forever.
- *   7. Phase 6 — a form on its way: the button that sent it is marked busy
- *      (`aria-busy`; no dots, the owner 2026-12-15), and a second press does not
- *      send it again. A page that stays where it is (a download) gives the
- *      button back after twelve seconds; coming back to a page from history
- *      gives every button back.
- *   6. Phase 5 — asking first in the product's own dialog (`askDialog`,
- *      layout.ts) instead of the browser's grey box: a click on a button that
- *      asks (`data-confirm`) is caught before the button's own handler, the
- *      dialog says the question, its button carries the button's word, and
- *      going ahead submits the form as that button would. With no dialog in
- *      the browser the click goes through and the button asks as before.
- *   8. THE WARMTH RUN (2026-10-03), phase 8 — wherever the owner is in Nomi,
- *      a customer newly waiting surfaces: every page asks the rail's question
- *      (`data-rail`, live.ts `railAnswer`) on the same twenty-second rhythm;
- *      the rail's number is redrawn in place, and a RISE also puts a quiet
- *      dot on Inbox and one small card at the foot of the screen — who and
- *      why, a door to the conversation — that goes after six seconds or when
- *      it is tapped. One at a time, in a polite live region; its motion is
- *      the stylesheet's, so a reader who asked for less gets none. No sound,
- *      no counter in the tab's title. On Today (`data-live-redraw`) news is
- *      drawn into the page in place, as item 5 draws a reply, instead of the
- *      line. (The browser's own "an order waits" notice, asked for on Today,
- *      is retired: how anyone hears outside Nomi is their choice on
- *      Notifications, and the card says it inside.)
- *
- *   9. THE ADVISOR'S ORB (2026-10-07) — on the advisor's page only (its form names it, `data-orb`), in
- *      two states and no other. RESTING: while nothing has been asked (the page draws `[data-orb-rest]`
- *      only then), a large orb at the head of the page, gently moving — the page's "ask me". THINKING:
- *      once a question is on its way, the resting orb gives way; the question goes up as asked and,
- *      under it, the small orb and its calm line (`template[data-orb-pending]`), until the answer's page
- *      replaces this one. The orb is the library's own (thinking-orbs, vendored in assets/vendor/; its
- *      `composing` state, its painter in its dark-paper mode), only its two ends ours; under it, a ground
- *      that is ours — the deep magenta glow behind it, and nothing solid (no body, no shadow: 2026-10-09). The
- *      ground is drawn at once; the orb's file is imported once the page has loaded. It moves only while
- *      the page is seen (paused while the tab is hidden, resumed when shown); a reader who asked for less
- *      motion gets one still frame of each. If the orb cannot be had, its ground stays — no gap, nothing
- *      moves; back from history, the page is as it was. tests/parity/advisor-orb.test.ts.
- *
- *  10. 2026-12-17 — THE INBOX AND AN OPEN CONVERSATION KEEP THEMSELVES CURRENT. The owner: "the conversation
- *      doesn't reload automatically you need to refresh the page every time to see the new sent message either
- *      from nomi or the client". Their region names the parts drawn again (`data-live-swap`, live.ts
- *      CONVERSATION_SWAP and BUYERS_SWAP); the script asks every second (the owner's ask) and, on news, fetches the same
- *      address and gives each changed part the fresh page's children. Nothing else on the page is touched (the
- *      reply box, Copilot, the head's menus and their handlers stay), a part with the reader's focus, words or an
- *      open fold waits until they are done, and the place in the messages is kept. The line is the fallback.
- *
- * Progressive: every page works exactly as before with scripting off — read,
- * reply, approve, send. Nothing here is needed for any of it.
- *
- * It is written for the browser, not compiled: plain ES2017 in a string, so
- * what is tested is byte for byte what ships (`tests/parity/live-refresh.test.ts`
- * runs it against a small stand-in for the page). It ships to the owner's
- * browser like the stylesheet, so it is held to the owner vocabulary the same
- * way (the exceptions are the browser's own two names for the answer's
- * format: the `.json()` method and the `application/json` type it asks for;
- * and G5b's `JSON.stringify(sub)`, the browser's way to hand over a push
- * subscription).
- *
- * UI Block 7 F34 fix round — `copying`: Copy beside an address or code on Channels (`button[data-copy]` inside
- * `.ch-code`). `data-abs` makes the address a full link from wherever the page is open (`window.URL` named
- * explicitly). Where the browser gives no clipboard, or refuses, the code is selected instead and the line beside it
- * says so (`data-select`); copied, it says `data-said`. It was an inline handler, where `document` is on the scope
- * chain: `URL` there was document.URL, a string, and Copy did nothing (tests/parity/ui-block7-inline-scope.test.ts).
+ * The browser runs this string as written. Keep core forms usable without it.
+ * Poll using the server's change marker, pause in hidden tabs and back off on failure.
+ * Inbox updates must preserve focus, scroll position and unsent replies.
+ * tests/parity/live-refresh.test.ts exercises the shipped script.
  */
 export const LIVE_SCRIPT = `(function () {
   'use strict';

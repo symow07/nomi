@@ -68,19 +68,6 @@ export function askedTheSame(asked: string, kept: string, answer: string): boole
   return true;
 }
 
-/** Why a kept reply may never be said to another customer. */
-export const NOT_REUSABLE = [
-  'personal',          // it names its customer, or carries an address, a link or a long number (`sayableToOthers`)
-  'order',             // about a customer's own order (a lookup or the order's row)
-  'procedure',         // a step of the owner's procedure: said by the procedure, not by the bank
-  'several_products',  // several products priced as one order
-  'price_refused',     // a price the rules refused to give
-  'identity',          // an answer to "what am I talking to?", or one the identity guard stopped
-  'language_unknown',  // a language nobody could tell
-  'test_conversation', // the owner trying it out
-] as const;
-export type NotReusable = (typeof NOT_REUSABLE)[number];
-
 /**
  * May these words be said to someone else? Never one with an e-mail address, a link, a run of six digits or more (a
  * phone, an order, a tracking number), the first name of the customer it was written to, or a length no answer has.

@@ -435,8 +435,7 @@ export async function loadInboxList(
       }];
     });
 
-    // A9 — THE COUNTS ARE OF EVERYTHING, never of the page: `defaultFilter`
-    // decides which tab opens from `waitingCount`.
+    // Compute tab counts over all customers before paging.
     const counts = await readBuyerCounts(tx, viewerId);
     const sampled = ask.views === true ? (await sql<{ kind: string | null; any: boolean }>`
       select b.kind, exists (select 1 from sample_requests s where s.business_id = b.id) as any from businesses b where b.id = ${bid.value}::uuid`.execute(tx)).rows[0] : null;
@@ -997,13 +996,8 @@ function cardReadingOf(
 
 export async function loadConversationDetail(
   db: Db, businessIdRaw: string, conversationId: string,
-  /**
-   * Injected, like every other clock on this surface. It was `new Date()`
-   * inside the loader, which is the shape that produces a test passing all day
-   * and failing once at a boundary — and the shape this repo already avoids
-   * everywhere else: the ROUTE reads the clock, the loader is given it.
-   */
-  now: Date = new Date(),
+  // Preserve the clock argument for callers that pass a transcript cursor after it.
+  _now?: Date,
   /**
    * CC-25 — the request's `before`, as it arrived: the cursor for an older
    * window of the transcript. Anything that is not one is the newest window.
@@ -1340,17 +1334,6 @@ export const buyerWho = (locale: Locale, buyer: string | null, country: string |
  * it were a word.
  */
 export const channelName = (locale: Locale, c: string): string => t(locale, `conv.channel.${c}` as MessageKey);
-
-/**
- * Where the customer writes: the channel's word, and their address on it where
- * it is one a person reads (a number, an e-mail) — the customer panel's line
- * and the catch-up strip's, drawn once. A WhatsApp number is stored as its
- * digits and shown the way it is dialled. Phase 9 — an address reads left to
- * right in every language: a bare <bdi> has no letter to go by, and Arabic put
- * the + last.
- */
-export const reachedOn = (locale: Locale, channel: string, address: string | null): string =>
-  `${esc(channelName(locale, channel))}${address ? ` <bdi dir="ltr">${esc(channel === 'whatsapp' && /^\d+$/.test(address) ? `+${address}` : address)}</bdi>` : ''}`;
 
 /**
  * THE WARMTH RUN, phase 5 — whose words a line of the transcript is: the
@@ -1921,7 +1904,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
                Block 3 PR 4 — the words the assistant would write now, put in the box after what is typed; nothing is sent. */ ''}<div class="reply-tools"><button class="btn ghost" type="submit" formaction="/app/conversations/${encodeURIComponent(d.conversationId)}/copilot/suggest" formnovalidate>${esc(t(locale, 'copilot.suggest'))}</button>
           ${savedReplyPick(d, locale)}${rewriteTools(d.conversationId, locale)}</div>
-          <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
+          <div class="answer">${/* A placeholder is not a label: the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
           ${unavailable ? `<p class="fwarn" id="reply-off" role="note">${esc(unavailable)}</p>` : ''}
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}
@@ -2175,41 +2158,9 @@ function expiredCard(d: ConversationDetail, locale: Locale): string {
 }
 
 /**
- * THE APPROVAL CARD (the design pass, 2026-09-29; rebuilt in phase 2 of the UI
- * rebuild, 2026-10-02). One card, one decision, drawn decision first: who
- * drafted it and where it goes; what made it wait, if anything; the reply ONCE,
- * in the only box on the page; the acts — Send (the one fill), then Hand to me
- * and No reply needed, both outlined; and last, one quiet line that opens to
- * what was understood and how the reply was read.
- *
- * Phase 2 took out what the page already shows or what did nothing: the
- * customer's message is directly above the card in the transcript, so the card
- * no longer repeats it, nor who asked and when; "Edit" only put the cursor in
- * a box that is always editable, so it went; and the card stays in the page's
- * own order on every width — it no longer docks over the transcript, so
- * opening "How … read this" pushes nothing over the customer's words.
- *
- * ONE FORM, ONE SEND. The box is the reply: Send posts what is in it, and the
- * route sends it as it was drafted or as the owner's edit, through the same
- * approval path as before (`command=send`). Hand to me posts the same form to
- * the take-over route. Nothing here needs the script.
- *
- * "No reply needed" is its own act, not a fourth button: the customer wrote
- * "thanks 👍", a reply was drafted, and the right answer is silence without
- * taking the conversation over (it was Skip). It changes something, so it is
- * a button; it is the quiet one, words at the far end, so the row still reads
- * as three choices about the reply.
- *
- * Moved off the card: "Stop doing this alone" lives on the assistant's page,
- * where how much it sends alone is set; the paragraphs that explained the
- * buttons are gone — the labels say what the buttons do. What made the draft
- * wait (its hold, the disclosure, a contradicted price, a forbidden word) is
- * the card's state line, drawn before anything else on it.
- */
-/**
- * Where the card's two forms post. A conversation's own routes, unless the card
- * is drawn elsewhere: Practice (P4) draws this same card for the practice copy's
- * reply, posting to its own routes — one card, one approval path.
+ * Send submits the current text through the same approval path for drafts and edits.
+ * Hand to me transfers control. No reply needed closes the draft without taking over.
+ * Practice supplies its own routes so these actions stay in the practice workspace.
  */
 export type ApprovalTargets = {
   readonly act: string; readonly handTo: string;
@@ -2556,37 +2507,7 @@ const FEW_CHARS = 600;
 const CU_SEP = '&nbsp;· ';
 
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 5 — THE CATCH-UP STRIP. Whoever opens a
- * conversation may never have seen it: the owner, or whoever runs the
- * socials. Above the messages, in the first screen on a phone, it says who
- * this is, where they write, what they have bought and spent, and where things
- * stand now.
- *
- *   - Their face, which opens their card (`faceLink`), and their name — the
- *     page's one heading, drawn as the header always drew it (`buyerWho`).
- *   - Where they write (`reachedOn`, the panel's own line); what they bought —
- *     the products of their orders that stand, "Canvas tote ×2, Apron" — and
- *     what they spent (`customerValues`), or "Nothing bought yet"; what this
- *     conversation is about, when it is not something they bought: "Asked
- *     about LED String Lights 10m, 5,000 pcs" (the conversation's product and
- *     quantity, else the panel's reading or the newest price worked out for
- *     them); "Regular" when Nomi counts them one.
- *   - The fix wave (w4-conversation-05, -15): a customer who bought nothing
- *     had no line about buying at all, and the product under the strip was
- *     unlabelled — bought, or asked about? — and repeated what "Bought" named.
- *     It is the strip's own labelled line now, said once.
- *   - THE STATE OF PLAY (`stateOfPlay`, pure, its precedence in one place):
- *     the pill says who it waits for — "Needs you" whenever the Buyers list
- *     puts them under it, in its words; otherwise who holds the conversation,
- *     as the header said — and the line after it says why, or what happened
- *     last.
- *
- * The rest of the customer stays in the panel beside the conversation on a
- * wide screen; the strip does not repeat it on a phone. Right to left, the
- * face sits at the start (the right) and every name, figure and address is
- * isolated.
- */
+// Summarize who needs to act before the transcript, including on small screens.
 function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: Viewer): string {
   const c = d.catchUp ?? null;
   const who = d.buyer ?? t(locale, 'common.buyer');

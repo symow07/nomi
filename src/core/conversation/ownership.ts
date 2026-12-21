@@ -36,14 +36,6 @@ export function ownershipOf(assignedTo: string | null): ConversationOwnership {
   return 'OWNER_CONTROLLED';
 }
 
-/*
- * `agentFor` (ownership → assigned_to) was deleted in M34.11. It had no caller:
- * takeover.ts writes OWNER_AGENT and null directly, which already goes through
- * this module's sentinels and reads more plainly at the two sites that do it
- * than an enum round-trip would. A second mapping nobody used is a second thing
- * that can drift from the first.
- */
-
 /** The AI may speak only when it owns the conversation. */
 export const aiMaySpeak = (o: ConversationOwnership): boolean => o === 'AI';
 

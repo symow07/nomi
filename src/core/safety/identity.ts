@@ -1,60 +1,13 @@
 import { ok, err, type Result } from '../types/result.js';
 
 /**
- * SHE MAY NOT CLAIM TO BE HUMAN.
+ * Reject claims of being human. A direct identity question also requires
+ * explicit AI disclosure, since a bare “no” can evade phrase matching.
+ * Retry once before handing the reply to a person.
  *
- * `prompts/response.txt` tells the writer never to deny being an AI, to answer
- * truthfully when a buyer sincerely asks, and to offer a person. That is a
- * prompt, and a prompt is a hope: the model that follows it on Monday is the
- * model that is one token unlucky on Tuesday. This is the same rule expressed
- * where it cannot be talked out of — beside the numeral, claims and
- * forbidden-word guards, in the same retry loop, failing closed.
- *
- * It is the one claim where the product cannot afford to be probabilistic.
- * Everything else a guard catches is a commercial mistake — a price below the
- * floor, a certification nobody authorised. This one is a lie told to a person
- * who asked a direct question, and in several places a lie a regulator has
- * opinions about.
- *
- * ── TWO RULES, AND THE SECOND IS THE ONE THAT MATTERS ───────────────────────
- *
- * 1. A DENIAL IS REFUSED. A list of phrases, below. Lists of phrases are worth
- *    having and are never finished.
- *
- * 2. A QUESTION IS ANSWERED. If the buyer's own last message asked what they
- *    are talking to, the reply must SAY that it is an AI. This is the rule the
- *    first one cannot express: "No 😊" denies nothing a pattern can find, and
- *    is the most natural way in the world to answer "are you a bot?" wrongly.
- *    Judged against the QUESTION, not the wording of the answer, so it holds
- *    for every phrasing nobody thought of — including silence on the subject.
- *
- * Either failure spends a retry, and two failures hold the turn for a person.
- *
- * ── SELF-DENIAL ONLY. THIS IS THE WHOLE DIFFICULTY. ─────────────────────────
- *
- * The prompt makes her OFFER A HUMAN, so honest replies are full of people:
- * "a real person on our team will reply", "我帮您转人工", "سيتواصل معك شخص من
- * الفريق". A guard that reached for "real person" or "人工" or "شخص" would
- * block exactly the sentence the new rule exists to produce, the reply would be
- * regenerated twice, and the turn would end up held — the buyer who asked the
- * honest question being the one who gets no answer.
- *
- * So every pattern below is anchored to a subject asserting humanity, now:
- *
- *    blocked   I am a real person   ·  我是真人     ·  لست روبوت    ·  ana mish robot
- *    passes    a real person will reply  ·  我帮您转人工  ·  شخص من الفريق سيرد
- *
- * and nothing matches across an intervening verb: "I'm getting a real person
- * for you" has a subject, but what follows it is an action, not a claim.
- *
- * Between the subject and the claim, a FIXED list of intensifiers is allowed —
- * "I'm really a real person", "我真的是真人", "ana wallah mish robot" — because
- * insistence is exactly how a denial is phrased when a buyer presses. A fixed
- * list, never `.*`: a wildcard there would swallow the intervening verb this
- * guard's precision depends on.
- *
- * Saying the BUSINESS is run by real people is true and passes. Saying that
- * SHE is one does not.
+ * Allow offers of human help. Match only fixed intensifiers between the
+ * subject and claim so “I'm getting a real person” passes. A wildcard
+ * could swallow the verb and incorrectly classify the offer as a claim.
  */
 
 export type IdentityViolation =

@@ -13,12 +13,9 @@
  * Jury fix S4 (STRAT-5, 2026-12-04): "unset" used to read as "Meta is reviewing", which told every owner that a
  * review was under way when nothing had been submitted. Not asked is its own state now, said plainly.
  *
- * No customer's message is hidden or held back by it (the owner's instruction:
- * every Meta path is built as if approval had passed). It says where things
- * stand — and, since the warmth run's phase 8, it opens WhatsApp as the way
- * the two notifications reach an owner on the default (`ownerWhatsAppOpen`,
- * src/core/owner/alertChannel.ts): before approval they go by e-mail, unless
- * the owner chose WhatsApp where their alert number is on a live channel.
+ * Review status affects the default owner alert channel, not customer messages.
+ * ownerWhatsAppDefault requires approval and a reachable number. The owner
+ * can explicitly choose a reachable WhatsApp number before approval.
  */
 export type MetaReview =
   | { readonly state: 'approved'; readonly on: Date }

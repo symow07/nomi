@@ -2,9 +2,8 @@ import type { MetaFetch } from '../meta/messaging.js';
 import { REOPEN_BODY, REOPEN_TEMPLATE, type ReopenLanguage } from '../../core/channel/reopen.js';
 
 /**
- * WA-S — the reopening template, asked of Meta and read back. Never throws:
- * a refusal or a silence is a status the owner reads. Built as if Tech
- * Provider status had passed; never run against Meta (the never-run list).
+ * Submit and read WhatsApp reopening templates. Surface provider failures
+ * as a status the owner can act on.
  *
  *   POST /{waba}/message_templates   — one language at a time, category UTILITY
  *                                      (a reply to the customer's own message)
