@@ -389,3 +389,15 @@ describe('the stylesheet — a wash and a label, never a magenta frame', () => {
     expect(d).toContain('<section class="card draft" id="approve"');
   });
 });
+
+it('keeps an unanswered customer visible even after the channel reply window closes', () => {
+  const at = ago(15 * DAY);
+  const html = page(detail({ waitingReply: true }, { lastFromThemAt: at, lastMessage: { from: 'buyer', at } }), 'en');
+  expect(strip(html)).toContain('Needs you');
+  expect(strip(html)).toContain('Customer wrote 15 days ago');
+  expect(strip(html)).toContain('WhatsApp reply window closed');
+  expect(strip(html)).not.toContain('Gone quiet');
+  expect(html).toContain('Waiting for your reply');
+  expect(html).toContain('Private team note');
+  expect(html.indexOf('class="conv-note"')).toBeLessThan(html.indexOf('class="conv-notcustomer"'));
+});

@@ -28,8 +28,8 @@ import { tenantRepos } from '../../db/repos.js';
 import { parseBusinessId } from '../../core/types/ids.js';
 import { type Locale } from '../../core/owner/i18n/locale.js';
 import { claimName, type MessageKey } from '../../core/owner/i18n/messages.js';
-import { t, tn, assistantName, webChatConnectable, telegramConnectable, tiktokConnectable, tiktokShopConnectable } from './say.js';
-import { sendingMarkHere } from './sendingStatus.js';
+import { t, tn, messagingOff, workspaceFrozen, sendingNow, assistantName, webChatConnectable, telegramConnectable, tiktokConnectable, tiktokShopConnectable } from './say.js';
+import { sendingLabel, sendingMarkHere } from './sendingStatus.js';
 
 import { esc, deeper, back, signalMark, todoMark, ASSISTANT_HOME } from './layout.js';
 import { shape } from './marks.js';
@@ -1024,6 +1024,8 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   const name = assistantName(locale);
   const s = standing(f);
   const r = s.r;
+  const blocked = messagingOff() || workspaceFrozen() || !!r.opsSilenced;
+  const mode = sendingNow();
   const recipientList = r.recipients.length
     ? `<ul class="fsteps">${r.recipients.slice(0, 8).map((x) =>
         `<li class="done">${shape('ok')} <bdi>${esc(x.label ?? x.phone)}</bdi>${x.label ? ` <span class="muted">${esc(x.phone)}</span>` : ''}</li>`).join('')}
@@ -1054,6 +1056,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   // ── Start (D3): ONE large act, whichever is next. Stop is just below it. ──
   const pilotOn = r.pilotMode ?? true;
   const startBody = s.stoppedAt || !s.waRelevant ? ''
+    : blocked && (r.live || r.canActivate) ? `<p class="fdesc">${esc(t(locale, 'launch.blocked'))}</p>`
     : r.live
       ? pilotOn
         ? `<p class="fdesc">${esc(t(locale, 'pilot.mode.on', { name }))}</p>
@@ -1077,7 +1080,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
                  `<li>${shape('waiting')} <a class="blink" href="${BLOCKER_FIX[b]}">${esc(t(locale, `activation.blocker.${b}` as MessageKey, { name }))}</a></li>`).join('')}</ul>`
              : `<p class="fdesc">${esc(t(locale, 'goLive.start.why.waiting', { name }))}</p>`}</div>`;
   const startBlock = startBody
-    ? `<h2 class="sub3" data-golive="start" id="start">${esc(t(locale, 'goLive.start.title'))}</h2>${startBody}` : '';
+    ? `<h2 class="sub3" data-golive="start" id="start">${esc(t(locale, 'reach.channel.whatsapp'))} · ${esc(t(locale, 'goLive.start.title'))}</h2>${startBody}` : '';
 
   // 0070 — the owner's Stop, on EVERY channel: the one switch that binds all of them, WhatsApp included. Just below Start.
   const who = (id: string | null) => actorName(id, f.people ?? [], viewer, {
@@ -1091,7 +1094,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
           t(locale, 'assistant.stop.action.start', { name }),
           t(locale, 'assistant.stop.action.startConfirm', { name }))}</div>
        <p class="fdesc">${esc(t(locale, 'assistant.stop.startNote', { name }))}</p>`
-    : `<p class="fdesc">${esc(t(locale, 'assistant.stop.running', { name }))}</p>
+    : `${blocked ? '' : `<p class="fdesc">${esc(t(locale, 'assistant.stop.running', { name }))}</p>`}
        <div class="facts">${confirmBtn('stop-assistant', 'danger',
           t(locale, 'assistant.stop.action.stop', { name }),
           t(locale, 'assistant.stop.action.stopConfirm', { name }))}</div>`;
@@ -1099,24 +1102,24 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   const silencedNote = r.opsSilenced
     ? `<p class="fwarn" data-golive="silenced">${esc(t(locale, 'assistant.silenced.note', { name }))}</p>` : '';
   const everyBlock = s.held || s.waRelevant || s.liveElsewhere.length > 0
-    ? `<h2 class="sub3" data-golive="every" id="stop">${esc(t(locale, 'assistant.stop.title', { name }))}</h2>${silencedNote}${everyBody}` : '';
+    ? `<h2 class="sub3" data-golive="every" id="stop">${esc(t(locale, s.stoppedAt ? 'assistant.stop.action.start' : 'assistant.stop.title', { name }))}</h2>${silencedNote}${everyBody}` : '';
 
   // ── Where each channel stands (AGENT-31): WhatsApp, and every other place that is connected. ──
   const elsewhereNames = s.liveElsewhere.length === 0 ? '' : new Intl.ListFormat(locale, { type: 'conjunction' })
     .format(s.liveElsewhere.map((o) => t(locale, `reach.channel.${o.channel}` as MessageKey)));
   const whatsappBody = r.live
-    ? `${s.held ? '' : `<p class="fdesc">${esc(t(locale, 'factory.ready.live', { name }))}</p>`}
+    ? `${s.held || blocked ? '' : `<p class="fdesc">${esc(t(locale, 'factory.ready.live', { name }))}</p>`}
        ${r.activatedAt ? `<p class="fdesc">${esc(t(locale, 'activation.live.since', {
           when: show.date(locale, r.activatedAt),
           // G9b — a name, or "you" for the reader; never the id in the column.
           who: who(r.activatedBy) }))}</p>` : ''}
        ${recipientList && pilotOn ? `<p class="fdesc fdesc-lead">${esc(t(locale, 'activation.recipients.title', { name }))}</p>${recipientList}` : ''}
-       <p class="fnever">${esc(t(locale, 'activation.stop.what'))}</p>
-       ${elsewhereNames && !s.held ? `<p class="fdesc">${esc(t(locale, 'golive.whatsappOnly', { channels: elsewhereNames }))}</p>` : ''}
+       <p class="fnever"><strong>${esc(t(locale, 'activation.action.deactivate'))}</strong> · ${esc(t(locale, 'activation.stop.what'))}</p>
+       ${elsewhereNames && !s.held && !blocked ? `<p class="fdesc">${esc(t(locale, 'golive.whatsappOnly', { channels: elsewhereNames }))}</p>` : ''}
        <div class="facts">${confirmBtn('deactivate', s.stoppedAt ? '' : 'danger',
           t(locale, 'activation.action.deactivate'),
           t(locale, 'activation.action.deactivateConfirm', { name }))}</div>`
-    : `<p class="fdesc">${esc(t(locale, wiredOnly ? 'goLive.wa.waiting' : r.canActivate ? 'goLive.wa.ready' : 'goLive.wa.notYet', { name }))}</p>`;
+    : `<p class="fdesc">${esc(t(locale, wiredOnly ? 'goLive.wa.waiting' : !blocked && !s.held && r.canActivate ? 'goLive.wa.ready' : 'goLive.wa.notYet', { name }))}</p>`;
   const elsewhereBody = s.liveElsewhere.length === 0 || s.held ? '' : `
        <p class="fok">${esc(t(locale, 'golive.other.live', { channels: elsewhereNames, name }))}</p>
        <p class="fdesc fdesc-lead">${esc(t(locale, 'golive.other.stopHow'))}</p>
@@ -1162,23 +1165,49 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
   const rehearsed = f.rehearsal ? rehearsalBlock(f.rehearsal, locale, name, f.products.namesZh, f.products.asked) : '';
 
   // Phase 9 — the heading asks a question; this line answers it. D1/D3 — no count of its own: the list says what is left.
-  const answer = s.held
+  const answer = messagingOff() || workspaceFrozen()
+    ? `<p class="fready">${todoMark()} ${esc(t(locale, messagingOff() ? 'ops.system.notLive' : 'launch.blocked'))}</p>
+       ${messagingOff() ? `<p class="fdesc">${esc(t(locale, 'launch.help'))} ${ask(t(locale, 'business.row.live'))}</p>` : ''}
+       ${!s.waRelevant && !s.liveElsewhere.length ? `<p class="fdesc">${esc(t(locale, 'factory.ready.answer.nothing', { name }))}</p>` : ''}`
+    : s.stoppedAt && !r.opsSilenced && (r.live || s.liveElsewhere.length > 0)
+    ? `<p class="fready">${esc(t(locale, 'factory.ready.answer.held', { name }))} ${esc(t(locale, 'launch.manual'))}</p>`
+    : a?.used && !s.held
+    ? `<p class="fready">${todoMark()} ${esc(t(locale, 'business.allowance.waiting'))}</p>`
+    : s.held
     ? `<p class="fready">${todoMark()} ${esc(t(locale, 'factory.ready.answer.held', { name }))}</p>`
     : r.live || s.liveElsewhere.length > 0
-      // The critique's T1: "is answering" and "every reply waits" are both true at once, so the sending mark every
-      // other page carries stands beside the answer, and the two are read together.
-      ? `<p class="fready">${signalMark('ok')} ${esc(t(locale, 'factory.ready.answer.live', { name }))} ${sendingMarkHere(locale)}</p>`
+      ? `<p class="fready">${esc(t(locale, 'factory.ready.answer.live', { name }))} ${sendingMarkHere(locale)}</p>`
       : !s.waRelevant
         ? `<p class="fready">${esc(t(locale, 'factory.ready.answer.nothing', { name }))}</p>`
         : r.canActivate
           ? `<p class="fready">${signalMark('ok')} ${esc(t(locale, 'factory.ready.answer.ready', { name }))}</p>`
           : `<p class="fready">${todoMark()} ${esc(t(locale, 'goLive.answer.notYet', { name }))}</p>`;
 
+  // Connection, destination restrictions and the assistant's permissions are separate facts.
+  const row = (channel: ReachChannel['channel'] | 'whatsapp', state: ReachChannel['state'], eligible: boolean): string => {
+    const screen = channel === 'instagram' || channel === 'messenger' ? 'meta' : channel === 'web_chat' ? 'chat' : channel;
+    const connection = t(locale, state === 'attention' ? 'connect.state.attention' : state === 'connected' ? 'connect.state.connected' : 'connect.state.notConnected');
+    const restricted = channel === 'whatsapp' && pilotOn;
+    const status = blocked || !eligible ? t(locale, 'launch.blocked')
+      : restricted && !r.recipients.length ? t(locale, 'business.value.nobody')
+      : (channel === 'instagram' || channel === 'messenger') && x.metaReviewing ? t(locale, 'chs.waitingMeta')
+      : s.stoppedAt || a?.used ? t(locale, 'launch.manual')
+      : mode ? sendingLabel(mode, locale) : '';
+    const scope = channel === 'whatsapp' && r.live ? t(locale, restricted ? 'launch.limited' : 'launch.open') : '';
+    return `<li>${deeper(channelScreenHref(screen), t(locale, `reach.channel.${channel}` as MessageKey))}
+      <span class="muted">${esc([connection, scope, status].filter(Boolean).join(' · '))}</span></li>`;
+  };
+  const rows = [
+    s.waRelevant ? row('whatsapp', s.waWired ? 'connected' : 'not_connected', s.waWired && r.live) : '',
+    ...s.others.map(o => row(o.channel, o.state, o.state === 'connected')),
+  ].join('');
+  const summary = rows ? `<ul class="fsteps" data-channel-status>${rows}</ul>` : '';
+  const stopLink = everyBlock ? deeper('#stop', t(locale, s.stoppedAt ? 'assistant.stop.action.start' : 'assistant.stop.title', { name })) : '';
   const list = x.listHtml ? `<section class="fblock" data-golive="list" id="list">${x.listHtml}</section>` : '';
   const controls = `<section class="fblock">${startBlock}${everyBlock}${channelsBody}${waitsBlock}${allowanceBlock}</section>`;
   // While the owner still has steps, the list leads (Start waits on it); once it is done, Start and Stop lead.
   return `<h1 class="page">${esc(t(locale, 'business.row.live'))}</h1>${flashBanner(flash)}
-    ${answer}
+    ${answer}${stopLink}${summary}
     ${listDone ? controls + list : list + controls}
     ${rehearsed ? `<section class="fblock">${rehearsed}</section>` : ''}`;
 }

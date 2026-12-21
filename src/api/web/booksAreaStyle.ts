@@ -133,6 +133,8 @@ main:has(.bk-tb){max-width:100%;}
 }
 /* F25 — Year end in stages, numbered in order. */
 /* F25 — on a report page every link is a 44 px target: the way back, a link on its own line, the switches. */
+.ba-overview .ba-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16)}
+.owner-shell main .ba-overview .ba-shortcuts>a.deeper{inline-size:auto;max-inline-size:100%;margin:0}
 .ba-report>p>a,.ba-report nav.ba-actions a{display:inline-flex;align-items:center;min-height:44px;}
 .ba-report nav.ba-actions{gap:var(--space-4);}.ba-report nav.ba-actions a{padding-inline:var(--space-12);border-radius:var(--radius-control);color:var(--color-ink-secondary);text-decoration:none;}.ba-report nav.ba-actions a:hover{color:var(--color-ink);background:var(--color-sand);}.ba-report nav.ba-actions a[aria-current]{color:var(--color-ink);font-weight:600;background:var(--color-sand);}
 .ye-stages{list-style:none;padding:0;margin:var(--space-32) 0 0;counter-reset:ye;}

@@ -20,7 +20,7 @@ import { assistantStopped } from '../../db/assistantStop.js';
 import { loadKillSwitches } from '../../db/opsFlags.js';
 import { rampState } from '../../db/ramp.js';
 import { statusPill, type StatusTone } from './patterns.js';
-import { t, sendingNow, type SendingState } from './say.js';
+import { t, messagingOff, sendingNow, workspaceFrozen, type SendingState } from './say.js';
 import { esc } from './layout.js';
 
 export type { SendingState };
@@ -39,12 +39,17 @@ export const SENDING_HREF: Readonly<Record<SendingState, string>> = {
 };
 const TONE: Readonly<Record<SendingState, StatusTone>> = { alone: 'ok', waits: 'owner', stopped: 'bad' };
 
+export const sendingLabel = (state: SendingState, locale: Locale): string => t(locale, `sending.${state}`);
+
 /** The mark: the state's one word on its pill, a link to where it changes, labelled for a screen reader. */
 export const sendingMark = (state: SendingState, locale: Locale): string =>
-  `<a class="send-mark" data-sending="${state}" href="${SENDING_HREF[state]}" aria-label="${esc(t(locale, 'sending.label'))}: ${esc(t(locale, `sending.${state}`))}">${statusPill(TONE[state], t(locale, `sending.${state}`))}</a>`;
+  `<a class="send-mark" data-sending="${state}" href="${SENDING_HREF[state]}" aria-label="${esc(t(locale, 'sending.label'))}: ${esc(sendingLabel(state, locale))}">${statusPill(TONE[state], sendingLabel(state, locale))}</a>`;
 
 /** The mark for this page, from the state the request read; nothing where the page was not given one. */
 export const sendingMarkHere = (locale: Locale): string => {
+  if (messagingOff() || workspaceFrozen()) {
+    return `<a class="send-mark" data-sending="blocked" href="/app/assistant/go-live">${statusPill('bad', t(locale, 'launch.blocked'))}</a>`;
+  }
   const state = sendingNow();
   return state ? sendingMark(state, locale) : '';
 };

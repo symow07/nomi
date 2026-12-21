@@ -14,7 +14,7 @@ import { startingBalancesDone } from '../../db/booksStart.js';
 import { booksArea } from './booksArea.js';
 import { settingsArea, settingsPageLinks } from './settingsArea.js';
 import { settingsGroup } from './settingsNavigation.js';
-import { renderGoLiveList } from './goLive.js';
+import { renderGoLiveList, sellerSteps } from './goLive.js';
 import { loadGoLiveList } from '../../db/goLive.js';
 import { setupProgress } from '../../db/setup.js';
 import { allowanceOf, allowanceUsed } from '../../db/allowance.js';
@@ -933,7 +933,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const who = personOf(s);
     const viewerRole = who.isOwner ? 'owner' as const : who.kind === 'accountant' ? 'accountant' as const : 'team' as const;
     const withNeeds = (f0: WorkspaceFacts & { readonly business: string | null; readonly exportTrade?: boolean }) => {
-      const f = { ...f0, viewerRole, ads: adsReady() !== null,
+      const f = { ...f0, viewerRole, messagingEnabled, ads: adsReady() !== null,
         channelsHere: { chat: deps.chatIngest !== undefined, telegram: deps.telegramBot !== undefined, tiktok: tiktokReady() !== null, tiktokShop: tiktokShopReady() !== null },
         paymentLinks: deps.stripeConnect?.config.live === true };
       // An accountant has no "Needs you": the books' rail does not count customers, and the database shows them none.
@@ -1704,11 +1704,14 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
    * website. `o` is a refused save: what was typed, and each refusal under its field.
    */
   const profileBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, o: {
-    readonly draft?: Parameters<typeof renderProfile>[3]; readonly errors?: Parameters<typeof renderProfile>[4];
+    readonly setup?: boolean; readonly draft?: Parameters<typeof renderProfile>[3]; readonly errors?: Parameters<typeof renderProfile>[4];
     readonly ids?: Parameters<typeof renderProfile>[8]; readonly kind?: { readonly view: BusinessKindView; readonly kept: Kept | null };
-  } = {}, part: ProfilePart = 'main'): Promise<string> =>
-    renderProfile(await loadBusinessProfile(deps.db, s.businessId), locale, flash, o.draft ?? {}, o.errors ?? {}, null, null, personOf(s), o.ids ?? {},
-      o.kind ?? { view: await loadBusinessKind(deps.db, s.businessId) }, part);
+  } = {}, part: ProfilePart = 'main'): Promise<string> => {
+    const bid = parseBusinessId(s.businessId);
+    const steps = o.setup && bid.ok ? sellerSteps(await loadGoLiveList(deps.db, bid.value)) : null;
+    return renderProfile(await loadBusinessProfile(deps.db, s.businessId), locale, flash, o.draft ?? {}, o.errors ?? {}, null, null, personOf(s), o.ids ?? {},
+      o.kind ?? { view: await loadBusinessKind(deps.db, s.businessId) }, part, steps);
+  };
   const adsReady = (): { login: AdsLogin; fetchImpl: AdsFetch; key: Buffer } | null =>
     deps.adsLogin && deps.adsFetch && deps.publicBaseUrl && deps.credentialKey
       ? { login: deps.adsLogin, fetchImpl: deps.adsFetch, key: deps.credentialKey } : null;

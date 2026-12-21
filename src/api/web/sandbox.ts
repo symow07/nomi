@@ -264,7 +264,7 @@ export { parseTotal };
  * else waits for the owner: a reply to approve, or a conversation the owner
  * holds, takes the one fill, and the box is outlined.
  */
-function renderComposer(locale: Locale, prefill = '', totals = true, primary = true, currency: Currency = 'USD'): string {
+function renderComposer(locale: Locale, prefill = '', totals = true, primary = true, currency: Currency = 'USD', exhausted = false): string {
   // Jury fix D12 (AGENT-5) — the fixed golden situations are CI's, not the owner's: no list of them here. "Try this"
   // (`renderTryThis`) sends the seller's own cases instead.
   // CC-25 — `compose` is where a "try it in practice" link lands: the box sits
@@ -280,14 +280,14 @@ function renderComposer(locale: Locale, prefill = '', totals = true, primary = t
       <input id="expected" name="expected" inputmode="decimal" dir="ltr" autocomplete="off" aria-describedby="expected-hint" />
       <p class="muted" id="expected-hint">${esc(t(locale, 'practice.total.hint'))}</p></div>` : ''}
       <div class="msgacts">
-        <button class="btn${primary ? ' send' : ''}" type="submit">${esc(t(locale, 'sandbox.composer.send'))}</button>
+        <button class="btn${primary ? ' send' : ''}" type="submit"${exhausted ? ' disabled' : ''}>${esc(t(locale, 'sandbox.composer.send'))}</button>
       </div>
     </form>
     ${/* 0224 (Block 1 #11) — a photo or a voice note, as a customer would send one: through the real vision and transcriber. */ ''}<details class="practice-media"><summary>${esc(t(locale, 'sandbox.media.label'))}</summary>
     <form method="post" action="/app/sandbox/media" enctype="multipart/form-data" class="mediabar">
       <label class="pq"><span>${esc(t(locale, 'sandbox.media.label'))}</span><input type="file" name="media" accept="image/jpeg,image/png,image/webp,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/aac,audio/x-m4a" required /></label>
       <label class="pq"><span>${esc(t(locale, 'sandbox.media.caption'))}</span><input name="caption" maxlength="500" autocomplete="off" /></label>
-      <button class="btn" type="submit">${esc(t(locale, 'sandbox.media.send'))}</button>
+      <button class="btn" type="submit"${exhausted ? ' disabled' : ''}>${esc(t(locale, 'sandbox.media.send'))}</button>
     </form></details>
   </div>`;
 }
@@ -467,10 +467,10 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
     ${view.ownership === 'OWNER_CONTROLLED' ? '' : draftCard}
     ${/* The fix wave (w4-conversation-03) — under the draft card, its "Hand to me" is the take-over, as on a conversation. */ ''}${
       view.ownership === 'AI' && draftCard.trim() ? '' : sandboxTakeoverCard(view, locale)}
-    ${opts.tryThis ? renderTryThis(opts.tryThis, locale) : ''}
+    ${opts.tryThis ? renderTryThis(opts.tryThis, locale, false) : ''}
     ${/* UI Block 6 · F38 — the box goes on with the conversation; the evidence sits beside it, one disclosure. */ ''}<div class="sbx-pair">${
       renderComposer(locale, opts.prefill ?? '', opts.checklist ? !opts.checklist.items.includes('price_handed') : true,
-      view.ownership !== 'OWNER_CONTROLLED' && !draftCard.trim(), opts.checklist?.currency ?? 'USD')}
+      view.ownership !== 'OWNER_CONTROLLED' && !draftCard.trim(), opts.checklist?.currency ?? 'USD', opts.tryThis?.left === 0)}
     ${trustEvidence(view, locale)}</div>
     ${opts.checklist ? renderPracticeChecklist(opts.checklist, locale, opts.tryThis ? tryItemsFor(opts.checklist.items) : []) : ''}`;
 
@@ -478,6 +478,7 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
         data-confirm="${esc(t(locale, 'sandbox.reset.confirm'))}">${esc(t(locale, 'sandbox.reset'))}</button></form>`;
   return `
     ${banner}
+    ${opts.tryThis ? practiceCost(opts.tryThis, locale) : ''}
     <div class="block"><div class="dhead spread sbx-log-h"><h2>${esc(t(locale, 'inbox.detail.log'))}</h2>${reset}</div>${log}</div>
     ${flashHtml}
     ${acts}
@@ -518,7 +519,9 @@ export const packSays = (locale: Locale, c: PackCase, product: string | null): s
 export const trySays = (locale: Locale, item: ChecklistItem, product: string | null): string =>
   t(locale, `practice.d12.say.${item}` as MessageKey, { product: product ?? t(locale, 'practice.d12.thisOne') });
 
-export function renderTryThis(v: TryThisView, locale: Locale): string {
+const practiceCost = (v: TryThisView, locale: Locale): string => `<p class="caption">${esc(v.left > 0 ? t(locale, 'practice.d12.cost', { left: v.left, limit: v.limit }) : t(locale, 'practice.d12.noneLeft'))}</p>`;
+
+export function renderTryThis(v: TryThisView, locale: Locale, showCost = true): string {
   const name = assistantName(locale);
   const items = tryItemsFor(v.items);
   if (items.length === 0) return '';
@@ -539,8 +542,8 @@ export function renderTryThis(v: TryThisView, locale: Locale): string {
   return `<div id="try" class="card sbx-try">
     <h2>${esc(t(locale, 'practice.d12.title'))}</h2>
     <p class="muted">${esc(t(locale, 'practice.d12.intro', { name }))}</p>
+    ${showCost ? practiceCost(v, locale) : ''}
     <ul class="checks">${rows}</ul>
     ${pack ? `<h3 class="sbx-pack">${esc(t(locale, 'practice.b5.title'))}</h3><ul class="checks">${pack}</ul>` : ''}
-    <p class="caption">${esc(v.left > 0 ? t(locale, 'practice.d12.cost', { left: v.left, limit: v.limit }) : t(locale, 'practice.d12.noneLeft'))}</p>
   </div>`;
 }

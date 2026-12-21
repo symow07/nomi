@@ -10,7 +10,7 @@ import { openSuggestionCount } from '../../db/persons.js';
 import { decisionExtras, loadActivity, loadDayLine, loadMonthLine, loadSplitBooks, loadSplitSales, type ActivityItem, type DayLine, type DecisionExtras, type MonthLine, type SplitBooks, type SplitSales } from '../../db/splitToday.js';
 import { markSmall, copilotMark } from '../../core/owner/brand.js';
 import { esc, deeper, conversationUrl, LIVE_SLOT, signalMark } from './layout.js';
-import { t, tn, assistantName, outreachShown } from './say.js';
+import { t, tn, assistantName, messagingOff, workspaceFrozen, outreachShown } from './say.js';
 import { GO, solarSvg } from './icons.js';
 import { face, faceLink } from './faces.js';
 import { channelMark } from './splitInbox.js';
@@ -113,6 +113,7 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
     : product ?? '';
   const channel = d.channel ? channelName(locale, d.channel) : null;
   const who = extras.clientId ? { clientId: extras.clientId, name: d.buyer, photo: extras.photo } : null;
+  const incoming = [...(d.messages ?? [])].reverse().find(m => m.direction === 'inbound' && m.text.trim());
   return `<article class="sp-card sp-decide" id="approve" aria-labelledby="sp-q">
     <div class="sp-who">
       ${who ? faceLink(who, { size: 'xl', label: name }) : face({ clientId: d.conversationId, name: d.buyer }, 'xl')}
@@ -123,14 +124,17 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
       </div>
     </div>
     ${/* The cleanup (2026-11-26) - "Send them this reply?" over a Send button said it twice: it is the card's name, for a reader. */ ''}<h2 class="sp-q sr" id="sp-q">${esc(question)}</h2>
+    ${incoming ? `<p class="shop-request"><strong>${esc(t(locale,'shop.incoming'))}</strong> <bdi dir="auto">${esc(incoming.text)}</bdi></p>` : ''}
     ${closing}${state}${foreign}
     <form method="post" action="${esc(to.act)}" class="sp-form">
       <input type="hidden" name="draftId" value="${esc(p.draftId)}" />
       ${/* Jury fix C8 (DESK-6) — sent or set aside here, Today comes back with the next reply waiting. */ ''}<input type="hidden" name="next" value="today" />
-      <label for="reply" class="sr">${esc(t(locale, 'card.reply'))}</label>
+      <label for="reply" class="shop-caption">${esc(t(locale, 'shop.draft'))}</label>
       ${p.ownerEdit ? `<p class="muted" role="note">${esc(t(locale, 'inbox.edit.kept'))}</p>` : ''}
       <textarea id="reply" class="sp-reply" name="edit" rows="${replyRows(p.ownerEdit ?? p.draftText)}" dir="auto" data-keep="${esc(`${d.conversationId}:edit`)}">${esc(p.ownerEdit ?? p.draftText)}</textarea>
       ${fixes}
+      ${messagingOff() || workspaceFrozen() ? `<p class="sp-window">${esc(t(locale, 'launch.blocked'))}</p>` : ''}
+      ${window ? `<p class="sp-window">${window}</p>` : ''}
       <div class="sp-acts">
         ${/* Jury fix D5 — an unconfirmed claim takes the strong button from Send, as on the conversation page. */ ''}${primary
           ? `<button class="sp-btn sp-send needs" type="submit" name="command" value="${primary.command}">${esc(primary.label)}</button>` : ''}
@@ -140,7 +144,6 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
       <div class="sp-acts-more">
         <button class="sp-btn" type="submit" name="command" value="不回"
           onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'card.noReply.confirm'))}">${esc(t(locale, 'card.noReply'))}</button>
-        ${window ? `<p class="sp-window">${window}</p>` : ''}
       </div>
     </form>
     ${how}
@@ -675,13 +678,15 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
   const team = (today.waiting?.byHolder.some((h) => h.holder !== null) ?? false) || (today.needs.rows.some((r) => r.heldBy !== undefined && r.heldBy !== null));
   const glance = today.waiting ? waitingGlance(today.waiting, locale, now, team) : '';
   const also = glance || parts.more || people
-    ? `<div class="sp-also">${glance}${people}${parts.more ? `<div class="doors">${parts.more}</div>` : ''}</div>` : '';
+    ? `<div class="sp-also">${decidedId && people ? `<h3 class="shop-caption">${esc(t(locale,'shop.queue'))}</h3>` : ''}${glance}${people}${parts.more ? `<div class="doors">${parts.more}</div>` : ''}</div>` : '';
   // Jury fix C8 (DESK-28) — "New message" starts one where the workspace may write first; elsewhere it is not drawn
   // (it opened the Inbox, which starts nothing).
   const newMessage = outreachShown()
     ? `<form class="sp-new" method="get" action="/app/contacts/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
   // Jury fix C8 (SELLER-25) — setting up comes first while there is any of it left.
   const setup = parts.startCard ? `<div class="sp-start">${parts.startCard}</div>` : parts.finishSetup ? `<div class="sp-setup">${parts.finishSetup}</div>` : '';
+  const busy = today.needs.total > 0 && !!parts.finishSetup;
+  const headSetup = busy ? '' : setup;
   const answered = data.day ? data.day.today.reduce((a, b) => a + b, 0) : 0;
   const said = [
     today.needs.total > 0 ? tn(locale, 'day.lead.waiting', today.needs.total) : t(locale, 'day.lead.clear'),
@@ -694,14 +699,14 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
       return f ? face(f, 's') : face({ clientId: id, name: c?.buyer ?? null }, 's'); }).join('');
   const notes = `<ul class="fc-notes" aria-label="${esc(said)}">
     ${today.needs.total > 0
-      ? `<li><a class="fc-note is-waiting" href="#today-now"><span class="fc-faces" aria-hidden="true">${firstFaces}</span><span>${esc(tn(locale, 'face.chip.waiting', today.needs.total))}</span>${GO}</a></li>`
+      ? `<li><a class="fc-note is-waiting" href="#today-now"><strong>${esc(t(locale,'shop.waiting'))}</strong><span class="fc-faces" aria-hidden="true">${firstFaces}</span><span>${esc(tn(locale, 'face.chip.waiting', today.needs.total))}</span>${GO}</a></li>`
       : `<li><span class="fc-note is-clear">${signalMark('ok')}<span>${esc(t(locale, 'face.chip.clear'))}</span></span></li>`}
     ${answered > 0 ? `<li><span class="fc-note is-nomi">${copilotMark(18, 'cm')}<span>${esc(tn(locale, 'face.chip.answered', answered, { name }))}</span></span></li>` : ''}
   </ul>`;
   const waiting = new Set([...today.needs.rows.map((r) => r.conversationId), ...(decidedId ? [decidedId] : [])]);
   // Rule 166 — Books is a card of the band; the owner without Books gets the door that turns it on.
   const books = data.booksOffer && !data.books ? `<a class="sp-door dy-quiet fc-booksoff" href="/app/settings/books/switch">${solarSvg('ni', 'notebook-minimalistic', 22)}<span>${esc(t(locale, 'booksOn.today'))}</span>${GO}</a>` : '';
-  return `<div class="sp td fc">
+  return `<div class="sp td fc"${today.needs.total ? ' data-waiting' : ''}>
   <header class="sp-head fc-head">
     <div class="sp-headt">
       <p class="fc-date"><span class="dy-date">${esc(show.dayLong(locale, now))}</span></p>
@@ -709,10 +714,11 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
         <input class="sr" type="radio" name="fc-span" id="fc-span-d" checked><input class="sr" type="radio" name="fc-span" id="fc-span-m">
         <h1 class="page fc-spanh" data-switch role="radiogroup" aria-label="${esc(t(locale, 'face.span.label'))}"><label class="fc-sw is-d" for="fc-span-d">${esc(t(locale, 'split.title'))}</label><label class="fc-sw is-m" for="fc-span-m">${esc(t(locale, 'face.span.short'))}</label></h1>${LIVE_SLOT}</div>
     </div>
-    ${setup || newMessage ? `<div class="fc-headend">${setup}${newMessage}</div>` : ''}
+    ${headSetup || newMessage ? `<div class="fc-headend">${headSetup}${newMessage}</div>` : ''}
   </header>
   <div class="dy-top">${notices}${homeScreenCard(locale)}</div>
   ${dayBand(today, data, locale, ordersWaiting, now, notes)}
+  ${busy ? `<div class="shop-setup">${setup}</div>` : ''}
   <div class="dy-grid">
     <section class="dy-main"${needsHead ? ' aria-labelledby="today-now"' : ''}>
       ${needsHead}

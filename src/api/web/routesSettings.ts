@@ -476,7 +476,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
   app.get(PROFILE_PAGE, authed('settings', async (s, req, locale, reply) => ({
     title: t(locale, 'settingsArea.profile'),
-    bodyHtml: await profileBody(s, locale, takeFlash(req, reply)),
+    bodyHtml: await profileBody(s, locale, takeFlash(req, reply), { setup: (req.query as { from?: string }).from === 'setup' }),
   })));
   // Jury fix S5 (2026-12-04) — the profile's two later parts, each with its own Save (sent to the same POST).
   app.get(PROFILE_DETAILS_PAGE, authed('settings', async (s, req, locale, reply) => ({
@@ -502,6 +502,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     // Jury fix S5 — the profile is drawn in three parts, each a form of its own: a field a part does not carry is
     // left as it is stored, never cleared by omission. The languages travel with the main part.
     const part: ProfilePart = b['part'] === 'details' || b['part'] === 'contact' ? b['part'] : 'main';
+    const setup = part === 'main' && b['from'] === 'setup';
     const sent = (k: string, was: string | null): string => (typeof b[k] === 'string' ? String(b[k]) : was ?? '');
     const input = {
       name: sent('name', stored.name), description: sent('description', stored.description),
@@ -527,9 +528,9 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       // A refusal comes back on the part that holds the field that was wrong (an older form sent every field at once).
       const e = profile.ok ? {} : profile.errors;
       // The country is asked on the main part; the kind and website on the details part.
-      const refusedPart: ProfilePart = kindProblem === 'country' ? 'main' : kindProblem || (ids !== null && !ids.ok) || e.name ? 'details'
+      const refusedPart: ProfilePart = setup ? 'main' : kindProblem === 'country' ? 'main' : kindProblem || (ids !== null && !ids.ok) || e.name ? 'details'
         : e.description || e.location ? 'main' : e.contactEmail || e.contactPhone || e.postalAddress ? 'contact' : part;
-      return sentBack(req, reply, 'settings', await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), {
+      return sentBack(req, reply, 'settings', await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), { setup,
         draft: {
           name: input.name, description: input.description, location: input.location,
           contactEmail: input.contactEmail, contactPhone: input.contactPhone, languagesServed: input.languagesServed,
@@ -547,7 +548,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     if (idsSent) await saveIdentifiers(deps.db, s.businessId, idsInput, personOf(s).id);
     if (kindChanged) await saveBusinessKind(deps.db, s.businessId, typedKind, personOf(s).id);
     facts.evict(s.businessId);   // D — a complete profile is a setup step done; the country decides how an amount is written
-    return flashTo(reply, PROFILE_PART_PAGE[part], saved.code === 'saved' ? 'settings.flash.profileSaved' : 'settings.flash.profileFix');
+    return flashTo(reply, setup && saved.code === 'saved' ? GO_LIVE_PATH + '#step-profile' : PROFILE_PART_PAGE[part], saved.code === 'saved' ? 'settings.flash.profileSaved' : 'settings.flash.profileFix');
   });
   // ── A2 · what kind of business this is ────────────────────────────────────
   // Sign-up asks once; this is where she changes it, and where a workspace made

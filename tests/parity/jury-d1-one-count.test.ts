@@ -70,3 +70,17 @@ describe('D1 · no other page counts readiness', () => {
     expect(goLiveFrom({ ...all }).complete).toBe(true);
   });
 });
+
+it('counts only actionable steps, keeps the outside gate, and directs missing numbers to the list', () => {
+  const list = goLiveFrom({ ...all, outside: false, numbersNeeded: true }, false);
+  const html = renderGoLiveList({ list, viewer: OWNER_VIEW }, 'en', 'Lily');
+  expect(html).toContain('7 of 8 done');
+  expect(html.indexOf('id="step-outside"')).toBeGreaterThan(html.indexOf('</ol>'));
+  expect(html).toContain('href="/app/settings/channels/whatsapp/test-numbers"');
+  expect(html).not.toContain('value="owner_ready"');
+  expect(html).not.toContain(t('en', 'pilot.allReady'));
+  const first = renderGoLiveList({ list: goLiveFrom(none), viewer: OWNER_VIEW }, 'en', 'Lily');
+  expect(first).toContain('href="/app/settings/business/profile?from=setup"');
+  expect(first).toContain('Start practice');
+  expect(first).not.toContain('Do it now');
+});

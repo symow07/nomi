@@ -692,6 +692,7 @@ export type LastHumanAction = {
 };
 
 export type ConversationDetail = {
+  readonly waitingReply?: boolean;
   readonly conversationId: string;
   /**
    * 0128 — the model provider refuses for billing right now (Nomi's own
@@ -1014,11 +1015,11 @@ export async function loadConversationDetail(
     const head = (await sql<{
       id: string; buyer: string | null; country: string | null;
       product_id: string | null; name_zh: string | null; name: string | null; sku: string | null; unit: string | null; qty: number | null;
-      assigned_to: string | null; closed_at: Date | null; pending: number;
+      waiting_reply: boolean; assigned_to: string | null; closed_at: Date | null; pending: number;
       answered_by: string | null; answered_role: string | null; answered_main: boolean | null; assistants: number; owner_unsent_reply: string | null; channel: string; owner_testing: boolean;
       snoozed: boolean; snoozed_until: Date | null; done: boolean; not_customer_kind: string | null; quiet_until: Date | null;
     }>`
-      select cl.not_customer_kind, case when cs.quiet_until > now() then cs.quiet_until end as quiet_until, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
+      select ${UNANSWERED} as waiting_reply, cl.not_customer_kind, case when cs.quiet_until > now() then cs.quiet_until end as quiet_until, ${IS_SNOOZED} as snoozed, c.snoozed_until, ${IS_DONE} as done, c.id, c.channel, cl.display_name as buyer, cl.country, p.id::text as product_id, p.name_zh, p.name, p.sku, p.unit,
              cs.inquiry_quantity as qty, c.assigned_to, c.closed_at, c.owner_unsent_reply, c.owner_testing,
              -- A5: the conversation's own assistant; one that started before
              -- there was a second belongs to the main one.
@@ -1204,7 +1205,7 @@ export async function loadConversationDetail(
 
     const st = statusOf({ pending: head.pending, assigned_to: head.assigned_to, closed_at: head.closed_at });
     return {
-      conversationId: head.id, buyer: head.buyer, country: head.country, status: st.status,
+      conversationId: head.id, waitingReply: head.waiting_reply, buyer: head.buyer, country: head.country, status: st.status,
       product: { id: head.product_id, name: head.name, nameZh: head.name_zh, sku: head.sku, unit: head.unit }, quantity: head.qty ?? null,
       // G18 — both halves in the quote's OWN currency, and no dollar fallback:
       // a row whose currency this build cannot price is a row it must not put a
@@ -1882,7 +1883,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       if (d.quiet) {
         return `<div class="card takeover dock is-quiet"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'conv.quiet.until', { when: show.shortWhen(locale, d.quiet.until, now) }))}</span></p>${last}</div><form method="post" action="/app/inbox/${cid}/unquiet" class="inline"><button class="btn ghost" type="submit" title="${esc(t(locale, 'conv.quiet.hint'))}">${esc(t(locale, 'conv.quiet.lift'))}</button></form>${takeBtn}</div>`;
       }
-      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
+      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, d.waitingReply ? 'inbox.cue.waiting' : 'takeover.status.ai'))}</span></p>${last}</div>${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${brief}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
@@ -1905,8 +1906,8 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
           <button class="${heldByOther ? 'btn send' : NEEDS_ACT}" type="submit"${sendAsks}>${esc(t(locale, 'takeover.action.reply'))}</button></div>
         </form>
         ${replyToolForms(toolsFor)}
-        <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'conv.more'))}"><span class="sr">${esc(t(locale, 'conv.more'))}</span></button>
-          <div class="tk-panel rm-menu" popover="manual" role="group" aria-label="${esc(t(locale, 'conv.more'))}">
+        <div class="tk-pop reply-more"><button type="button" class="tk-btn rm-open" data-tk-open aria-expanded="false" title="${esc(t(locale, 'inbox.cue.actions'))}"><span class="sr">${esc(t(locale, 'inbox.cue.actions'))}</span></button>
+          <div class="tk-panel rm-menu" popover="manual" role="group" aria-label="${esc(t(locale, 'inbox.cue.actions'))}">
             ${last}
             ${handBack}
             ${takeFromColleague}
@@ -2567,7 +2568,8 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     handoffReason: d.handoffReasons[0] ?? null, awaitingReview: d.pendingDraft !== null && d.ownership === 'AI',
     answeredBy: d.answeredBy ?? null,
   };
-  const play = stateOfPlay({
+  const waitingForUs = d.waitingReply && !row.orderWaiting && !row.deletionWaiting && !row.awaitingReview && d.ownership === 'AI';
+  const play = waitingForUs ? { kind: 'needs' as const } : stateOfPlay({
     orderWaiting: row.orderWaiting, deletionWaiting: row.deletionWaiting,
     handedOver: d.ownership === 'WAITING_HUMAN', handoffReason: row.handoffReason, replyToReview: row.awaitingReview,
     lastOrder: c?.lastOrder ?? null, quoteSentAt: c?.quoteSentAt ?? null,
@@ -2613,7 +2615,9 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   const when = (at: Date): string => `<span class="fig">${esc(show.shortWhen(locale, at, now))}</span>`;
   const story = !c || reviewOnly ? '' : ((): string => {
     switch (play.kind) {
-      case 'needs': return `<b><bdi>${esc(needsWhy(locale, row))}</bdi></b>`;
+      case 'needs': return waitingForUs && c.lastFromThemAt
+        ? esc(t(locale, 'inbox.cue.wrote', { time: show.waited(locale, c.lastFromThemAt, now) }))
+        : `<b><bdi>${esc(needsWhy(locale, row))}</bdi></b>`;
       case 'ordered': return [head('catchup.state.ordered'), `<bdi class="fig">${esc(play.reference)}</bdi>`, when(play.at)].join(CU_SEP);
       case 'quoted': return [head('catchup.state.quoted'), when(play.at)].join(CU_SEP);
       case 'quiet': return d.ownership === 'AI' ? '' : `<span title="${esc(quietSince)}">${head('catchup.state.quiet')}</span>`;
@@ -2646,6 +2650,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     `<span class="cu-fact ${cls}"${title ? ` title="${esc(title)}"` : ''}>${mark}<span>${words}</span></span>`;
   const facts = [
     place ? fact('cu-place', icon('place', 'mi'), `<bdi>${esc(place)}</bdi>`) : '',
+    until && left === null ? fact('cu-window soon', icon('reply-window', 'mi'), esc(t(locale, 'inbox.cue.closed', { channel: chName }))) : '',
     until && left !== null ? fact(`cu-window${left <= CLOSING_SOON_MS ? ' soon' : ''}`, icon('reply-window', 'mi'),
       esc(t(locale, 'catchup.window', { left: show.timeLeftShort(locale, left) })),
       t(locale, 'card.window', { channel: chName, time: show.until(locale, until, now) })) : '',
@@ -2658,7 +2663,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${c ? faceLink({ clientId: c.clientId, name: d.buyer, photo: c.photo }, { size: 'l', label: t(locale, 'catchup.card', { who }),
         ...(customerActive(d, now) ? { after: `<span class="ok-dot" title="${esc(t(locale, 'conv.active.now'))}"></span>` } : {}) }) : ''}${badge}
       ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
-        ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)}</a>`
+        ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)} <span class="cu-details">${esc(t(locale, 'panel.fileDoor'))}</span></a>`
         : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>
       ${/* Where things stand, "with a different color" (the owner, 2026-11-30), first in the row of facts. */ ''}${stateHtml || facts
         ? `<div class="cu-line" data-play="${esc(play.kind)}">${stateHtml}${facts}</div>` : ''}
@@ -2762,7 +2767,7 @@ export function renderConversationDetail(
         : `<span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span>`}${customerHere ? liveDot(t(locale, 'conv.active.now')) : ''}</span>`;
     }
     return s === 'assistant'
-      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${copilotMark(24, 'cm')}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, 'takeover.status.ai')) : ''}</span>`
+      ? `<span class="msg-face is-as" aria-hidden="true"><span class="msg-seal">${copilotMark(24, 'cm')}</span>${d.ownership === 'AI' && !d.providerRefusing ? liveDot(t(locale, d.waitingReply ? 'inbox.cue.waiting' : 'takeover.status.ai')) : ''}</span>`
       : `<span class="msg-face is-me" aria-hidden="true"><span class="face face-xs"><span class="face-i">${icon('person', 'fi')}</span></span></span>`;
   };
   // 0245 — the team's notes stand where they were written, between the messages: amber, and marked as never sent.
@@ -3094,14 +3099,14 @@ export function renderConversationDetail(
   // Inbox, drafts stop, and it never counts toward the plan; "Not customers" holds them, with the way back).
   const setAsideForm = d.notCustomer ? '' : `<form method="post" action="/app/inbox/${cid}/not-customer" class="conv-notcustomer"><p class="conv-menu-h">${esc(t(locale, 'conv.notCustomer.h'))}</p>${
     (['spam', 'blocked', 'not_customer'] as const).map((k) => `<button class="btn ghost quiet" type="submit" name="kind" value="${k}" onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, 'conv.notCustomer.confirm'))}">${esc(t(locale, `conv.notCustomer.mark.${k}` as MessageKey))}</button>`).join('')}</form>`;
-  const more = `<details class="conv-more"><summary title="${esc(t(locale, 'conv.more'))}"><span class="conv-more-name">${esc(t(locale, 'conv.more'))}</span></summary><div class="conv-more-menu">
+  const more = `<details class="conv-more"><summary title="${esc(t(locale, 'inbox.cue.actions'))}"><span class="conv-more-name">${esc(t(locale, 'inbox.cue.actions'))}</span></summary><div class="conv-more-menu">
     ${(d.people ?? []).length > 1 ? assignControl(d, locale, viewer) : ''}
-    ${setAsideForm}
-    ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'conv.note.add'))}</label></p>
+    ${/* Rule 155 (the owner, 2026-12-09: "not removed, just… hidden under the details") — a note for the team, kept in this menu. */ ''}<form method="post" action="/app/inbox/${cid}/note" class="conv-note"><p class="conv-menu-h"><label for="conv-note-text">${esc(t(locale, 'inbox.cue.private'))}</label></p>
         <textarea id="conv-note-text" name="note" rows="2" maxlength="${NOTE_MAX}" required dir="auto" placeholder="${esc(t(locale, 'conv.note.placeholder'))}" aria-describedby="conv-note-hint"></textarea>
         <p class="caption muted" id="conv-note-hint">${esc(t(locale, 'conv.note.hint'))}</p>
         <button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button></form>
     ${/* Rule 178 — this customer, as a card in a team message. */ ''}<a class="conv-toteam" href="${esc(talkCard(d.conversationId))}">${esc(t(locale, 'conv.more.toTeam'))}</a>
+    ${setAsideForm}
     ${/* R2 — "this is me testing": the owner's own messages to the shop count toward nothing on the ramp. */ ''}${
       viewer.isOwner ? `<form method="post" action="/app/inbox/${esc(encodeURIComponent(d.conversationId))}/testing" class="inline testing">
       ${d.ownerTesting ? `<span class="muted small">${esc(t(locale, 'conv.testing.on'))}</span>` : ''}

@@ -81,7 +81,7 @@ describe('IA-M7 · counts in the section sidebars where work waits', () => {
   it('Books counts its overdue invoices, unmatched bank lines and receipts to check', () => {
     const html = asOwner({ sideCounts: { '/app/books/invoices': 3, '/app/books/bank': 12, '/app/books/spending': 0 } },
       () => sectionSidebar('en', 'books', '/app/books'));
-    expect(html).toMatch(/href="\/app\/books\/invoices" aria-label="Get paid, 3 waiting">[\s\S]*?<span class="sect-count" aria-hidden="true">3<\/span><\/a>/);
+    expect(html).toMatch(/href="\/app\/books\/invoices" aria-label="Invoices, 3 waiting">[\s\S]*?<span class="sect-count" aria-hidden="true">3<\/span><\/a>/);
     expect(html).toContain('<span class="sect-count" aria-hidden="true">9+</span>');
     expect(html).not.toMatch(/href="\/app\/books\/spending"[^>]*aria-label/);
   });

@@ -882,7 +882,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     // Jury fix I1 — a sale carries a sales code (never one for purchases), in the version in force today: a rate that
     // changed is offered once, at its new rate (0170's versions; the database still checks the invoice's own day).
     const today = booksToday();
-    const taxCodes = (await sql<{ id: string; code: string; label: string }>`select id::text as id, code, label from tax_codes
+    const taxCodes = (await sql<{ id: string; code: string; label: string; kind: string }>`select id::text as id, code, label, kind from tax_codes
       where business_id = ${bid}::uuid and kind in ('collected', 'exempt') and valid_from <= ${today}::date and (valid_to is null or valid_to > ${today}::date)
       order by code`.execute(tx)).rows;
     const country = (await sql<{ c: string | null }>`select country as c from businesses where id = ${bid}::uuid`.execute(tx)).rows[0]?.c ?? null;
@@ -891,13 +891,13 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         price_usd_per_unit::text as price, currency from products where business_id = ${bid}::uuid and is_active order by lower(name) limit 500`.execute(tx)).rows;
     const terms = await invoiceTermsOf(tx, bid);
     // I2 — customers only (a supplier is not invoiced), active, newest-named first by name.
-    const parties = (await sql<{ id: string; code: string; name: string }>`select id::text as id, code, name from parties
+    const parties = (await sql<{ id: string; code: string; name: string; exempt: boolean }>`select id::text as id, code, name, tax_exempt as exempt from parties
       where business_id = ${bid}::uuid and is_active and kind = 'customer' order by lower(name), code`.execute(tx)).rows;
     // Jury fix I9 (BOOKS-9; rule 144) — another currency only where the owner stated a rate into the books' currency:
     // without one the posting is refused (0173), so the form never offers it.
     const rated = (await sql<{ c: string }>`select distinct from_currency as c from owner_rates where business_id = ${bid}::uuid
       and to_currency = ${c.bookCurrency} and from_currency <> ${c.bookCurrency} order by 1`.execute(tx)).rows.map((r) => r.c);
-    return { parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products, termsDays: terms.days, rated };
+    return { parties, accounts: c.accounts, taxCodes, bookCurrency: c.bookCurrency, salesAccountId: a.salesAccountId, fields: c.fields, country, products: products.map(p => ({ ...p, price: p.price === null ? null : formPrice(p.price) })), termsDays: terms.days, rated };
   });
   const invoiceRefusedWhy = (locale: Locale, r: { reason: string; detail: string | null }) =>
     r.reason === 'accounts_not_set' ? t(locale, 'books.orders.setFirst')
@@ -941,7 +941,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
    * The invoice form as posted, read ONCE for both of its uses: Save (below) and the total's preview (F18). The same
    * checks in the same order, so a form the preview can total is a form Save's own checks accept, line for line.
    */
-  const readInvoiceForm = async (req: FastifyRequest, bid: BusinessId, locale: Locale) => {
+  const readInvoiceForm = async (req: FastifyRequest, bid: BusinessId, locale: Locale, preview = false) => {
     const values: Record<string, string> = {};
     for (const [k, v] of Object.entries((req.body ?? {}) as Record<string, unknown>)) if (typeof v === 'string') values[k] = v.slice(0, k === 'terms' ? 1100 : 300);
     const c = await invoiceChoices(bid);
@@ -995,7 +995,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       if ([...label].length > 200) { problems.push(t(locale, 'books.invoice.problem.labelLong', { n })); continue; }
       const quantity = figure(values[`quantity${i}`], n, false); const unitPrice = figure(values[`price${i}`], n, true);
       const account = values[`account${i}`]; const tax = values[`tax${i}`] || null;
-      if (!has(c.accounts, account) || (tax && !has(c.taxCodes, tax))) { problems.push(t(locale, 'books.entry.problem.account', { n })); continue; }
+      if ((!has(c.accounts, account) && !(preview && !account)) || (tax && !has(c.taxCodes, tax))) { problems.push(t(locale, 'books.entry.problem.account', { n })); continue; }
       if (quantity === null || unitPrice === null) continue;
       // The line's net is numeric(18,2): sixteen digits before the point, after its own rounding to the cent.
       if (compareDecimal(roundDecimal(mulDecimal(quantity, unitPrice), 2), NET_LIMIT) >= 0) { problems.push(t(locale, 'books.invoice.problem.lineLarge', { n })); continue; }
@@ -1005,7 +1005,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       if (discount === null || discount === 'ambiguous' || signOf(discount) < 0 || compareDecimal(discount, decimal('100')) >= 0 || compareDecimal(roundDecimal(discount, 2), discount) !== 0) {
         problems.push(t(locale, 'booksInvoiceForm.problem.discount', { n })); continue;
       }
-      lines.push({ label, quantity, unitPrice, accountId: account!, taxCodeId: tax, discountPercent: discount });
+      lines.push({ label, quantity, unitPrice, accountId: account ?? '', taxCodeId: tax, discountPercent: discount });
     }
     if (problems.length === 0 && lines.length === 0) problems.push(t(locale, 'books.invoice.problem.noLines'));
     // 0184: the invoice's own label is 200 characters at most.
@@ -1038,21 +1038,26 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
    * F18 — THE TOTAL WHILE THE FORM IS FILLED. Reads the form exactly as Save does and answers what Save would store for
    * its lines (`previewInvoiceTotals`: the books' own per-line figures), as a fragment the page puts beside Save.
    * It writes nothing. The same role as Save (`BOOKS_ROUTES`: post). A form Save's checks would send back is "not yet",
-   * never a guessed figure; the customer and the dates are Save's to check and do not hold a total back.
+   * never a guessed figure; the customer, missing account and dates are Save's to check and do not hold a total back.
    */
   app.post('/app/books/invoices/preview', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const locale = localeOf(req);
-    const f = await readInvoiceForm(req, bid, locale);
+    const f = await readInvoiceForm(req, bid, locale, true);
     const lineTrouble = f.lines.length === 0 || f.problems.some((p) => p !== t(locale, 'books.invoice.problem.customer') && p !== t(locale, 'books.entry.problem.date') && p !== t(locale, 'books.invoice.problem.due'));
     const currencyOk = (CURRENCIES as readonly string[]).includes(f.currency);
     reply.header('cache-control', 'no-store').type('text/html; charset=utf-8');
     // Wrapped so the page's script takes exactly this element out of the answer and nothing else.
     const body = (inner: string) => `<div data-total-body>${inner}</div>`;
     if (lineTrouble || !currencyOk) return reply.send(body(renderInvoiceTotal(locale, null)));
-    const sums = await withTenantTx(deps.db, bid, (tx) => previewInvoiceTotals(tx, bid, f.lines, f.pricesIncludeTax));
-    return reply.send(body(renderInvoiceTotal(locale, { ...sums, currency: f.currency })));
+    // An exempt customer's collected tax is dropped on save (exemptLines). Show the same amount here.
+    const exempt = f.c.parties.some(p => p.id === f.values['party'] && p.exempt);
+    const previewLines = exempt ? f.lines.map(line => f.c.taxCodes.some(code => code.id === line.taxCodeId && code.kind === 'collected')
+      ? { ...line, taxCodeId: null } : line) : f.lines;
+    const sums = await withTenantTx(deps.db, bid, (tx) => previewInvoiceTotals(tx, bid, previewLines, f.pricesIncludeTax));
+    const note = f.lines.some(line => !line.taxCodeId) ? `<p class="caption muted">${esc(t(locale, 'booksInvoiceForm.untaxed'))}</p>` : '';
+    return reply.send(body(renderInvoiceTotal(locale, { ...sums, currency: f.currency }) + note));
   });
   app.post('/app/books/invoices/:id/edit', saveInvoice);
   app.get('/app/books/invoices/:id/edit', async (req, reply) => {
@@ -2250,6 +2255,14 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       taxExempt: str('taxExempt') === '1' } };
   }
   const booksCountryOf = (bid: BusinessId) => withTenantTx(deps.db, bid, async (tx) => (await sql<{ c: string | null }>`select country as c from businesses where id = ${bid}::uuid`.execute(tx)).rows[0]?.c ?? null);
+  // Inline invoice requests keep the editor mounted. Only an active customer in this workspace can be selected.
+  const inlineParty = async (reply: FastifyReply, bid: BusinessId, id: string | null, error: string) => {
+    const party = id && await withTenantTx(deps.db, bid, async tx => (await sql<{id:string; code:string; name:string}>`
+      select id::text as id, code, name from parties where business_id = ${bid}::uuid and id = ${id}::uuid
+      and kind = 'customer' and is_active`.execute(tx)).rows[0]);
+    reply.header('cache-control', 'no-store');
+    return party ? reply.send(party) : reply.code(422).send({ error });
+  };
   /** C2 — a customer, added to the books (I2: from the invoice form, or from the customers list). */
   app.post('/app/books/parties', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -2257,6 +2270,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const fromList = String((req.body as { return?: unknown } | undefined)?.return ?? '') === 'customers';
     const r = await readPartyForm(req, bid);
     if (!r.ok) {
+      if (req.headers.accept === 'application/json') return inlineParty(reply, bid, null, r.why);
       if (fromList) return partyNewPage(req, reply, bid, r.values, [r.why], 422);
       return flashTo(reply, '/app/books/invoices/new#customer', 'booksParty.flash.refused', { why: r.why });
     }
@@ -2268,6 +2282,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         values (${bid}::uuid, ${r.code || await nextPartyCode(tx, bid, 'customer')}, ${e.name}, 'customer', ${e.country}, ${e.ice}, ${e.taxNumber}, ${e.address}, ${JSON.stringify(r.custom)}::jsonb,
                 ${e.registry}, ${e.siret}, ${e.registro}, ${e.taxExempt}, ${e.email}, ${e.language}) returning id::text as id`.execute(tx)).rows[0]!.id);
     } catch { made = null; }
+    if (req.headers.accept === 'application/json') return inlineParty(reply, bid, made, t(localeOf(req), 'books.flash.partyRefused'));
     if (!made) return fromList ? partyNewPage(req, reply, bid, r.values, [t(localeOf(req), 'books.flash.partyRefused')], 422)
       : flashTo(reply, '/app/books/invoices/new#customer', 'books.flash.partyRefused');
     return fromList ? flashTo(reply, `/app/books/customers/${made}`, 'books.flash.partyAdded') : flashTo(reply, '/app/books/invoices/new', 'books.flash.partyAdded');
@@ -2278,6 +2293,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
     const client = String((req.body as { client?: unknown } | undefined)?.client ?? '');
     const id = await withTenantTx(deps.db, bid, (tx) => partyForClient(tx, bid, client));
+    if (req.headers.accept === 'application/json') return inlineParty(reply, bid, id, t(localeOf(req), 'booksParty.flash.fromSalesRefused'));
     if (!id) return flashTo(reply, '/app/books/customers/new', 'booksParty.flash.fromSalesRefused');
     return flashTo(reply, `/app/books/customers/${id}`, 'booksParty.flash.fromSales');
   });

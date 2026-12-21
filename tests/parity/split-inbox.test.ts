@@ -327,3 +327,24 @@ describe('A5 · the column keeps the sidebar\'s shape', () => {
     expect(tools).not.toContain('class="deeper"');
   });
 });
+
+describe('Inbox controls and a customer writing again', () => {
+  it('keeps the selected filters removable and tools named before opening', () => {
+    const html = draw(list({ stage: 'order', lens: 'value' }));
+    expect(html).toContain('<details class="il-tools-fold">');
+    expect(html).toContain('<details class="il-filter"><summary>');
+    const chips = html.split('<div class="il-active" role="status">')[1]!.split('</div>')[0]!;
+    expect(chips.match(/class="il-chip"/g)).toHaveLength(2);
+    expect(chips).toContain('stage=order');
+    expect(chips).toContain('lens=value');
+  });
+  it('uses the latest customer event while keeping higher priority reviews first', () => {
+    const incoming = { waitingReply: true, lastFrom: 'buyer' as const };
+    const [waiting, review] = rowsOf(draw(list({ conversations: [
+      conv('1', incoming), conv('2', { ...incoming, awaitingReview: true }),
+    ] })));
+    expect(waiting).toContain('Customer wrote');
+    expect(waiting).toContain('Waiting for your reply');
+    expect(review).not.toContain('Customer wrote');
+  });
+});

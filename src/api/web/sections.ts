@@ -441,8 +441,20 @@ export function sectionChooser(locale: Locale, area: AreaId, path: string, bodyH
     ? `<form class="sect-search ac-find" method="get" action="/app/settings" role="search"><label>${solarSvg('sect-ic', 'magnifier', 20)}`
       + `<span class="sr">${esc(t(locale, 'ss.label'))}</span><input class="bare" type="search" name="q" maxlength="80" dir="auto" enterkeyhint="search" placeholder="${esc(t(locale, 'ss.label'))}" /></label></form>`
     : '';
-  const back = area === 'settings' ? `<a class="sa-back" href="/app/settings">${BACK}${wordsHtml(locale,'nav.settings')}</a>` : '';
-  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}">${back}<details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${labelHtml(locale, here.label)}</span>` : ''}</span>${GO}</summary><div>${find}${groups}</div></details></nav>`;
+  // Preview destinations from the very same role-filtered menu, only at the section entrance.
+  const examples = area === 'products' && base(path) === '/app/products'
+    ? ['waCatalog.title', 'shopifyOrders.nav', 'paymentLinks.title']
+    : area === 'books' && base(path) === '/app/books'
+      ? ['booksArea.getPaid', 'booksArea.spending', 'booksArea.bank'] : [];
+  const sample = examples.length ? visible(area).flatMap(g => g.items)
+    .filter(i => examples.includes(i.label)).map(i => labelHtml(locale, i.label)).join(' · ') : '';
+  const browse = area === 'books' || area === 'products'
+    ? `<span class="shop-browse">${esc(t(locale, area === 'books' ? 'shop.bookMenu' : 'shop.productMenu'))}</span>` : '';
+  const fromSetup = area === 'settings' && /<a [^>]*\bdata-setup-return[ >]/.test(bodyHtml);
+  const back = fromSetup
+    ? `<a class="sa-back" href="/app/assistant/go-live#step-profile">${BACK}${wordsHtml(locale,'launch.back')}</a>`
+    : area === 'settings' ? `<a class="sa-back" href="/app/settings">${BACK}${wordsHtml(locale,'nav.settings')}</a>` : '';
+  return `<nav class="area-nav" aria-label="${esc(t(locale, 'nav.sections'))}">${back}<details class="area-chooser"${titled}><summary><span class="ac-name"><span class="ac-area">${wordsHtml(locale, AREA_TITLE[area])}</span>${here ? `<span class="ac-page">${labelHtml(locale, here.label)}</span>` : ''}</span>${browse}${GO}${sample ? `<small class="shop-sample">${sample}</small>` : ''}</summary><div>${find}${groups}</div></details></nav>`;
 }
 
 /** Is this address one of the area's own entries (so it needs no "‹ back" link: the sidebar is the way)? */

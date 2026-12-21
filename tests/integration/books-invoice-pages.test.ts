@@ -184,7 +184,8 @@ d('C2 · invoices through the routes (requires DATABASE_URL + MIGRATE_DATABASE_U
         from invoice_lines where invoice_id = $1`, [id]))).rows[0];
       expect(stored.n).toBe(Object.keys(lines).filter((x) => x.startsWith('label')).length);
       const dec = (x: string) => x as import('../../src/core/types/decimal.js').Decimal;
-      expect(shown.body).toBe(`<div data-total-body>${renderInvoiceTotal('en', { net: dec(stored.net), tax: dec(stored.tax), total: dec(stored.total), currency: 'MAD' })}</div>`);
+      const note = lines['tax1'] === '' ? '<p class="caption muted">No tax code selected on one or more items.</p>' : '';
+      expect(shown.body).toBe(`<div data-total-body>${renderInvoiceTotal('en', { net: dec(stored.net), tax: dec(stored.tax), total: dec(stored.total), currency: 'MAD' })}${note}</div>`);
       expect(shown.body).toContain('MAD');
       // and the saved draft's edit form shows those same figures beside Save
       expect((await get(`/app/books/invoices/${id}/edit`)).body).toContain(renderInvoiceTotal('en', { net: dec(stored.net), tax: dec(stored.tax), total: dec(stored.total), currency: 'MAD' }, 'booksDocs.totalSaved'));
@@ -200,6 +201,12 @@ d('C2 · invoices through the routes (requires DATABASE_URL + MIGRATE_DATABASE_U
       expect(r.body).toContain('cannot be worked out yet');
       expect(r.body).not.toMatch(/\d/);
     }
+    // A missing account does not change the arithmetic. It still prevents saving.
+    const estimate = { party, issueDate: '2026-06-02', currency: 'MAD', label0: 'Sacs', quantity0: '2', price0: '36' };
+    const unassigned = await post('/app/books/invoices/preview', estimate);
+    expect(unassigned.body).toContain('72.00');
+    expect(unassigned.body).toContain('No tax code selected');
+    expect((await post('/app/books/invoices', estimate)).statusCode).toBe(422);
     // the customer and the date are Save's to check: they do not hold the total back
     expect((await post('/app/books/invoices/preview', { party: '', issueDate: '', currency: 'MAD', ...cases[0]! })).body).toContain('5,400.00');
 
@@ -385,7 +392,8 @@ d('C2 · invoices through the routes (requires DATABASE_URL + MIGRATE_DATABASE_U
       const id = String(saved.headers['location']).split('/').pop()!.split(/[?#]/)[0]!;
       const row = (await as((q2) => q2(`select quantity::text as q, unit_price::text as p, net::text as net, tax::text as tax, invoice_total($1)::text as total from invoice_lines where invoice_id = $1`, [id]))).rows[0];
       expect([row.q, row.p]).toEqual([q, p]);
-      expect(shown.body).toBe(`<div data-total-body>${renderInvoiceTotal('en', { net: dec(row.net), tax: dec(row.tax), total: dec(row.total), currency: 'MAD' })}</div>`);
+      const note = line.tax0 === '' ? '<p class="caption muted">No tax code selected on one or more items.</p>' : '';
+      expect(shown.body).toBe(`<div data-total-body>${renderInvoiceTotal('en', { net: dec(row.net), tax: dec(row.tax), total: dec(row.total), currency: 'MAD' })}${note}</div>`);
     }
     const { t } = await import('../../src/core/owner/i18n/messages.js');
     for (const l of ['en', 'zh', 'ar', 'es', 'fr'] as const) for (const key of ['books.invoice.problem.quantityDecimals', 'books.invoice.problem.priceDecimals', 'books.invoice.problem.quantityLarge', 'books.invoice.problem.priceLarge', 'books.invoice.problem.lineLarge'] as const) expect(t(l, key, { n: 1 }), `${l} ${key}`).not.toBe(key);

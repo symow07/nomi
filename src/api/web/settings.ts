@@ -29,6 +29,8 @@ import { currencyOf, hasPrices, ratePairOf } from '../../db/currency.js';
 import { deeper, back, esc, conversationUrl } from './layout.js';
 import { agentMark } from './agentMark.js';
 import { fieldRow, cardActs, keptValue, keptError, keptInvalid, type Kept } from './rows.js';
+import { button } from './patterns.js';
+import { GO_LIVE_PATH, type GoLiveStep } from '../../db/goLive.js';
 import { pageHead, setSection, setRow, setNotice, saveForm, saveActs, rowAction, searchList, listRow } from './settingsPage.js';
 import { businessKindRows, type BusinessKindView } from './businessKind.js';
 import { flashBanner, type Flash } from './flash.js';
@@ -539,6 +541,7 @@ export function renderProfile(
   ids: { readonly draft?: IdentifiersInput; readonly errors?: Partial<Record<IdentifierField, IdentifierError>> } = {},
   kind: { readonly view: BusinessKindView; readonly kept?: Kept | null } | null = null,
   part: ProfilePart = 'main',
+  setup: readonly GoLiveStep[] | null = null,
 ): string {
   const name = assistantName(locale);
   // M20.4 (F-07) — the submitted value wins over the stored one, so nothing the
@@ -594,14 +597,17 @@ export function renderProfile(
     ${saveForm(PROFILE_PAGE, `${partField}${setSection({ id: 'details', title: t(locale, 'profile.group.business'), rows: [
       field('name', 'settings.field.name', 'name', p.name), kindRow, websiteRow] })}${identifiers}${saveActs(locale)}`, { id: 'profile-form' })}`;
   }
+  const contactFields = [
+      // The warmth run (w4-settings-b-outreach-06) — either one finishes the step (setup.ts), and each field says so.
+      field('contact_email', 'settings.field.contactEmail', 'contactEmail', p.contactEmail, '', { mark: needs.contact ? t(locale, 'ws.profile.orPhone') : undefined, desc: t(locale, 'settings.desc.contact', { name }) }),
+      field('contact_phone', 'settings.field.contactPhone', 'contactPhone', p.contactPhone, t(locale, 'settings.alerts.placeholder'), { mark: needs.contact ? t(locale, 'ws.profile.orEmail') : undefined }),
+  ];
   if (part === 'contact') {
     return `${up}${pageHead(t(locale, 'profile.contact'))}
     ${flashBanner(flash)}
     ${saveForm(PROFILE_PAGE, `${partField}${setSection({ id: 'contact', title: t(locale, 'profile.group.contact'), rows: [
       postal,
-      // The warmth run (w4-settings-b-outreach-06) — either one finishes the step (setup.ts), and each field says so.
-      field('contact_email', 'settings.field.contactEmail', 'contactEmail', p.contactEmail, '', { mark: needs.contact ? t(locale, 'ws.profile.orPhone') : undefined, desc: t(locale, 'settings.desc.contact', { name }) }),
-      field('contact_phone', 'settings.field.contactPhone', 'contactPhone', p.contactPhone, t(locale, 'settings.alerts.placeholder'), { mark: needs.contact ? t(locale, 'ws.profile.orEmail') : undefined }),
+      ...contactFields,
     ] })}${saveActs(locale)}`, { id: 'profile-form' })}`;
   }
   const about = setSection({ id: 'about', title: t(locale, 'profile.group.business'), rows: [
@@ -620,6 +626,16 @@ export function renderProfile(
       ? esc(t(locale, `hs.category.${p.whatYouSell.category}` as MessageKey))
       : `<span class="muted">${esc(t(locale, 'setup.state.notAnswered'))}</span>`}</span></div></div>`] : []),
   ] });
+  if (setup) {
+    const target = GO_LIVE_PATH + '#step-profile';
+    const progress = t(locale, 'goLive.progress.done', { done: show.count(locale, setup.filter(s => s.state === 'done').length), total: show.count(locale, setup.length) });
+    const contact = setSection({ id: 'contact', title: t(locale, 'profile.group.contact'), rows: contactFields });
+    const acts = `<div class="set-save">${button({ kind: 'primary', label: t(locale, 'launch.save') })}${deeper(target, t(locale, 'common.cancel'))}</div>`;
+    return `${pageHead(t(locale, 'settingsArea.profile'))}
+      <div class="dhead">${back(target, t(locale, 'launch.back'), 'data-setup-return')} <span class="muted">${esc(progress)}</span></div>
+      ${flashBanner(flash)}
+      ${saveForm(PROFILE_PAGE, `${partField}<input type="hidden" name="from" value="setup" />${about}${contact}${acts}`, { id: 'profile-form' })}`;
+  }
   return `${pageHead(t(locale, 'settingsArea.profile'), t(locale, 'ws.profile.lede', { name }))}
     ${flashBanner(flash)}
     ${saveForm(PROFILE_PAGE, `${partField}${about}${saveActs(locale)}`, { id: 'profile-form' })}

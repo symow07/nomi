@@ -327,7 +327,7 @@ d('Block 4.3 · the month page\'s routes (requires DATABASE_URL + MIGRATE_DATABA
   it('Reports is one page: the month page and the old views answer with a period of it (jury K1)', async () => {
     const results = await get(ownerCookie, '/app/results');
     expect(results.statusCode).toBe(200);
-    expect(results.body).toMatch(/<a href="\/app\/results" aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span>Reports<\/span><\/a>/); // the sidebar's item lit
+    expect(results.body).toMatch(/<a href="\/app\/results" aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span>Sales reports<\/span><\/a>/); // the sidebar's item lit
     expect(results.body).not.toContain('href="/app/results/month"');
     for (const [old, to] of [['/app/results/month', '/app/results'], ['/app/results/month?month=2026-10', '/app/results?period=2026-10'],
       ['/app/results?view=assistant', '/app/results#assistant'], ['/app/results?view=setup', '/app/results'], ['/app/results?range=week', '/app/results?period=week']] as const) {

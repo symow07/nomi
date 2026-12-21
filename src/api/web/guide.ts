@@ -1,4 +1,4 @@
-import { t } from './say.js';
+import { t, assistantName } from './say.js';
 import { esc, deeper, fallbackHtml, labelLang } from './layout.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
@@ -85,6 +85,13 @@ export function renderSetupMilestones(milestones: SetupMilestones, locale: Local
  * source that writes `<a class="btn`. Every other link is a door.
  */
 const stepHref = (next: SetupStep | GoLiveStepKey): string =>
-  next in STEP_LINK ? STEP_LINK[next as SetupStep] : GO_LIVE_HREF[next as GoLiveStepKey];
+  next === 'profile' ? STEP_LINK.profile + '?from=setup'
+    : next in STEP_LINK ? STEP_LINK[next as SetupStep] : GO_LIVE_HREF[next as GoLiveStepKey];
+export const STEP_ACTION: Readonly<Record<SetupStep | GoLiveStepKey, MessageKey>> = {
+  profile: 'launch.profile', products: 'launch.products', prices: 'launch.prices',
+  knowledge: 'launch.knowledge', claims: 'launch.claims', channel: 'launch.channel',
+  channels: 'launch.channel', practice: 'launch.practice', first_success: 'factory.next.first_success',
+  start: 'launch.list', outside: 'pilot.nomiChecks',
+};
 export const firstStepButton = (locale: Locale, next: SetupStep | GoLiveStepKey): string =>
-  `<a class="btn send" data-first-step href="${esc(stepHref(next))}">${esc(t(locale, 'guide.do'))}</a>`;
+  `<a class="btn send" data-first-step href="${esc(stepHref(next))}">${esc(t(locale, STEP_ACTION[next], { name: assistantName(locale) }))}</a>`;

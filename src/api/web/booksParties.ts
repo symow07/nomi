@@ -63,13 +63,14 @@ function idField(locale: Locale, name: string, country: string | null, v: (n: st
  * The fields of a customer (or supplier), new or changed. `books` is the books' country: its identifiers are asked by
  * name; the customer's own country and every other identifier are under "Customer abroad", open when any holds a value.
  */
-export function partyFields(locale: Locale, books: string | null, kind: PartyKind, values: PartyFormValues): string {
+export function partyFields(locale: Locale, books: string | null, kind: PartyKind, values: PartyFormValues, compact = false): string {
   const v = (n: string) => esc(values[n] ?? '');
   const own = OWN_FIELDS[books ?? ''] ?? ['taxNumber', 'registry'];
   const abroad = ALL_FIELDS.filter((f) => !own.includes(f));
   const country = values['country'] ?? '';
   const abroadOpen = (country !== '' && country !== books) || abroad.some((f) => (values[f] ?? '') !== '');
   return `<label class="pq"><span>${esc(t(locale, 'books.party.name'))}</span><input name="name" required maxlength="200" value="${v('name')}" /></label>
+    ${compact ? `<details class="bd-optional"><summary>${esc(t(locale, 'booksInvoiceForm.optional'))}</summary>` : ''}
     <label class="pq"><span>${k(locale, 'email')}</span><input name="email" type="email" dir="ltr" maxlength="254" value="${v('email')}" /></label>
     <p class="caption muted">${k(locale, kind === 'customer' ? 'emailWhy' : 'emailWhySupplier')}</p>
     <label class="pq"><span>${esc(t(locale, 'books.party.address'))}</span><textarea name="address" maxlength="400" rows="3">${v('address')}</textarea></label>
@@ -81,7 +82,7 @@ export function partyFields(locale: Locale, books: string | null, kind: PartyKin
       ${abroad.map((f) => idField(locale, f, null, v)).join('')}
       <p class="caption muted">${esc(t(locale, 'books.party.registryHelp'))}</p>
       <label class="pq"><span><input type="checkbox" name="registryConfirmed" value="1" /> ${esc(t(locale, 'books.party.registryConfirm'))}</span></label>
-    </details>`;
+    </details>${compact ? '</details>' : ''}`;
 }
 
 /** A Sales customer offered as the start of a books customer. */

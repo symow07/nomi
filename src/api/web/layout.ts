@@ -1,3 +1,6 @@
+import { SHOP_CSS } from './shopStyle.js';
+import { OPTION_BUILDER } from './optionBuilder.js';
+import { BOOKS_FORM_SCRIPT } from './booksFormScript.js';
 import { SETTINGS_SCRIPT } from './settingsScript.js';
 import { SETTINGS_LOOK } from './settingsLook.js';
 import { SETTINGS_AREA_CSS } from './settingsAreaStyle.js';
@@ -3213,7 +3216,7 @@ export const PUB_SHEET_CSS = `
 /** The shell's sheet: the base rules and every page's section. */
 const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
-const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + INSTALL_CSS + GLASS_CSS + SETTINGS_LOOK + PHONE_CSS + FIT_CSS);
+const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + INSTALL_CSS + GLASS_CSS + SETTINGS_LOOK + SHOP_CSS + PHONE_CSS + FIT_CSS);
 
 /**
  * The type (the design pass, 2026-09-29): the faces a page's language needs,
@@ -3261,6 +3264,8 @@ export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
  * where a page names it (composer.ts). tests/parity/composer-tools.test.ts.
  */
 export const COMPOSER_JS = asset('composer', 'js', COMPOSER_SCRIPT);
+export const OPTION_JS = asset('options', 'js', OPTION_BUILDER);
+export const BOOKS_FORM_JS = asset('booksform', 'js', BOOKS_FORM_SCRIPT);
 export const SETTINGS_JS = asset('settings', 'js', SETTINGS_SCRIPT);
 /** Rule 191 — the phone's tab bar: the highlight that slides to the tab pressed (tabsScript.ts). */
 export const TABS_JS = asset('tabs', 'js', TABS_SCRIPT);
@@ -3566,7 +3571,7 @@ function shellWith(input: Parameters<typeof shell>[0], nav: string): string {
   // nav entries, straight to the page. Out of sight until it has focus.
   return withType(locale, `<!doctype html>
 <html lang="${locale}" dir="${dirOf(locale)}"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover${input.bodyHtml.includes('data-conversation-tools') ? ', interactive-widget=resizes-content' : ''}">
 <title>${esc(tabTitle)} · ${esc(business ?? 'Nomi')}</title>
 <link rel="icon" href="${faviconDataUri()}">
 ${INSTALL_LINKS}

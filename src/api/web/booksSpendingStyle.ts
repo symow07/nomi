@@ -11,6 +11,7 @@ export const BOOKS_SPENDING_CSS = String.raw`
 .books-spending .bs-drop{display:grid;gap:var(--space-8);border:2px dashed var(--color-border);border-radius:var(--radius-panel);padding:var(--space-24)}
 .books-spending .bs-drop:focus-within{border-color:var(--color-ink-secondary)}
 .books-spending .bs-drop input[type=file]{width:100%;min-height:96px;cursor:pointer}
+.books-spending .bs-upload output{display:block;overflow-wrap:anywhere;margin-block:var(--space-12)}
 .books-spending .bs-camera{margin-top:var(--space-16)}
 @media (hover:hover) and (pointer:fine){.books-spending .bs-camera{display:none}}
 .books-spending-book .bs-form{margin-top:var(--space-16)}

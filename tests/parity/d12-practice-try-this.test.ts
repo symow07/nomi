@@ -74,3 +74,14 @@ describe('D12 · "Try this"', () => {
     expect(app).toContain('const offered = tryItemsFor((await loadReadiness(deps.db, live.value)).items);');
   });
 });
+
+it('explains the allowance before examples or manual messages and disables all three entry points at zero', () => {
+  const page = (left: number) => renderSandbox(view, 'en', { flash: null, tryThis: { items: checklistFor('retail'), seen: new Set(), left, limit: 50 } });
+  const html = page(4);
+  expect(html).toContain('Tries left today: 4 of 50.');
+  expect(html.indexOf('Tries left today')).toBeLessThan(html.indexOf('Try example'));
+  expect(html.indexOf('Tries left today')).toBeLessThan(html.indexOf('Send as customer'));
+  const none = page(0);
+  expect(none).toContain('No tries left today.');
+  for (const path of ['try', 'message', 'media']) expect(none).toMatch(new RegExp('action="/app/sandbox/' + path + '"[^]*?<button[^>]+disabled>'));
+});

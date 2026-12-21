@@ -15,7 +15,7 @@ import { parseDecimal, type Decimal } from '../../core/types/decimal.js';
 import type { ReadingProblem } from '../../core/books/reading.js';
 import type { ReadingRow } from '../../db/booksDocuments.js';
 import { t } from './say.js';
-import { esc } from './layout.js';
+import { BOOKS_FORM_JS, esc } from './layout.js';
 import { icon } from './icons.js';
 import * as show from './values.js';
 
@@ -78,8 +78,8 @@ const day = (locale: Locale, date: string) => booksDay(locale,date.slice(0,10));
 const statePill = (locale: Locale, state: SpendingFilter) => `<span class="pill${state === 'posted' ? ' ok' : ''}">${esc(stateText(locale,state))}</span>`;
 // Jury fix I8 (BOOKS-24, DESIGN-25; rule 144) — a receipt is dropped on the zone (the file input fills it, so a file
 // dropped there is the input's own, with no script) or taken with the phone's camera (`capture`: the back camera).
-const upload = (locale: Locale) => `<form method="post" action="/app/books/papers" enctype="multipart/form-data" class="pform bs-drop-form"><label class="bs-drop"><span class="bs-drop-text">${esc(t(locale,'booksSpending.drop'))}</span><input type="file" name="paper" accept="image/jpeg,image/png,image/webp,application/pdf" required /></label><button class="btn send" type="submit">${esc(t(locale,'verb.add'))}</button></form>
-  <form method="post" action="/app/books/papers" enctype="multipart/form-data" class="pform bs-camera"><label class="pq"><span>${esc(t(locale,'booksSpending.camera'))}</span><input type="file" name="paper" accept="image/*" capture="environment" required /></label><button class="btn" type="submit">${esc(t(locale,'verb.add'))}</button></form>`;
+const upload = (locale: Locale) => `<form method="post" action="/app/books/papers" enctype="multipart/form-data" id="receipt-file" class="pform bs-drop-form" data-ap-src="${BOOKS_FORM_JS}"><label class="bs-drop"><span class="bs-drop-text">${esc(t(locale,'booksSpending.drop'))}</span><input type="file" name="paper" aria-label="${esc(t(locale,'booksInvoiceForm.file'))}" accept="image/jpeg,image/png,image/webp,application/pdf" required /></label><button class="btn send" type="submit" aria-label="${esc(t(locale,'booksArea.addReceipt'))}">${esc(t(locale,'verb.add'))}</button></form>
+  <form method="post" action="/app/books/papers" enctype="multipart/form-data" id="receipt-camera" class="pform bs-camera"><label class="pq"><span>${esc(t(locale,'booksSpending.camera'))}</span><input type="file" name="paper" accept="image/*" capture="environment" required /></label><button class="btn" type="submit">${esc(t(locale,'booksArea.addReceipt'))}</button></form>`;
 
 export function renderSpending(locale: Locale, viewer: Who, page: OverviewPage<OverviewPaper>, offered: boolean,
   opts: { readonly state?: SpendingFilter; readonly returnHref?: string; readonly book?: string } = {}): string {

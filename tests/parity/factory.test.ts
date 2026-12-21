@@ -7,7 +7,7 @@ import type { ChannelView } from '../../src/api/web/channels.js';
 import type { ActivationRefusal } from '../../src/channels/activation.js';
 import { LOCALES, type Locale } from '../../src/core/owner/i18n/locale.js';
 import type { MessageKey } from '../../src/core/owner/i18n/messages.js';
-import { t as say } from '../../src/api/web/say.js';
+import { t as say, withWorkspace } from '../../src/api/web/say.js';
 import { esc } from '../../src/api/web/layout.js';
 import { readFileSync } from 'node:fs';
 import { withoutIsolates } from './isolates.js';
@@ -1051,5 +1051,30 @@ describe('D3 · Go live: one Start, Stop below it, and who everything waits on',
     const html = renderBusinessScreen('ready', { ...complete, readiness: { ...complete.readiness, canActivate: false, blockers: ['secrets_not_rotated'] } } as FactoryView, 'en');
     expect(html).toContain(shown('en', 'goLive.wait.checks'));
     expect(html).not.toContain('mailto:');
+  });
+});
+
+describe('Going live distinguishes connection, delivery and approval', () => {
+  const render = (enabled: boolean, mode: 'alone' | 'waits' | 'stopped', readiness: Partial<FactoryView['readiness']> = {}) =>
+    withWorkspace({ name: 'Lily', several: false, setup: null, outreach: false, messagingEnabled: enabled, sending: mode },
+      () => screen('ready', { ...complete, readiness: { ...complete.readiness, lifecycle: 'active', live: true, ...readiness },
+        connection: { ...complete.connection, others: [{ channel: 'instagram', state: 'connected' }, { channel: 'email', state: 'not_connected' }] } }));
+  it('worker off takes precedence over connected channels and permissions, with Stop still accessible', () => {
+    const html = render(false, 'alone');
+    expect(html).toContain(shown('en', 'ops.system.notLive'));
+    expect(html).toContain('Sending is off');
+    expect(html).not.toContain('data-sending="alone"');
+    expect(html).not.toContain('action="/app/business/pilot/end"');
+    expect(html).toContain('action="/app/business/stop-assistant"');
+    expect(html).toContain('href="#stop"');
+  });
+  it('limits only WhatsApp and does not describe an approval as an automatic send', () => {
+    const html = render(true, 'waits');
+    expect(html).toContain('Listed numbers only · Replies wait for you');
+    expect(html).toContain('Connected · Replies wait for you');
+    expect(html).toContain('Not connected · Sending is off');
+    expect(html).not.toContain('is answering real customers');
+    expect(render(true, 'alone', { pilotMode: false })).toContain('All customers · ' + shown('en', 'sending.alone'));
+    expect(render(true, 'stopped', { assistantStop: { stoppedAt: new Date(0), stoppedBy: null } })).toContain('You can still reply yourself.');
   });
 });

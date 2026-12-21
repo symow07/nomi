@@ -2,7 +2,7 @@
  * that lists all of it (sections.ts). Every catalogue is written here, all five, so no word in the sidebar falls back
  * to English. The non-English lines are listed for a native read in docs/product/NATIVE-REVIEW-UI.md under "Navigation". */
 export const NAVIGATION_EN = {
-  'nav.reports': 'Reports',
+  'nav.reports': 'Sales reports',
   'side.label': 'In this area',
   'side.teach': 'Teach',
   'side.test': 'Test',
@@ -22,7 +22,7 @@ export const NAVIGATION_EN = {
   'side.ch.email': 'E-mail',
   'side.ch.chat': 'Web chat',
   'side.reportsBooks': 'Books',
-  'side.booksReports': 'Reports and tax',
+  'side.booksReports': 'Accounting reports and tax',
   'side.import': 'Import customers',
   // The words the sidebar lists that were still English in this language (the tester's finding, 2026-11-25).
   'nav.customers': 'Customers',
@@ -35,10 +35,10 @@ export const NAVIGATION_EN = {
   'shopifyOrders.nav': 'Shopify orders',
   'procedures.title': 'Procedures',
   'booksArea.overview': 'Overview',
-  'booksArea.getPaid': 'Get paid',
+  'booksArea.getPaid': 'Invoices',
   'booksArea.spending': 'Spending',
   'booksArea.bank': 'Bank',
-  'booksArea.reports': 'Reports and tax',
+  'booksArea.reports': 'Accounting reports and tax',
   'booksArea.yearEnd': 'Year end',
   'booksArea.advanced': 'Advanced',
   'booksArea.setup': 'Setting up',
@@ -57,7 +57,7 @@ export const NAVIGATION_EN = {
 type NavigationKey = keyof typeof NAVIGATION_EN;
 
 export const NAVIGATION_ZH: Record<NavigationKey, string> = {
-  'nav.reports': '报告',
+  'nav.reports': '销售报告',
   'side.label': '本栏内容',
   'side.teach': '教学',
   'side.test': '试用',
@@ -77,7 +77,7 @@ export const NAVIGATION_ZH: Record<NavigationKey, string> = {
   'side.ch.email': '电子邮件',
   'side.ch.chat': '网页聊天',
   'side.reportsBooks': '账簿',
-  'side.booksReports': '报表和税务',
+  'side.booksReports': '会计报表和税务',
   'side.import': '导入客户',
   // The words the sidebar lists that were still English in this language (the tester's finding, 2026-11-25).
   'nav.customers': '客户',
@@ -90,10 +90,10 @@ export const NAVIGATION_ZH: Record<NavigationKey, string> = {
   'shopifyOrders.nav': 'Shopify 订单',
   'procedures.title': '操作流程',
   'booksArea.overview': '概览',
-  'booksArea.getPaid': '收款',
+  'booksArea.getPaid': '发票',
   'booksArea.spending': '支出',
   'booksArea.bank': '银行',
-  'booksArea.reports': '报表和税务',
+  'booksArea.reports': '会计报表和税务',
   'booksArea.yearEnd': '年终结账',
   'booksArea.advanced': '高级',
   'booksArea.setup': '设置账簿',
@@ -110,7 +110,7 @@ export const NAVIGATION_ZH: Record<NavigationKey, string> = {
 };
 
 export const NAVIGATION_AR: Record<NavigationKey, string> = {
-  'nav.reports': 'التقارير',
+  'nav.reports': 'تقارير المبيعات',
   'side.label': 'محتوى هذا القسم',
   'side.teach': 'التعليم',
   'side.test': 'التجربة',
@@ -130,7 +130,7 @@ export const NAVIGATION_AR: Record<NavigationKey, string> = {
   'side.ch.email': 'البريد الإلكتروني',
   'side.ch.chat': 'الدردشة على الموقع',
   'side.reportsBooks': 'الدفاتر',
-  'side.booksReports': 'التقارير والضرائب',
+  'side.booksReports': 'تقارير المحاسبة والضرائب',
   'side.import': 'استيراد العملاء',
   // The words the sidebar lists that were still English in this language (the tester's finding, 2026-11-25).
   'nav.customers': 'العملاء',
@@ -143,10 +143,10 @@ export const NAVIGATION_AR: Record<NavigationKey, string> = {
   'shopifyOrders.nav': 'طلبات Shopify',
   'procedures.title': 'الإجراءات',
   'booksArea.overview': 'نظرة عامة',
-  'booksArea.getPaid': 'التحصيل',
+  'booksArea.getPaid': 'الفواتير',
   'booksArea.spending': 'المصروفات',
   'booksArea.bank': 'البنك',
-  'booksArea.reports': 'التقارير والضرائب',
+  'booksArea.reports': 'تقارير المحاسبة والضرائب',
   'booksArea.yearEnd': 'إقفال السنة',
   'booksArea.advanced': 'متقدم',
   'booksArea.setup': 'إعداد الدفاتر',
@@ -163,7 +163,7 @@ export const NAVIGATION_AR: Record<NavigationKey, string> = {
 };
 
 export const NAVIGATION_ES: Record<NavigationKey, string> = {
-  'nav.reports': 'Informes',
+  'nav.reports': 'Informes de ventas',
   'side.label': 'En esta sección',
   'side.teach': 'Enseñar',
   'side.test': 'Probar',
@@ -183,7 +183,7 @@ export const NAVIGATION_ES: Record<NavigationKey, string> = {
   'side.ch.email': 'Correo electrónico',
   'side.ch.chat': 'Chat web',
   'side.reportsBooks': 'Contabilidad',
-  'side.booksReports': 'Informes e impuestos',
+  'side.booksReports': 'Informes contables e impuestos',
   'side.import': 'Importar clientes',
   // The words the sidebar lists that were still English in this language (the tester's finding, 2026-11-25).
   'nav.customers': 'Clientes',
@@ -196,10 +196,10 @@ export const NAVIGATION_ES: Record<NavigationKey, string> = {
   'shopifyOrders.nav': 'Pedidos de Shopify',
   'procedures.title': 'Procedimientos',
   'booksArea.overview': 'Resumen',
-  'booksArea.getPaid': 'Cobrar',
+  'booksArea.getPaid': 'Facturas',
   'booksArea.spending': 'Gastos',
   'booksArea.bank': 'Banco',
-  'booksArea.reports': 'Informes e impuestos',
+  'booksArea.reports': 'Informes contables e impuestos',
   'booksArea.yearEnd': 'Cierre del año',
   'booksArea.advanced': 'Avanzado',
   'booksArea.setup': 'Configurar la contabilidad',
@@ -216,7 +216,7 @@ export const NAVIGATION_ES: Record<NavigationKey, string> = {
 };
 
 export const NAVIGATION_FR: Record<NavigationKey, string> = {
-  'nav.reports': 'Rapports',
+  'nav.reports': 'Rapports de ventes',
   'side.label': 'Dans cette rubrique',
   'side.teach': 'Apprendre',
   'side.test': 'Essayer',
@@ -236,7 +236,7 @@ export const NAVIGATION_FR: Record<NavigationKey, string> = {
   'side.ch.email': 'E-mail',
   'side.ch.chat': 'Chat sur le site',
   'side.reportsBooks': 'Comptes',
-  'side.booksReports': 'Rapports et taxes',
+  'side.booksReports': 'Rapports comptables et taxes',
   'side.import': 'Importer des clients',
   // The words the sidebar lists that were still English in this language (the tester's finding, 2026-11-25).
   'nav.customers': 'Clients',
@@ -249,10 +249,10 @@ export const NAVIGATION_FR: Record<NavigationKey, string> = {
   'shopifyOrders.nav': 'Commandes Shopify',
   'procedures.title': 'Procédures',
   'booksArea.overview': 'Vue d’ensemble',
-  'booksArea.getPaid': 'Encaissements',
+  'booksArea.getPaid': 'Factures',
   'booksArea.spending': 'Dépenses',
   'booksArea.bank': 'Banque',
-  'booksArea.reports': 'Rapports et taxes',
+  'booksArea.reports': 'Rapports comptables et taxes',
   'booksArea.yearEnd': 'Clôture de l’exercice',
   'booksArea.advanced': 'Avancé',
   'booksArea.setup': 'Mise en place des comptes',

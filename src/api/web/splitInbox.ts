@@ -67,7 +67,9 @@ const hrefOf = (v: View, change: Partial<View> & { readonly after?: string | nul
 function whyOf(locale: Locale, c: ConversationSummary, o: { readonly people: readonly Person[]; readonly quiet: AttentionItem | undefined; readonly now: Date; readonly q: string }): string {
   const state = rowState(c);
   const parts: string[] = [];
-  if (state === 'needs') {
+  if (c.waitingReply && c.lastFrom === 'buyer' && c.latestAt && c.ownership === 'AI' && !c.awaitingReview && !c.orderWaiting && !c.deletionWaiting) {
+    parts.push(esc(t(locale, 'inbox.cue.wrote', { time: show.waited(locale, c.latestAt, o.now) })));
+  } else if (state === 'needs') {
     parts.push(esc(c.orderWaiting !== true && c.deletionWaiting === true ? t(locale, 'buyers.badge.deletion') : needsWhy(locale, c)));
   } else if (o.quiet) {
     parts.push(esc(t(locale, `buyers.attention.${o.quiet.kind}` as MessageKey, { date: sinceDate(locale, o.quiet.since, o.now) })));
@@ -100,7 +102,7 @@ export function reasonChip(locale: Locale, c: ConversationSummary): string {
     : c.deletionWaiting ? ['rs-plain', 'alerts.why.deletion']
     : c.ownership === 'WAITING_HUMAN' ? ['rs-person', c.handoffReason === 'human_requested' ? 'buyers.badge.waiting' : 'inbox.reason.handed']
     : c.awaitingReview ? ['rs-draft', 'inbox.reason.draft']
-    : c.waitingReply === true ? ['rs-fresh', 'buyers.row.noReply']
+    : c.waitingReply === true ? ['rs-fresh', c.lastFrom === 'buyer' ? 'inbox.cue.waiting' : 'buyers.row.noReply']
     : ['rs-plain', 'buyers.badge.yours'];
   return `<span class="sp-chip is-why ${tone}">${esc(t(locale, key))}</span>`;
 }
@@ -303,16 +305,26 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   // Jury fix G7 — the one pager every list draws.
   const pager = page ? listPager(locale, { cls: 'si-pager', label: t(locale, 'buyers.page.nav'), from: page.from, to: page.to, total: page.total,
     prevHref: page.prev ? hrefOf(view, { before: page.prev.cursor }) : null, nextHref: page.next ? hrefOf(view, { after: page.next }) : null }) : '';
-  const selected = [view.channel ? channelName(locale, view.channel) : '', view.stage ? t(locale, `split.stage.${view.stage}`) : '', lens === 'value' ? t(locale, 'buyers.lens.value') : '', data.label?.name ?? ''].filter(Boolean);
+  const chip = (name: string, change: Partial<View>) =>
+    `<a class="il-chip" href="${esc(hrefOf(view, change))}" aria-label="${esc(t(locale, 'buyers.search.clear'))} · ${esc(name)}"><bdi>${esc(name)}</bdi> ×</a>`;
+  const selected = [
+    view.channel && chip(channelName(locale, view.channel), { channel: null }),
+    view.stage && chip(t(locale, `split.stage.${view.stage}`), { stage: null }),
+    lens === 'value' && chip(t(locale, 'buyers.lens.value'), { lens: 'waiting' }),
+    data.label && chip(data.label.name, { label: null }),
+  ].filter(Boolean);
   const newMessage = outreachShown() ? `<form class="sp-new" method="get" action="/app/customers/outreach/write"><button class="sp-btn" type="submit">${esc(t(locale, 'split.new'))}</button></form>` : '';
   const business = businessName();
   return `<div class="si il-page">
     <header class="il-header"><h1 class="page">${esc(t(locale, 'nav.inbox'))}</h1>${sendingMarkHere(locale)}${newMessage}${business ? `<p class="il-business"><bdi>${esc(business)}</bdi></p>` : ''}${LIVE_SLOT}</header>
     <div class="il-workspace">
-      <aside class="il-menu">${renderInboxViews(data, locale)}${renderInboxTools(locale)}</aside>
+      <aside class="il-menu">${renderInboxViews(data, locale)}<details class="il-tools-fold">
+        <summary>${esc(t(locale, 'side.tools'))} · ${esc(t(locale, 'igComments.title'))} · ${esc(t(locale, 'savedReplies.title'))}</summary>
+        ${renderInboxTools(locale)}</details></aside>
       <div class="il-main sp-sheet">
         <div class="si-tools">${search}
-          <details class="il-filter"${selected.length ? ' open' : ''}><summary>${esc(t(locale, 'area2.inbox.filters'))}${selected.length ? ` · <bdi>${esc(selected.join(' · '))}</bdi>` : ''}</summary>
+          ${selected.length ? `<div class="il-active" role="status">${selected.join('')}</div>` : ''}
+          <details class="il-filter"><summary>${esc(t(locale, 'area2.inbox.filters'))} · ${esc(show.count(locale, selected.length))}</summary>
             <div class="si-filters">${channelFilter}${stageFilter}${order}</div>${labelFilter}</details>${found}${says}${quietRule}</div>
         ${pager}<div class="si-list">${data.conversations.length ? renderInboxRows(data, locale, now, people) : emptyWords(locale, data, view)}</div>${pager}
       </div>
