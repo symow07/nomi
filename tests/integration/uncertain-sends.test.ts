@@ -2,7 +2,7 @@ import {settingsHref} from '../../src/api/web/settingsNavigation.js';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { sql } from 'kysely';
 import { randomUUID, createHmac } from 'node:crypto';
-import { flashSaid } from './tenant.js';
+import { dropQueuedWork, flashSaid } from './tenant.js';
 import { offlineModels } from '../pipeline/fakes.js';
 
 /**
@@ -64,8 +64,7 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
     const { emailAdapter } = await import('../../src/channels/email/adapter.js');
     const b = await bid();
     const { lockConversation } = await import('../../src/db/client.js');
-    // Under the conversation's lock, as the outbound worker drives (src/main.ts): the app's own worker may be
-    // driving the same row at this moment, since a queued job wakes it at once.
+    // Use the same conversation lock for each competing drive.
     return tx(async (x) => { await lockConversation(x, conversationId); return driveConversationOutbound({
       store: channelStore(x, b),
       adapter: emailAdapter({ transport }),
@@ -79,10 +78,16 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
      where business_id = ${BIZ} order by created_at desc limit 1`.execute(x).then((r) => r.rows[0]!));
 
   /** Stage exactly what a killed process leaves: 'sending', clock set back. */
-  const interrupt = async (minutesAgo = 5) => tx((x) => sql`
-    update outbound_messages
-       set status = 'sending', sending_since = now() - make_interval(mins => ${minutesAgo})
-     where business_id = ${BIZ}`.execute(x));
+  const interrupt = async (minutesAgo = 5) => {
+    const target = await row();
+    const staged = await tx((x) => sql`
+      update outbound_messages
+         set status = 'sending', sending_since = now() - make_interval(mins => ${minutesAgo})
+       where business_id = ${BIZ} and conversation_id = ${conversationId} and id = ${target.id}
+         and status in ('queued', 'sending', 'uncertain')
+       returning id`.execute(x));
+    expect(staged.rows).toHaveLength(1);
+  };
 
   beforeAll(async () => {
     process.env['PILOT_BUSINESS_ID'] = BIZ;
@@ -103,6 +108,11 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
       META_GRAPH_API_VERSION: 'v23.0', WEBHOOK_VERIFY_TOKEN: 'un-verify-token',
       CREDENTIAL_KEY, PORT: 0, PUBLIC_BASE_URL: 'https://nomi.test',
     }, { models: offlineModels(), adapter: whatsappSimulator([], { tag: `un${RUN}` }).adapter, logger: false, mailTransport: transport });
+
+    // The queued job can claim a fresh message before interrupt() sets its clock, then finish
+    // after the simulated crash. Drive this queue explicitly so no provider call straddles setup.
+    const { QUEUES } = await import('../../src/queue/boss.js');
+    await prod.boss.offWork(QUEUES.outbound, { wait: true });
 
     // D — a workspace WITH the outreach area, as the pilot's is.
     await tx((x) => sql`insert into businesses (id, name, outreach_area, postal_address) values (${BIZ}, 'Unsure Factory', true, '1 Mill Road, Yiwu')
@@ -127,11 +137,16 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
        order by created_at desc limit 1`.execute(x).then((r) => r.rows[0]!.id));
   }, 90_000);
 
-  afterAll(async () => { await prod?.close(); });
+  afterAll(async () => {
+    if (!prod) return;
+    try { await dropQueuedWork(prod, [BIZ]); }
+    finally { await prod.close(); }
+  });
 
   it('AN INTERRUPTED SEND IS NOT SENT AGAIN — it stops, and nothing leaves', async () => {
     await interrupt();
     const before = transport.sent.length;
+    expect(before).toBe(0);
     const effects = await drive();
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'uncertain' }));
     expect((await row()).status).toBe('uncertain');
@@ -187,8 +202,8 @@ d('0052 · a send nobody can account for (requires DATABASE_URL)', () => {
     const before = transport.sent.length;
     expect(flashOf(await post(`/app/outbound/${id}/send-again`))).toBe(t('en', 'unsure.flash.again'));
     expect((await row()).status).toBe('queued');
-    await drive();
-    // This drive or the app's worker sends it, whichever has the lock first; the other finds it on its way.
+    // Two workers contend for the same approved retry. Only one may send.
+    await Promise.all([drive(), drive()]);
     await expect.poll(async () => (await row()).status, { timeout: 15_000 }).toBe('sent');
     expect(transport.sent.length, 'her decision did not send it, or sent it twice').toBe(before + 1);
 
