@@ -14,6 +14,7 @@
     "trust": "node tools/require-node.mjs \"npm run trust\" && vitest run tests/harness/trust-harness.test.ts --disable-console-intercept",
     "check": "node tools/require-node.mjs \"npm run check\" && npm run typecheck && npm run boundaries && npm run test",
     "build": "tsc -p tsconfig.build.json",
+    "dev": "bash tools/dev.sh",
     "start": "node dist/main.js",
     "migrate": "node tools/migrate.mjs",
     "seed:demo": "node tools/seed-demo.mjs",

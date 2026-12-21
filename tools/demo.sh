@@ -58,6 +58,22 @@ fail() {
   exit 1
 }
 
+if [ "${1:-}" = "--foreground" ]; then
+  stop_demo() {
+    trap - EXIT
+    trap '' INT TERM HUP
+    if [ -n "${APP_PID:-}" ]; then
+      kill "$APP_PID" 2>/dev/null || true
+      wait "$APP_PID" 2>/dev/null || true
+    fi
+    if pg_ctl -D "$SK/pg" status >/dev/null 2>&1; then
+      pg_ctl -D "$SK/pg" -w stop >/dev/null
+    fi
+  }
+  trap stop_demo EXIT
+  trap 'exit 0' INT TERM HUP
+fi
+
 echo "[1/6] ephemeral Postgres on :$PGPORT"
 initdb -D "$SK/pg" -U postgres --auth-local=trust --auth-host=trust >/dev/null 2>&1 || fail "initdb"
 pg_ctl -D "$SK/pg" -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories=$SOCK -c timezone=UTC" \
@@ -187,6 +203,12 @@ get /app/assistant/go-live "$SK/app-practice.html" 'href="/app/assistant/practic
 CREDS="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d nomi -tAc \
   "select count(*) from channel_credentials c join businesses b on b.id = c.business_id where b.practice_of is not null;" 2>/dev/null | tr -d ' ')"
 [ "$CREDS" = "0" ] || fail "a practice copy must have NO channel credentials (found $CREDS)"
+
+if [ "${1:-}" = "--foreground" ]; then
+  printf '\nNomi demo ready. Customer sending is off.\nWebsite: %s/site\nSign in: %s/login\nDemo login code: %s\nPress Ctrl+C to stop.\n' "$BASEURL" "$BASEURL" "$CODE"
+  wait "$APP_PID"
+  exit $?
+fi
 
 cat <<EOF
 
