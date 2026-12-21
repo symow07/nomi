@@ -125,7 +125,7 @@ export type ConversationSendContext = {
    */
   readonly reopen?: { readonly name: string; readonly language: string; readonly params: readonly string[]; readonly text: string };
   /**
-   * 0133 (docs/PRE-LAUNCH.md item 3) — who sends a first e-mail or follow-up, for its footer: the business's name,
+   * 0133 — who sends a first e-mail or follow-up, for its footer: the business's name,
    * its postal address (null until the profile has one), and the language it writes in. Present only when such a
    * mail is in this conversation's queue; a reply costs no extra query.
    */
@@ -361,7 +361,7 @@ export async function prepareConversationOutbound(
     store: OutboundStore; adapter?: ChannelAdapter; adapters?: AdapterFor;
     mailHeaders?: MailHeadersFor; now: () => Date;
     /**
-     * F1 (docs/PRE-LAUNCH.md) — the one origin a picture may be sent from: Nomi's own public address
+     * F1 — the one origin a picture may be sent from: Nomi's own public address
      * (PUBLIC_BASE_URL). Absent, no picture is sent.
      */
     mediaOrigin?: string | null;
@@ -545,7 +545,7 @@ export async function prepareConversationOutbound(
   // the one the owner approved, and sending it would be exactly the quiet
   // substitution this product exists to not do.
   //
-  // F1 (docs/PRE-LAUNCH.md) — and only a picture Nomi itself serves. The provider fetches the address it is handed:
+  // F1 — and only a picture Nomi itself serves. The provider fetches the address it is handed:
   // one on another host would have that host told who is being sent what, and when — the same third-party rule the
   // owner's own pages keep (thirdParty.ts `mayLoad`). Nothing queues a picture today; this holds for the day
   // something does. Refused like a picture that cannot be carried, never sent as its caption.
@@ -645,7 +645,7 @@ export async function prepareConversationOutbound(
     return done([...effects, { kind: 'canceled', id: candidate.id, reason: 'no_unsubscribe' }]);
   }
   /*
-   * 0133 (docs/PRE-LAUNCH.md item 3) — A FIRST E-MAIL OR FOLLOW-UP CARRIES, IN ITS OWN TEXT, A WAY OUT A PERSON CAN
+   * 0133 — A FIRST E-MAIL OR FOLLOW-UP CARRIES, IN ITS OWN TEXT, A WAY OUT A PERSON CAN
    * SEE AND THE SENDER'S POSTAL ADDRESS. The header above is read by a mail client; the law in many places asks for
    * both in the mail itself. The business is the sender and owns that duty; this is the plumbing that discharges it,
    * the same for one business or ten thousand. Without the address the mail does not go, and the owner is told what

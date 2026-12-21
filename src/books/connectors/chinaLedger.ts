@@ -13,7 +13,7 @@ import { nomiMark, readNomiMark } from './mark.js';
  * The connectors read their vendor's answers into this one neutral form (`LedgerRaw`), and this file maps it to the
  * books and back, so the two can never drift apart.
  *
- * WHAT A CHINESE LEDGER HOLDS OF THE BOOKS, in the open (tests/books-connectors/china-ledger.test.ts):
+ * WHAT A CHINESE LEDGER HOLDS OF THE BOOKS, in the open (tests/books-connectors/kingdee.test.ts and tests/books-connectors/yonyou.test.ts):
  *   · ACCOUNTS: a code and a name. The KIND is read from the code, as China's charts fix it (the Ministry of Finance's
  *     first-level codes): the Enterprise Accounting Standards chart (企业会计准则) — 1 assets, 2 liabilities, 3 the
  *     "common" class (an asset here), 4 equity, 5 costs (work in progress: an asset), 6 profit and loss, income at

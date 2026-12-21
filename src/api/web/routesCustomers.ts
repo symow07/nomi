@@ -472,8 +472,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     evict: (businessId) => facts.evict(businessId),
   });
 
-  // Jury fix D3 — Getting started and Going live are ONE page now, in the assistant's area (docs/history/JURY-FIXES.md, the
-  // Assistant-area map): the one list, Start, Stop and what waits on others. The old addresses answer with it.
+  // Keep old setup links working after the move to the Go live page.
   app.get('/app/get-started', movedPage(GO_LIVE_PATH));
   app.get('/app/assistant/permissions/ready', movedPage(GO_LIVE_PATH));
 

@@ -4,7 +4,7 @@ import { type Money, moneyOf } from '../types/money.js';
  * Block 4.3 — "WHAT NOMI DID FOR YOU": one month of the workspace, read from the rows it already keeps.
  *
  * This file is the CONTRACT between the loader (`src/db/monthReport.ts`), the page
- * (`src/api/web/monthReport.ts`) and the monthly e-mail. It is pure: no database, no clock.
+ * (`src/api/web/reports.ts`) and the monthly e-mail. It is pure: no database, no clock.
  *
  * Every figure is a COUNT or a SUM over existing rows, like the Results page (`src/api/web/analytics.ts`) and by
  * its rules: the owner's test conversations count for nothing, a practice copy is another business row, money is
@@ -81,7 +81,7 @@ export function isMonth(raw: unknown): raw is string {
  * The estimate, or null. It exists only when the owner typed a whole number of minutes from 1 to 60: anything else
  * (nothing set, a figure outside the range) is no estimate at all, never a default. The replies counted are the ones
  * the owner did not have to write: sent alone, and drafts sent as written. A draft the owner edited is not counted —
- * they wrote part of it (the design spec, docs/architecture/design/block4/month-report.md §2.2). Shown as its formula:
+ * they wrote part of it. Shown as its formula:
  * minutesPerReply × replies = minutes; the page writes the minutes as hours.
  */
 export function estimateOf(

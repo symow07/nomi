@@ -11,7 +11,7 @@ import { liveTikTokAccount } from './tiktokAccounts.js';
 import { liveTikTokShopAccount } from './tiktokShopAccounts.js';
 
 /**
- * Jury fixes, thread S (S1, 2026-12-01; docs/history/JURY-FIXES.md "Settings map") — the facts behind each row's mark on the
+ * Jury fixes, thread S (S1, 2026-12-01) — the facts behind each row's mark on the
  * Settings menu, read fresh when the menu is drawn. Each is a live fact from rows, never a stored tick.
  */
 export type SettingsFacts = {
@@ -22,7 +22,7 @@ export type SettingsFacts = {
   /** Places a customer can write that are connected: the four buyer channels, the chat page, Telegram, TikTok and
    *  TikTok Shop (every place the Channels board can show as connected). */
   readonly channels: number;
-  /** Until thread D's `assistantSetupState`: the owner's Stop, and whether the setup steps are all done. */
+  /** The owner can stop replies independently of completing setup. */
   readonly stopped: boolean; readonly setupDone: boolean;
   /** A payment failed, the workspace is held, or the trial ends within three days. */
   readonly billingNeeds: boolean;

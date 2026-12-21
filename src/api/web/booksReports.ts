@@ -67,9 +67,8 @@ export type FecYearView = {
 export type FecIdentityGaps = readonly ('ice' | 'taxId' | 'rc')[];
 
 /**
- * R2 (0209) — the file's name: Nomi's default convention, the workspace's to change. Said as a default, in the words
- * docs/history/PHASE-5.md records (`books.fec.filename.note`) — never "required", "official" or the DGI's. Changed by the
- * owner only (`business_identifiers`); anyone else reads it.
+ * The FEC filename is a configurable default, not a regulatory requirement.
+ * Only the owner can change the pattern.
  */
 export type FecFileNaming = { readonly pattern: string; readonly ice: string | null; readonly canChange: boolean };
 

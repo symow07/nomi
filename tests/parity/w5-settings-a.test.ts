@@ -6,7 +6,7 @@ import { makeSessionCodec } from '../../src/api/web/session.js';
 import { settingsApp } from './settings-harness.js';
 
 /**
- * THE WARMTH RUN, PHASE 9 — the fix wave, area settings-a (docs/history/UI-AUDIT.md §8).
+ * THE WARMTH RUN, PHASE 9 — the fix wave, area settings-a.
  *
  * Routes are asked through the real app, with a database that answers every
  * question with nothing — except the rail's count, which says three customers

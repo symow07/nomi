@@ -18,52 +18,14 @@ import { t, tn } from './say.js';
 import { isolate, railFigure } from './values.js';
 
 /**
- * CC-26 — THE PAGE LEARNS THAT SOMETHING NEW ARRIVED, AND SAYS SO.
+ * Compare server-side markers so browser clock skew cannot hide changes.
+ * Read the Inbox marker before the page data. A concurrent message may then
+ * trigger a redundant refresh, but it cannot slip past both reads.
+ * Today reuses the attention counts displayed on the page.
  *
- * The audit's last open P1: "Nothing on the page updates by itself. A new buyer
- * message appears only if she reloads, and there is no script anywhere in the
- * app to tell her." Three pages watch, each for what it shows:
- *
- *   - a conversation (`/app/inbox/:id`): a new message from the buyer; a new
- *     reply waiting for her review — the draft she is about to approve may no
- *     longer be the newest one; or the conversation itself changed — handed to
- *     a person (the worker does that seconds after the message that caused
- *     it), taken by a colleague, or a message that did not go;
- *   - Buyers (`/app/inbox`): anything that would change the list — a newest
- *     message, who holds a conversation, a reply waiting, a deletion request
- *     waiting, a message that did not go;
- *   - Today (`/app`): the counts under "Needs your attention".
- *
- * The buyer's own page (`/app/conversations/:id`) does NOT watch. It is the
- * buyer's record — the name, a summary of the history, the deletion decision —
- * and nothing on it answers a buyer: the conversation page is one door away,
- * is where a new message is read and answered, and carries the line. A page
- * nobody keeps open to wait for a reply would only add asking for nothing.
- *
- * HOW. A page is drawn with a MARK — a few numbers (and, for a conversation,
- * the id of the reply waiting) that the database gives at that moment. The
- * page's script sends the mark back every twenty seconds; this module reads
- * the mark again and compares. The browser's clock never decides anything,
- * so a phone whose clock is wrong is told the same as one whose clock is right.
- *
- * POLLING, NOT SERVER-SENT EVENTS. One Node process on Railway serves the app
- * and runs the workers. A stream per open tab would hold a connection open
- * for as long as the tab is, through a proxy that is free to close it, and
- * a deploy would drop every one at once; and it would need something to
- * push. The messages are written by the worker (pg-boss jobs), so either the
- * send path would have to announce each one, or Postgres would (LISTEN/NOTIFY:
- * a trigger, so a migration, and a connection held open to listen on). A
- * question every twenty seconds from the few tabs an owner keeps open costs one
- * indexed read each (measured: well under a millisecond for a conversation,
- * about three for Buyers over five hundred conversations), needs nothing from
- * the send path, and carries on across a deploy; and a buyer waits minutes for
- * an answer, not seconds. The script asks nothing while the tab is hidden.
- *
- * WHICH MOMENT A MARK NAMES. For a conversation and for Buyers the route reads
- * the mark BEFORE it reads the page. A message that lands between the two is
- * on the page and not in the mark, so the line says "new" once more than it
- * had to; the other order would lose it. Today's mark is the counts the page
- * shows, read by the same function (`readAttention`), so the two cannot differ.
+ * Polling avoids persistent connections across deployments. liveScript.ts
+ * selects the interval for partial updates, work in progress and other pages.
+ * Hidden tabs pause polling. Billing and channel setup also use these checks.
  */
 
 export type LiveKind = 'conversation' | 'buyers' | 'today' | 'channels' | 'practice' | 'billing';

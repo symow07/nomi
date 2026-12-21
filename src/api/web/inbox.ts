@@ -435,8 +435,7 @@ export async function loadInboxList(
       }];
     });
 
-    // A9 — THE COUNTS ARE OF EVERYTHING, never of the page: `defaultFilter`
-    // decides which tab opens from `waitingCount`.
+    // Compute tab counts over all customers before paging.
     const counts = await readBuyerCounts(tx, viewerId);
     const sampled = ask.views === true ? (await sql<{ kind: string | null; any: boolean }>`
       select b.kind, exists (select 1 from sample_requests s where s.business_id = b.id) as any from businesses b where b.id = ${bid.value}::uuid`.execute(tx)).rows[0] : null;
@@ -1921,7 +1920,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
                phone the two are the band above the tab bar, and at every size the keyboard's order is the order drawn.
                Block 3 PR 4 — the words the assistant would write now, put in the box after what is typed; nothing is sent. */ ''}<div class="reply-tools"><button class="btn ghost" type="submit" formaction="/app/conversations/${encodeURIComponent(d.conversationId)}/copilot/suggest" formnovalidate>${esc(t(locale, 'copilot.suggest'))}</button>
           ${savedReplyPick(d, locale)}${rewriteTools(d.conversationId, locale)}</div>
-          <div class="answer">${/* A placeholder is not a label (docs/PRE-LAUNCH.md item 6): the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
+          <div class="answer">${/* A placeholder is not a label: the box is named for a screen reader in the same words. */ ''}<textarea name="text" rows="2" dir="auto" placeholder="${esc(t(locale, 'takeover.replyPlaceholder'))}" aria-label="${esc(t(locale, 'takeover.replyPlaceholder'))}" required data-copilot-holder="${esc(d.heldBy ?? 'owner')}" data-keep="${esc(`${d.conversationId}:reply`)}">${esc(d.ownerUnsentReply ?? '')}</textarea>
           ${unavailable ? `<p class="fwarn" id="reply-off" role="note">${esc(unavailable)}</p>` : ''}
           ${/* 0247 — the box's tools, between the words and Send (so the keyboard reaches them in the order drawn, and a
                phone's band holds them); a chosen file or a recording waits over them until it is sent or put away. */ ''}<div class="tk-trays">${tools.trays}</div>${tools.tools}

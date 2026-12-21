@@ -442,44 +442,10 @@ ${(Object.keys(SIGNAL_BEFORE) as Signal[]).map((s) => markBefore(s, SIGNAL_BEFOR
 `;
 
 /**
- * PHASE 5 OF THE UI REBUILD (2026-10-02) — MOTION; RETUNED BY THE MOTION PASS
- * (2026-10-04). The owner: "Motion is wired but unfeelable … retune the whole
- * motion layer to land around 200 ms with enough travel to be felt and a
- * natural settle." docs/architecture/MOTION-TRUTH.md measured why nothing read as motion:
- * 8 px on a curve that did 90 per cent of it in 100 ms, played while the page
- * was still appearing; nothing left, nothing moved between pages.
- *
- * Now, from the tokens (`motionMs`, `motionEase`, `motionTravelPx`, `motionScale`):
- *
- *   arriving   220 ms, the gentle ease-out, only for what completes: a notice
- *              after a save, and the draft drawn in place once the assistant
- *              has written it — 16 px, from transparent. UI Block 9 (F44): a
- *              page an owner opens many times a day arrives still — Today's
- *              band and faces, a menu's groups, the at-work line and a fold
- *              drawn open no longer rise in on every arrival
- *   opening    a fold opened by hand fades in and drops 8 px (220 ms); one the
- *              page draws open does not move
- *   dialogs    the question grows in from 0.96 and 16 px; the profile card
- *              springs up 48 px over 250 ms (from the screen's foot on a
- *              phone); both sink away in 160 ms when closed, with their dimming
- *   the toast  slides in 24 px from its own edge, and back out the same way
- *   pages      the next page is simply there (UI Block 9, F44: the content's
- *              fade and 12 px rise played on every navigation). Nothing
- *              crosses from one page to the next (the owner, 2026-11-27): the
- *              cross-document transition could only start once the next page
- *              had arrived, drew the page over the bars for its 250 ms, and
- *              held every click until it ended. No page opts into one
- *   hand       a hover or a press settles both ways (160 ms): a control
- *              presses to 0.97 and comes back; a rail icon lifts 2 px, and
- *              a press sets it back down
- *   the rail   the icon of the page you arrive on settles into its place,
- *              filled (2 px, 220 ms)
- *
- * Every rule that moves anything sits inside `prefers-reduced-motion:
- * no-preference` so a reader who asked for less
- * gets none of it; the block after it stops anything else that would move.
- * `phase5-motion.test.ts` holds that, the durations by name, and that each
- * rule's selector is one the pages really draw.
+ * Enable motion only with no reduced-motion preference. Avoid transitions
+ * on navigation because they can delay clicks. Animate deliberate actions,
+ * such as opening a fold, rather than every render of an open control.
+ * See tests/parity/phase5-motion.test.ts for the selector and timing checks.
  */
 const MOTION_CSS = `  @media (prefers-reduced-motion: no-preference) {
     .btn, .sp-btn, .srow, :is(a,button).navlink, .tab, .deeper, summary, nav.side .ni {

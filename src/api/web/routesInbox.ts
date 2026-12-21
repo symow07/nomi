@@ -420,7 +420,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string; next?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
-    // R2 (docs/PRE-LAUNCH.md) — the draft must be THIS conversation's. Every check below (the window, the allowlist,
+    // R2 — the draft must be THIS conversation's. Every check below (the window, the allowlist,
     // the kept edit) is asked of the conversation in the address, so a draft of another conversation posted here
     // would have gone past them. Here it is not found, and nothing is done.
     const ownConversation = UUID.test(conversationId) && UUID.test(body.draftId)

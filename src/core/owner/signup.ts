@@ -84,7 +84,7 @@ export type SignupProblem =
   | 'adult_missing';
 
 /*
- * AGE (docs/PRE-LAUNCH.md item 1, 2026-10-08) — the youngest who may sign a business up is 18: signing up agrees to
+ * AGE (2026-10-08) — the youngest who may sign a business up is 18: signing up agrees to
  * terms for a business, so the age is an adult's, which also keeps every child under COPPA's thirteen out. Since jury
  * fix J1 it is one tick that names the age ("I am 18 or older", `signup.adult`); only that it was ticked is kept
  * (`businesses.owner_adult_at`).

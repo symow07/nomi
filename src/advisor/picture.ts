@@ -8,7 +8,7 @@
  *   people  the customers an answer names, each with the one thing said of them, around the reader;
  *   week    dated things, on the days they fall.
  *
- * THE RULES, held by tests/parity/ask-picture.test.ts and tests/integration/ask-picture.test.ts:
+ * THE RULES, held by tests/parity/ask-picture.test.ts:
  *   · every figure and every name a picture shows is in the sheet's lines — the picture adds no fact;
  *   · a figure Nomi does not record is `null`, drawn as its fixed words, never as 0 and never as an empty mark;
  *   · the words stay: the same answer's lines are one press away, and are what a screen reader is given.

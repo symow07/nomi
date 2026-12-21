@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid, runDigits } from './tenant.js';
 
 /**
- * R2 (docs/PRE-LAUNCH.md) — a draft is acted on only from its own conversation's page. The approval route asks the
+ * R2 — a draft is acted on only from its own conversation's page. The approval route asks the
  * reply window and the allowlist of the conversation in the ADDRESS, and keeps an edit on the draft it is given;
  * before R2, a draft of another conversation posted there went past both. Now it is not found and nothing is done:
  * not sent, not resolved, no edit kept. The approval path itself refuses the same (applyOwnerCommand's

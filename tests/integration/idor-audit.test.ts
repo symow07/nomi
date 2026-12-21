@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { seedRunTenant, flashSaid, runDigits } from './tenant.js';
 
 /**
- * The IDOR audit (2026-10-08, docs/PRE-LAUNCH.md item 0): what one business, or one person, could reach of another's,
+ * The IDOR audit: what one business, or one person, could reach of another's,
  * and is now refused. Each case reads the rows back: a refusal that still wrote something is not a refusal.
  *
  *   - the installation's own WhatsApp number and Instagram account are its own workspace's: another workspace's

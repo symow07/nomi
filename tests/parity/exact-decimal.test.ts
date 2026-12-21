@@ -7,8 +7,8 @@ import { moneyFromRow, moneyFromStored } from '../../src/core/types/money.js';
 
 /**
  * A1 (Phase 5) — exact decimals, proven against an INDEPENDENT reference: exact fractions (numerator / denominator in
- * BigInt), rounded half away from zero by integer arithmetic of their own. docs/history/PHASE-5.md §2.1 has the defect this
- * replaces: $5.30 less 5% (exactly 5.035) quoted $5.03.
+ * BigInt), rounded half away from zero. The floating-point implementation
+ * returned $5.03 for $5.30 less 5% (exactly 5.035).
  */
 
 // ── the reference: exact rationals, written separately from decimal.ts ────────────────────────────────────────────

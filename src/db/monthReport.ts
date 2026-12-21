@@ -10,7 +10,7 @@ import { type Money, isPositive, moneyFromRow } from '../core/types/money.js';
 
 /**
  * Block 4.3 — "WHAT NOMI DID FOR YOU": one month of a workspace, read from the rows it already keeps
- * (the contract is src/core/report/month.ts; the page src/api/web/monthReport.ts; the e-mail src/pipeline/monthMail.ts).
+ * (the contract is src/core/report/month.ts; the page src/api/web/reports.ts; the e-mail src/pipeline/monthMail.ts).
  *
  * Every figure is a COUNT or a SUM, by the Results page's rules (src/api/web/analytics.ts, src/db/handled.ts):
  *   · nothing in a conversation the owner marked as their own test counts (`notOwnerTesting`);

@@ -157,11 +157,3 @@ export async function resumeAi(deps: TakeoverDeps, input: { businessId: Business
     return { outcome: 'resumed', ownership: 'AI' };
   });
 }
-
-/*
- * M34.10 — `takeoverContext` was deleted here. It was exported, referenced by
- * nothing at all — not even a test — and answered "why was this handed over?"
- * from unresolved problem signals. api/web/inbox.ts answers the same question
- * from the same rows, in the read model the page actually uses
- * (`handoffReason`), so this was a second implementation nobody ran.
- */

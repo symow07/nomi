@@ -1,15 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * BILL (decision 13) — STRIPE, the payment provider (my call: the plan names
- * none; Stripe takes a card once and charges it later, which "card upfront,
- * the clock from the first channel connected" needs).
- *
- * Built against Stripe's documented API and never yet run against it: no key
- * exists until the owner makes the account and pastes two variables into
- * Railway (the never-run list in docs/history/PROGRESS.md). All or none —
- * STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET — and the boot says which part
- * is missing. The secret travels only in the Authorization header.
+ * Configure the Stripe secret and webhook signing key together. The API
+ * secret belongs only in the Authorization header. Verify webhooks separately.
  *
  * Every request is form-encoded, as Stripe's API takes it, with nested keys in
  * brackets (`metadata[business_id]`), and carries an Idempotency-Key so a retry
@@ -57,7 +50,7 @@ export const STRIPE_TIMEOUT_MS = 15_000;
 
 /**
  * Stripe's own page, as Nomi sets it up — never the account's default, which the dashboard can change
- * (docs/PRE-LAUNCH.md item 5, the refund terms). A cancellation takes effect at the end of the period already paid
+ * (see the refund terms). A cancellation takes effect at the end of the period already paid
  * for, with nothing prorated or refunded by Stripe; the card and the invoices can be changed and read; the plan is
  * not changed there. The page opens with this configuration or does not open: no fallback to the default.
  *
