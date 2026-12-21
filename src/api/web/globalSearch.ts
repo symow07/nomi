@@ -125,6 +125,7 @@ function taskLinks(locale: Locale, query: string): SearchHit[] {
   if (alias('discover.merge') || matches('customerTasks.link', 'discover.link')) {
     hits.push({ href: '/app/customers', title: t(locale, 'discover.link'), detail: t(locale, 'discover.linkHelp') });
   }
+  if (alias('discover.priceWords')) hits.push({ href: '/app/products', title: t(locale,'discover.editPrice'), detail: t(locale,'nav.products') });
   if (alias('discover.add') || matches('products.add')) hits.push({ href: '/app/products/add', title: t(locale, 'products.add') });
   if (alias('discover.import') || matches('shop.import')) hits.push({ href: '/app/products/add#pa-choose', title: t(locale, 'shop.import'), detail: t(locale, 'nav.products') });
   if (paymentLinksShown() && (alias('discover.paylink') || matches('paymentLinks.title'))) hits.push({ href: '/app/payments/stripe', title: t(locale, 'paymentLinks.title') });

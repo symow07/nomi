@@ -42,7 +42,7 @@ const VIEW_WORD: Readonly<Record<string, MessageKey>> = {
   personal: 'discover.action', drafts: 'queue.drafts', expired: 'discover.wait', mine: 'inbox.filter.mine', blocked: 'inbox.filter.blocked', deletion: 'inbox.filter.deletion', pending: 'inbox.filter.pending', quiet: 'inbox.view.quiet', assistant: 'inbox.view.assistant', team: 'inbox.view.team', all: 'inbox.view.all', snoozed: 'inbox.view.snoozed', done: 'inbox.view.done', customer: 'inbox.view.customer', notcustomers: 'inbox.view.notCustomers', unassigned: 'inbox.view.unassigned',
 };
 
-type View = { readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null; readonly channel: InboxChannel | null };
+type View = { readonly originView?: InboxFilter | undefined; readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null; readonly channel: InboxChannel | null };
 
 /**
  * Jury fix C3 (DESK-13, DESIGN-14) — the channel a conversation is on, as its own mark: the channel's logo where it
@@ -189,7 +189,7 @@ function row(locale: Locale, c: ConversationSummary, o: { readonly people: reado
 }
 
 const viewOf = (data: InboxList): View => ({
-  filter: data.filter, stage: data.stage ?? null, lens: data.lens ?? 'waiting', q: data.query ?? '', label: data.label?.id ?? null, channel: data.channel ?? null,
+  originView: data.originView, filter: data.filter, stage: data.stage ?? null, lens: data.lens ?? 'waiting', q: data.query ?? '', label: data.label?.id ?? null, channel: data.channel ?? null,
 });
 /** Prefer validated presentation context so the original cursor survives; otherwise rebuild the current view scope. */
 export const inboxReturnHref = (data: InboxList): string => safeInboxReturn(data.returnHref) ?? hrefOf(viewOf(data));
@@ -229,13 +229,18 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
   ];
   const tabs = `<nav class="si-tabs" aria-label="${esc(t(locale, 'buyers.tabs'))}"><p class="sect-head">${esc(t(locale, 'side.views'))}</p>${choices.map((f) =>
     `<a class="si-tab${data.filter === f ? ' on' : ''}"${data.filter === f ? ' aria-current="true"' : ''} href="${esc(hrefOf(view, { filter: f }))}">${solarSvg('sect-ic', VIEW_ICON[f] ?? 'inbox', 20)}<span class="si-tabw">${esc(f === 'pending' && data.expiredCount ? t(locale,'discover.total') : viewWord(locale, f))}</span>${viewCount(data, f) === null ? '' : `<span class="si-tabn">${esc(show.count(locale, viewCount(data, f)!))}</span>`}</a>`).join('')}</nav>`;
+  const short = { personal: 'discover.personal', drafts: 'discover.drafts', expired: 'discover.closed' } as const;
+  const shortcuts = choices.flatMap(f => {
+    if (f !== 'personal' && f !== 'drafts' && f !== 'expired') return [];
+    return [`<a href="${esc(hrefOf(view, {filter:f, q:''}))}"${data.filter === f ? ' aria-current="page"' : ''}>${esc(t(locale, short[f]))} <bdi>${esc(show.count(locale, viewCount(data,f) ?? 0))}</bdi></a>`];
+  }).join('');
   const chooser = `<form class="il-view-form" method="get" action="/app/inbox" data-apply>
       ${hidden('q', view.q)}${hidden('stage', view.stage)}${hidden('lens', view.lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
       <label><span>${esc(t(locale, 'area2.inbox.views'))}</span><select name="filter">${choices.map((f) =>
-        `<option value="${f}"${data.filter === f ? ' selected' : ''}>${esc(f === 'pending' && data.expiredCount ? t(locale,'discover.total') : viewWord(locale, f))}${viewCount(data, f) === null ? '' : ` · ${esc(show.count(locale, viewCount(data, f)!))}`}</option>`).join('')}</select></label>
+        `<option value="${f}"${data.filter === f ? ' selected' : ''}>${esc(f === 'personal' || f === 'expired' || f === 'drafts' ? t(locale,short[f]) : f === 'pending' && data.expiredCount ? t(locale,'discover.allPending') : viewWord(locale, f))}${viewCount(data, f) === null ? '' : ` · ${esc(show.count(locale, viewCount(data, f)!))}`}</option>`).join('')}</select></label>
       <noscript><button class="sp-btn" type="submit">${esc(t(locale, 'verb.apply'))}</button></noscript>
     </form>`;
-  return options.compact ? `<div class="il-views is-compact">${chooser}</div>` : `<div class="il-views">${tabs}${chooser}</div>`;
+  return options.compact ? `<div class="il-views is-compact">${chooser}</div>` : `<div class="il-views">${tabs}${chooser}${shortcuts && !view.q ? `<div class="il-quick">${shortcuts}</div>` : ''}</div>`;
 }
 
 /**
@@ -266,7 +271,7 @@ export function renderInboxRows(data: InboxList, locale: Locale, now: Date, peop
 
 function emptyWords(locale: Locale, data: InboxList, view: View): string {
   const all = deeper(esc(hrefOf(view, { filter: 'all', stage: null, label: null, q: '' })), t(locale, 'area2.inbox.everyone'));
-  const recovery = view.q ? deeper(esc(hrefOf({ ...view, q: '' }, { filter: 'all' })), t(locale, 'buyers.search.clear'))
+  const recovery = view.q ? deeper(esc(hrefOf(view, { q: '', filter: view.originView ?? view.filter })), t(locale, 'buyers.search.clear'))
     : view.stage || view.label || view.channel ? deeper(esc(hrefOf(view, { stage: null, label: null, channel: null })), t(locale, 'area2.inbox.clearFilters')) : all;
   const key: MessageKey = view.q ? 'buyers.search.noneBody' : view.stage ? 'inbox.empty.stage' : view.channel ? 'inbox.empty.channel'
     : data.filter === 'pending' ? 'inbox.empty.allGoodBody'
@@ -290,7 +295,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   const { q, lens } = view;
   // Search deliberately expands to everyone, preserving the selected stage, ranking and label.
   const search = `<form class="si-search" method="get" action="/app/inbox" role="search">
-      <input type="hidden" name="filter" value="all" />${hidden('stage', view.stage)}${hidden('lens', lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
+      <input type="hidden" name="filter" value="all" />${hidden('originView', view.originView ?? view.filter)}${hidden('stage', view.stage)}${hidden('lens', lens === 'value' ? 'value' : null)}${hidden('label', view.label)}${hidden('channel', view.channel)}
       <span class="field-search"><input type="search" name="q" value="${esc(q)}" placeholder="${esc(t(locale, 'buyers.search.placeholder'))}" aria-label="${esc(t(locale, 'buyers.search.label'))}" /></span>
       <button class="sp-btn find-quiet" type="submit">${esc(t(locale, 'verb.search'))}</button>
     </form>`;
@@ -305,7 +310,7 @@ export function renderSplitInbox(data: InboxList, locale: Locale, now: Date, peo
   const order = `<nav class="si-fils si-order" aria-label="${esc(t(locale, 'buyers.lens.label'))}">${(['waiting', 'value'] as const).map((l) => fil(lens === l, hrefOf(view, { lens: l }), esc(t(locale, `buyers.lens.${l}`)))).join('')}</nav>`;
   const labels = (data.labels ?? []).filter((l) => l.buyers > 0 || l.id === view.label);
   const labelFilter = labels.length ? `<nav class="si-fils" aria-label="${esc(t(locale, 'labels.filterLabel'))}">${labels.map((l) => fil(l.id === view.label, hrefOf(view, { label: l.id === view.label ? null : l.id }), `<bdi>${esc(l.name)}</bdi><span class="si-tabn">${esc(show.count(locale, l.buyers))}</span>`)).join('')}</nav>` : '';
-  const found = q ? `<p class="si-found" role="status">${esc(data.conversations.length > 0 ? t(locale, 'buyers.search.found', { q, n: show.quantity(locale, data.page?.total ?? data.conversations.length) }) : t(locale, 'buyers.search.none', { q }))}${data.conversations.length ? ` · <a class="clear" href="${esc(hrefOf({ ...view, q: '' }, { filter: 'all' }))}">${esc(t(locale, 'buyers.search.clear'))}</a>` : ''}</p>` : '';
+  const found = q ? `<p class="si-found" role="status">${esc(data.conversations.length > 0 ? t(locale, 'buyers.search.found', { q, n: show.quantity(locale, data.page?.total ?? data.conversations.length) }) : t(locale, 'buyers.search.none', { q }))}${data.conversations.length ? ` · <a class="clear" href="${esc(hrefOf(view, { q: '', filter: view.originView ?? view.filter }))}">${esc(t(locale, 'buyers.search.clear'))}</a>` : ''}</p>` : '';
   const says = lens === 'value' ? `<p class="si-found">${esc(t(locale, 'buyers.lens.valueSays'))}</p>` : '';
   // Jury fix D18 (IA-23) — Gone quiet is the one place for follow-ups: the people, and a door to the rule.
   const quietRule = data.filter === 'quiet' ? `<p class="si-found si-rule">${esc(t(locale, 'inbox.d18.quietRule', { name: assistantName(locale) }))} <a class="clear" href="${FOLLOW_UPS_HREF}">${esc(t(locale, 'perm.d6.followUps'))}</a></p>` : '';

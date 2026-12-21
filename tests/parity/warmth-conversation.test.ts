@@ -393,7 +393,8 @@ describe('the stylesheet — a wash and a label, never a magenta frame', () => {
 it('keeps an unanswered customer visible even after the channel reply window closes', () => {
   const at = ago(15 * DAY);
   const html = page(detail({ waitingReply: true }, { lastFromThemAt: at, lastMessage: { from: 'buyer', at } }), 'en');
-  expect(strip(html)).toContain('Needs you');
+  expect(stateLine(html)).toContain('Waiting for a new message');
+  expect(stateLine(html)).not.toContain('Needs you');
   expect(strip(html)).toContain('Customer wrote 15 days ago');
   expect(strip(html)).toContain('WhatsApp reply window closed');
   expect(strip(html)).not.toContain('Gone quiet');
@@ -401,6 +402,8 @@ it('keeps an unanswered customer visible even after the channel reply window clo
   expect(html).not.toContain('Waiting for your reply');
   const recent = ago(60_000);
   const open = page(detail({ waitingReply:true }, {lastFromThemAt:recent, lastMessage:{from:'buyer',at:recent}}), 'en');
+  expect(stateLine(open)).toContain('Needs you');
+  expect(stateLine(open)).not.toContain('Waiting for a new message');
   expect(open).toContain('Waiting for your reply');
   expect(open).not.toContain('Window closed. Wait for a new message.');
   expect(html).toContain('Private team note');

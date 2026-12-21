@@ -115,7 +115,8 @@ export function foldText(s: string): string {
 }
 
 const synonyms = (locale: Locale, id: string): string[] =>
-  t(locale, `ss.syn.${id}` as MessageKey).split(',').map(foldText).filter(Boolean);
+  [t(locale, `ss.syn.${id}` as MessageKey), ...(id === 'prices' ? [t(locale,'discover.priceWords')] : [])]
+    .flatMap(terms => terms.split(',')).map(foldText).filter(Boolean);
 
 /** The places a query finds, best first: a label that begins with it, then a label holding it, then another word. */
 export function searchSettings(locale: Locale, query: string, shown?: ReadonlySet<string>): readonly Entry[] {

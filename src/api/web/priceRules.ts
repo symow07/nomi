@@ -437,11 +437,11 @@ export async function saveShopRule(
  * as imports. Older percentage-only forms are still accepted.
  */
 export async function saveShopProductRule(
-  db: Db, businessIdRaw: string, actor: string, input: { readonly productId: string; readonly pct: string | undefined; readonly minimum?: string | undefined },
+  db: Db, businessIdRaw: string, actor: string, input: { readonly productId: string; readonly pct: string | undefined; readonly minimum?: string | undefined; readonly allowIncrease?: boolean },
 ): Promise<SaveRulesResult> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok || !PRODUCT_ID.test(input.productId)) return { ok: false, errors: { maxDiscountPct: 'missing' } };
-  // Older forms submit a percentage. A money edit is authoritative, including on an unchanged save.
+  // Older forms submit a percentage. Money edits preserve a stricter cap unless explicitly allowed.
   if (input.minimum !== undefined) {
     if (typeof input.minimum !== 'string' || input.minimum.length > 24) return { ok:false, errors:{floor:'not_a_number'} };
     const typed = input.minimum;
@@ -459,7 +459,9 @@ export async function saveShopProductRule(
       const list = decimal(row.price);
       const unchanged = row.previous && compareDecimal(decimal(row.previous), floor) === 0;
       const pct = divDecimal(mulDecimal(subDecimal(list, floor), decimal('100')), list, 2);
-      const max = unchanged && row.max ? decimal(row.max) : pct;
+      // A lower floor is not permission to relax a separate discount limit.
+      const prior = row.max ? decimal(row.max) : null;
+      const max = prior && (unchanged || (!input.allowIncrease && compareDecimal(prior, pct) < 0)) ? prior : pct;
       // Keep an independently configured approval threshold when changing the floor.
       const ask = row.ask && row.max && (unchanged || compareDecimal(decimal(row.ask), decimal(row.max)) < 0)
         && compareDecimal(decimal(row.ask), max) < 0 ? decimal(row.ask) : max;
@@ -821,21 +823,24 @@ function renderShopPrices(
     // A single group of three decimal digits is ambiguous to the typed-money parser.
     const stored = (p.own?.floor.amount ?? '').replace(/\.\d{3}$/, digits => digits + '0');
     const minimum = bad ? shopError?.minimum ?? '' : stored;
+    const parsed = bad ? readTypedAmount(minimum) : null;
+    const invalidFormat = !parsed || parsed === 'ambiguous' || compareDecimal(roundDecimal(parsed, 4), parsed) !== 0;
     const moneyForm = p.listPrice ? `<form method="post" action="${PRICES_PATH}/product" class="pform pr-own" data-ap-src="${MINIMUM_JS}">
       <input type="hidden" name="productId" value="${esc(p.productId)}" />
       <label class="pq"><span>${esc(t(locale, 'discover.floor'))} (${esc(p.listPrice.currency)})</span>
         <input name="minimum" data-list-price="${esc(p.listPrice.amount)}" data-current="${esc(stored)}" data-rate="${p.own?.maxDiscountPct ?? ''}" inputmode="decimal" required maxlength="24" value="${esc(minimum)}"${bad ? ' aria-invalid="true" aria-describedby="minimum-error" autofocus' : ''} />
       </label>
-      ${bad ? `<p class="perr" role="alert" id="minimum-error">${esc(t(locale,'discover.range',{price:show.money(locale,p.listPrice)}))}</p>` : ''}
+      ${bad ? `<p class="perr" role="alert" id="minimum-error">${esc(invalidFormat ? t(locale,'discover.format') : t(locale,'discover.range',{price:show.money(locale,p.listPrice)}))}</p>` : ''}
       <p class="fdesc">${esc(t(locale,'discover.explain',{name}))}</p>
-      <p class="fdesc">${esc(t(locale,'prices.d13.differ.q'))} · <output data-preview-rate>${p.own && !bad ? esc(pct(p.own.maxDiscountPct)) : '—'}</output></p>
+      ${p.own ? `<label><input type="checkbox" name="allowIncrease" value="yes" /> ${esc(t(locale,'discover.raise'))}</label>` : ''}
+      <p class="fdesc">${esc(t(locale,'discover.after'))} · <output data-preview-rate>${p.own && !bad ? esc(pct(p.own.maxDiscountPct)) : '—'}</output></p>
       <div class="acts"><button class="btn send" type="submit">${esc(t(locale,'prices.save'))}</button>
         <a class="deeper" href="/app/products/${esc(p.productId)}">${esc(t(locale,'prices.close'))}</a></div>
     </form>` : deeper(`/app/products/${p.productId}`, t(locale,'nav.products'));
 
     return `<li class="row lines pr-differ" id="${esc(anchor)}">
       <div class="pr-name"><b><bdi>${esc(label)}</bdi></b>${p.listPrice ? ` <span class="muted"><bdi>${esc(show.money(locale, p.listPrice))}</bdi></span>` : ''}</div>
-      <p class="fdesc">${p.own ? esc(productSentence(p)) : esc(t(locale,'product.head.floorNone'))}</p>
+      <p class="fdesc">${open && p.own ? esc(t(locale,'discover.current')) + ' · ' : ''}${p.own ? esc(productSentence(p)) : esc(t(locale,'product.head.floorNone'))}</p>
       ${open ? moneyForm : `<a class="deeper pr-door" href="${PRICES_PATH}?product=${encodeURIComponent(p.productId)}#${esc(anchor)}">${esc(t(locale, 'prices.d13.change'))}${GO}</a>`}
     </li>`;
   };

@@ -43,6 +43,22 @@ try {
         assert(await page.locator('.fc-tabrow').evaluate(el =>
           document.documentElement.scrollWidth <= innerWidth && el.scrollWidth <= el.clientWidth + 1), value);
         assert(await page.locator('.shop-setup .today-next a').count() >= 2, value);
+        if (value === 'ar') {
+          // Exercise every possible peak position independently of the current hour.
+          const chart = page.locator('.fc-cols:visible').first();
+          assert(await chart.evaluate(el => {
+            const tag = el.querySelector('.fc-peak');
+            if (!tag) return false;
+            const slots = [...el.querySelectorAll('li')];
+            return slots.every(slot => {
+              tag.parentElement.classList.remove('is-peak');
+              slot.classList.add('is-peak');
+              slot.append(tag);
+              const box = tag.getBoundingClientRect();
+              return box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth;
+            });
+          }));
+        }
       }
       await page.setViewportSize({ width, height: 844 });
     }
@@ -105,6 +121,8 @@ try {
     const own = page.locator('.pr-own');
     const minimum = own.locator('[name=minimum]');
     await minimum.waitFor();
+    const previewReady = () => own.locator('[data-preview-ready="true"]').waitFor();
+    await previewReady();
     assert.equal(await minimum.inputValue(), '');
     assert(await minimum.evaluate(el => el.closest('[id]').id === location.hash.slice(1)));
     // Stored decimal prices have a known separator. Typed amounts with two plausible readings do not.
@@ -119,12 +137,39 @@ try {
     await own.locator('[type=submit]').click();
     await page.locator('#minimum-error').waitFor();
     assert.equal(await minimum.inputValue(), '13');
+    await previewReady();
     await minimum.fill('10.32');
     assert.equal(await own.locator('[data-preview-rate]').innerText(), '14%');
     assert.equal(await page.locator('.pr-switch').count(), 0);
     await Promise.all([page.waitForNavigation(), own.locator('[type=submit]').click()]);
     await page.reload();
     assert.equal(await minimum.inputValue(), '10.32');
+    await minimum.fill('9.876');
+    await own.locator('[type=submit]').click();
+    assert.match(await page.locator('#minimum-error').innerText(), /9.88 or 9,88/);
+    await previewReady();
+    await minimum.fill('9');
+    const rate = own.locator('[data-preview-rate]');
+    assert.equal(await rate.innerText(), '14%');
+    const permission = own.locator('[name=allowIncrease]');
+    await permission.check();
+    assert.equal(await rate.innerText(), '25%');
+    await permission.uncheck();
+    for (const value of ['9', '10.32']) {
+      await previewReady();
+      await minimum.fill(value);
+      assert.equal(await rate.innerText(), '14%');
+      await Promise.all([page.waitForNavigation(), own.locator('[type=submit]').click()]);
+      await page.reload();
+      assert.equal(await minimum.inputValue(), value);
+      assert.equal(await rate.innerText(), '14%');
+    }
+    for (const term of ['edit price', 'change price']) {
+      await go('/app/search?q=' + encodeURIComponent(term));
+      assert(await page.getByRole('link',{name:/Edit a product price/}).isVisible());
+      assert(await page.locator('main a[href="/app/assistant/prices"]').first().isVisible());
+      assert.equal(await page.locator('main').getByText('Plan and billing',{exact:true}).count(), 0);
+    }
     assert.deepEqual(errors, []);
     await context.close();
     console.log(width, 'Today, product search, import, variants, price limits passed');

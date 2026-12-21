@@ -151,7 +151,10 @@ d('Jury fix D13 · the Prices page (requires DATABASE_URL)', () => {
     expect(await policy(SHOP, ids[`${SHOP}:mask`]!)).toEqual({ floor: '15.0000', max: '0.00', ask: '0.00' });
     let html = (await get(SHOP, `/app/assistant/prices?product=${ids[`${SHOP}:mask`]}`)).body;
     expect(html).toContain('Never discounted');
-    expect(html).toContain('Most that may come off this product, in percent');
+    expect(html).toContain('Current rule · Never discounted');
+    expect(html).toContain('Maximum discount after saving · <output data-preview-rate>0%</output>');
+    expect(html).toContain('name="allowIncrease" value="yes"');
+    expect(html).not.toMatch(/name="allowIncrease"[^>]*checked/);
     const back = await post(SHOP, '/app/assistant/prices/shop', { mode: 'upTo', pct: '10', align: ids[`${SHOP}:mask`]! });
     expect(flashSaid(back, SECRET)).toBe('Saved. Those products follow the rule above now.');
     expect(await policy(SHOP, ids[`${SHOP}:mask`]!)).toEqual({ floor: '13.5000', max: '10.00', ask: '10.00' });
@@ -194,6 +197,14 @@ d('Jury fix D13 · the Prices page (requires DATABASE_URL)', () => {
     expect(editor.body).not.toContain('action="/app/assistant/prices/shop"');
     expect((await savePriceRules(db, SHOP, 'test', {productId, floor:'21', maxDiscountPct:'10', askAbovePct:'4'})).ok).toBe(true);
     const original = await policy(SHOP, productId);
+    // Lowering the minimum must not silently grant a higher discount, even on a round trip.
+    expect((await post(SHOP,path,{productId,minimum:'18'})).statusCode).toBe(302);
+    expect(await policy(SHOP,productId)).toEqual({floor:'18.0000',max:'10.00',ask:'4.00'});
+    expect((await post(SHOP,path,{productId,minimum:'21'})).statusCode).toBe(302);
+    expect(await policy(SHOP,productId)).toEqual(original);
+    expect((await post(SHOP,path,{productId,minimum:'18',allowIncrease:'yes'})).statusCode).toBe(302);
+    expect(await policy(SHOP,productId)).toEqual({floor:'18.0000',max:'25.00',ask:'4.00'});
+    expect((await savePriceRules(db, SHOP, 'test', {productId, floor:'21', maxDiscountPct:'10', askAbovePct:'4'})).ok).toBe(true);
     for (const minimum of ['0', '25', '1,000', '-1', 'bad', '0.00001']) {
       expect((await post(SHOP,path,{productId,minimum})).statusCode).toBe(400);
     }

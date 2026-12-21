@@ -221,6 +221,7 @@ export type ConversationSummary = {
 
 export type InboxList = {
   /** Validated list URL, including the current cursor, for presentation-only return links. */
+  readonly originView?: InboxFilter;
   readonly returnHref?: string;
   readonly filter: InboxFilter;
   /** G12 — how many this reader is holding. Absent viewer = 0. */
@@ -1537,6 +1538,7 @@ export const buyersHref = (o: {
   /** Jury fix C3 — the Inbox's channel filter. */
   readonly channel?: InboxChannel | null | undefined;
   /** The restyled Inbox opens on "Needs you" while someone waits, so "Everyone" has to say so. */
+  readonly originView?: InboxFilter | undefined;
   readonly explicit?: boolean;
 }): string => {
   const typed = (v: string): string => v
@@ -1544,6 +1546,7 @@ export const buyersHref = (o: {
     .replace(/\s/g, '+');
   const parts = [
     o.filter && (o.filter !== 'all' || o.explicit) ? `filter=${o.filter}` : '',
+    o.q && o.filter === 'all' && o.originView ? `originView=${o.originView}` : '',
     o.stage ? `stage=${o.stage}` : '',
     o.channel ? `channel=${o.channel}` : '',
     o.lens === 'value' ? 'lens=value' : '',
@@ -1901,7 +1904,7 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       if (d.quiet) {
         return `<div class="card takeover dock is-quiet"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'conv.quiet.until', { when: show.shortWhen(locale, d.quiet.until, now) }))}</span></p>${last}</div><form method="post" action="/app/inbox/${cid}/unquiet" class="inline"><button class="btn ghost" type="submit" title="${esc(t(locale, 'conv.quiet.hint'))}">${esc(t(locale, 'conv.quiet.lift'))}</button></form>${takeBtn}</div>`;
       }
-      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(assistantStatus(d, locale, now))}</span></p>${last}</div>${takeBtn}</div>`;
+      return `<div class="card takeover dock"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(assistantStatus(d, locale, now))}</span></p>${d.waitingReply && (replyDeadline(d)?.getTime() ?? Infinity) <= now.getTime() ? `<small>${esc(t(locale,'discover.assignment'))}</small>` : ''}${last}</div>${takeBtn}</div>`;
     case 'WAITING_HUMAN':
       return `<div class="card takeover warn"><span class="pill warn">${esc(t(locale, 'takeover.status.waiting'))}</span>${reasons}${brief}${last}${takeBtn}${handToForm}</div>`;
     case 'OWNER_CONTROLLED':
@@ -2614,7 +2617,11 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
    */
   const reviewOnly = play.kind === 'needs' && row.awaitingReview && !row.orderWaiting && !row.deletionWaiting && d.ownership === 'AI';
   const quietSince = play.kind === 'quiet' ? t(locale, 'catchup.state.quietSince', { date: show.date(locale, play.since) }) : '';
-  const pill = reviewOnly ? ''
+  const until = replyDeadline(d);
+  const left = until && until > now ? until.getTime() - now.getTime() : null;
+  const waitingForMessage = until && left === null && d.waitingReply && !row.orderWaiting && !row.deletionWaiting && !row.awaitingReview;
+  const pill = waitingForMessage ? `<span class="pill">${esc(t(locale,'discover.wait'))}</span>`
+    : reviewOnly ? ''
     : play.kind === 'needs' ? `<span class="pill warn">${esc(t(locale, 'inbox.filter.pending'))}</span>`
     : play.kind === 'quiet' && d.ownership === 'AI' && c ? `<span class="pill" title="${esc(quietSince)}">${esc(t(locale, 'catchup.state.quiet'))}</span>`
     : d.ownership === 'AI' && c && d.status !== 'paused' && (play.kind === 'ordered' || play.kind === 'quoted' || play.kind === 'talking' || play.kind === 'none') ? ''
@@ -2668,8 +2675,6 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     ? brandSvg('cu-ch-i', ch, 14, `-cu-${ch}`) : ch === 'tiktok_shop' ? brandSvg('cu-ch-i', 'tiktok', 14, '-cu-tiktok_shop') : ch === 'email' ? icon('email', 'cu-ch-i') : ch === 'web_chat' ? icon('ch-chat', 'cu-ch-i') : '';
   const badge = c && chLogo ? `<span class="cu-ch" title="${esc(chName)}">${chLogo}<span class="sr">${esc(chName)}</span></span>` : '';
   const place = countryName(locale, d.country ?? null);
-  const until = replyDeadline(d);
-  const left = until && until > now ? until.getTime() - now.getTime() : null;
   const fact = (cls: string, mark: string, words: string, title = ''): string =>
     `<span class="cu-fact ${cls}"${title ? ` title="${esc(title)}"` : ''}>${mark}<span>${words}</span></span>`;
   const facts = [
@@ -2690,7 +2695,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
         ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)} <span class="cu-details">${esc(t(locale, 'panel.fileDoor'))}</span></a>`
         : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>
       ${/* Where things stand, "with a different color" (the owner, 2026-11-30), first in the row of facts. */ ''}${stateHtml || facts
-        ? `<div class="cu-line" data-play="${esc(play.kind)}">${stateHtml}${facts}</div>` : ''}
+        ? `<div class="cu-line" data-play="${waitingForMessage ? 'expired' : esc(play.kind)}">${stateHtml}${facts}</div>` : ''}
       ${whoLine}${sendingMarkHere(locale)}
     </header>`;
 }
