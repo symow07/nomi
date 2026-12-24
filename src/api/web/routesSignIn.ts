@@ -386,7 +386,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     return signIn(reply, deps.businessId, person);
   });
 
-  /** CHOOSE YOUR PASSWORD, from the link tools/add-login.mjs prints. */
+  /** Password setup links may be fetched by preview bots. Consume the token once on save, never on GET. */
   const quietDoor = { logLevel: 'warn' } as const;
   const setupLinkOf = async (raw: unknown): Promise<{ token: string; email: string } | null> => {
     const token = typeof raw === 'string' ? raw.trim() : '';
@@ -401,8 +401,9 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       .send(setPasswordPage({ locale, path: '/login/set-password', passwordMin: PASSWORD_MIN,
         passwordMax: PASSWORD_MAX, link, problem, recoveryOn, contact: deps.legalContact ?? null }));
 
-  /** PWR2 — the link the page was opened with, held for this one address (HttpOnly, an hour), so that switching
-   * language — through `/locale`, which comes back here without the token — still finds it. */
+  /** PWR2 — the link the page was opened with, held for this one address (HttpOnly, an hour), so that
+   * switching language — through `/locale`, which comes back here without the token — still finds it. The
+   * token itself stays out of everything the page links to. Spent or gone, it is forgotten. */
   const SETLINK_COOKIE = 'yf_setlink';
   const keepSetLink = (reply: FastifyReply, token: string | null) =>
     writeCookie(reply, SETLINK_COOKIE, token ?? '', { path: '/login/set-password', maxAgeSec: token ? 3600 : 0 });
@@ -500,7 +501,9 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       const link = `${(deps.publicBaseUrl ?? '').replace(/\/+$/, '')}/login/set-password?t=${token}&l=${locale}`;
       const mailed = await codeMail!.send({
         to, locale, subject: mailT(locale, 'forgot.mail.subject'),
-        // PWR2 — a mail is not a page: the catalogue's plain sentence (`mailT`).
+        // PWR2 — a mail is not a page: the catalogue's plain sentence (`mailT`). The address alone is
+        // isolated inside an Arabic sentence; the link stays bare on its own line — a mark around it would
+        // be taken into the address by a mail program that makes it a link, and spoil the token.
         text: mailT(locale, 'forgot.mail.body', { email: show.isolate(locale, to), link, minutes: RECOVERY_MINUTES }),
       }).catch(() => ({ ok: false as const, error: 'unreachable' }));
       // A fixed phrase per way tried — never the address, never the link.

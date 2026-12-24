@@ -2,7 +2,9 @@ import type { ChannelAdapter, MailMessage, SendResult } from '../contract.js';
 import type { ChannelEvent } from '../whatsapp/parse.js';
 import type { MailTransport } from './transport.js';
 
-/** C4.a — e-mail behind the same contract every other channel is behind. */
+/** Replies and delivery events use separate signed webhooks at /hooks/email/inbound and /hooks/email. Resolve
+ * the workspace from the original send. Reject generic webhook handling here and require a subject for
+ * outgoing mail. */
 export function emailAdapter(deps: { readonly transport: MailTransport }): ChannelAdapter {
   return {
     kind: 'email',

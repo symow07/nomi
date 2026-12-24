@@ -1,3 +1,13 @@
+/**
+ * 0167 — is production running what `main` has had for more than an hour? (the owner, 2026-10-15: "reports when they
+ * diverge for more than an hour"). Pure: the rule only. The look itself is src/pipeline/deployWatch.ts.
+ *
+ * THE CLOCK STARTS AT THE OLDEST MERGE PRODUCTION LACKS (the owner, 2026-10-16). It first started at main's newest
+ * commit, and every new merge restarted it: merges arriving less than an hour apart — what an active day looks like —
+ * postponed the alarm for as long as they kept coming. Now a merge that has not arrived after the grace is the alarm,
+ * however many merges follow it. The outside watcher (tools/deploy-drift.mjs) keeps the same rule.
+ */
+
 /** A merge that has not arrived after this long is an alarm. Railway's builds here have taken up to half an hour. */
 export const DEPLOY_GRACE_MS = 60 * 60_000;
 

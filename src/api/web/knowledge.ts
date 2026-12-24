@@ -14,7 +14,9 @@ import { flashBanner, type Flash } from './flash.js';
 import { GO } from './icons.js';
 import { rowSwitch } from './settingsPage.js';
 
-/** Corrections archive the old product knowledge row and add an owner correction. */
+/** Corrections archive the old product knowledge row and add an owner correction. Certifications grant
+ * permission to make claims, so they belong in claims_policy. Show them here, but keep editing in the
+ * business settings. */
 
 /** Where the certifications are switched on and off: My business › What you promise customers. */
 export const CERTS_HOME = '/app/assistant/promises';

@@ -425,7 +425,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
     // The one number that matters later: on how many turns she would have been right about ALL of it.
     ownUnderstanding = { own, agrees, onEverything: agreesOnEverything(agrees) };
 
-    // The model may hallucinate a product id.
+    // The model may hallucinate a product id. A candidate is only real if WE
+    // retrieved it for this tenant, or it is already the conversation's product.
     const c = analysis.intent.productCandidate;
     if (
       c &&
@@ -1013,6 +1014,12 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       if (orderCtx === null && asksOrderStatus(req.text)) {
         // by buyer: his order was confirmed in a conversation that closed, and this question is in a new one.
         const order = await tenant.orders.latestForClient(state.clientId);
+        /*
+         * B12 (jury fix, 0256) — ANSWERED FROM A STAGE THAT IS STILL TRUE, OR BY A PERSON. With no order of this
+         * customer's on record (and no store order verified above), or a stage last set more days ago than the
+         * business allows (`businesses.order_stale_days`, 7 by default, set on Promises), nothing on record can
+         * answer it: the turn becomes a hand-off below (`order_status_unknown`), and no model is asked.
+         */
         const fresh = order !== null && !orderStageStale(order.update.at, ports.now(), await tenant.orderStaleDays());
         // Rule 179 — nothing on record, and the store's orders can be looked up: the customer is asked for the order
         // number and its e-mail, which they have, rather than handed to a person for what they can check themselves.
@@ -1225,7 +1232,8 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         // are exactly as binding as prices, and default-deny against claims_policy. (Priority 4)
         const claimed = guardClaims({ reply: guarded.value, policy: claimsPolicy });
         if (!claimed.ok) { guardViolations++; lastViolation = null; bankRefused.push({ text: w.reply, why: 'claims' }); continue; }
-        // and the words she has forbidden.
+        // M37.5 — and the words she has forbidden. Runs beside the other two guards, in the same retry loop,
+        // for the same reason: a regeneration is cheap and an insult in writing is not.
         const clean = guardForbidden({ reply: claimed.value, ownerTerms: forbiddenTerms });
         if (!clean.ok) {
           guardViolations++;
@@ -1650,8 +1658,17 @@ export async function commitTurn(
     quoteId = rec.quoteId;
     await tenant.events.append(req.conversationId, 'quote_computed', { quoteId });
 
-    /** EVERY QUOTE SHE SENDS CARRIES A LINK, which is the first line of M35 and was never true: the owner had to
-     * tap a button afterwards and was then shown a relative path she could not send. */
+    /**
+     * G11 — EVERY QUOTE SHE SENDS CARRIES A LINK, which is the first line of
+     * M35 and was never true: the owner had to tap a button afterwards and
+     * was then shown a relative path she could not send.
+     *
+     * Minted in THIS transaction (the quote it proves is not visible outside
+     * it yet), and appended AFTER the guards on purpose: a token's digits are
+     * not sourced figures and a segment like `-FOB-` is not an authorised
+     * claim, so a link inside the guarded text would be refused by the very
+     * rules that make the text safe.
+     */
     if (reply !== null && ports.publicBaseUrl) {
       const issued = await tenant.proofs.issue(quoteId);
       const url = issued && proofUrl(ports.publicBaseUrl, issued.token);
@@ -2025,7 +2042,7 @@ export async function commitTurn(
         // B3 — and which of her taught prices the list no longer holds.
         ...(r.staleTaughtPrices.length ? { stalePrices: r.staleTaughtPrices } : {}),
         // …and when what kept stopping her was the identity guard: a claim to be human, or a buyer's direct
-        // question she did not answer.
+        // question she did not answer. The owner should know this happened; it is not an ordinary retry.
         ...(r.identityViolation
           ? { identity: { kind: r.identityViolation.kind, phrase: r.identityViolation.phrase } } : {}),
         ...(disclosureInstead ? { disclosureSent: true } : {}),

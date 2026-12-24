@@ -116,7 +116,6 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   reports: 'chart-2', team: 'users-group-two-rounded', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
 
-/** A rail entry's drawing. */
 export const navGlyph = (id: string): string => id === 'ask' ? copilotMark(28, 'ni cm') : railIcon(NAV_ICON[id] ?? 'home-2');
 
 
@@ -155,7 +154,9 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
   { hub: '/app/products', routes: ['/app/products/add', '/app/products/whatsapp', '/app/payments/stripe'] },
-  // C4.b — follow-ups are written for the people on her list, so they are reached from it.
+  // C4.b — follow-ups are written for the people on her list, so they are reached from it. Writing and
+  // suppression remain per-contact workflows requiring an identity, not bare hub doors. Their canonical and
+  // legacy route guards are covered by outreach-area and command integration tests.
   { hub: '/app/customers/outreach', routes: ['/app/customers/outreach/sequences', '/app/customers/outreach/find'], outreach: true },
   // The navigation block: Reports is its own area; the older address of its first page is still reached from it.
   { hub: '/app/results', routes: ['/app/analytics', '/app/results/month', '/app/onboarding/activity'] },
@@ -194,7 +195,6 @@ export const isExportRoute = (url: string): boolean => under(EXPORT_PREFIXES, ur
 export const MOROCCAN_BOOKS_PREFIXES: readonly string[] = ['/app/books/fec', '/app/books/reports/fec', '/app/books/chart/cgnc'];
 export const isMoroccanBooksRoute = (url: string): boolean => under(MOROCCAN_BOOKS_PREFIXES, url);
 
-/** The one "go deeper" link. */
 /**
  * Phase 5 / 6 — something at work, said in place: what is happening and three
  * dots that breathe (still for a reader who asked for less motion); a polite
@@ -529,7 +529,19 @@ export const LANGMENU_CSS = `  .langmenu { position:relative; margin:0; padding:
   @media (max-width: 22rem) { .langmenu .lm-label { display:none; } }
 `;
 
-/** The stylesheet holds NO literal colour and NO literal type size. */
+/**
+ * The stylesheet holds NO literal colour and NO literal type size. Every one is
+ * `var(--…)`, emitted by `cssVariables()` from `DESIGN_TOKENS`. This file used
+ * to hand-write all of them, which is how the product shipped 15px/1.5 in cold
+ * blue-grey while the token file described 17px/1.6 on warm paper, and how
+ * `design-system.test.ts` asserted `base >= 16` and passed for months.
+ *
+ * Tints are `--color-*-wash` / `--color-*-line` tokens, not `color-mix(… 12% …)`:
+ * the owner surface bans the `%` character in rendered HTML, and a CSS
+ * percentage trips that rule exactly as a fake metric would. If you need a
+ * colour that is not here, add it to `DESIGN_TOKENS.color` — it becomes a
+ * variable on its own, with no edit to the emitter.
+ */
 /** The face's rules (faces.ts), drawn in the shell's sheet and, from here, on the one public page that shows a face
  * (the site's example, w4-public-03), so the class is defined once. */
 export const FACE_CSS = `  .face { position:relative; display:inline-grid; place-items:center; flex:none; overflow:hidden;
@@ -3127,6 +3139,10 @@ export function hubFor(path: string, active: string): string {
     // Jury fix E5–E7: the rail's three utilities.
     ['search', ['/app/search']], ['alerts', ['/app/alerts']], ['help', ['/app/help']],
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
+    // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
+    // live (a checklist), and the older addresses of Review and Activity.
+    // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
+    // Rule 158 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
     ['settings', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready',

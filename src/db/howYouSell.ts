@@ -8,7 +8,9 @@ import {
   ALL_QUESTIONS, isQuestion, type Answer, type Line, type Question, type SellingState,
 } from '../core/owner/howYouSell.js';
 
-/** HS (0096) — where the owner is in "How you sell", what is in force, and the one writer of the lines she ticked. */
+/** HS (0096) — where the owner is in "How you sell", what is in force, and the one writer of the lines she
+ * ticked. Every write happens in the caller's transaction; each line goes to the table that already holds
+ * that fact, with that table's own audit trail, and one `how_you_sell_saved` row names them. */
 
 export type Progress = Readonly<Partial<Record<Question, { readonly state: 'draft' | 'answered' | 'skipped'; readonly answer: Answer | null }>>>;
 

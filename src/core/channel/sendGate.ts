@@ -37,7 +37,9 @@ export type GateInput = {
   readonly paused: boolean;
   /** Current 24h-window plan for this conversation (window.ts). */
   readonly windowPlan: SendPlan;
-  /** the channel is in pilot mode, so the allowlist is enforced. */
+  /** M18.2 — the channel is in pilot mode, so the allowlist is enforced.
+   *  Absent is treated as TRUE (fail-closed): a caller that forgets to pass
+   *  pilot state gets the safe behaviour, not the permissive one. */
   readonly pilotMode?: boolean;
   /** whether THIS recipient is on the tenant's active allowlist. */
   readonly recipientAllowed?: boolean;
@@ -298,7 +300,8 @@ export function gateOutbound(g: GateInput): GateDecision {
   return { allow: true, viaTemplate: g.windowPlan.action === 'send_template' };
 }
 
-/** On takeover/pause/revoke: employee-authored queued messages are canceled — not delayed, canceled. */
+/** On takeover/pause/revoke: employee-authored queued messages are canceled — not delayed, canceled.
+ * In-flight ('sending') rows finish their attempt; the gate blocks their retries. */
 export function cancelableOnTakeover(
   rows: readonly (OutboundRow & { readonly origin: 'employee' | 'owner' | 'outreach'; readonly notice?: Notice | null; readonly approved?: boolean })[],
   holder: ConversationOwnership = 'OWNER_CONTROLLED',

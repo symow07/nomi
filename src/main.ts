@@ -487,7 +487,8 @@ function postCaptionReader(cfg: {
   };
 }
 
-/** WA — a business's own WhatsApp number fetches its own photos and voice notes, with its own token. */
+/** WA — a business's own WhatsApp number fetches its own photos and voice notes, with its own token. Null
+ * when it has none, or the token needs attention: the installation's fetchers serve, as before. */
 function ownMediaReader(cfg: {
   readonly credentialKey: Buffer; readonly appSecret: string; readonly graphVersion: string;
   readonly fetchImpl?: FetchLike | undefined;
@@ -636,7 +637,9 @@ export async function buildProduction(
   // and tests (which connect as the admin role on purpose) are unaffected.
   await assertSafeRuntimeRole(db, { production: process.env['NODE_ENV'] === 'production' });
 
-  // Release hardening — refuse to serve on a STALE schema.
+  // Release hardening — refuse to serve on a STALE schema. `select 1` succeeds on the old schema, so a
+  // version gap used to deploy green and only surface when the send path touched a column that was not there
+  // yet. Ahead is fine (migrations are additive, ADR-0007) — that is what keeps rollback safe.
   await assertSchemaCurrent(db, { production: process.env['NODE_ENV'] === 'production' });
 
   // J3 (0263) — the trial's clock waits for Meta: Instagram and Messenger start it from the day Meta approved Nomi's
@@ -650,7 +653,13 @@ export async function buildProduction(
     (e: unknown) => { console.error('know-how: the vault could not be brought up to date:', loggableMessage(e instanceof Error ? e.message : String(e))); },
   );
 
-  // WHOSE factory is this?
+  // M23 — WHOSE factory is this? PILOT_BUSINESS_ID decides which business every
+  // owner surface reads, and it defaults to the DEMO id, which exists only in a
+  // seeded development database. On live production the sole business was the
+  // practice sandbox, so the owner was going to land on an absent tenant (loud:
+  // the first product dies on a foreign key) or inside the sandbox itself
+  // (silent: it all works, into the space whose reset archives conversations).
+  // Neither shows on /health. Refuse, as with role and schema.
   const PILOT_BUSINESS_ID = process.env['PILOT_BUSINESS_ID'] ?? DEMO_PILOT_BUSINESS_ID;
   const SANDBOX_ID = process.env['SANDBOX_BUSINESS_ID'] ?? SANDBOX_BUSINESS_ID;
   await assertPilotTenant(db, {
@@ -753,7 +762,15 @@ export async function buildProduction(
   if (!botCheck && signupModeFrom(process.env['SIGNUP_MODE']) === 'open') {
     console.warn('SIGNUP_MODE=open needs a bot check (BOT_CHECK_PROVIDER, BOT_CHECK_SITE_KEY, BOT_CHECK_SECRET): until one is set, sign-up reads as invite.');
   }
-  /** Instagram and Messenger, when this installation has a Page. */
+  /**
+   * C9 — Instagram and Messenger, when this installation has a Page.
+   *
+   * Both ride the Meta app that WhatsApp already uses: the same app secret
+   * signs their webhooks, and one Page access token authorises the Page and the
+   * Instagram account connected to it. Absent, they are simply not built, and
+   * the channels page says they are not connected — the same honest absence as
+   * a missing mail app.
+   */
   const pageToken = process.env['META_PAGE_ACCESS_TOKEN']?.trim();
   const pageId = process.env['META_PAGE_ID']?.trim();
   const igAccountId = process.env['META_IG_ACCOUNT_ID']?.trim();
@@ -820,13 +837,15 @@ export async function buildProduction(
   /** S7 — Telegram: Nomi's one bot for every business (the owner's choice, 2026-10-22), from the environment, and
    * only while the privacy page names Telegram (D18). A business turns it on and shares its own start link. */
   const telegramBot = recipientNamed('telegram') ? telegramFrom(process.env, overrides?.telegramFetch) : null;
-  /** TikTok direct messages (docs/guides/TIKTOK-CHANNEL.md, surface A): the installation's developer app, from the
-   * environment, and only while the privacy page names TikTok (D18). */
+  /** 0215 — TikTok direct messages (docs/guides/TIKTOK-CHANNEL.md, surface A): the installation's developer
+   * app, from the environment, and only while the privacy page names TikTok (D18). Each business connects
+   * its own account; the app's secret checks every delivery to /webhook/tiktok. */
   const tiktokApp: TikTokApp | null = overrides?.tiktok?.app ?? (recipientNamed('tiktok') ? tiktokAppFrom(process.env) : null);
   const tiktokFetch: TikTokFetch = overrides?.tiktok?.fetch ?? (fetch as unknown as TikTokFetch);
   const tiktokIngress = tiktokApp ? tiktokIngressAdapter(tiktokApp.appSecret) : null;
-  /** TikTok Shop chat (docs/guides/TIKTOK-CHANNEL.md, surface B): the installation's Partner Center app, from the
-   * environment, and only while the privacy page names TikTok Shop (D18). */
+  /** Rule 201 — TikTok Shop chat (docs/guides/TIKTOK-CHANNEL.md, surface B): the installation's Partner
+   * Center app, from the environment, and only while the privacy page names TikTok Shop (D18). Each business
+   * connects its own shop; the app's key and secret check every delivery to /webhook/tiktok-shop. */
   const tiktokShopApp: TikTokShopApp | null = overrides?.tiktokShop?.app ?? (recipientNamed('tiktokShop') ? tiktokShopAppFrom(process.env) : null);
   const tiktokShopFetch: TikTokShopFetch = overrides?.tiktokShop?.fetch ?? (fetch as unknown as TikTokShopFetch);
   const tiktokShopIngress = tiktokShopApp ? tiktokShopIngressAdapter(tiktokShopApp) : null;
@@ -841,7 +860,8 @@ export async function buildProduction(
   ];
 
   const webSessionSecret = createHmac('sha256', cfg.CREDENTIAL_KEY).update('yf-web-session').digest('hex');
-  /** this installation's own OAuth apps. */
+  /** C6 — this installation's own OAuth apps. Each provider needs BOTH its id and its secret; half a pair is
+   * not configured, and says so at boot rather than sending her to a provider page that will refuse the app. */
   const oauthClients = oauthClientsFrom(process.env);
   /**
    * PWR2 — what a mailbox send needs, made HERE, before the deployment-mode
@@ -1334,7 +1354,9 @@ export async function buildProduction(
       if (moved > 0) console.log(`[books] periods: ${moved} lock(s) moved on to keep two current periods open`);
     });
     // 0227 (Block 2 PR 3) — every morning, each workspace with a recurring cost due by its own today gets the cost
-    // PROPOSED on the Spending page (`spending_proposals`), once per due day; the owner posts or skips it.
+    // PROPOSED on the Spending page (`spending_proposals`), once per due day; the owner posts or skips it. Nothing posts here.
+    // 0230 (Block 3 PR 3) — one job per check: the saved cases run against a staged change before it goes live, each
+    // in a rolled-back transaction, each paid for; the owner keeps or reverts on the check's page.
     const checkAnalyzer = overrides?.models?.analyzer ?? anthropicAnalyzer(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
     const checkWriter = overrides?.models?.replyWriter ?? anthropicReplyWriter(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
     await boss.work(QUEUES.caseChecks, async ([job]: { data: { businessId?: string; checkId?: string } }[]) => {
@@ -1465,7 +1487,10 @@ export async function buildProduction(
         })
       : undefined);
 
-  /** Tenant from the channel credential — NEVER from the payload. */
+  /** Tenant from the channel credential — NEVER from the payload.  C9 — by CHANNEL as well as by account id:
+   * one Meta app carries WhatsApp, Instagram and the Page, and the same number-shaped id could in principle
+   * exist on two of them. The credential row says which business owns which account on which channel, and
+   * nothing else is trusted. */
   async function resolveTenant(accountId: string, channel = 'whatsapp'): Promise<BusinessId | null> {
     const r = await sql<{ business_id: string }>`
       select business_id from resolve_tenant(${channel}, ${accountId})
@@ -1578,7 +1603,12 @@ export async function buildProduction(
    */
   const installationNumber = cfg.provider === 'meta' ? (cfg.META_WHATSAPP_PHONE_NUMBER_ID ?? null) : null;
 
-  /** the TikTok adapter for ONE business, from the account it connected itself. */
+  /**
+   * 0215 — the TikTok adapter for ONE business, from the account it connected itself. The grant is opened for the
+   * send and renewed first when its access token has under five minutes left; a renewed grant is kept at once, whole,
+   * before it is used. A grant TikTok refuses (a renewal, or a send it calls a dead token) is recorded once, so the page
+   * asks the owner to connect again — and an account that needs her sends nothing: `channel_unavailable`.
+   */
   const tiktokAdapterFor = (businessId: BusinessId, account: TikTokAccount | null): Partial<Record<string, ChannelAdapter | undefined>> => {
     if (!account || !tiktokApp) return { tiktok: undefined };
     if (account.needsAttention) return { tiktok: undefined };
@@ -2305,15 +2335,24 @@ export async function buildProduction(
       }
     };
 
-  /** the chat page's message: stored once and queued exactly as a webhook's. */
+  /** S7 — the chat page's message: stored once and queued exactly as a webhook's. A page switched off, or a
+   * frozen workspace, takes nothing (`persistEvent` answers 'duplicate' for both, as it does a webhook's). */
   ingestWebChat = async (e: InboundMessageEvent): Promise<'new' | 'duplicate' | 'refused'> => {
     const page = await resolveTenant(e.phoneNumberId, 'web_chat');
     if (!page || await withTenantTx(db, page, (tx) => billingHeld(tx))) return 'refused';
     return persistEvent(e, { text: e.text }, 'web_chat');
   };
 
-  /** which business a Telegram message is for. "/start <code>" (the business's own link) ties the chat to that
-   * business — a handle there, and the newest, so it is the one written to — and is not itself a message. */
+  /**
+   * S7 — which business a Telegram message is for. "/start <code>" (the business's own link) ties the chat to that
+   * business — a handle there, and the newest, so it is the one written to — and is not itself a message. Anything
+   * else goes to the business the chat started last, while it has Telegram on; a chat that started none, to nobody.
+   *
+   * The start is answered by the greeting where its sentence is signed in the buyer's language (greeting.ts), with
+   * the AI disclosure in front — the first message nobody approved (rule 3) — and through the send gate like any of
+   * the assistant's messages. Unsigned, or with no assistant's name to disclose, nothing is said: a known gap waiting
+   * on the signature, not a decision.
+   */
   const routeTelegram = async (e: InboundMessageEvent): Promise<ChannelEvent | null> => {
     const text = (e.text ?? '').trim();
     const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);

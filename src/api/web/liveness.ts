@@ -2,7 +2,8 @@ import { sql } from 'kysely';
 import { type Db, withTenantTx } from '../../db/client.js';
 import type { BusinessId } from '../../core/types/ids.js';
 
-/** is the person behind this session still someone who works here? */
+/** A signed cookie can outlive staff membership. Recheck access against the current workspace before honoring
+ * the session. */
 export type Liveness = {
   /** The person is not archived and the business is active. */
   readonly live: boolean;
@@ -10,7 +11,7 @@ export type Liveness = {
   readonly passwordChangedAt: number | null;
 };
 
-/** and the asking is recorded. */
+/** Set touch only for user activity. A password lookup must not update last-seen time. */
 export async function readLiveness(db: Db, businessId: BusinessId, personId: string, touch = false): Promise<Liveness> {
   return withTenantTx(db, businessId, async (tx) => {
     if (touch) {

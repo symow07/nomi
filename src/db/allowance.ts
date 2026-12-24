@@ -3,8 +3,16 @@ import { withTenantTx, type Db, type Tx } from './client.js';
 import { parseBusinessId } from '../core/types/ids.js';
 import { checkBudget, type Budget, type BudgetVerdict, type Usage } from '../core/budget.js';
 
-/** G3 (0101) — THE DAY'S ALLOWANCE, read once for everyone who asks: the hold (before any model call), the send
- * gate, Today and My business. */
+/**
+ * G3 (0101) — THE DAY'S ALLOWANCE, read once for everyone who asks: the hold
+ * (before any model call), the send gate, Today and My business. The numbers
+ * come from `allowance_today()`, which answers for the transaction's own
+ * business from the workspace that pays — a practice copy spends its owner's
+ * allowance (P5) — and `checkBudget` judges them: one rule.
+ *
+ * A workspace with no budget row has no cap (those made before 0100): its
+ * verdict is always `ok`, and its photos are still counted.
+ */
 
 /** G3 — catalogue photos read a day, per workspace (the plan's cohort cap). */
 export const PHOTO_READS_A_DAY = 20;

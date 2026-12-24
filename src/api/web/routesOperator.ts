@@ -101,7 +101,8 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return `${u.slice(0, 2)}${'•'.repeat(Math.max(1, u.length - 2))}@${dom}`;
   };
 
-  /** Every console page: the session, or the door. */
+  /** Every console page: the session, or the door. A session the database refuses mid-page (it lapsed between
+   * the check and the read) sends the operator back to the door with the cookie cleared. */
   type Ctx = { readonly token: string; readonly me: OperatorSessionRow; readonly now: Date };
   const consolePage = (tab: OpTab | null, title: string, draw: (ctx: Ctx, req: FastifyRequest, reply: FastifyReply) => Promise<string | null>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {

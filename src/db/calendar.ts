@@ -8,7 +8,23 @@ import { addDays, dayKey, dayStart } from '../core/owner/i18n/format.js';
 import { faceVersions } from './faces.js';
 import { PRICE_GIVEN, PRICE_IN_REVIEW } from './quotesGiven.js';
 
-/** the calendar: a timeline over dates the data ALREADY holds. */
+/**
+ * V2 — the calendar: a timeline over dates the data ALREADY holds.
+ *
+ * A view, not a data model. Nothing here writes, schedules or stores; every
+ * entry is one column of one existing row, and carries the row it came from
+ * (`source`), so the page can say where each line is written down. What does
+ * not exist — a promised ship date, a sample deadline — is not shown, and not
+ * estimated: a date on this page is a date somebody recorded (ROADMAP §3, no
+ * invented numbers).
+ *
+ * `conversation_state.last_message_at` is left out on purpose: every message
+ * moves it, so on a calendar it is noise that buries the dates that matter.
+ * The Buyers list already orders by it.
+ *
+ * Every read is inside one `withTenantTx`, and every query also names the
+ * business, so isolation does not rest on a single mechanism.
+ */
 
 // 'yours' (0082): the dates the owner put there — a photo shoot, a trade fair.
 // 'promised' (0083): what a reply that reached them promised, for the day it named.
@@ -359,7 +375,8 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
   for (const e of out) if (e.buyer && !buyers.has(e.buyer.id)) buyers.set(e.buyer.id, e.buyer);
   let buyer: CalendarBuyer | null = q.buyer ? buyers.get(q.buyer) ?? null : null;
   if (q.buyer && !buyer) {
-    // A buyer with nothing in THIS window is still a buyer: the filter holds while she pages.
+    // A buyer with nothing in THIS window is still a buyer: the filter holds while she pages. Read through
+    // RLS, so another tenant's id finds nothing and the filter simply falls away.
     const r = (await sql<{ id: string; buyer: string | null; country: string | null }>`
       select cl.id::text as id, cl.display_name as buyer, cl.country
         from clients cl where cl.business_id = ${bid} and cl.id = ${q.buyer}::uuid`.execute(tx)).rows[0];

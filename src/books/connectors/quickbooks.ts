@@ -180,8 +180,10 @@ const openGrant = (grant: Grant): QboGrant | null => {
 };
 
 export type QboAccess = { readonly source: QboSource; readonly grant: Grant; readonly fresh: boolean };
-/** The connection's access: its access token used again while it has more than five minutes left; refreshed when it
- * does not, or when `force` (a 401 on a token that should have been good). */
+/** The connection's access: its access token used again while it has more than five minutes left; refreshed
+ * when it does not, or when `force` (a 401 on a token that should have been good). A refresh returns a new
+ * grant — Intuit's refresh token changes every 24 hours — which the caller keeps before anything is read
+ * with it. */
 export async function qboAccess(deps: QboDeps, grant: Grant, o: { readonly force?: boolean } = {}): Promise<QboAccess | ConnectRefusal> {
   const g = openGrant(grant);
   if (!g) return refused('revoked');
@@ -192,8 +194,10 @@ export async function qboAccess(deps: QboDeps, grant: Grant, o: { readonly force
   return { source: { accessToken: t.access, realmId: g.realm }, grant: packGrant({ r: t.refresh, realm: g.realm, a: t.access, ae: now + t.expiresIn * 1000 }), fresh: true };
 }
 
-/** R4 (items 2, 4) — one piece of work with the connection's access: the grant kept first whenever it changed; and
- * a 401 on an access token used again is refreshed ONCE and the work retried once. */
+/** R4 (items 2, 4) — one piece of work with the connection's access: the grant kept first whenever it
+ * changed; and a 401 on an access token used again is refreshed ONCE and the work retried once. A refresh
+ * Intuit refuses (invalid_grant: the refresh token expired or was revoked) is `revoked`, and the owner is
+ * asked to connect again. */
 export async function qboWithAccess<T extends { readonly kind: string }>(deps: QboDeps, grant: Grant, keep: (g: Grant) => Promise<void>,
   run: (s: QboSource) => Promise<T>,
   /** Audit batch 3 (B12) — how the access is got: `qboAccess` itself, or the caller's version under the

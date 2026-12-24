@@ -54,7 +54,8 @@ export async function renameAlias(tx: Tx, productId: string, from: string | null
   if (moved === 0) await addAliases(tx, productId, [next]);
 }
 
-/** CH7 — every active product with the names it is found by: its name, its Chinese name, its aliases. */
+/** CH7 — every active product with the names it is found by: its name, its Chinese name, its aliases. Read
+ * inside the tenant's transaction (aliases reach the tenant through their product). */
 export async function catalogueNames(tx: Tx, businessId: string): Promise<CatalogueEntry[]> {
   const rows = (await sql<{ id: string; name: string; name_zh: string | null; aliases: string[] | null }>`
     select p.id::text as id, p.name, p.name_zh,

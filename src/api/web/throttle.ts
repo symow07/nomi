@@ -1,4 +1,14 @@
-/** how often the door may be tried. */
+/**
+ * A1 — how often the door may be tried.
+ *
+ * In memory, per process, and deliberately small. It is the SECOND line: the
+ * first is in the database — five wrong passwords lock that login for fifteen
+ * minutes (0055, `login_record`), which holds across restarts and replicas.
+ * This one stops a stranger from making the process spend a slow hash, or a
+ * new tenant, as fast as it can send requests.
+ *
+ * Sliding window over timestamps; a key that goes quiet is forgotten.
+ */
 export type Throttle = {
   /** Counts this attempt. False when the key has used its allowance. */
   allow(key: string, now: number): boolean;

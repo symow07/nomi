@@ -5,7 +5,16 @@ import { computeQuote, startingQuantity } from '../core/commerce/quote.js';
 import type { NegotiationRule, PriceTier, PricingPolicy, Product, Quote } from '../core/types/commerce.js';
 import type { ProductId } from '../core/types/ids.js';
 
-/** Wow #1: buyer photo → catalog match → quote draft, in seconds. */
+/**
+ * M4 — Wow #1: buyer photo → catalog match → quote draft, in seconds.
+ *
+ * Containment holds for photos exactly as for text: the vision model only
+ * DESCRIBES what it sees; the match can only be a product retrieval returned
+ * from the tenant's own catalog; every number in the quote comes from
+ * computeQuote over SQL rows. Uncertainty degrades honestly: ambiguous →
+ * ask the buyer which one; nothing close → ask for details; media broken →
+ * ask for a resend. All drafts — the owner approves before anything sends.
+ */
 
 /** Match confidence: strong top hit with clear daylight to the runner-up. */
 export const MATCH_MIN_RELEVANCE = 0.45;

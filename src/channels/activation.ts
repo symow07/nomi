@@ -55,7 +55,8 @@ export async function activationPreconditions(
   const [readiness, allowlistCount, chRow, schema] = await Promise.all([
     loadPilotReadiness(db, businessId),
     activeAllowlistCount(db, businessId),
-    // M20.3.1 — the REAL question, not "does a row exist?".
+    // M20.3.1 — the REAL question, not "does a row exist?". A row exists after a
+    // rollback too, which is how a disconnected factory came to read as ready.
     withTenantTx(db, businessId, (tx) =>
       sql<{ status: string | null; cred_active: boolean | null; activated_at: Date | null; disconnected_at: Date | null }>`
         select ch.status, ch.activated_at, ch.disconnected_at,

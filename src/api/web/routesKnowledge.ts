@@ -870,7 +870,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       return said(reply, await say(s0, trySays(localeOf(req), chosen, await practiceProductName(deps.db, live.value))));
     });
 
-    // A situation from the golden set: its customer's words, answered live.
+    // A situation from the golden set: its customer's words, answered live. Jury fix D12 — no longer offered on the
+    // page; kept for the pilot's own runbook and its tests.
     app.post('/app/sandbox/scenario', async (req, reply) => {
       const s0 = sessionOf(req);
       if (!s0) return reply.redirect('/login');

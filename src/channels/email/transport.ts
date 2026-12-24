@@ -1,7 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import type { MailMessage, SendResult } from '../contract.js';
 
-/** C4.a — the thing that actually hands a message to a mail server. */
+/**
+ * C4.a — the thing that actually hands a message to a mail server.
+ *
+ * A PORT, not an implementation, for the same reason every other outside edge
+ * in this product is one: the sequence engine, the gate, the unsubscribe
+ * headers and the owner's screens can all be built and tested now, and the one
+ * piece that needs an account is this interface's other side — since C6,
+ * `accountMailTransport`, which sends through the mailbox she connected.
+ *
+ * `SendResult` is the channel contract's own, so a mail failure retries,
+ * dead-letters and shows on her refusal list through exactly the machinery a
+ * WhatsApp failure does. `retryable` is the whole decision a transport has to
+ * make: a 4xx from the provider is permanent (a bad address stays bad), a 5xx
+ * or a dropped connection is not.
+ */
 export interface MailTransport {
   /** Provider name for the audit trail — 'fake', 'ses', 'gmail'. */
   readonly provider: string;

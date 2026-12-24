@@ -124,7 +124,9 @@ export function decideImageIntake(
   }
 }
 
-/** Fetch, look, decide. */
+/** Fetch, look, decide. Outside the tenant transaction by design — a download and a vision call are seconds
+ * of network, and holding a conversation lock across them would serialise every other buyer behind one slow
+ * provider. */
 export async function seeImage(
   deps: { readonly image?: ImageTurnDeps | undefined },
   input: { readonly mediaId: string | null | undefined; readonly caption: string | null },

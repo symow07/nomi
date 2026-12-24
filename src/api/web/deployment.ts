@@ -1,5 +1,14 @@
-/** "which build am I actually looking at?" Deployment facts read from the process environment, never invented: when
- * a value is not reported by the host, it stays null and the UI says so rather than guessing. */
+/**
+ * M17.1 — "which build am I actually looking at?"
+ *
+ * Deployment facts read from the process environment, never invented: when a
+ * value is not reported by the host, it stays null and the UI says so rather
+ * than guessing. This is deliberately NOT on /health — a public probe should
+ * not advertise the running commit — so it renders only on the owner-
+ * authenticated Pilot readiness surface.
+ *
+ * Pure: the environment and the clock are arguments, so it is fully testable.
+ */
 
 export type DeploymentInfo = {
   /** Short commit of the running build, or null when the host does not report it. */

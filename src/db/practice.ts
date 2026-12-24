@@ -18,7 +18,8 @@ const copyId = (raw: string | null | undefined): BusinessId | null => {
 };
 
 /** The workspace's copy, created on first use and brought in line with the workspace NOW — before a practice
- * message, so a price fixed on Products a moment ago is the price the next reply quotes. */
+ * message, so a price fixed on Products a moment ago is the price the next reply quotes. One definer, in the
+ * workspace's own transaction: it refuses any other workspace, and a copy. */
 export async function refreshPractice(db: Db, live: BusinessId): Promise<BusinessId> {
   const raw = await withTenantTx(db, live, async (tx) =>
     (await sql<{ id: string }>`select practice_refresh(${live}::uuid)::text as id`.execute(tx)).rows[0]?.id);

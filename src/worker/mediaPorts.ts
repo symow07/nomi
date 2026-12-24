@@ -48,8 +48,9 @@ export type MediaPorts = {
   /** CH7 — the caption of the shop's own post, reel or story a message is about, read with the workspace's own Page
    * token. Never throws; null when there is none to read. Absent: no post is read, exactly as before CH7. */
   readonly postCaption?: PostCaptionReader | undefined;
-  /** WA (0120) — a business that connected its OWN WhatsApp number: its photos and voice notes are fetched with its
-   * own token. */
+  /** WA (0120) — a business that connected its OWN WhatsApp number: its photos and voice notes are fetched
+   * with its own token. Null when it has none (or the token needs attention): the installation's fetchers
+   * serve, as before. */
   readonly ownMedia?: OwnMediaReader | undefined;
   /** Telegram's, Instagram's and Messenger's photos and voice notes, by the handle their webhook carried (`tg:…`,
    * `mcdn:…`; `channels/channelMedia.ts`). */

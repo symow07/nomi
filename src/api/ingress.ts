@@ -4,7 +4,15 @@ import type { ChannelEvent } from '../channels/whatsapp/parse.js';
 import { isStaleEvent } from '../channels/whatsapp/signature.js';
 import { requestLogger } from './requestLog.js';
 
-/** Webhook ingress. */
+/**
+ * M3 — Webhook ingress. The <5s ack contract: this handler verifies the
+ * signature, parses, persists, enqueues — nothing else. All real work is
+ * async behind pg-boss.
+ *
+ * Layered replay defense: HMAC over the raw body → staleness rejection →
+ * dedup on the provider event id at persist time ('duplicate' short-circuits
+ * the enqueue, so a webhook retried for 7 days processes exactly once).
+ */
 
 export type IngressDeps = {
   /** WhatsApp, when this installation has it. */
@@ -33,7 +41,8 @@ export type IngressDeps = {
    * business): the event re-addressed to that business's account, or null — nobody's, acknowledged and dropped. */
   route?(e: ChannelEvent, channel: string): Promise<ChannelEvent | null>;
   /** Insert into channel_events keyed on e.dedupKey (NOT eventId — statuses share their message's wamid);
-   * 'duplicate' = key hit = already seen. */
+   * 'duplicate' = key hit = already seen. Audit batch 1 (A2) — production's also queues the follow-on work
+   * IN THE SAME TRANSACTION, so a failure leaves no row behind to make the provider's retry a duplicate. */
   persistEvent(e: ChannelEvent, rawPayload: unknown, channel: string): Promise<'new' | 'duplicate'>;
   /** Follow-on work after a new event, for a store that does not queue it itself (tests). Production passes none. */
   onNewEvent?(e: ChannelEvent, channel: string): Promise<void>;

@@ -30,8 +30,22 @@ import type { InvariantId } from '../../trust/scenarios.js';
 import { icon } from './icons.js';
 import { packNamesProduct, type PackCase } from '../../core/owner/practicePack.js';
 
-/** PRACTICE — the owner plays a customer, and the assistant answers as it would answer them (M12.2; per workspace
- * since P3, docs/architecture/PRACTICE.md). */
+/**
+ * PRACTICE — the owner plays a customer, and the assistant answers as it
+ * would answer them (M12.2; per workspace since P3, docs/architecture/PRACTICE.md).
+ *
+ * Each workspace practises on its OWN copy (0086): its catalogue, prices,
+ * rules and assistant, and nobody real. A practice message is an ordinary
+ * inbound message on the copy — the real queue, worker, turn, approval path and
+ * send gate — and it ends at the practice adapter, which has no network. So
+ * what Practice shows is what the business would do: batching, the Stop, the
+ * window, a hand-off, a draft that waits. The golden set's checks run on every
+ * practice turn in the worker (`src/trust/practiceChecks.ts`).
+ *
+ * Before P3 this page ran turns itself, in the request, against one shared
+ * tenant — a second caller of the engine that skipped Stop, batching and the
+ * send gate, and a sandbox every signed-in owner could read and reset.
+ */
 
 /** CC-25 — the practice page's address. */
 export const practiceUrl = (before?: string | null): string =>

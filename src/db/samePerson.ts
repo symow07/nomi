@@ -1,6 +1,8 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 
+/** Use customer_same_person in the workspace transaction to preview every row affected by erasure. Shared
+ * normalized phone, email and channel identities can connect rows transitively. */
 export type SamePersonRecord = { readonly clientId: string; readonly name: string | null; readonly channel: string | null };
 
 export async function samePersonOf(tx: Tx, clientId: string): Promise<readonly SamePersonRecord[]> {

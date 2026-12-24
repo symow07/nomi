@@ -18,7 +18,9 @@ export type CallOutcome =
   | { readonly ok: true; readonly ms: number }
   | { readonly ok: false; readonly ms: number; readonly failure: string; readonly status: number | null };
 
-/** Does this failure say anything about the PROVIDER? */
+/** Does this failure say anything about the PROVIDER? A timeout, a refusal, an overload, a rate limit, a dead
+ * key, a server error or no connection at all do. A 400 does not: that was our request, and the provider
+ * answered it. */
 export function failureCounts(o: CallOutcome): boolean {
   if (o.ok) return true;
   if (o.failure === 'other') return o.status === null || o.status >= 500;

@@ -86,10 +86,36 @@ const PHASES_SET = new Set<Phase>([
   'commercial_discussion', 'confirmation', 'escalated', 'closed',
 ]);
 
+/**
+ * How long ONE analysis request may take before it is given up — 2026-09-28,
+ * when the analysis started deciding whether a buyer wants a person.
+ *
+ * The SDK's default is ten minutes, and the call is made inside the turn's
+ * transaction, holding the conversation's lock, on a worker that takes one
+ * message at a time (pg-boss's default): one hung request held every buyer's
+ * message for up to half an hour (ten minutes, retried twice). An answer takes
+ * a few seconds (Haiku writes this JSON in under five; a slower provider in
+ * well under thirty), so thirty seconds, and ONE quick retry for a request
+ * that failed outright (the SDK's own backoff, for an overloaded or
+ * rate-limited moment): a hung request gives up within about a minute and the
+ * turn fails into the queue's retry (message.inbound: three more tries, about
+ * 10–20 s, 20–40 s and 40–80 s apart). When those are spent too, the dead
+ * letter hands the conversation to a person as `not_answered`
+ * (src/worker/main.ts).
+ */
 const ANALYSIS_REQUEST = { timeout: 30_000, maxRetries: 1 } as const;
 /** EXT — a page read or a closer reading the owner waits for on a page: never longer than ninety seconds, one
  * retry. */
 const OWNER_READ_REQUEST = { timeout: 90_000, maxRetries: 1 } as const;
+/**
+ * BILLING RESILIENCE (2026-10-04) — the reply and the look at a photo had no
+ * limit of their own: the SDK's ten minutes and two retries, inside the turn's
+ * transaction, holding the conversation's lock — up to half an hour for one
+ * customer while the provider sent headers and no body. A reply is a few
+ * hundred words: a minute, and one quick retry, as the analysis has. A turn
+ * that still fails goes to the queue's retry and then to a person (rule 19),
+ * or — refused for billing — to a person at once (src/worker/main.ts).
+ */
 const REPLY_REQUEST = { timeout: 60_000, maxRetries: 1 } as const;
 
 /** Rule 31 — the earlier messages, both sides, one per line, as the analyser and (B1) the writer read them. */
@@ -190,7 +216,8 @@ function parseAnalysis(j: Record<string, unknown>, currentPhase: Phase): Analysi
 
   let productCandidate: ProductMatch | null = null;
   if (rawCandidate && typeof rawCandidate['product_id'] === 'string') {
-    // The model may hallucinate a UUID.
+    // The model may hallucinate a UUID. Parse it; the pipeline later verifies it
+    // exists in THIS tenant's catalog before it is ever acted on.
     const pid = parseProductId(rawCandidate['product_id']);
     if (pid.ok) {
       productCandidate = {

@@ -1,4 +1,5 @@
-/** WHO SENT IT, as the receiving server saw it. */
+/** Trust only the receiving server's topmost Authentication-Results header. Check its server name when known.
+ * Senders can forge From and lower headers. */
 
 /** The receiving server Gmail names in its own verdict. */
 export const GMAIL_AUTHSERV = 'mx.google.com';
@@ -34,7 +35,10 @@ function results(header: string): { readonly authserv: string; readonly results:
   return { authserv, results: out };
 }
 
-/** Whether the receiving server confirmed that `from` sent the mail. */
+/** Whether the receiving server confirmed that `from` sent the mail. `headers`: every Authentication-Results
+ * value, in the mail's own order (topmost first). `trusted`: the receiving server's name, when it is known;
+ * null takes the topmost header as the receiving server's own (a provider's adapter that passes only its own
+ * verdict). */
 export function senderConfirmed(headers: readonly string[], from: string, trusted: string | null): boolean {
   const top = headers[0];
   if (!top) return false;

@@ -120,8 +120,9 @@ export async function resumeAi(deps: TakeoverDeps, input: { businessId: Business
     const cur = await currentOwnership(tx, input.businessId, input.conversationId);
     if (cur === null) return { outcome: 'not_found', ownership: null };
     if (!canTransition(cur, 'AI')) return { outcome: 'invalid_state', ownership: cur };
-    // 0070 / 0071 — while the assistant is held (the owner's Stop, or ops), handing a conversation back would take
-    // the buyer off "Needs you" with nobody to answer.
+    // 0070 / 0071 — while the assistant is held (the owner's Stop, or ops),
+    // handing a conversation back would take the buyer off "Needs you" with
+    // nobody to answer. Refused, in the same transaction as the move.
     const hold = await assistantHold(tx, input.businessId);
     if (hold) return { outcome: HOLD_OUTCOME[hold], ownership: cur };
 

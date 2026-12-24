@@ -62,7 +62,8 @@ export function readPendingOtp(secret: string, token: string | undefined, now: n
   return { id, email, purpose };
 }
 
-/** "A browser we have seen", for ONE login. */
+/** "A browser we have seen", for ONE login. 180 days. Signing in with a password from a browser that holds no
+ * such cookie for that login asks for a code. */
 export const DEVICE_TTL_MS = 180 * 24 * 3600 * 1000;
 
 export const mintKnownDevice = (secret: string, loginId: string, now: number): string =>

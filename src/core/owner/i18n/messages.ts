@@ -962,7 +962,8 @@ const EN = {
   'login.submit': 'Sign in',
   'login.error': 'Wrong code, please try again.',
 
-  // CC-19 / A13 — the wrong address, and the page that broke.
+  // CC-19 / A13 — the wrong address, and the page that broke. Neither says
+  // what went wrong: one is not a secret worth keeping, the other is.
   'error.notfound.title': 'That page is not here',
   'error.notfound.body': 'The address you opened does not belong to anything in your workspace. It may have been mistyped, or it may be an old link.',
   'error.notfound.public': 'The address you opened does not lead to any page. It may have been mistyped, or it may be an old link.',

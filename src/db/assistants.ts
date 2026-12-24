@@ -24,8 +24,9 @@ export async function listAssistants(tx: Tx, businessId: BusinessId): Promise<re
   return r.rows.map(toAssistant);
 }
 
-/** The default assistant, made the first time it is needed — carrying the name this business's employee always had
- * in its own language, so an account that never adds a second one sees no difference. */
+/** The default assistant, made the first time it is needed — carrying the name this business's employee
+ * always had in its own language, so an account that never adds a second one sees no difference. Safe to
+ * call concurrently: the partial unique index lets one insert win and the rest read it. */
 export async function ensureDefaultAssistant(tx: Tx, businessId: BusinessId, nameIfNew?: string): Promise<Assistant> {
   const read = async () => (await sql<Row>`
     select id::text as id, name, role, note, channels, is_default, tone, length, emoji from assistants

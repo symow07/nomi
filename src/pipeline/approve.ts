@@ -55,7 +55,13 @@ export type ApplyResult = {
 export type ApplyDeps = {
   readonly db: Db;
   readonly now: () => Date;
-  /** Existing outbound path (main.ts: the reply's row and the drive's job). */
+  /**
+   * Existing outbound path (main.ts: the reply's row and the drive's job).
+   * 0080 — `asks`: the question the draft asks, carried to the message so the
+   * conversation's pending question is set when it actually leaves.
+   * Audit batch 1 (B7) — `tx` is the decision's own transaction: the reply is queued with the draft marked sent, or
+   * neither happens and the draft can be approved again.
+   */
   readonly kickOutbound: (businessId: string, conversationId: string, reply: string, asks: PendingQuestion | null, notice: 'handoff' | 'opt_out' | null, tx: Tx,
     /** 0224 — the quote the draft carries, when it is sent as written; an edit carries none. */
     quoteId?: string | null) => Promise<void>;
@@ -177,7 +183,9 @@ export async function applyOwnerCommand(
           return { outcome: 'needs_edit', conversationId: draft.conversation_id, sendText: null };
         }
         await resolve('approved', draft.draft_text);
-        // completed work becomes checkable work.
+        // M34.7 — completed work becomes checkable work. This is the producer for 抽查: until it existed,
+        // spot_checks had no writer outside the demo seed and no capability in a real tenant could ever be
+        // promoted. Capped at three a week and silent — nothing is pushed to the owner.
         await ensureSpotChecks(tx, input.businessId);
         // 0080 — sent as written, it asks what the draft asked.
         return { outcome: 'sent', conversationId: draft.conversation_id, sendText: draft.draft_text, asks: draft.asks, notice: draft.notice, quoteId: draft.quote_id };

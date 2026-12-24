@@ -40,7 +40,8 @@ export type MetaLogin = {
   readonly configId: string;
 };
 
-/** All three or nothing: half a login is a dialog that opens and then refuses. */
+/** All three or nothing: half a login is a dialog that opens and then refuses. The secret is the social app's
+ * — the same one that signs the webhooks. */
 export function metaLoginFrom(env: Record<string, string | undefined>, appSecret: string | undefined): MetaLogin | null {
   const appId = env['META_SOCIAL_APP_ID']?.trim();
   const configId = env['META_LOGIN_CONFIG_ID']?.trim();
@@ -240,8 +241,9 @@ export type MetaConnectDeps = {
   readonly graphVersion: string;
 };
 
-/** From a code (first visit) or a stored user token (after she chose a Page): the Page's own token, encrypted, and
- * the credential rows that route her buyers' messages to her. */
+/** From a code (first visit) or a stored user token (after she chose a Page): the Page's own token,
+ * encrypted, and the credential rows that route her buyers' messages to her. The network calls happen before
+ * any transaction opens; the write is one transaction, archive-then-insert. */
 export async function completeMetaConnection(
   deps: MetaConnectDeps,
   input: {

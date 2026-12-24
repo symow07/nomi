@@ -70,7 +70,19 @@ export function parseApprovedTemplates(raw: string | undefined): readonly string
   return raw.split(',').map((s) => s.trim()).filter((s) => s !== '');
 }
 
-/** The single place an approved template enters the send path. */
+/**
+ * The single place an approved template enters the send path.
+ *
+ * M25 replaced the literal with `templateState(...)`, resolved once at the
+ * composition root and threaded into `channelStore`. `sendPlan` returns
+ * `send_template` the moment that state is 'approved', `gateOutbound` reports
+ * `viaTemplate`, and `window_needs_owner` becomes reachable — gate unchanged,
+ * nothing else to edit.
+ *
+ * Returned as data rather than written only in a comment so a test can pin it:
+ * if the entry point moves, the test fails instead of the documentation
+ * quietly going stale.
+ */
 export const TEMPLATE_ENTRY_POINT = {
   file: 'src/db/channels.ts',
   symbol: 'channelStore.load',

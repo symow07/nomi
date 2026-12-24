@@ -280,7 +280,8 @@ function claimAllowedProbe(key: string, allowedClaims: readonly AllowedClaim[]):
   };
 }
 
-/** The whole probe set for one factory. */
+/** The whole probe set for one factory. Deterministic: same rows in, same probes out, in the same order —
+ * which is what makes the isolation tests provable. */
 export function deriveProbes(fx: FactoryFixture): readonly FactoryProbe[] {
   const claims = fx.allowedClaims;
   const probes: FactoryProbe[] = [];

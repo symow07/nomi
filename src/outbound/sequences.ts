@@ -92,8 +92,8 @@ export const SWEEP_BATCH = 100;
 
 type Done = { readonly decision: StepDecision | null; readonly kick: string | null };
 
-/** One enrolment, under its row lock, in its own transaction: read the facts, ask `decideStep`, carry the answer
- * out. */
+/** One enrolment, under its row lock, in its own transaction: read the facts, ask `decideStep`, carry the
+ * answer out. Returns what was decided and the conversation to re-drive once the transaction has committed. */
 async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId: string, now: Date): Promise<Done> {
   try {
     return await withTenantTx(deps.db, businessId, async (tx): Promise<Done> => {
@@ -143,7 +143,9 @@ async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId:
       // SEND — claim the step's key first, so it can be queued at most once.
       const step = f.steps.find((s) => s.position === decision.position)!;
       if (!(await claimSend(tx, businessId, enrollmentId, step.position))) {
-        // The key exists but the enrolment never advanced past it.
+        // The key exists but the enrolment never advanced past it. Queuing and advancing share one
+        // transaction, so this should be unreachable; if it is reached, the step is NOT queued again, and
+        // the enrolment is looked at in an hour rather than every minute.
         console.error('[sequences] send key already held', enrollmentId, step.position);
         await deferEnrollment(tx, enrollmentId, new Date(now.getTime() + 3600_000));
         return { decision: null, kick: null };
@@ -155,7 +157,9 @@ async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId:
       const outboundId = await enqueueOutboundRow(
         tx, businessId, conversationId, step.body, 'outreach', { subject: step.subject },
       );
-      // Nothing here can reach the address — another factory holds it (C4.a's `no_channel`).
+      // Nothing here can reach the address — another factory holds it (C4.a's `no_channel`). Thrown, so the
+      // client, the thread and the send key made for him above roll back instead of surviving as an empty
+      // conversation; the stop is recorded in a transaction of its own below.
       if (outboundId === null) throw new Unreachable();
       await recordSend(tx, enrollmentId, step.position, outboundId);
       const next = f.steps.find((s) => s.position === step.position + 1);

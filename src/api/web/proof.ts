@@ -79,7 +79,9 @@ export type ProofView = {
   readonly assistantName?: string | null;
 };
 
-/** Issue (or re-issue) the link for a quote, in a transaction of this route's own. */
+/** Issue (or re-issue) the link for a quote, in a transaction of this route's own. G11 — the minting itself
+ * moved to `db/proofs.ts` so the TURN can do it in the transaction that writes the quote; this is the
+ * owner's way in, and both reach the same writer. */
 export async function issueProofLink(
   db: Db, businessIdRaw: string, quoteId: string,
 ): Promise<{ token: string } | null> {
@@ -104,7 +106,10 @@ export async function revokeProofLink(
   });
 }
 
-/** Resolve a token and build the buyer's view, or null. */
+/** Resolve a token and build the buyer's view, or null.  NULL IS THE ONLY FAILURE. Unknown token, revoked
+ * token, deleted quote — every one returns null and the route answers 404. A 403 would confirm the quote
+ * exists, which is an oracle: it tells whoever is guessing that they guessed correctly and were merely
+ * unauthorised. */
 export async function loadProof(db: Db, token: string): Promise<ProofView | null> {
   // Public: no session, so no tenant context yet. One SECURITY DEFINER function resolves the token to its tenant
   // and returns no quote data — the same bootstrap the inbound webhook uses. Everything after runs under RLS.

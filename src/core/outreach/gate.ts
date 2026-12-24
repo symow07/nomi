@@ -2,7 +2,8 @@ import { type Result, ok, err } from '../types/result.js';
 import { mayContact, type Consent, type Suppression } from './consent.js';
 import { mayInitiate, type OutreachChannel, type Requirement } from '../channel/registry.js';
 
-/** where reach meets the invariant. */
+/** Check channel eligibility with mayInitiate and consent with mayContact.
+ * Apply the workspace opt-in and daily quota here so there is only one source of consent rules. */
 
 export const OUTREACH_REFUSALS = [
   'channel_cannot_initiate',   // M39 — the platform cannot, or is not ready

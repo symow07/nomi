@@ -206,8 +206,8 @@ export const markAnsweredBy = (answer: object, model: string): object =>
 export const modelOf = (answer: object, asked: string): string =>
   (answer as { readonly [ANSWERED_BY]?: string })[ANSWERED_BY] ?? asked;
 
-/** ONE client that answers from the primary, and from the fallback when the primary does not: a timeout, a refusal
- * (billing included), an overload, a rate limit, a dead key, a server error, no connection (`failureCounts`). */
+/** When failover is enabled, try the primary once. Eligible provider failures route calls to the fallback for
+ * two minutes before retrying the primary. Never retry a malformed request (400) on another provider. */
 export function failoverClient(o: {
   readonly primary: { readonly provider: LlmProvider; readonly client: Anthropic; readonly name: string };
   readonly fallback: { readonly provider: LlmProvider; readonly client: Anthropic; readonly name: string } | null;

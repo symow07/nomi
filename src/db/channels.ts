@@ -28,10 +28,13 @@ import { applyStatus, type ProviderStatus } from '../core/channel/delivery.js';
 import type { ConnectionAction } from '../channels/contract.js';
 import { productCardPayloads } from './waProductCard.js';
 
-/** DB-backed channel store (migration 0011). */
+/** M3 — DB-backed channel store (migration 0011). Runs inside withTenantTx like every repo; RLS scopes every
+ * statement. Raw-SQL style: these tables sit outside the typed core schema on purpose — they're plumbing,
+ * not domain. */
 
-/** the installation's real template capability, threaded in from the composition root rather than read from the
- * environment here, so this module stays a store and the fact stays testable. */
+/** M25 — the installation's real template capability, threaded in from the composition root rather than read
+ * from the environment here, so this module stays a store and the fact stays testable. Absent = no
+ * capability, which is the fail-closed answer and what every existing caller gets unchanged. */
 export type ChannelStoreOptions = { readonly template?: TemplateState };
 
 export function channelStore(
@@ -339,7 +342,9 @@ export function channelStore(
     },
 
     async markDisclosureDelivered(conversationId) {
-      // The first time stays: it is when he was told.
+      // The first time stays: it is when he was told. The transaction's clock,
+      // not the caller's: it is the `sent_at` the 'sent' transition just wrote,
+      // so a stamp rebuilt from the rows (reconcileStatus) reads the same.
       await sql`
         update conversations set ai_disclosure_delivered_at = now()
          where id = ${conversationId}::uuid and ai_disclosure_delivered_at is null
@@ -419,8 +424,10 @@ export function channelStore(
   };
 }
 
-/** the three facts that decide whether she may answer this buyer AT ALL during the pilot: is she live, is pilot
- * mode on, is he on the owner's list. */
+/** G10c — the three facts that decide whether she may answer this buyer AT ALL during the pilot: is she live,
+ * is pilot mode on, is he on the owner's list. Read inside the worker's own transaction, like the send gate
+ * reads them. A missing channel row is "not live" — nothing can be sent, so a draft is still rehearsal — and
+ * an unresolved buyer is not on the list. */
 export async function pilotFactsFor(
   tx: Tx, businessId: BusinessId, conversationId: string,
 ): Promise<{ activated: boolean; pilotMode: boolean; allowlisted: boolean }> {
@@ -580,7 +587,8 @@ export async function knownClientName(
   return r.rows.length === 0 ? undefined : r.rows[0]!.display_name;
 }
 
-/** Queue a reply as an outbound row (the drive loop sends it). */
+/** Queue a reply as an outbound row (the drive loop sends it). Seq is per-conversation under the caller's
+ * advisory lock; recipient wa_id comes from the conversation's own channel identity. */
 export async function enqueueOutboundRow(
   tx: Tx,
   businessId: BusinessId,

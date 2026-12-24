@@ -57,7 +57,9 @@ import { asWorkspace, emptyBook, isOwnKeyHeld, keyBook, ownKeyClient, ownKeyTran
 import { loadKeyBook, reportKeyAnswered, reportKeyFailed } from '../db/modelKeys.js';
 import { decryptSecret, deriveKey } from '../security/credentials.js';
 
-/** Process one inbound job inside its tenant transaction. */
+/** Process one inbound job inside its tenant transaction.  One inbound job = one turn: lock conversation →
+ * computeTurn → commitTurn → enqueue effects. Everything inside one tenant transaction: state, messages,
+ * audit, and the outbound/notify jobs commit together or not at all (transactional enqueue). */
 
 export async function startWorker(
   env: {
@@ -109,7 +111,10 @@ export async function startWorker(
 ) {
   const db = createDb(env.DATABASE_URL);
   const boss = await startBoss(env.DATABASE_URL, env.ROLE ?? 'all');
-  /** CC-10 — errors are written down (`app_errors`) and the operator is told. */
+  /** CC-10 — errors are written down (`app_errors`) and the operator is told. Built here, beside the pool and
+   * the queue it writes through, and handed back to main.ts for the web handler and the process. `boss.work`
+   * is wrapped BEFORE any handler is registered, so every job that fails — here or in main.ts — is recorded
+   * before pg-boss retries it. */
   const errors = makeErrorReporter({
     db,
     enqueue: env.PILOT_BUSINESS_ID ? appErrorAlertsTo(boss, env.PILOT_BUSINESS_ID) : null,
@@ -356,7 +361,9 @@ export async function startWorker(
       const fx = await commitTurn(ports, req, result, started);
       // a practice turn (0086) is checked by the golden set's own checkers, and the page shows what held.
       if (practisedFor) await notePracticeChecks(tx, tenant, businessId.value, conversationId.value, result, fx, new Date());
-      // the fragments this turn answered stop being pending, in the SAME transaction as the answer.
+      // M51.1 — the fragments this turn answered stop being pending, in the
+      // SAME transaction as the answer. A rollback leaves them pending and the
+      // next wake retries: the whole reason they are rows and not a variable.
       await markFragmentsProcessed(tx, input.fragmentIds, input.messageId);
       return fx;
     }).then((fx) => { committed = true; return fx; }).finally(async () => {
@@ -436,7 +443,9 @@ export async function startWorker(
   };
 
   /** The alert a hand-off earns, sent after its transaction commits: a deletion request's own (0076), or the
-   * ordinary one. */
+   * ordinary one. The key enforces nothing (no window — src/queue/boss.ts): each call queues an alert. A job
+   * retried after its transaction committed can call it again, and a second alert is tolerated; nothing in
+   * the queue prevents it. */
   const alertHandoff = async (
     businessId: BusinessId, conversationId: ConversationId,
     effects: Parameters<typeof alertKindFor>[0] | null,
@@ -666,8 +675,14 @@ export async function startWorker(
       return;
     }
 
-    /** ── S6 (0202) · A SCORE, AFTER A SURVEY ──────────────────────────────── Asked how it went after an order,
-     * the buyer answered with only a number from 1 to 5 within their 24 hours: that is their answer. */
+    /**
+     * ── S6 (0202) · A SCORE, AFTER A SURVEY ────────────────────────────────
+     *
+     * Asked how it went after an order, the buyer answered with only a number from 1 to 5 within their 24 hours:
+     * that is their answer. It is on the timeline and kept — no turn, no model — and it is thanked in one line, in
+     * the language the question was asked in, where that line is signed (survey.ts); unsigned, nothing is said: a
+     * known gap waiting on the signature. Anything more than the score ("5 more please") is an ordinary message.
+     */
     if ((job.data.messageType ?? 'text') === 'text' && job.data.text) {
       const answered = await withTenantTx(db, businessId.value, async (tx) => {
         await lockConversation(tx, conversationId.value);
@@ -694,13 +709,17 @@ export async function startWorker(
       }
     }
 
-    // a voice note's or a photo's job retried after its turn committed (the queue's send below failed, a deploy
-    // stopped the worker): nothing to hear or see again, nothing to pay for, nothing to answer twice.
+    // B24 — a voice note's or a photo's job retried after its turn committed (the queue's send below failed, a
+    // deploy stopped the worker): nothing to hear or see again, nothing to pay for, nothing to answer twice. One
+    // short read, no lock, closed before any download — like G10c's above.
     if ((job.data.messageType === 'audio' || job.data.messageType === 'image')
         && (await withTenantTx(db, businessId.value, (tx) => turnRecorded(tx, job.data.messageId)))) return;
 
-    // M34 — a voice note is heard BEFORE the turn so network calls never hold the conversation lock.
-    // Count every paid transcription, even when it returns no text.
+    // M34 — a voice note is heard BEFORE the turn, outside the tenant
+    // transaction: a download and a transcription are seconds of network, and
+    // holding a conversation lock across them would serialise every other
+    // buyer behind one slow provider.
+    // T7 — each transcription is a paid call: counted, whether it heard anything or not.
     let transcriptions = 0;
     // WA (0120) — a business with its own WhatsApp number: its media are fetched with its own token.
     // Rule 167 — a Telegram, Instagram or Messenger file is read by its channel's handle, never with a WhatsApp token.
@@ -792,7 +811,19 @@ export async function startWorker(
       return;
     }
 
-    /** ── M51.1 · DEBOUNCE-AND-BATCH ────────────────────────────────────── ASSUMPTIONS P1, closed at last. */
+    /**
+     * ── M51.1 · DEBOUNCE-AND-BATCH ──────────────────────────────────────
+     *
+     * ASSUMPTIONS P1, closed at last. A buyer sends "hello" / "price?" /
+     * "the bags" / "5000pcs" in ten seconds; pg-boss serialises those four
+     * jobs but does not merge them — verified against pg-boss 12 rather than
+     * assumed — so each was analysed alone: meaningless input, four replies,
+     * four times the tokens.
+     *
+     * A TEXT message now joins a batch instead of becoming a turn. The
+     * fragment is persisted FIRST, so nothing is lost if this process dies
+     * between recording it and deciding what to do with it.
+     */
     if (heard === null && seen === null) {
       const decision = await withTenantTx(db, businessId.value, async (tx) => {
         // 5.4 — the first answer to the owner's private reply to a comment: which comment, only when certain (the

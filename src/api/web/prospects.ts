@@ -64,7 +64,17 @@ export function failureKey(r: SourceFailureReason | NoSource): MessageKey {
 export const failureSentence = (locale: Locale, r: SourceFailureReason | NoSource): string =>
   t(locale, failureKey(r));
 
-/** What a company lookup found, as one line of HTML for a person — or null when nothing is known. */
+/**
+ * What a company lookup found, as one line of HTML for a person — or null when
+ * nothing is known.
+ *
+ * EACH PART ISOLATED, not the line. A vendor's facts are in the language the
+ * vendor wrote them in (almost always English) and the words around them are in
+ * hers; wrapped as one `<bdi>`, the Arabic page's first screenshot read
+ * ": 60 عدد الموظفين" with the pieces out of order. Vendor text goes in its
+ * own `<bdi>`, her words stay in the page's direction, and the separators
+ * follow the page.
+ */
 export function companyLineHtml(locale: Locale, e: Enrichment | undefined): string | null {
   if (!e) return null;
   if (!e.found || !e.organization) {

@@ -192,7 +192,10 @@ import { registerTeamRoutes } from './routesTeam.js';
 import { registerOperatorRoutes } from './routesOperator.js';
 
 
-/** Command Center web app. */
+/** M9 — Command Center web app. Server-rendered pages over the EXISTING engine: every route reads through
+ * existing repos and acts through existing services. No second messaging system, no duplicated business
+ * logic. Mounted on the same Fastify instance in both provider and deployment modes.  M9.1 delivers the
+ * shell + owner authentication; sections fill in from M9.2. */
 
 export const COOKIE = 'yf_session';
 const LOCALE_COOKIE = 'yf_locale';
@@ -245,7 +248,8 @@ export type WebDeps = {
   readonly operatorPerson?: string | null;
   /** Who processes a buyer's words, and where. */
   readonly legalFacts?: LegalFacts;
-  /** the installation's real template capability, derived at boot. */
+  /** M25 — the installation's real template capability, derived at boot.
+   *  Absent = 'none', the fail-closed answer. */
   readonly templateState?: TemplateState;
   /**
    * The native-review gate on autonomy (core/conversation/disclosure.ts).
@@ -398,7 +402,8 @@ export type WebDeps = {
   readonly componentGallery?: boolean;
   /** The Split Today preview (`SPLIT_TODAY=on`): Today drawn as the Sales and Books panels. Off, Today is what it was. */
   readonly splitToday?: boolean;
-  /** CC-10 — where a crashed page is written down (`app_errors`, and the operator's e-mail). */
+  /** CC-10 — where a crashed page is written down (`app_errors`, and the operator's e-mail). Absent, a crash
+   * is only logged, as before. */
   readonly reportError?: ReportError;
   /** Rule 195 — the commit this process runs (`RAILWAY_GIT_COMMIT_SHA`), for the operator console. Absent: not deployed from git. */
   readonly runningCommit?: string | null;
@@ -575,7 +580,9 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     return s;
   };
 
-  /** one cookie writer, for any cookie, by NAME. */
+  /** G9a — one cookie writer, for any cookie, by NAME. It used to write only the session cookie; a second
+   * secret-bearing cookie deserves the same flags, not a hand-copied set that forgets `Secure` in
+   * production. */
   const writeCookie = (
     reply: FastifyReply, name: string, value: string, o: { readonly path: string; readonly maxAgeSec: number },
   ) => {
@@ -586,7 +593,18 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   const setCookie = (reply: FastifyReply, token: string, maxAgeSec: number) =>
     writeCookie(reply, COOKIE, token, { path: '/', maxAgeSec });
 
-  /** A1 + D5 — the one sentence after a POST, and where it now travels. */
+  /**
+   * A1 + D5 — the one sentence after a POST, and where it now travels.
+   *
+   * `flashTo` replaces `reply.redirect(`${path}?flash=${t(locale, key)}`)` at
+   * every route that ends in a notice. It carries the KEY, not the sentence,
+   * in a signed cookie rather than the address bar — the reasons are in
+   * `flash.ts`. It returns whatever `reply.redirect` returns, so a caller that
+   * wrote `return reply.redirect(…)` keeps writing `return flashTo(…)`.
+   *
+   * `takeFlash` is the other half: read once, clear, translate in the locale
+   * of the page being DRAWN rather than the one that posted.
+   */
   const noticeOnNextPage = (
     reply: FastifyReply, key: MessageKey | readonly FlashPart[], params?: Record<string, string | number>, undo?: string, door?: FlashDoor,
   ): void => {
@@ -1185,6 +1203,13 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   };
   // The second line of defence; the first is the per-login lock in the database.
   const loginThrottle = makeThrottle({ max: 20, windowMs: 5 * 60_000 });
+  /**
+   * Audit batch 3 (B11, 2026-10-30) — FIVE WRONG TRIES LOCK AN ADDRESS FOR THE CALLER WHO MADE THEM, whether or not it
+   * signs in here. The lock answered 429 only for a real login (an unknown address kept answering 401), so five tries
+   * told anyone which addresses exist — and any stranger could lock the owner out for fifteen minutes. Counted per
+   * caller and address, in memory, the same for every address: "locked" says nothing about the address, and binds
+   * only the caller who earned it.
+   */
   const signInFailures = makeThrottle({ max: 5, windowMs: 15 * 60_000 });
   /** PWR — the door can e-mail a link only where the installation sends system mail, and (PWR2) knows its own
    * address: the link in the mail must be whole, and it is never built from the request's Host header, which the

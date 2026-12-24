@@ -2,7 +2,8 @@ import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/** What the scheduled backup left behind (migration 0069). */
+/** What the scheduled backup left behind (migration 0069). Not tenant data — the installation has one backup
+ * and every workspace is in it — so this is read on the plain connection, not inside a tenant transaction. */
 export type BackupRun = {
   readonly name: string;
   readonly takenAt: Date;

@@ -252,8 +252,10 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  */
 
 /** Phase 7 — the screens one row each opens, in the menu's order. */
-// The settings overhaul (rule 104) — "How sending without you works" (`alone`) is cut as a page: its state is on
-// Reply permissions and its explanation in that page's help.
+/** The settings overhaul (rule 104) — "How sending without you works" (`alone`) is cut as a page: its state
+ * is on Reply permissions and its explanation in that page's help. The name is Settings › Assistant › Name
+ * and identity, drawn by assistantSettings.ts. Each kind of reply, one kind at a time and what comes next
+ * are sections of Reply permissions. */
 export const EMPLOYEE_SCREENS = ['talk', 'learning', 'checks', 'month', 'history'] as const;
 /** Settings › Assistant › Name and identity. */
 export const NAME_HOME = '/app/assistant/name';
@@ -670,6 +672,21 @@ const menuRow = (r: MenuRow): string => {
   return r.id ? html.replace(/^<li>/, `<li id="${r.id}">`) : html;
 };
 
+/**
+ * SETTINGS › ASSISTANT › REPLY PERMISSIONS (the settings overhaul, rule 104) — what the assistant may send without
+ * the owner, on ONE page, every control in view:
+ *
+ *   the title and one line; what stands above everything (the Stop, the pause, the one hold);
+ *   1 · how much the assistant does alone — the three levels (fields), with the line that says what a customer is
+ *       told when a reply goes without the owner; what was chosen beside what is in force; the ramp;
+ *   2 · each kind of reply — a table whose rows act at once;
+ *   3 · follow-ups after a quote — three fields;
+ *   and ONE Save, at the end, for the fields of 1 and 3.
+ *
+ * It replaces the landing, its folds and the page "How sending without you works" (whose long form is in this page's
+ * help, helpTopics.ts). Nothing here changes what a level, a kind or a follow-up MEANS or how it is stored: the form
+ * posts to one route that calls the saves that were always called, and each row posts where it always did.
+ */
 export function renderEmployee(
   e: EmployeeProfile, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, extra: PermissionsExtra = {},
 ): string {

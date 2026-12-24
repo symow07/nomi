@@ -228,8 +228,14 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, channelScreenHref('alerts'), `settings.flash.${r.code}` as MessageKey);
   });
 
-  /** CH1 — "Your accounts": each step of connecting a Page, read now — Meta's word on the token, the permissions
-   * and the subscription (channels/meta/health.ts), our own record of the newest message on each channel. */
+  /**
+   * CH1 — "Your accounts": each step of connecting a Page, read now — Meta's
+   * word on the token, the permissions and the subscription
+   * (channels/meta/health.ts), our own record of the newest message on each
+   * channel. Null where this installation offers no Page to connect. A token
+   * Meta says is no longer good is recorded as a send would have found it, so
+   * every other page and every send agrees with this one.
+   */
   const yourAccountsFor = async (businessId: string): Promise<YourAccounts | null> => {
     const mc = deps.metaConnect;
     if (!mc || !mc.login || !mc.credentialKey) return null;

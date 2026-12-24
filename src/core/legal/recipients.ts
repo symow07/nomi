@@ -1,4 +1,6 @@
-/** Name each recipient on the privacy page before enabling data transfers. */
+/** Name each recipient on the privacy page before enabling data transfers. Environment-controlled services
+ * are checked at startup. For credentials supplied by a business, check recipientNamed when wiring the
+ * connector. Include the disclosure in every supported language. */
 export type OptionalRecipient = {
   readonly id: 'stripe' | 'webPush' | 'httpsMail' | 'd360' | 'smtp' | 'apollo'
     | 'googleSheets' | 'odoo' | 'xero' | 'intuit' | 'documentReader' | 'telegram' | 'tiktok' | 'tiktokShop' | 'yonyou' | 'kingdee';

@@ -53,7 +53,8 @@ const sameHash = (a: string, b: string): boolean => {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 };
 
-/** a code she has just issued, on its way to the one page that shows it. */
+/** Keep newly issued codes out of URLs and logs. Clear the short-lived HttpOnly cookie after reading it. Sign
+ * with the staffcode: prefix so it cannot be replayed as an owner session. */
 export const ISSUED_COOKIE = 'yf_issued';
 export const ISSUED_PATH = '/app/settings/team';
 /** Long enough to land on the page; short enough that a forgotten tab forgets it. */

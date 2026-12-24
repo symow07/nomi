@@ -83,7 +83,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   // quote exists, which tells whoever is guessing that they guessed right and
   // were merely unauthorised. `loadProof` returns null for every failure so
   // this handler cannot accidentally distinguish them.
-  /** bounces and complaints, from the sending provider. */
+  /** Register the bounce and complaint webhook only with a shared secret. Verify before writing permanent
+   * suppression records. */
   if (deps.emailWebhookSecret) {
     /**
      * G14 — ITS OWN SCOPE, WITH ITS OWN PARSER.
@@ -104,7 +105,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       // and BOTH modes have one — the framework's own in deployment mode, the ingress app's in live mode.
       scope.removeContentTypeParser('application/json');
       scope.addContentTypeParser('application/json', { parseAs: 'string' }, (_r, body, done) => done(null, body));
-      /** The raw body, when its signature is good; null when it is not. */
+      /** The raw body, when its signature is good; null when it is not. ONE check for both e-mail routes: a
+       * second copy is where a timing-unsafe comparison or a re-serialised body would come back. */
       const signedBody = (req: FastifyRequest): string | null => {
         const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
         const given = String(req.headers['x-webhook-signature'] ?? '');
@@ -157,7 +159,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
           recipient: claim.identity,
           detail: typeof e.detail === 'string' ? e.detail : null,
         });
-        // An event we do not recognise, or a soft bounce, does NOTHING.
+        // An event we do not recognise, or a soft bounce, does NOTHING. The
+        // failure mode of guessing is a permanent suppression nobody asked for.
         if (!reason) continue;
         const bid = parseBusinessId(claim.businessId);
         if (!bid.ok) continue;
@@ -219,7 +222,9 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       || String((req.body as { t?: string } | undefined)?.t ?? '');
     const claim = claimFrom(deps.sessionSecret, token);
     if (!claim) return reply.code(404).type('text/html; charset=utf-8').send(notFoundPage(localeOf(req), 'unsubscribe'));
-    // The result is not shown to him.
+    // The result is not shown to him. Whether the write succeeded or the database was unreachable, the page
+    // he sees is the same — an error here would tell a visitor something about a tenant he has no business
+    // knowing, and would invite him to try again on a link that already worked.
     await applyUnsubscribe(deps.db, claim);
     return reply.type('text/html; charset=utf-8')
       .header('cache-control', 'no-store')
@@ -333,7 +338,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   app.get('/sw.js', async (_req, reply) => reply
     .header('cache-control', 'no-cache').header('x-content-type-options', 'nosniff')
     .header('service-worker-allowed', '/').type('text/javascript; charset=utf-8').send(SERVICE_WORKER));
-  // the page the worker keeps, shown when an installed Nomi opens with no connection.
+  // Rule 191 — the page the worker keeps, shown when an installed Nomi opens with no connection. Reads nothing.
+  // The worker asks for it in the page's language (`?l=`, from `/sw.js?l=`), since it sends no cookie.
   const offlineLocale = (req: FastifyRequest): Locale => {
     const l = String((req.query as { l?: unknown } | undefined)?.l ?? '');
     return (LOCALES as readonly string[]).includes(l) ? l as Locale : localeOf(req);

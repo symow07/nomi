@@ -80,7 +80,6 @@ export function face(who: FaceOf, size: FaceSize = 'm', extra = ''): string {
   return `<span class="face face-${size} t${tintOf(who.clientId)}${extra ? ` ${esc(extra)}` : ''}" aria-hidden="true">${ground}${photo}</span>`;
 }
 
-/** THE PROFILE CARD'S DOOR (phase 3). */
 export const cardHref = (clientId: string): string => `/app/customers/${encodeURIComponent(clientId)}`;
 
 export function faceLink(who: FaceOf, opts: {

@@ -389,8 +389,14 @@ function zhSend(t: string): string | null {
   return null;
 }
 
-/** What the words say about the messages, before anything else reads them: · `stop` — they ask the business to stop
- * messaging them; · `unsure` — a bare word that may stop the messages or an order ("cancel"); · null — neither. */
+/**
+ * What the words say about the messages, before anything else reads them:
+ *   · `stop`   — they ask the business to stop messaging them;
+ *   · `unsure` — a bare word that may stop the messages or an order ("cancel");
+ *   · null     — neither.
+ * `words` is what matched, for the record. Whether a stop is really an opt-out,
+ * or a request for a person, is `readOptOut`'s call (core/scoring/detect.ts).
+ */
 export function asksToStop(text: string): { readonly kind: 'stop' | 'unsure'; readonly words: string } | null {
   const t = readableForOptOut(text ?? '');
   if (!t) return null;

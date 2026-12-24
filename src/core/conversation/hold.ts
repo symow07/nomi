@@ -60,7 +60,8 @@ export function holdReasonOf(input: {
   readonly turnText: string;
   /** G8 — both generated attempts failed a guard, so the reply is a stand-in. */
   readonly guardsFailedTwice?: boolean;
-  /** Which identity failure stopped her, if that is what did. */
+  /** Which identity failure stopped her, if that is what did. Only meaningful alongside `guardsFailedTwice`:
+   * the guard firing once and the retry succeeding is not a hold, it is the retry loop working. */
   readonly identity?: 'denied_being_ai' | 'identity_question_unanswered' | null;
   /** 0080 — an order this customer said yes to waits for the owner's tap. */
   readonly orderWaiting?: boolean;

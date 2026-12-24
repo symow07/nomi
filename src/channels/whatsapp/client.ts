@@ -122,7 +122,8 @@ export function whatsappClient(cfg: {
         interactive: { type: 'product', action: { catalog_id: p.catalogId, product_retailer_id: p.retailerId } },
       });
     },
-    /** WA-S — an approved message template, the one way to write after the customer's 24 hours have passed. */
+    /** WA-S — an approved message template, the one way to write after the customer's 24 hours have passed.
+     * Its body's parameters fill {{1}}, {{2}}… in order; same `post`, same retry rules. */
     sendTemplate(to: string, t: { readonly name: string; readonly language: string; readonly params: readonly string[] }): Promise<WhatsAppSendResult> {
       return post({
         messaging_product: 'whatsapp',

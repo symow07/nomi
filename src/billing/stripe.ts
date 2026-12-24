@@ -90,7 +90,8 @@ export type StripeClient = {
   meter(meterId: string): Promise<StripeOutcome<{ id: string; eventName: string; usable: boolean }>>;
   /** 0246 — the further-customer price added to a subscription made before its plan had one. Nothing is prorated. */
   addSubscriptionItem(input: { readonly subscriptionId: string; readonly priceId: string }): Promise<StripeOutcome<{ id: string }>>;
-  /** one further customer, told to the meter. */
+  /** 0246 — one further customer, told to the meter. `ref` is opaque and makes a retry the same event; `at`
+   * is when the customer was first answered (Stripe takes no event older than 35 days). */
   meterEvent(input: { readonly eventName: string; readonly customerId: string; readonly ref: string; readonly at: Date }): Promise<StripeOutcome<null>>;
   /** Stripe's own page for the card, the invoices and cancelling — always with Nomi's configuration (`PORTAL_FEATURES`). */
   portal(input: { readonly customerId: string; readonly returnUrl: string; readonly locale: string }): Promise<StripeOutcome<{ url: string }>>;

@@ -466,6 +466,16 @@ export const PROFILE_CONTACT_PAGE = '/app/settings/business/profile/contact';
 export type ProfilePart = 'main' | 'details' | 'contact';
 export const PROFILE_PART_PAGE: Readonly<Record<ProfilePart, string>> = { main: PROFILE_PAGE, details: PROFILE_DETAILS_PAGE, contact: PROFILE_CONTACT_PAGE };
 
+/**
+ * THE SETTINGS OVERHAUL (rule 104) — Business profile in the one template: every field always on the page, in four
+ * sections (the business, contact, legal identifiers, type and website), and ONE Save for all of them
+ * (`POST PROFILE_PAGE`: it validates everything, then calls the save functions that were always there). A refused
+ * save comes back with everything typed kept and each refusal under its field (M20.4).
+ *
+ * What left for its ONE home: working hours and the time zone are on Hours and holidays, the currency on Currency;
+ * each is its own row on the Settings menu (jury fix S3: no pointer box here). "What you sell" is answered in How you sell and stays a value with its door.
+ * `_zone` and `_currency` are no longer drawn here (kept in the signature for the callers that pass them).
+ */
 export function renderProfile(
   p: BusinessProfile, locale: Locale, flash: Flash | null,
   draft: ProfileDraft = {}, errors: ProfileErrors = {},

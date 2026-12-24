@@ -4,7 +4,16 @@ import type { BusinessId } from '../core/types/ids.js';
 import { credentialFingerprint, decryptSecret, encryptSecret } from '../security/credentials.js';
 import type { ConnectRefusalReason, Grant, RevokeOutcome } from '../core/books/connector.js';
 
-/** B3–B5 (Phase 5; 0179) — THE SHOP'S SYSTEMS THE BOOKS ARE CONNECTED TO. */
+/**
+ * B3–B5 (Phase 5; 0179) — THE SHOP'S SYSTEMS THE BOOKS ARE CONNECTED TO. One row per system (`books_connections`):
+ * where, the grant (sealed in `connector_credentials` with CREDENTIAL_KEY, like every token — tools/rekey.mjs knows
+ * the column), and how the last read went. Nothing here is ever deleted: a new grant archives the old, a disconnect
+ * archives the grant and says so.
+ *
+ * 0212 — A STALE GRANT: one Nomi no longer uses that the system has not confirmed given back (QuickBooks, Xero; Google
+ * Sheets since 0213). Its
+ * row says so (`stale_since`), the books' page shows it, and src/books/staleGrants.ts tries again every hour.
+ */
 export type ConnectedSystem = 'sheets' | 'odoo' | 'xero' | 'quickbooks' | 'yonyou' | 'kingdee';
 export type BooksConnection = {
   readonly system: ConnectedSystem;
@@ -121,7 +130,9 @@ export async function loadLiveConnection(db: Db, credentialKey: Buffer, business
   });
 }
 
-/** How a read went. */
+/** How a read went. A refusal that waits on the owner (revoked, expired, gone) changes the state, and the
+ * page says so; one that only needs time (Google or Odoo did not answer) changes nothing but the time it was
+ * tried. */
 export async function noteRead(tx: Tx, businessId: string, system: ConnectedSystem,
   outcome: { readonly ok: true; readonly cursor: string | null } | { readonly ok: false; readonly reason: ConnectRefusalReason }): Promise<void> {
   if (outcome.ok) {
@@ -134,7 +145,9 @@ export async function noteRead(tx: Tx, businessId: string, system: ConnectedSyst
     where business_id = ${businessId}::uuid and system = ${system}`.execute(tx);
 }
 
-/** Disconnect: the grant archived (never deleted), the row says so. */
+/** Disconnect: the grant archived (never deleted), the row says so. `gaveBack` is how giving it back at the
+ * system went: confirmed, the row says when; not confirmed (QuickBooks, Xero), it is a stale grant from now
+ * on. */
 export async function disconnectSystem(tx: Tx, businessId: string, system: ConnectedSystem, by: string, gaveBack?: RevokeOutcome): Promise<void> {
   const done = gaveBack === 'given_back'; const stale = gaveBack === 'not_given_back' && GIVES_BACK.has(system);
   await sql`update connector_credentials set archived_at = now(), archived_by = ${by},

@@ -369,7 +369,10 @@ export function workbookSheets(d: BooksData): { readonly name: string; readonly 
 /** Does this read as the Nomi workbook, of a version this reads? For a source other than a file (B3). */
 export const isTheNomiWorkbook = (sheets: readonly XlsxSheet[]): boolean => isNomiWorkbook({ sheets });
 
-/** The connector (B1's shape): nothing to sign in to — the owner's file IS the source. */
+/** The connector (B1's shape): nothing to sign in to — the owner's file IS the source. Connecting opens it
+ * and refuses anything that is not the Nomi workbook; there is no grant to refresh or revoke; and a file has
+ * no history, so "changed since" hands in all of it, and the read-in (B5) decides what is new record by
+ * record. */
 export function excelConnector(bookCurrency: string): BooksConnector<ExcelSource, Buffer> {
   return {
     config: { system: 'excel', fields: [{ name: 'workbook', kind: 'file', required: true }], signIn: 'none' },

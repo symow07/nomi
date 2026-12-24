@@ -1,3 +1,22 @@
+/**
+ * RULE 182 — A HAND-OFF ON THE WEBSITE CHAT ALSO GOES TO THE SHOP'S OUTSIDE HELPDESK (website support, block 5).
+ *
+ * The owner (2026-12-12): a conversation handed to a person lands in the Inbox AND in the shop's own helpdesk; (2026-12-14)
+ * mail leaves from the shop's own connected mailbox only. Every helpdesk worth naming (Zendesk, Gorgias, Freshdesk,
+ * Help Scout, a plain support mailbox) opens a ticket from an e-mail, so an e-mail is the one way in that needs no
+ * account, key or app of ours on their side.
+ *
+ *   · OUT — the brief and the conversation, from the shop's mailbox to the helpdesk address, once per hand-off. The
+ *     subject carries a signed reference to the conversation (`[#ws-<id>.<mac>]`): nothing else in the mail can
+ *     steer a reply back. It adds no address of the customer's (only the conversation as written): the way back to them is the chat.
+ *   · BACK — a mail that reaches the shop's mailbox is the helpdesk's reply only when ALL hold: the reference is in
+ *     its subject and its signature is good, the mailbox's provider confirmed the sender, and the sender is on the
+ *     helpdesk address's own domain. Its new words (what is above the quoted mail) are shown to the customer in the
+ *     chat as the team's reply. Anything else is ordinary mail, read as it always was.
+ *
+ * Pure: the signature is a function handed in (channels/email/helpdeskRef.ts holds the key).
+ */
+
 export const HELPDESK_MAX = 254;
 const ADDRESS = /^[^@\s<>"]+@[a-z0-9.-]+\.[a-z]{2,}$/;
 

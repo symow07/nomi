@@ -2,7 +2,8 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/** WA (0120) — the WhatsApp number a business connected itself through Embedded Signup. */
+/** WA (0120) — the WhatsApp number a business connected itself through Embedded Signup. A store, like
+ * `metaAccounts`: it decides nothing, and the business token arrives encrypted and leaves encrypted. */
 
 export type WhatsAppAccount = {
   readonly id: string;
@@ -32,7 +33,9 @@ export async function liveWhatsAppAccount(tx: Tx, businessId: BusinessId): Promi
   } : null;
 }
 
-/** A new connection archives the live one in the same transaction: one number per business. */
+/** A new connection archives the live one in the same transaction: one number per business. `number_taken` is
+ * the other index speaking — another business holds that number, invisible under RLS, so the conflict is how
+ * we learn it. */
 export async function connectWhatsAppAccount(
   tx: Tx, businessId: BusinessId,
   input: {
@@ -63,8 +66,14 @@ export async function archiveWhatsAppAccount(tx: Tx, businessId: BusinessId, by:
   return Number(r.numAffectedRows ?? 0) > 0;
 }
 
-/** The credential row that ROUTES: `resolve_tenant('whatsapp', phone_number_id)` finds the business by its number,
- * and `secret_ref` names the row that holds the token. */
+/**
+ * The credential row that ROUTES: `resolve_tenant('whatsapp', phone_number_id)`
+ * finds the business by its number, and `secret_ref` names the row that holds
+ * the token. One WhatsApp credential per business: a business that used the
+ * installation's number and now connects its own re-points the same row. The
+ * channel keeps its activation and pilot mode — a new number is still the
+ * owner's WhatsApp, and going live stays the owner's step.
+ */
 export async function linkWhatsAppCredentials(
   tx: Tx, businessId: BusinessId,
   input: { readonly accountId: string; readonly phoneNumberId: string; readonly display: string | null; readonly actor: string },

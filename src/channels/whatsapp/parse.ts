@@ -1,5 +1,15 @@
 import type { InstagramCommentEvent } from '../meta/comments.js';
-/** WhatsApp Cloud API webhook parser (360dialog hosts Cloud API only since Oct 2025 — one payload shape). */
+/**
+ * WhatsApp Cloud API webhook parser (360dialog hosts Cloud API only since
+ * Oct 2025 — one payload shape). Pure: payload in, canonical events out.
+ *
+ * Operational contract this exists to honour (ADR-0012 C):
+ *  - ack < 5s → the HTTP handler does NOTHING but verify, call this, persist,
+ *    enqueue; all real work is async.
+ *  - retries for up to 7 days → every event carries the provider's own id so
+ *    dedup is the channel_events primary key.
+ *  - one webhook may batch multiple messages AND statuses.
+ */
 
 export type InboundMessageEvent = {
   readonly kind: 'message';
@@ -30,7 +40,8 @@ export type StatusEvent = {
   readonly kind: 'status';
   readonly eventId: string;              // wamid the status refers to
   /** Statuses share the message's wamid, so 'delivered' and 'read' for the same message would collide under
-   * wamid-only dedup (the 'read' would be dropped as a replay — found by the local end-to-end run). */
+   * wamid-only dedup (the 'read' would be dropped as a replay — found by the local end-to-end run). Key is
+   * wamid#status: distinct statuses process, true retries still dedup. */
   readonly dedupKey: string;
   readonly status: 'sent' | 'delivered' | 'read' | 'failed';
   readonly occurredAt: Date;

@@ -23,8 +23,10 @@ export function encryptSecret(plain: string, key: Buffer, keyVersion = 1): strin
   return ['v1', String(keyVersion), iv.toString('base64'), tag.toString('base64'), data.toString('base64')].join('.');
 }
 
-/** REKEY — the key CREDENTIAL_KEY replaced, during a rotation: tokens it sealed are still OPENED (never sealed)
- * until tools/rekey.mjs has re-sealed them with the current key (docs/operations/SECRET-ROTATION.md). */
+/** REKEY — the key CREDENTIAL_KEY replaced, during a rotation: tokens it sealed are still OPENED (never
+ * sealed) until tools/rekey.mjs has re-sealed them with the current key
+ * (docs/operations/SECRET-ROTATION.md). Set once at boot from CREDENTIAL_KEY_PREVIOUS; empty the rest of the
+ * time. */
 let retiredKeys: readonly Buffer[] = [];
 export function acceptRetiredKeys(keys: readonly Buffer[]): void {
   retiredKeys = [...keys];

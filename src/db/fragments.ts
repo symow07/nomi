@@ -67,7 +67,9 @@ export async function markFragmentsProcessed(
   }
 }
 
-/** asked under the conversation's lock, before a turn runs: are all of these fragments still unanswered? */
+/** B24 — asked under the conversation's lock, before a turn runs: are all of these fragments still
+ * unanswered? Two processes can both read the same batch before either takes the lock (a deploy's overlap;
+ * FAIR's limit is per process). The one that takes the lock second finds them answered, and runs nothing. */
 export async function stillWaiting(tx: Tx, fragmentIds: readonly string[]): Promise<boolean> {
   if (fragmentIds.length === 0) return true;
   const r = await sql<{ n: number }>`

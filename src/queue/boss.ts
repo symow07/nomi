@@ -72,8 +72,9 @@ export const QUEUES = {
   /** 0230 — one job per check: the saved cases run against a staged change before it goes live (pipeline/caseChecks.ts). */
   caseChecks: 'assistant.case_checks',
   booksStaleGrants: 'books.stale-grants',
-  /** CC-02a — the once-a-day look at deletion requests: is any open one within seven days of its thirty, or past
-   * them? */
+  /** CC-02a — the once-a-day look at deletion requests: is any open one within seven days of its thirty, or
+   * past them? Only the question and the operator alert; the deletion itself is carried out by hand
+   * (docs/operations/DATA-DELETION-RUNBOOK.md). */
   deletions: 'ops.deletions',
   /** D4 (0147) — once a day: a deletion request nobody answered is chased — the owner reminded at 7 and 30 days,
    * the app flagging it at 60 — never carried out. */
@@ -385,6 +386,8 @@ export type NotifyJob = {
   providerBalance?: { provider: string; step: string; currency: string; total: number; floor: number | null; daysLeft: number | null; available: boolean };
 };
 
+/** Group inbound jobs by workspace. The per-group limit keeps one workspace's backlog from occupying all
+ * workers. */
 //
 // The IN-PROCESS count, not pg-boss's database one: the database count races —
 // three workers that poll in the same millisecond each see nobody running and

@@ -460,7 +460,9 @@ function contradictionOf(raw: unknown): DraftContradiction | null {
 const stringsOf = (raw: unknown): readonly string[] =>
   Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
 
-/** the hits from her LATEST turn only. */
+/** G8 — the hits from her LATEST turn only. The event and the turn row are written in one transaction, so
+ * they share its timestamp; once a later turn runs clean, the card is gone rather than lingering after she
+ * fixed it. */
 async function herWordsOf(tx: Tx, conversationId: string): Promise<NonNullable<ConversationDetail['herWords']>> {
   const row = (await sql<{ hits: unknown }>`
     select e.payload->'hits' as hits from conversation_events e
@@ -633,7 +635,9 @@ export type ConversationDetail = {
   readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null; readonly unit?: string | null };
   readonly quantity: number | null;
   readonly quote: { readonly productId?: string | null; readonly unit?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
-  /** the buyer proof link for this conversation's quote. */
+  /** M35.1 — the buyer proof link for this conversation's quote. `quoteId` is null when there is nothing to
+   * prove yet; `token` is null until the owner issues one. She is the only person who can create or revoke
+   * it. */
   readonly proof: {
     readonly quoteId: string | null; readonly token: string | null;
     /** G11 — the link as a BUYER would open it. Null when no public address is set. */
@@ -785,7 +789,9 @@ export type ConversationDetail = {
   /** the newest reply, when it waited past the day its channel allows and was marked expired: shown for what it
    * was, never offered to send. */
   readonly expiredDraft?: { readonly text: string } | null;
-  /** The design pass — what the newest turn read, for the approval card's "Understood" and "How … read this". */
+  /** The design pass — what the newest turn read, for the approval card's "Understood" and "How … read this".
+   * Read from the turn's own replay row (`turns.analysis`, `turns.own_understanding`) and the quote it
+   * priced. Optional so a detail built before it (a fixture, the sandbox) still types. */
   readonly reading?: CardReading | null;
   /** THE WARMTH RUN, phase 5 — the catch-up strip's rows (`loadCatchUp`): the customer's face, where they write,
    * what they bought and spent, and the rows the state of play is decided from. */

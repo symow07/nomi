@@ -20,8 +20,8 @@ import { faceVersions } from '../../db/faces.js';
 import { face, faceLink } from './faces.js';
 import * as show from './values.js';
 
-/** CC-12 + CC-02 — one page for the two things a business may ask of a product that holds its data: give it back,
- * and get rid of it. */
+/** Offer an export before irreversible deletion. Owners can erase a customer or confirm workspace closure by
+ * typing its name. */
 
 export type DeletionRequest = {
   readonly id: string;

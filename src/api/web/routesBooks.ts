@@ -2432,7 +2432,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !deps.credentialKey) return flashTo(reply, '/app/settings/books/connections#xero', 'books.flash.xeroNotOffered');
     const conn = await withTenantTx(deps.db, bid.value, (tx) => loadConnection(tx, deps.credentialKey!, bid.value, 'xero'));
-    // Revoking the refresh token removes Nomi's connection in Xero too.
+    // Revoking the refresh token removes Nomi's connection in Xero too. 0212 — not confirmed (or Xero not offered here
+    // any more, so nothing could ask), the grant is a stale one: said, and tried again every hour.
     const gaveBack = !conn?.grant ? undefined : xeroReady() ? await xeroConnector(xeroDeps(), 'MAD').revoke(conn.grant) : 'not_given_back' as const;
     await withTenantTx(deps.db, bid.value, (tx) => disconnectSystem(tx, bid.value, 'xero', personOf(s).id, gaveBack));
     if (gaveBack === 'not_given_back') return flashTo(reply, '/app/settings/books/connections#xero', 'books.flash.disconnectedStale', { system: 'Xero' });

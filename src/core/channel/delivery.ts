@@ -1,6 +1,15 @@
 import type { OutboundStatus } from '../../outbound/sequencer.js';
 
-/** Outbound delivery reconciliation + retry policy. */
+/**
+ * M3 — Outbound delivery reconciliation + retry policy. Pure decisions; the
+ * outbound worker applies them.
+ *
+ * Provider status webhooks arrive duplicated and out of order (retries for up
+ * to 7 days). Reconciliation is monotonic: a status can only move FORWARD
+ * along queued → sending → sent → delivered → read. Anything else — a late
+ * 'delivered' after 'read', a duplicate, a 'failed' after the handset already
+ * confirmed receipt — is ignored, and the audit trail records that it was.
+ */
 
 const RANK: Record<OutboundStatus, number> = {
   queued: 0, sending: 1, sent: 2, delivered: 3, read: 4, failed: 5, canceled: 5,

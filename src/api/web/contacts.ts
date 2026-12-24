@@ -90,8 +90,9 @@ export async function loadContacts(
       contacts,
       photos: await faceVersions(tx, contacts.flatMap((c) => (c.clientId ? [c.clientId] : []))),
       outreach: await outreachEnabled(tx, bid.value),
-      // with the DOMAIN, so this page and the connections page answer "may she write to someone who never wrote
-      // first?" the same way.
+      // G14 — with the DOMAIN, so this page and the connections page answer "may she write to someone who
+      // never wrote first?" the same way. Without it, a verified domain read as unverified here and the
+      // requirement she had already met stayed on her list.
       satisfied: satisfiedRequirements(templateState, await sendingDomain(tx, bid.value), new Date()),
     };
   });
@@ -367,7 +368,8 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
     </section></div>`;
 }
 
-/** THE SECOND STEP, and the only place in this product that has one. */
+/** Suppression is irreversible. Open a confirmation page first and perform the POST only on the second press,
+ * even without JavaScript. */
 export function renderSuppressConfirm(
   who: { readonly channel: ContactChannel; readonly identity: string; readonly displayName: string | null },
   locale: Locale,

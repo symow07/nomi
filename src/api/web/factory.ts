@@ -296,7 +296,17 @@ async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromi
   });
 }
 
-/** the rows the factory rehearsal runs on. */
+/**
+ * M20.5 — the rows the factory rehearsal runs on. READ ONLY: one SELECT, inside
+ * the same tenant transaction as everything else on this page, and nothing in
+ * the rehearsal path can write (see `src/trust/factoryRehearsal.ts`).
+ *
+ * The cap is a page-load budget, not a priority system and not a stored rank:
+ * `products × probes` turns run in-process on every render, so an owner with two
+ * hundred products would pay for two hundred of them. Products a buyer has
+ * actually been quoted come first — `quotes` is a real row, not a score — and
+ * the rest follow the product list's own ordering.
+ */
 async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<FactoryFixture | null> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return null;
@@ -846,8 +856,9 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     ${technicalHtml}`;
 }
 
-/** Who may be messaged on WhatsApp (M20.4, F-06), and — once WhatsApp is live — whether only they get replies (WA,
- * 0120). */
+/** Who may be messaged on WhatsApp (M20.4, F-06), and — once WhatsApp is live — whether only they get replies
+ * (WA, 0120). It reuses pilot_allowlist and the existing add/archive services: no second store, no
+ * permission system. */
 function allowlistScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer): string {
   const name = assistantName(locale);
   const lc = f.readiness.lifecycle;

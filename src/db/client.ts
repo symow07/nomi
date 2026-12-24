@@ -141,7 +141,8 @@ function nestedTenantTx(): void {
   console.error(`[db] nested tenant transaction (a second pooled connection): ${where}`);
 }
 
-/** Per-conversation serialisation (ADR-0004): two messages from one client must never race on state. */
+/** Per-conversation serialisation (ADR-0004): two messages from one client must never race on state. The
+ * advisory lock is transaction-scoped and released on commit/rollback automatically. */
 export async function lockConversation(tx: Tx, conversationId: string): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended(${conversationId}, 0))`.execute(tx);
 }

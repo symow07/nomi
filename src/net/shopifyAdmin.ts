@@ -44,7 +44,9 @@ const MAX_BYTES = 5 * 1024 * 1024;
 /** Requests in one read, at most: 100 pages of products and the extra variant pages beside them. */
 export const SHOPIFY_REQUEST_BUDGET = 250;
 
-/** The production transport: one HTTPS request on 443, public addresses only, no redirect followed, nothing logged. */
+/** The production transport: one HTTPS request on 443, public addresses only, no redirect followed, nothing
+ * logged. Anything carrying a credential (a token header or a body) goes only to a .myshopify.com host; the
+ * storefront's password check, which carries none, may ask the store's own domain. */
 export const shopifyTransport: ShopifyTransport = (req) => new Promise((resolve) => {
   let url: URL;
   try { url = new URL(req.url); } catch { return resolve({ failed: 'unavailable' }); }
@@ -188,7 +190,9 @@ export async function readShopifyStore(input: { readonly shop: string; readonly 
   return items.length === 0 || currency === null ? { ok: false, refusal: 'no_products' } : { ok: true, currency, items };
 }
 
-/** Is this storefront closed by a password? */
+/** Is this storefront closed by a password? Asked with NO credential, no redirect followed: Shopify answers a
+ * locked store's product feed with a 401, or by sending the visitor to its /password page. Anything else
+ * (open, gone, not answering) is not "password-protected". */
 export async function storefrontLocked(origin: string, transport: ShopifyTransport): Promise<boolean> {
   const a = await transport({ method: 'GET', url: `${origin.replace(/\/+$/, '')}/products.json?limit=1`, headers: { accept: 'application/json' } });
   if ('failed' in a) return false;

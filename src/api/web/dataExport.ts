@@ -134,6 +134,9 @@ const buyers: Loader = async (tx, businessId) => {
   };
 };
 
+/** Scope messages through conversations and its row security because messages has no business_id. Include the
+ * customer ID and channel account even when display names are blank. Omit ai_analysis because inferred
+ * traits are not transcript facts. */
 const messages: Loader = async (tx, businessId) => {
   const r = await sql<{
     sent_at: Date | null; channel: string; who: string; buyer: string | null; client: string | null; account: string | null;

@@ -129,7 +129,9 @@ export async function liveBusinessIds(db: Db): Promise<readonly string[]> {
   return r.rows.map((x) => x.business_id);
 }
 
-/** a link to choose a password (tools/add-login.mjs). */
+/** 0078 — a link to choose a password (tools/add-login.mjs). Asked before any tenant is known, so through the
+ * definer functions: which e-mail it is for, or null when it is not good; and spending it, which sets the
+ * password and closes every open link of that login. Only the token's digest is passed. */
 export async function setupLinkEmail(db: Db, tokenHash: string): Promise<string | null> {
   const r = (await sql<{ email: string }>`select email from login_setup_open(${tokenHash})`.execute(db)).rows[0];
   return r?.email ?? null;
@@ -141,8 +143,9 @@ export async function requestRecoveryLink(db: Db, email: string, tokenHash: stri
   return r?.email ?? null;
 }
 
-/** Jury fix J2 (0257) — a login and a link to choose its password, for a person the owner added: the only way the
- * application makes a login for someone who already exists. */
+/** Jury fix J2 (0257) — a login and a link to choose its password, for a person the owner added: the only way
+ * the application makes a login for someone who already exists. The token is the caller's; only its hash is
+ * passed. */
 export type InviteOutcome = 'made' | 'again' | 'signed_in' | 'taken' | 'other_email' | 'no_person' | 'bad';
 export async function inviteLogin(db: Db, input: {
   readonly businessId: string; readonly personId: string; readonly email: string; readonly passwordHash: string;

@@ -664,7 +664,14 @@ export function renderReach(
 }
 
 
-/** C9 / C10 — connecting the account buyers write to, on a channel where answering is the whole story. */
+/**
+ * C9 / C10 — connecting the account buyers write to, on a channel where
+ * answering is the whole story. Connected through Meta's login, it says AS
+ * WHOM, and the owner can disconnect it here; a token Meta refused says so
+ * and offers the login again. Connecting goes to the login when this
+ * installation offers one, else (C9) posts the host's own account. Without an
+ * account in the host's settings there is no button.
+ */
 function inboundConnect(locale: Locale, channel: OutreachChannel, link: InboundLink | undefined, viewer: Viewer, noDisconnect = false): string {
   if (!CHANNEL_REGISTRY[channel].availableHere || !link?.configured) return '';
   const loginButton = (key: 'reach.inbound.connectMeta' | 'reach.inbound.connect') => viewer.isOwner

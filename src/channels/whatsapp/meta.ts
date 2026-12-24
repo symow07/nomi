@@ -6,7 +6,14 @@ import {
 } from './media.js';
 import { verifySignature } from './signature.js';
 
-/** Meta WhatsApp Cloud API — direct, no BSP. */
+/**
+ * Meta WhatsApp Cloud API — direct, no BSP. 360dialog HOSTS this same API,
+ * so the webhook payloads, wamid semantics, /messages body, and
+ * X-Hub-Signature-256 scheme are identical; what changes is the base URL,
+ * Bearer auth, and WHICH secret signs webhooks (Meta's App Secret). The
+ * parser, dedup keys, status model, retry classification, and timeouts are
+ * the existing ones — this file is configuration, not behavior.
+ */
 
 export type MetaConfig = {
   readonly accessToken: string;

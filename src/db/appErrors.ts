@@ -80,7 +80,8 @@ async function lockAlerts(tx: Tx): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended('nomi.app_errors', 0))`.execute(tx);
 }
 
-/** Record one occurrence. */
+/** Record one occurrence. Returns the alert when one was owed and queued (by `onAlert`, in this transaction),
+ * else null — already alerted, held, or no sink to queue it on. */
 export async function recordAppError(
   db: Db, e: AppErrorEntry, now: Date, onAlert: OnAppErrorAlert | null = null,
 ): Promise<AppErrorAlert | null> {

@@ -41,7 +41,9 @@ export function sealDocument(bytes: Buffer, k: DocumentKey, businessId: string, 
   return Buffer.concat([MAGIC, version, iv, cipher.getAuthTag(), data]);
 }
 
-/** The bytes back, or a thrown error: wrong key, wrong workspace, wrong document, or tampered with. */
+/** The bytes back, or a thrown error: wrong key, wrong workspace, wrong document, or tampered with. Each key
+ * of the packed version is tried in turn, the current first: during a rotation the previous credential key
+ * derives a key of the same version, and the authentication tag says which one sealed it. */
 export function openDocument(packed: Buffer, keys: readonly DocumentKey[], businessId: string, documentId: string): Buffer {
   if (packed.length < 34 || !packed.subarray(0, 4).equals(MAGIC)) throw new Error('document: not a sealed document');
   const version = packed.readUInt16BE(4);

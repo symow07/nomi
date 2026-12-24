@@ -1,4 +1,5 @@
-/** ADR-0008 — Owner-surface locale. */
+/** ADR-0008 — Owner-surface locale. Pure: parsing/resolution take strings and return a Locale; no I/O, no
+ * reading of a request. The web layer extracts the cookie + Accept-Language header and calls resolveLocale. */
 
 // UI-es (0119, decision 39) — Spanish, the fourth. Phase 9 (0121, V1-001) — French, the fifth.
 export type Locale = 'en' | 'zh' | 'ar' | 'es' | 'fr';

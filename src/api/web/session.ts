@@ -1,11 +1,16 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
-/** Owner session, minimal and dependency-free. */
+/** M9.1 — Owner session, minimal and dependency-free. A signed cookie (HMAC-SHA256 over the payload, keyed
+ * off CREDENTIAL_KEY) carries the owner's business id and an expiry. No session store, no user table for the
+ * pilot: one owner, one access code, a stateless signed token. Pure and testable; the HTTP glue lives in
+ * app.ts. */
 
 export type OwnerSession = {
   readonly businessId: string;
   readonly exp: number;
-  /** WHO is signed in. */
+  /** M47 — WHO is signed in.  Optional so a cookie signed before this milestone still verifies: an absent
+   * person is the OWNER, which is what a session could only have been when the access code was a single
+   * owner. Extending the payload rather than changing it means nobody is logged out by a deploy. */
   readonly person?: { readonly id: string; readonly name: string; readonly isOwner: boolean; readonly kind?: 'team' | 'lead' | 'accountant' };
   /**
    * S1 — WHICH password this session was opened with: the login's
@@ -82,7 +87,8 @@ export function decoded(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
 }
 
-/** Parse a Cookie header into a map. */
+/** Parse a Cookie header into a map. Tiny, no dependency. The header holds every cookie of the domain, ours
+ * or not: one another tool wrote with a bare "%" made every page answer 500 to that visitor (2026-12-16). */
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;

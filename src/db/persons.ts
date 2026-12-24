@@ -1,7 +1,9 @@
 import { sql, type RawBuilder } from 'kysely';
 import type { Db, Tx } from './client.js';
 
-/** Block P (0244) — THE SAME PERSON, LINKED. */
+/** Linking groups customer rows without moving threads, orders or notes. Keep each channel identity for
+ * replies. Use workspace-scoped database functions for audited changes. Only exact phone or email matches
+ * qualify for automatic linking. */
 
 /** The sweep's own summary: rows looked at, links made, rows a refusal skipped. */
 export type SweepResult = { readonly rows: number; readonly linked: number; readonly failed: number };

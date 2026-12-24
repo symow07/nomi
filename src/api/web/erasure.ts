@@ -10,6 +10,10 @@ import type { SamePersonRecord } from '../../db/samePerson.js';
 import * as show from './values.js';
 import { mailedLedgerLine } from '../../db/erasureMail.js';
 
+/** Record the request and erase the customer in one transaction. The database functions for erasure and
+ * closure verify ownership within the current workspace. The app role has no direct DELETE privilege.
+ * Refusal rolls back the request as well. Erasure sends no customer message. */
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The erasure's own count of what stayed, for the owner's notice — over every row of the same person (D3, 0139). */

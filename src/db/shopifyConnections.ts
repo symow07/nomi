@@ -6,7 +6,14 @@ import type { ShopifyCredential } from '../core/onboard/shopifyGraphql.js';
 import type { OrderOutcome } from '../core/commerce/shopifyOrders.js';
 import type { ShopifyGrant } from '../core/onboard/shopifyGraphql.js';
 
-/** BLOCK 5.5 — a workspace's read-only connection to its own Shopify store (0237), and the audit of its lookups. */
+/**
+ * BLOCK 5.5 — a workspace's read-only connection to its own Shopify store (0237), and the audit of its lookups.
+ *
+ * The credential (the owner's Admin API token, or their own app's client ID and secret) is sealed with
+ * CREDENTIAL_KEY as ONE value and opened only to make a request (`openShopifyCredential`). Nothing here ever returns
+ * it to a page. Disconnecting archives the row and drops the sealed value, so nothing usable is left; the switch goes
+ * off with it.
+ */
 export type ShopifyConnection = {
   readonly id: string;
   readonly shop: string;
@@ -65,7 +72,9 @@ export function openShopifyGrant(ciphertext: string, key: Buffer): ShopifyGrant 
   } catch { return null; }
 }
 
-/** The credential, opened; null when the value does not open with this key or is not one. */
+/** The credential, opened; null when the value does not open with this key or is not one. A one-button grant
+ * opens as its access token (Way A's shape): whoever holds the row asks src/pipeline/shopifyToken.ts for a
+ * fresh one first. */
 export function openShopifyCredential(ciphertext: string, key: Buffer): ShopifyCredential | null {
   try {
     const o = JSON.parse(decryptSecret(ciphertext, key).plain) as Record<string, unknown>;

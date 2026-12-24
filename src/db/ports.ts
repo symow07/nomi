@@ -75,7 +75,10 @@ export interface Tenant {
   orderStaleDays(): Promise<number>;
 }
 
-/** the buyer's proof link, minted in the turn's own transaction. */
+/** G11 — the buyer's proof link, minted in the turn's own transaction.  A quote written by this turn is not
+ * visible outside it until commit, so the page that proves it could only ever be created afterwards, by the
+ * owner, by hand. This port is how "every quote she sends carries a link" becomes true of the turn rather
+ * than of a button. */
 export interface ProofRepo {
   /** Idempotent: one live token per quote. Null when the quote is not ours. */
   issue(quoteId: string): Promise<{ token: string } | null>;
@@ -195,7 +198,8 @@ export interface ClientRepo {
   savePreferredLanguage(clientId: ClientId, language: string): Promise<void>;
 }
 
-/** The replay/audit record (migration 0006). */
+/** The replay/audit record (migration 0006). Every processed turn and every computed quote is persisted with
+ * its full inputs — replay is the debugger. */
 export interface AuditRepo {
   /**
    * M36 — every price this CLIENT was already given for this product, so the

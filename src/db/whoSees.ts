@@ -18,7 +18,9 @@ export async function viewerHeldToOwn(tx: Tx): Promise<boolean> {
   return (await sql<{ v: boolean }>`select viewer_restricted() as v`.execute(tx)).rows[0]?.v === true;
 }
 
-/** The member is handing this conversation to someone else, in this transaction. */
+/** The member is handing this conversation to someone else, in this transaction. Postgres reads a changed row
+ * back through the reading policy, and the moment it leaves them they may no longer see it: this names the
+ * one conversation the policies let pass until the transaction ends (0279). Only the hand-off sets it. */
 export async function handingAway(tx: Tx, conversationId: string): Promise<void> {
   await sql`select set_config('app.handing_away', ${conversationId}, true)`.execute(tx);
 }

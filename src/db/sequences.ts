@@ -202,7 +202,9 @@ export async function updateStep(
   return Number(r.numAffectedRows ?? 0) > 0 ? 'saved' : 'not_draft';
 }
 
-/** Her approval — of exactly the words she read. */
+/** Her approval — of exactly the words she read.  `for update` on the sequence first, so a step edit in
+ * flight either commits before this reads the steps (and the fingerprint then refuses) or waits on the
+ * trigger's `for share` and is refused as an edit to an approved sequence. */
 export async function approveSequence(
   tx: Tx, businessId: BusinessId, sequenceId: string,
   input: { readonly by: string; readonly fingerprint: string },

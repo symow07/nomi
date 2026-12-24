@@ -346,7 +346,16 @@ function metaSection(m: MetaReadiness, locale: Locale, templateState: TemplateSt
   </div>`;
 }
 
-/** M22 §B — re-engagement readiness, stated as its own line because it is its own problem. */
+/**
+ * M22 §B — re-engagement readiness, stated as its own line because it is its
+ * own problem.
+ *
+ * Credentials are ours to configure; an approved template is Meta's to grant.
+ * Folding them together would let a fully-credentialled installation read as
+ * ready while every conversation older than a day was still unreachable. The
+ * state comes from the same TemplateState the send path consumes — no second
+ * source, and nothing here can approve anything.
+ */
 function templateRow(locale: Locale, state: TemplateState): string {
   // M25 — the REAL state, not the constant. Rendering `TEMPLATE_ENTRY_POINT`
   // here made the operator's own panel report a hardcoded value: the same

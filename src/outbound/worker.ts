@@ -64,7 +64,8 @@ export type ConversationSendContext = {
   readonly paused: boolean;
   readonly lastInboundAt: Date | null;
   readonly template: TemplateState;
-  /** the channel is in pilot mode (allowlist enforced). */
+  /** M18.2 — the channel is in pilot mode (allowlist enforced). Absent is
+   *  treated as enforced by the gate: fail-closed. */
   readonly pilotMode?: boolean;
   /** M18.2 — is this conversation's buyer on the active allowlist? */
   readonly recipientAllowed?: boolean;
@@ -187,7 +188,8 @@ export const REFUSAL_REASONS: readonly RefusalReason[] = [
 ];
 
 /** Audit batch 1 (A1) — A SEND, PREPARED: the row is already 'sending', and `call` is the one thing left that
- * leaves the building. */
+ * leaves the building. The production drive commits the 'sending' mark, makes the call with no transaction
+ * or lock held, and records the answer in a second transaction (`finishConversationOutbound`). */
 export type PendingSend = {
   readonly row: OutboundWorkRow;
   readonly conversationId: string;
@@ -229,7 +231,10 @@ async function refuse(
  */
 export type AdapterFor = (channel: string) => ChannelAdapter | undefined;
 
-/** C4.a — the headers that give her buyer a way out, minted per message. */
+/** C4.a — the headers that give her buyer a way out, minted per message.  A function rather than a column:
+ * the token is signed, and the signing key is derived from the installation's secret, which belongs neither
+ * in core nor in the store. The composition root has it (`src/main.ts`) and hands this down, the same way it
+ * hands down the adapter. */
 export type MailEnvelope = {
   /** The RFC 8058 pair, when there is a public address to send him to. */
   readonly headers: Readonly<Record<string, string>>;
@@ -604,7 +609,9 @@ export async function prepareConversationOutbound(
   return { effects, send: { row: candidate, conversationId, call } };
 }
 
-/** Audit batch 1 (A1) — the provider's answer, recorded. */
+/** Audit batch 1 (A1) — the provider's answer, recorded. The production drive calls this in a transaction of
+ * its own, AFTER the call; the row may have moved meanwhile (a concurrent drive called it uncertain, an
+ * erasure took it), and that is read first. */
 export async function finishConversationOutbound(
   deps: { store: OutboundStore; now: () => Date }, send: PendingSend, result: SendResult,
 ): Promise<readonly DriveEffect[]> {
@@ -643,7 +650,8 @@ export async function callProvider(send: PendingSend): Promise<SendResult> {
   }
 }
 
-/** The whole tick in one go — for a caller that owns ONE store (the tests, and anything in-memory). */
+/** The whole tick in one go — for a caller that owns ONE store (the tests, and anything in-memory). The
+ * production drive (`src/main.ts`) runs the same three steps with the provider call outside any transaction. */
 export async function driveConversationOutbound(
   deps: Parameters<typeof prepareConversationOutbound>[0], conversationId: string,
 ): Promise<readonly DriveEffect[]> {
@@ -663,7 +671,8 @@ async function failedSend(
   // Provider error text passes through redaction BEFORE any sink — persistence
   // (last_error) and logs must never carry secret-shaped content (audit M3).
   const safeError = redactSecrets(result.error);
-  // the provider may have accepted it (no answer in time, a yes with no id): never sent again by a machine.
+  // B5 — the provider may have accepted it (no answer in time, a yes with no id): never sent again by a machine.
+  // The row stops where a crash would have left it, and the owner is shown it and decides (0052).
   if (result.uncertain === true) {
     await deps.store.transition(candidate.id, 'uncertain', `no answer: ${safeError}`);
     return { kind: 'uncertain', id: candidate.id };

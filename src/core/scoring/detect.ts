@@ -488,8 +488,15 @@ export function stockQuestionLanguage(text: string): 'en' | 'zh' | 'ar' | 'es' |
   return langs.length === 1 ? langs[0]! : null;
 }
 
-/** WHAT A "STOP" IS (the owner, 2026-10-10). "Stop messaging me" is an opt-out: recorded for the buyer on the
- * channel, answered with one line, then silence. "Let me talk to a person" is a hand-off, never an opt-out. */
+/**
+ * 0135 — WHAT A "STOP" IS (the owner, 2026-10-10). "Stop messaging me" is an
+ * opt-out: recorded for the buyer on the channel, answered with one line, then
+ * silence. "Let me talk to a person" is a hand-off, never an opt-out. A stop
+ * that also asks for, or names, a person — or is aimed at the machine ("stop
+ * the bot"), or is a bare word that may mean an order ("cancel") — is
+ * genuinely ambiguous, and goes to a PERSON: the ordinary hand-off, and no
+ * record. tests/parity/opt-out-requests.test.ts holds all three.
+ */
 export type OptOutReading =
   | { readonly kind: 'opt_out'; readonly words: string }
   | { readonly kind: 'person'; readonly words: string };

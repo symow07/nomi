@@ -163,7 +163,15 @@ export async function loadOrder(db: Db, businessIdRaw: string, orderId: string):
   });
 }
 
-/** The owner's route into the one writer. */
+/**
+ * The owner's route into the one writer.
+ *
+ * This function validates and owns the transaction; `writeOrderState` (db/
+ * orders.ts) does the writing, and it is the only thing in the product that
+ * writes either representation. The split matters: a future caller — a worker,
+ * the pipeline, a bulk import — reaches for the primitive rather than writing
+ * its own two statements and getting one of them wrong.
+ */
 export async function recordOrderUpdate(
   db: Db, businessIdRaw: string, orderId: string,
   input: { state: string; note?: string | null; trackingReference?: string | null; actor: string; now: Date },
@@ -191,7 +199,6 @@ export async function recordOrderUpdate(
   });
 }
 
-/** the proforma, from the row. */
 export function proformaText(v: OrderView): string | null {
   const total = v.totalAmount === null ? null : moneyFromRow(v.totalAmount, v.currency);
   const unitPrice = v.unitPriceAmount === null ? null : moneyFromRow(v.unitPriceAmount, v.currency);

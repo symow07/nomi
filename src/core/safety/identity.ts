@@ -1,6 +1,14 @@
 import { ok, err, type Result } from '../types/result.js';
 
-/** Reject claims of being human. */
+/**
+ * Reject claims of being human. A direct identity question also requires
+ * explicit AI disclosure, since a bare “no” can evade phrase matching.
+ * Retry once before handing the reply to a person.
+ *
+ * Allow offers of human help. Match only fixed intensifiers between the
+ * subject and claim so “I'm getting a real person” passes. A wildcard
+ * could swallow the verb and incorrectly classify the offer as a claim.
+ */
 
 export type IdentityViolation =
   | {

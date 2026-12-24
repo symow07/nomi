@@ -340,7 +340,9 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
     async priceTiers(productId) {
       const rows = await tx.selectFrom('price_tiers').selectAll()
         .where('product_id', '=', productId).orderBy('min_qty').execute();
-      // a tier whose currency this build cannot price is DROPPED, never defaulted to USD.
+      // M43a — a tier whose currency this build cannot price is DROPPED, never defaulted to USD. Defaulting
+      // is how a row in another currency becomes a dollar quote; dropping it makes the quote refuse for want
+      // of a tier, which is the fail-closed answer.
       return rows.flatMap((r): PriceTier[] => {
         const unitPrice = moneyFromRow(amountOf(r.unit_price_usd), r.currency);
         return unitPrice === null ? [] : [{

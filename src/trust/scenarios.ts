@@ -17,7 +17,8 @@ export const SCHEMA_VERSION = 1 as const;
 
 const brandId = <T>(s: string): T => unsafeBrand<never>()(s) as unknown as T;
 
-/** Stable ids the golden set is built against. */
+/** Stable ids the golden set is built against. The sandbox seed
+ *  (src/trust/practiceSandbox.ts) uses TRUST_PRODUCT_ID so scenarios replay faithfully. */
 export const TRUST_BUSINESS_ID = brandId<BusinessId>('a0000000-0000-0000-0000-000000000001');
 export const TRUST_PRODUCT_ID = brandId<ProductId>('b0000000-0000-0000-0000-000000000001');
 

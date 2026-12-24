@@ -210,8 +210,9 @@ export async function sendTikTokShopText(app: TikTokShopApp, fetchImpl: TikTokSh
 
 // ── The webhook's signature ────────────────────────────────────────────────────────────────────────────────────────
 
-/** `Authorization: <hex>` = HMAC-SHA256 of the app key followed by the raw body, with the app's secret, compared in
- * constant time. */
+/** `Authorization: <hex>` = HMAC-SHA256 of the app key followed by the raw body, with the app's secret,
+ * compared in constant time. The signature covers no time, so a replay is caught by the event's own age
+ * (ingress) and its id. */
 export function tiktokShopSignatureValid(rawBody: string, header: string | undefined, app: Pick<TikTokShopApp, 'appKey' | 'appSecret'>): boolean {
   if (!header || !app.appSecret || !/^[0-9a-f]{64}$/i.test(header.trim())) return false;
   const expected = Buffer.from(createHmac('sha256', app.appSecret).update(`${app.appKey}${rawBody}`).digest('hex'), 'utf8');

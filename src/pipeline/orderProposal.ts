@@ -88,7 +88,10 @@ export async function confirmOrderProposal(
     const confirmable = confirmableFromProposal(p);
     if (!confirmable.ok) return { outcome: 'incomplete', sendText: null };
 
-    // A conversation holds one order that is not cancelled (orders_one_open_per_conversation, ADR-0004).
+    // A conversation holds one order that is not cancelled (orders_one_open_per_conversation, ADR-0004). Asked here,
+    // under the conversation's lock, BEFORE the insert: the order writer met the index by inserting, and a failed insert
+    // aborts the transaction — its catch then queried an aborted transaction and the owner's tap answered 500 (found by
+    // the authorization walk, 2026-11-12). The owner is told which order is open; the proposal stays waiting.
     const open = (await sql<{ id: string; reference: string }>`
       select id::text as id, order_reference as reference from orders
        where conversation_id = ${input.conversationId}::uuid and business_id = ${input.businessId}::uuid and status <> 'cancelled'
@@ -132,7 +135,9 @@ export async function confirmOrderProposal(
     ...(r.invoiceError === undefined ? {} : { invoiceError: r.invoiceError }) };
 }
 
-/** The other answer to a proposal: the owner steps into the conversation. */
+/** The other answer to a proposal: the owner steps into the conversation. The proposal is set aside in the
+ * same transaction as it is read, then the conversation is taken over by the same service as the take-over
+ * button. If the owner already holds it, it stays theirs. */
 export async function stepIntoOrder(
   deps: Pick<ProposalDeps, 'db' | 'now'>,
   input: { businessId: BusinessId; conversationId: string; proposalId: string; decidedBy: string },

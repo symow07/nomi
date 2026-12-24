@@ -224,7 +224,8 @@ export type ProductPage = {
 };
 export type ProductPageOptions = { readonly q?: string; readonly page?: number; readonly pageSize?: number };
 
-/** Bounded numbered pages retain the established catalogue ordering. */
+/** Bounded numbered pages retain the established catalogue ordering. Page numbers outside this
+ * filtered catalogue are clamped, so changed filters and stale bookmarks always reach actual rows. */
 export async function loadProductPage(db: Db, businessIdRaw: string, opts: ProductPageOptions = {}): Promise<ProductPage> {
   const q = (opts.q ?? '').trim().slice(0, 200);
   const pageSize = Number.isSafeInteger(opts.pageSize) ? Math.max(1, Math.min(100, opts.pageSize!)) : 50;
@@ -1393,7 +1394,7 @@ export type PhotoRefusal = 'not_configured' | 'unreadable' | 'no_lines' | 'cut_o
   // G3 — the day's 20 photos, or the day's allowance, are used.
   | 'daily_limit' | 'allowance_used';
 
-/** The page she cannot read. */
+/** Explain why the photo was rejected without exposing a partial product list. */
 export function renderPhotoRefusal(reason: PhotoRefusal, locale: Locale, photo?: number, left?: number): string {
   // K1 — with several photos, the one to take again is named.
   const key = photo !== undefined && (reason === 'unreadable' || reason === 'cut_off')

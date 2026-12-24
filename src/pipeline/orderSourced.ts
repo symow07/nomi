@@ -30,6 +30,17 @@ import type { OrderLookup } from './orderLookup.js';
 /** A code compared without its case and separators ("T55-4401" is "t554401"). */
 const bare = (s: string): string => asciiDigits(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/**
+ * The figures the reply writes that the verified order holds, each with WHAT it is in the order (t1r's ruling,
+ * 2026-11-10); in the reply's order, each once.
+ *
+ * - `identifier`: the token the figure sits in (letters, digits and separators, as the reply wrote it) IS the order's
+ *   name or a tracking number, whole or one of its separated parts. The token is kept, so the card shows it as written
+ *   on one line. A figure that merely shares digits with a code ("1" beside "1Z999AA10123456784") is not the order's.
+ * - `date`: a year, month or day of one of the order's dates.
+ *
+ * The order holds no amount or quantity today; the record's kinds name them for the reader all the same.
+ */
 export function orderSourcedFigures(order: OrderContext, replyText: string): KindedOrderFigure[] {
   const codes = [order.name, ...order.shipments.flatMap((s) => (s.tracking ?? []).map((t) => t.number))]
     .flatMap((c) => [bare(c), ...asciiDigits(c).split(/[^A-Za-z0-9]+/).map(bare)])
