@@ -17,11 +17,8 @@ import { numberFormat } from '../owner/intl.js';
  */
 export type MonthMail = { readonly subject: string; readonly text: string; readonly html: string };
 
-/**
- * No activity at all (the design spec §1.6): no customer wrote, the assistant sent nothing, no draft was decided,
- * nothing was handed over, no order was confirmed and no invoice was paid in full. Such a month sends no e-mail, and
- * the page draws its empty block instead of the sections.
- */
+/** No activity at all (the design spec §1.6): no customer wrote, the assistant sent nothing, no draft was decided,
+ * nothing was handed over, no order was confirmed and no invoice was paid in full. */
 export function isEmptyMonth(r: MonthReport): boolean {
   return r.firstReply.measured + r.firstReply.waiting === 0
     && r.customersAnswered === 0 && r.replies.alone === 0
@@ -34,10 +31,7 @@ export function isEmptyMonth(r: MonthReport): boolean {
 const count = (n: number) => numberFormat('en-US').format(n);
 const totalsOf = (ms: readonly Money[]) => ms.map(formatMoney).join(' · ');
 
-/**
- * A length of time, short: "45 sec", "6 min", "3 hr, 20 min", and past 48 hours days and hours ("3 days, 4 hr").
- * Intl units joined by Intl.ListFormat, as `formatTimeLeft` does (Node 22 has no Intl.DurationFormat).
- */
+/** A length of time, short: "45 sec", "6 min", "3 hr, 20 min", and past 48 hours days and hours ("3 days, 4 hr"). */
 export function shortDuration(seconds: number): string {
   const unit = (n: number, u: 'second' | 'minute' | 'hour' | 'day') =>
     numberFormat('en-US', { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
@@ -65,10 +59,7 @@ const hoursOf = (minutes: number) => numberFormat('en-US', { maximumFractionDigi
 
 const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/**
- * The e-mail for one month. `business` is the workspace's name; `name` the main assistant's chosen name, or null
- * (then "your assistant", rule 7); `url` the month's page, `PUBLIC_BASE_URL` + /app/results?period=YYYY-MM.
- */
+/** The e-mail for one month. */
 export function monthMailOf(r: MonthReport, o: { readonly business: string; readonly name: string | null; readonly url: string }): MonthMail {
   const month = formatMonth('en', `${r.month}-01`);
   const named = o.name === null ? {} : { name: o.name };

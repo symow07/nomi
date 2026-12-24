@@ -2,11 +2,8 @@ import { sql, type RawBuilder } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * Jury fix G4 part 2 and G5 (0261) — a business's own facts about its customers ("Skin type", "Size") and the
- * Customers lists it saved by name. A field or a list taken off is marked removed (the app deletes nothing, G20);
- * naming a removed field again brings it back with its values.
- */
+/** Jury fix G4 part 2 and G5 (0261) — a business's own facts about its customers ("Skin type", "Size") and the
+ * Customers lists it saved by name. */
 
 export const FIELD_NAME_MAX = 60;
 export const FIELD_VALUE_MAX = 500;
@@ -59,10 +56,8 @@ export async function readFieldValues(tx: Tx, businessId: BusinessId, clientId: 
     order by f.position, f.created_at, f.id`.execute(tx)).rows;
 }
 
-/**
- * The customer's values as typed: a field of this workspace only (any other id is ignored), cut at nothing — a value
- * over FIELD_VALUE_MAX refuses the save. An emptied value is kept as null (the app deletes nothing).
- */
+/** The customer's values as typed: a field of this workspace only (any other id is ignored), cut at nothing — a
+ * value over FIELD_VALUE_MAX refuses the save. */
 export async function saveFieldValues(tx: Tx, businessId: BusinessId, clientId: string, values: Readonly<Record<string, string>>):
   Promise<{ ok: true } | { ok: false; field: string }> {
   const live = new Set((await listFields(tx, businessId)).map((f) => f.id));

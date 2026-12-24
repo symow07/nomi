@@ -154,11 +154,8 @@ export async function draftInvoice(tx: Tx, businessId: string, by: string, input
   }
 }
 
-/**
- * ONE LINE'S FIGURES, the one place they are worked out: the net is quantity × unit price to the cent, the tax the net at the
- * tax code's rate to the cent. Save writes exactly these (`writeInvoiceLines`), and the form's total preview reads them
- * (`previewInvoiceTotals`) — so what the owner is shown while typing is what Save will store, by construction.
- */
+/** ONE LINE'S FIGURES, the one place they are worked out: the net is quantity × unit price to the cent, the tax the
+ * net at the tax code's rate to the cent. */
 async function invoiceLineFigures(tx: Tx, businessId: string, l: InvoiceInput['lines'][number], inclusive = false): Promise<{ unitPrice: Decimal; net: Decimal; tax: Decimal }> {
   const rate = l.taxCodeId === null ? '0' : ((await sql<{ r: string }>`select rate::text as r from tax_codes where id = ${l.taxCodeId}::uuid and business_id = ${businessId}::uuid`
     .execute(tx)).rows[0]?.r ?? '0');
@@ -185,10 +182,8 @@ export async function previewInvoiceTotals(tx: Tx, businessId: string, lines: In
   return { net, tax, total: addDecimal(net, tax) };
 }
 
-/**
- * Jury fix I1 (BOOKS-3, 0266) — a tax-exempt customer (a resale or exemption certificate) is charged no sales tax: a
- * line's collected tax code is dropped when the invoice's customer is exempt. Deductible and exempt codes stay.
- */
+/** Jury fix I1 (BOOKS-3, 0266) — a tax-exempt customer (a resale or exemption certificate) is charged no sales tax:
+ * a line's collected tax code is dropped when the invoice's customer is exempt. */
 async function exemptLines(tx: Tx, businessId: string, invoiceId: string, lines: InvoiceInput['lines']): Promise<InvoiceInput['lines']> {
   const exempt = (await sql<{ e: boolean }>`select p.tax_exempt as e from invoices i join parties p on p.id = i.party_id and p.business_id = i.business_id
     where i.business_id = ${businessId}::uuid and i.id = ${invoiceId}::uuid`.execute(tx)).rows[0]?.e ?? false;
@@ -320,17 +315,7 @@ export async function issueInvoice(tx: Tx, businessId: string, id: string, by: s
   }
 }
 
-/**
- * ONE RULE FOR WHAT MOVES AN INVOICE'S RECEIVABLE (C2's payments, D1b's refunds and credit notes). `amount` in the
- * invoice's currency; `lowers` true for a payment in or a credit note, false for a refund out. Each movement is
- * posted at its own day's rate (A3) and relieves the receivable by `relief`, in the books' currency:
- *   · lowering what is still owed: its share of what issuing booked — and the one that settles the invoice takes
- *     exactly what is left;
- *   · beyond what was owed (a credit note on a paid invoice): that part at its own rate — a credit the customer is owed;
- *   · a refund that settles the invoice: exactly what is left (a credit, in the books' currency), else its own rate.
- * The difference between `relief` and what the posting moved at the day's rate goes back on the receivable in the
- * books' currency and is the exchange gain or loss, its own marked line.
- */
+/** ONE RULE FOR WHAT MOVES AN INVOICE'S RECEIVABLE (C2's payments, D1b's refunds and credit notes). */
 export async function receivableMove(tx: Tx, businessId: string, invoiceId: string, amount: Decimal, lowers: boolean, day: string, reversal?: { amount: Decimal; relief: Decimal; remainingAmount: Decimal; remainingRelief: Decimal }):
   Promise<{ readonly relief: Decimal; readonly lines: readonly DraftLine[]; readonly fx: Decimal } | InvoiceRefusal> {
   const a = await booksAccountsOf(tx, businessId);
@@ -376,20 +361,10 @@ export async function receivableMove(tx: Tx, businessId: string, invoiceId: stri
 }
 
 /** A payment in, or (D1b) a refund out to a customer owed it back: through `receivableMove`, posted, recorded. */
-/**
- * C2 — a payment in (D1b: a refund out). `amount` is what it settles, in the invoice's currency. 0216 (c) — `paid` is
- * what arrived (or left) where that was ANOTHER currency: the bank's line is in it, the receivable's in the invoice's,
- * and the difference between the two in the books' currency, each at the owner's rate for the day, is an exchange
- * gain or loss of its own (beside the receivable's own difference, as before). The entry is marked across currencies.
- */
+/** a payment in (D1b: a refund out). */
 export async function recordPayment(tx: Tx, businessId: string, invoiceId: string, by: string,
   p: { readonly paidOn: string; readonly amount: Decimal; readonly journalId: string; readonly accountId: string; readonly refund?: boolean; readonly reversesRefundId?: string;
-       /**
-        * The payment link attempt this money came through (payments/invoicePayments.ts). Money that arrived through a link
-        * is recorded whole even when the invoice now owes less (another link paid, a payment recorded by hand, a credit
-        * note): the excess is owed back to the customer. The database allows that only for the attempt's own payment —
-        * Stripe's, of this invoice, the attempt paid, for exactly its amount, once (0233).
-        */
+       /** The payment link attempt this money came through (payments/invoicePayments.ts). */
        readonly stripeAttemptId?: string;
        readonly paid?: { readonly currency: string; readonly amount: Decimal | null } | null }):
   Promise<{ readonly kind: 'recorded'; readonly entryId: string; readonly fx: Decimal } | InvoiceRefusal> {

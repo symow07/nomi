@@ -217,10 +217,8 @@ export function codeLetterBlocks(code: string, text: string): LetterBlock[] {
 
 export const codeLetterTitle = (locale: Locale): string => t(locale, 'mail.code.title');
 
-/**
- * The morning summary: the greeting as its lead, the counts as tiles (what waits for the owner in magenta), then
- * the mail's links. Counts, never names.
- */
+/** The morning summary: the greeting as its lead, the counts as tiles (what waits for the owner in magenta), then
+ * the mail's links. Counts, never names. */
 export function morningLetterBlocks(locale: Locale, f: {
   readonly greeting: string;
   readonly waiting: number; readonly quiet: number; readonly sold: { readonly n: number; readonly totals: readonly string[] };

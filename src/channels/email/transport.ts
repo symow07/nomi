@@ -63,19 +63,8 @@ export function fakeMailTransport(
     async send(message) {
       sent.push({ ...message, at: new Date() });
       const r = outcome(message);
-      // A provider always names what it accepted; an empty id would break the
-      // status reconciliation that keys on it.
-      //
-      // UNIQUE ACROSS PROCESSES, not a counter. `outbound_messages.
-      // provider_message_id` is unique over the whole database, and until C6
-      // this fake was what production sent through. A per-instance counter
-      // restarted at 1 on every boot, so the first mail after any restart
-      // collided with one already stored: the row failed AFTER the transport
-      // had accepted the message, the job was retried, and the mail went again
-      // — a re-send loop found by the integration suite, where each file is a
-      // fresh process. The WhatsApp simulator namespaces its ids for the same
-      // reason (G2b).
-      // Shaped as a Message-ID, which is the contract above.
+      // A provider always names what it accepted; an empty id would break the status reconciliation that keys on
+      // it.
       return r.ok && r.providerMessageId === ''
         ? { ok: true, providerMessageId: `fake-mail-${randomUUID()}@nomi.invalid` }
         : r;

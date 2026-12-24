@@ -5,10 +5,8 @@ import { trialBalance, type AccountKind, type TrialBalance } from '../core/books
 import type { PackLine, PackTax, PackTaxAccount } from '../core/books/pack.js';
 import type { FecIdentity, FecLine } from '../core/books/fec.js';
 
-/**
- * D1 (Phase 5, item 1) — THE TRIAL BALANCE's figures, summed by the database from the posted lines' amounts in the
- * books' currency; the shape is `src/core/books/trialBalance.ts`'s. Drafts and discarded entries are not the books.
- */
+/** D1 (Phase 5, item 1) — THE TRIAL BALANCE's figures, summed by the database from the posted lines' amounts in the
+ * books' currency; the shape is `src/core/books/trialBalance.ts`'s. */
 export type Period = { readonly from: string; readonly to: string };
 
 /** The period a page opens on: the fiscal year holding `today`, from its first day to today (or the calendar year). */

@@ -33,11 +33,7 @@ export type LiveKind = 'conversation' | 'buyers' | 'today' | 'channels' | 'pract
 /** What the line can say: one sentence each (`live.<what>` in the catalogue). */
 export type LiveNews = 'message' | 'reply' | 'changed' | 'list' | 'today' | 'channels' | 'practice' | 'billing';
 
-/**
- * What the page's script is told. `what` only when there is news. `working`
- * (phase 5) only on a conversation or Practice, and only while the assistant is
- * at work on it (`assistantWorking`).
- */
+/** What the page's script is told. */
 export type LiveSaid = ({ readonly news: false } | { readonly news: true; readonly what: LiveNews }) & { readonly working?: true };
 
 const COUNT = '(?:0|[1-9][0-9]{0,9})';
@@ -98,13 +94,8 @@ export function liveNews(kind: LiveKind, since: string, now: string): LiveSaid {
 /** A conversation id as Postgres stores one; anything else names no conversation. */
 const UUID = new RegExp(`^${ID}$`, 'i');
 
-/**
- * A buyer's message the conversation page SHOWS — the transcript's own rule
- * (`loadConversationDetail` in inbox.ts): words, a voice note, or something
- * named that could not be read. A reaction or a sticker is recorded and left
- * out (G2c), so it is not news either. `tests/integration/live-refresh.test.ts`
- * holds the two against each other.
- */
+/** A buyer's message the conversation page SHOWS — the transcript's own rule (`loadConversationDetail` in
+ * inbox.ts): words, a voice note, or something named that could not be read. */
 const SHOWN = sql<boolean>`(m.text_content is not null or m.input_type = 'voice'
   or m.ai_analysis->>'received' = any(${[...RECEIVED_KINDS]}::text[]))`;
 
@@ -170,10 +161,7 @@ export async function buyersMark(db: Db, bid: BusinessId): Promise<string> {
   });
 }
 
-/**
- * Today's mark: the attention counts, in `readAttention`'s order. A snapshot
- * built before 0076 has no deletion count; it had none to show.
- */
+/** Today's mark: the attention counts, in `readAttention`'s order. */
 export const todayMark = (a: Omit<AttentionCounts, 'deletionAsks' | 'ordersWaiting'> & {
   readonly deletionAsks?: number; readonly ordersWaiting?: number;
 }, providerRefusing = false, decisionRevision?: string): string =>
@@ -284,18 +272,14 @@ export async function liveAnswer(
     : todayMark(await readAttention(db, bid), await providerRefusing(db), await todayDecisionRevision(db, bid));
   if (now === null) return { status: 404, said: { news: false } };
   const news = liveNews(kind, since, now);
-  // Phase 5 — a conversation and Practice also say whether the assistant is at work on it.
-  // Phase 6 — billing is "at work" while Stripe has not yet confirmed a card.
+  // a conversation and Practice also say whether the assistant is at work on it.
   const said: LiveSaid = ((kind === 'conversation' || kind === 'practice') && await assistantWorking(db, bid, conversationId))
     || (kind === 'billing' && now.startsWith('0.'))
     ? { ...news, working: true } : news;
   return { status: 200, said };
 }
 
-/**
- * A conversation watches its own address; the door lands on its newest message
- * (CC-25). `working` (phase 5): the page was drawn with the assistant at work.
- */
+/** A conversation watches its own address; the door lands on its newest message (CC-25). */
 export const conversationWatch = (conversationId: string, mark: string, working = false): LiveWatch => ({
   ask: `/app/live/conversation/${encodeURIComponent(conversationId)}?since=${mark}`,
   door: conversationUrl(conversationId),
@@ -304,10 +288,8 @@ export const conversationWatch = (conversationId: string, mark: string, working 
   swap: CONVERSATION_SWAP,
 });
 
-/**
- * 2026-12-17 — what an open conversation draws again in place when it changes: the list beside it, the head's
- * catch-up line, the messages and the reply card. Never Copilot's pane or the head's menus.
- */
+/** 2026-12-17 — what an open conversation draws again in place when it changes: the list beside it, the head's
+ * catch-up line, the messages and the reply card. Never Copilot's pane or the head's menus. */
 export const CONVERSATION_SWAP = ['.listpane', '.catchup', '.conv-thread', '.conv-acts'] as const;
 /** …and the Inbox: its views and its rows. */
 export const BUYERS_SWAP = ['.il-menu', '.il-main'] as const;
@@ -339,8 +321,7 @@ export const todayWatch = (mark: string, inlineDecision = false): LiveWatch => (
   ask: `/app/live/home?since=${mark}`,
   door: '/app',
   says: [{ what: 'today', key: 'live.today' }],
-  // Never replace a form the owner may be editing with a different pending
-  // draft. Its existing live notice offers an explicit refresh instead.
+  // Never replace a form the owner may be editing with a different pending draft.
   ...(inlineDecision ? {} : { redraw: true as const }),
 });
 
@@ -377,11 +358,8 @@ export const railMarkOf = (since: string): { readonly n: number; readonly at: nu
   const [n, at] = since.split('.');
   return { n: Number(n), at: Number(at ?? 0) };
 };
-/**
- * The rail's comparison, the one place a newcomer is decided: someone began to
- * wait after the moment the page was drawn at. A page drawn before the mark
- * carried a moment (a count alone) is told nothing, rather than told wrongly.
- */
+/** The rail's comparison, the one place a newcomer is decided: someone began to wait after the moment the page was
+ * drawn at. */
 /**
  * The fix wave (the live-refresh walk) — the moment a page drawn while nobody waits carries: the
  * beginning, so whoever begins to wait from then on is news. Never 0, which is an old page's mark
@@ -395,15 +373,8 @@ export const railRose = (since: string, newestAt: number | null): boolean => {
   return newestAt !== null && m.at > 0 && newestAt > m.at;
 };
 
-/**
- * A customer GENUINELY waiting for this reader — the one a marker and a toast
- * may be about: handed over and nobody's yet, a reply waiting for the
- * reader's tap, an order waiting, a deletion asked. A conversation the reader
- * (or a colleague) already holds is in their "Needs you", but nobody is newly
- * waiting in it: answering from the phone or pressing "Hand to me" makes the
- * conversation the reader's, and that is no news (w4-whole-04). And (jury fix C1) a customer nobody answered: the
- * same "Needs you" counts them, so the rail's newcomer is found among them too.
- */
+/** A customer GENUINELY waiting for this reader — the one a marker and a toast may be about: handed over and
+ * nobody's yet, a reply waiting for the reader's tap, an order waiting, a deletion asked. */
 // Jury fix C7 — a sender set aside (spam, blocked, not a customer) is nobody's news, but a deletion they asked for is.
 const GENUINELY_WAITING = sql<boolean>`((not ${IS_NOT_CUSTOMER} and (c.assigned_to = ${WAITING_HUMAN_AGENT}
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
@@ -473,12 +444,8 @@ export function railSaid(locale: Locale, a: RailAnswer): RailSaid {
   return { ...said, toast: { say: t(locale, `live.toast.${a.newest.why}` as MessageKey, { who }), door: conversationUrl(a.newest.conversationId) } };
 }
 
-/**
- * CH1 — the Channels page's mark: on which channels a customer has written and
- * when last, and the state of the Page connection. It moves when a first test
- * message arrives on Instagram or Messenger, or the connection is made, lost
- * or found dead — the things "Your accounts" shows.
- */
+/** CH1 — the Channels page's mark: on which channels a customer has written and when last, and the state of the
+ * Page connection. */
 export async function channelsMark(db: Db, bid: BusinessId): Promise<string> {
   return withTenantTx(db, bid, async (tx) => {
     const row = (await sql<{ n: number; print: string }>`
@@ -496,12 +463,7 @@ export async function channelsMark(db: Db, bid: BusinessId): Promise<string> {
   });
 }
 
-/**
- * Phase 6 — the billing page's mark: whether a card is saved, and the plan's
- * state. Back from Stripe's page, the card is confirmed by Stripe's own message
- * a moment later; the page that said "Stripe is confirming the card" watches
- * for it and draws the answer in, so the sentence does not wait for a reload.
- */
+/** the billing page's mark: whether a card is saved, and the plan's state. */
 export async function billingMark(db: Db, bid: BusinessId): Promise<string> {
   return withTenantTx(db, bid, async (tx) => {
     const s = await billingState(tx);

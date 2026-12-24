@@ -4,11 +4,10 @@ import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { normaliseCode } from '../teamGroups/intent.js';
 
-/**
- * Block G (0255) — THE STAFF GROUPS' RECORDS (migrations/0255_team_groups.sql). Every function but the two that run
- * before a workspace is known (`routeGroup`, `linkGroup`) takes the workspace's own transaction; the row rules hold
- * the rest. Nothing here deletes: a session's lines go through `team_notes_forget`, once its recap is kept.
- */
+/** Block G (0255) — THE STAFF GROUPS' RECORDS (migrations/0255_team_groups.sql). Every function but the two
+ * that run before a workspace is known (`routeGroup`, `linkGroup`) takes the workspace's own transaction;
+ * the row rules hold the rest. Nothing here deletes: a session's lines go through `team_notes_forget`, once
+ * its recap is kept. */
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 /** A code is good for an hour, and once. */

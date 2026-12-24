@@ -117,9 +117,8 @@ export const NOTHING_DONE: SetupProgress = setupFrom({
 });
 
 export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<SetupProgress> {
-  // Each figure is a live EXISTS over real rows. Explicit business_id filters
-  // keep it tenant-safe regardless of a table's RLS, and first_success joins
-  // conversations so the sent reply must belong to one of this business's.
+  // Each figure is a live EXISTS over real rows. Explicit business_id filters keep it tenant-safe regardless of a
+  // table's RLS, and first_success joins conversations so the sent reply must belong to one of this business's.
   const r = (await sql<{
     profile_done: boolean; products_done: boolean; first_success_done: boolean;
   }>`
@@ -138,8 +137,7 @@ export async function setupProgress(tx: Tx, businessId: BusinessId): Promise<Set
               where o.business_id = ${businessId}::uuid and o.origin = 'employee'
                 and o.status in ('sent', 'delivered', 'read')) as first_success_done
   `.execute(tx)).rows[0]!;
-  // Phase 4b — ANY place a buyer writes, connected: WhatsApp, Instagram,
-  // Messenger or a mailbox. The same definition the Channels page reads.
+  // ANY place a buyer writes, connected: WhatsApp, Instagram, Messenger or a mailbox.
   const channelsDone = anyConnected(await connectedChannels(tx, businessId));
   // 2026-10-14 (the owner) — "any owner selling to Chinese buyers has this problem on day one": the products step
   // is done only once every active product carries a name in each language the owner chose or a buyer wrote in.

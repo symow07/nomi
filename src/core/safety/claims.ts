@@ -45,10 +45,7 @@ export type ClaimViolation = {
 
 type Pattern = { kind: ClaimKind; key: string; re: RegExp };
 
-/**
- * Detection patterns. Canonical keys on the left are what claims_policy rows
- * use. Grown from guard-violation logs, like the injection corpus.
- */
+/** Detection patterns. */
 const PATTERNS: readonly Pattern[] = [
   // certifications / compliance — high-risk, always default-deny
   { kind: 'certification', key: 'CE', re: /\bCE[- ](?:certified|marked|certification|approved)\b/i },
@@ -122,12 +119,6 @@ const PATTERNS: readonly Pattern[] = [
     re: /\b(?:antes\s+d[oa]|para\s+o)\s+(?:natal|ramad[ãa]|ano\s+novo\s+chin[êe]s|black\s+friday|p[áa]scoa|dia\s+das\s+m[ãa]es)\b/i },
   { kind: 'delivery_promise', key: 'guaranteed_delivery', re: /\bentrega\s+garantida\b/i },
 
-  // RT (2026-10-01) — what a shop promises: returns, free shipping, and the
-  // refund, warranty and replacement words in Chinese and Arabic, under the
-  // same keys, so what the owner allows on How you sell is allowed in every
-  // language and nothing else is. A "free returns" promise was caught in no
-  // language before this. Precision is held by tests/parity/rt-claims.test.ts
-  // (each pattern both ways); a new phrasing goes there with its reason.
   { kind: 'guarantee', key: 'returns', re: /\b(?:free|easy|hassle[- ]free)\s+returns?\b|\breturns?\s+(?:are\s+|is\s+)?(?:accepted|free|welcome)\b|\b(?:return|exchange)\s+(?:it|them|any\s+item)?\s*(?:within|in)\s+\d+\s+days\b|\b\d+[- ]day\s+returns?\b|\byou\s+(?:can|may)\s+(?:return|exchange)\s+(?:it|them)\b/i },
   { kind: 'guarantee', key: 'returns', re: /包退|退货|无理由退|退换|可以退回/ },
   { kind: 'guarantee', key: 'returns', re: /إرجاع|استرجاع|الاسترجاع|ترجيع/ },
@@ -164,16 +155,11 @@ const PATTERNS: readonly Pattern[] = [
   { kind: 'product_attribute', key: 'waterproof', re: /(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))water-?proof(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))impermeables?(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))imperm[ée]ables?(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))imperme[áa]vel(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))imperme[áa]veis(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))[àa]\s+prova\s+d['’][áa]gua(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))a\s+prueba\s+de\s+agua(?:(?<![\p{L}\p{N}])(?=[\p{L}\p{N}])|(?<=[\p{L}\p{N}])(?![\p{L}\p{N}]))|防水|مقاوم\s+للماء|ضد\s+الماء/iu },
 ];
 
-/**
- * RT — the promises a shop makes that the owner may allow on How you sell:
- * one switch each, in every language the patterns above read.
- */
-/**
- * CK (0110) — what each kind of shop is asked about on How you sell: the
- * claims its customers rely on. The guard refuses every one of them, for every
- * workspace that signed itself up, unless it was switched on — whichever
- * category was picked.
- */
+/** RT — the promises a shop makes that the owner may allow on How you sell: one switch each, in every language the
+ * patterns above read. */
+/** CK (0110) — what each kind of shop is asked about on How you sell: the claims its customers rely on. The guard
+ * refuses every one of them, for every workspace that signed itself up, unless it was switched on — whichever
+ * category was picked. */
 export const PRODUCT_CATEGORIES = ['cosmetics', 'apparel', 'other'] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 export const isProductCategory = (v: string): v is ProductCategory => (PRODUCT_CATEGORIES as readonly string[]).includes(v);
@@ -197,11 +183,9 @@ export const SHOP_PROMISES: readonly { readonly kind: ClaimKind; readonly key: s
   { kind: 'shipping_method', key: 'express' },
 ];
 
-/**
- * G6 — the delivery terms this guard knows, from the SAME table it detects
- * with. The owner's proforma names exactly one of these, so the term on her
- * document and the term the guard recognises in a reply cannot drift apart.
- */
+/** G6 — the delivery terms this guard knows, from the SAME table it detects with. The owner's proforma names
+ * exactly one of these, so the term on her document and the term the guard recognises in a reply cannot drift
+ * apart. */
 export const INCOTERM_KEYS: readonly string[] =
   PATTERNS.filter((p) => p.kind === 'incoterm').map((p) => p.key);
 

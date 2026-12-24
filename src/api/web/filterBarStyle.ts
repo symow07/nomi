@@ -1,8 +1,5 @@
 /** UI correction, Block 9 — F07: the shared filter bar's look (the helper is filterBar.ts). */
-/**
- * The bar's look, in the split sheet (linked on every owner page). Scoped to .fbar, so a page's older filter rules (kept for its
- * other markup) are overridden by specificity where they would part a label from its control.
- */
+/** The bar's look, in the split sheet (linked on every owner page). */
 export const FILTER_BAR_CSS = `
   .fbar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--space-12) var(--space-16); margin-block:var(--space-16) var(--space-24); }
   .fbar .fbar-f { display:flex; flex-direction:column; gap:var(--space-4); min-inline-size:0; flex:0 1 14rem; font-size:var(--font-size-small); }

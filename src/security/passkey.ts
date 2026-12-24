@@ -60,11 +60,9 @@ function parseAuthData(a: Buffer): AuthData | null {
   return { rpIdHash: a.subarray(0, 32), flags, signCount, credentialId };
 }
 
-/**
- * The challenge a clientDataJSON carries, as this server writes it (unpadded base64url of 32 bytes), or null. The
- * spec says base64url without padding; a platform that pads it or writes standard base64 carries the same bytes, so
- * the bytes are what is compared.
- */
+/** The challenge a clientDataJSON carries, as this server writes it (unpadded base64url of 32 bytes), or
+ * null. The spec says base64url without padding; a platform that pads it or writes standard base64 carries
+ * the same bytes, so the bytes are what is compared. */
 export function clientChallenge(c: unknown): string | null {
   if (typeof c !== 'string' || c.length < 40 || c.length > 48 || !/^[A-Za-z0-9_+/-]+={0,2}$/.test(c)) return null;
   const b = Buffer.from(c.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'), 'base64url');

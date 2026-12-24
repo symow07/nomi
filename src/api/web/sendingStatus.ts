@@ -54,10 +54,8 @@ export const sendingMarkHere = (locale: Locale): string => {
   return state ? sendingMark(state, locale) : '';
 };
 
-/**
- * The facts `aloneNow` needs, read lightly for a page that shows only the mark (the Assistant area reads them whole,
- * `loadEmployee`). The same tables and the same helpers, so the two never disagree.
- */
+/** The facts `aloneNow` needs, read lightly for a page that shows only the mark (the Assistant area reads them
+ * whole, `loadEmployee`). The same tables and the same helpers, so the two never disagree. */
 export async function readSendingFacts(tx: Tx, businessId: BusinessId): Promise<AloneFacts> {
   const capabilities = (await sql<{ capability: string; mode: string }>`
     select capability, mode from autonomy_policy where business_id = ${businessId}`.execute(tx)).rows

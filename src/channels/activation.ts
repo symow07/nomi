@@ -79,9 +79,8 @@ export async function activationPreconditions(
   const lifecycle = channelLifecycle(facts);
   const secretsRotated = readiness.attest.secretsRotatedAt !== null;
   const blockers: ActivationRefusal[] = [];
-  // M19.1 FIRST: a stale schema means the send path is broken in a way that
-  // /health cannot see. Activating on top of it would fail at the first real
-  // buyer message — the one moment that cannot be undone.
+  // M19.1 FIRST: a stale schema means the send path is broken in a way that /health cannot see. Activating on top
+  // of it would fail at the first real buyer message — the one moment that cannot be undone.
   if (!schema.ok) blockers.push('schema_stale');
   if (!readiness.readyToLaunch) blockers.push('not_ready');
   if (allowlistCount < 1) blockers.push('no_allowlist');
@@ -104,20 +103,13 @@ export async function activationPreconditions(
   };
 }
 
-/**
- * Turn the pilot on for this factory. Refuses — loudly and specifically — if any
- * precondition is unmet. Pilot mode (the allowlist) stays ON: activation is the
- * start of a controlled pilot, not the end of one.
- */
+/** Turn the pilot on for this factory. */
 export async function activate(
   db: Db, businessId: BusinessId, actor: string, opts: { readonly providerConfigured: boolean },
 ): Promise<ActivationResult> {
   const pre = await activationPreconditions(db, businessId, opts);
   if (pre.blockers.length > 0) {
     // M22 (F-10) — a refused activation is its own event with its own verb.
-    // Conflating it with a refused SEND hid which of the two had happened: they
-    // occur at different moments, for different reasons, with different fixes.
-    // The refusal itself is unchanged — this only records what already happened.
     await withTenantTx(db, businessId, (tx) => sql`
       insert into channel_audit (business_id, action, actor, detail)
       values (${businessId}, 'activation_refused', ${actor},
@@ -142,13 +134,7 @@ export async function activate(
   });
 }
 
-/**
- * M18.4 — the rollback rung that lives in the product. Clears activation and
- * disconnects the channel, which makes the send gate suppress outbound at SEND
- * time (queued employee messages are canceled, not delivered late). Deletes
- * nothing: the allowlist, conversations, and history all survive, so
- * reconnecting resumes rather than rebuilds.
- */
+/** the rollback rung that lives in the product. */
 export async function deactivate(
   db: Db, businessId: BusinessId, actor: string, reason: string,
 ): Promise<{ ok: true }> {
@@ -166,14 +152,7 @@ export async function deactivate(
   return { ok: true };
 }
 
-/**
- * WA (0120) — the end of pilot mode, the owner's own step. While WhatsApp is
- * live and pilot mode is on, replies go only to the numbers on the owner's
- * list (the send gate's `not_allowlisted`); this opens it to every customer
- * who writes — and turns it back. Only a live WhatsApp has a pilot to end:
- * before activation there is nothing to open, and activation always starts in
- * pilot mode. Recorded on the audit trail either way.
- */
+/** WA (0120) — the end of pilot mode, the owner's own step. */
 export async function setPilotMode(
   db: Db, businessId: BusinessId, actor: string, on: boolean,
 ): Promise<'done' | 'unchanged' | 'not_active'> {

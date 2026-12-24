@@ -1,8 +1,4 @@
-/**
- * Shared owner theme and overview layouts. Every signed-in shell links this
- * sheet. `.split` scopes the full-width Today/Inbox layout; `.owner-shell`
- * makes their navigation and palette consistent with all existing pages.
- */
+/** Shared owner theme and overview layouts. */
 
 /** The page gutter centres the overview while retaining room for the rail. */
 const GUT = `max(var(--space-24), calc((100% - 1240px) / 2))`;

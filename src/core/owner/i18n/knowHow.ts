@@ -1,9 +1,5 @@
-/**
- * Rule 160 — the owner's page "What Nomi knows" (/app/assistant/knows): the vault of selling know-how (rule 159) and
- * the answers learned from the workspace's own conversations (rule 153). Read only: the owner's word, 2026-12-09, was
- * "Nomi learns from everything", so nothing here removes an answer. The vault's own entries are reference text written
- * in English; the page around them is in every language.
- */
+/** the owner's page "What Nomi knows" (/app/assistant/knows): the vault of selling know-how (rule 159) and the
+ * answers learned from the workspace's own conversations (rule 153). */
 export const KNOW_HOW_PAGE_EN = {
   'kh.title': 'What {name} knows',
   'kh.lede': 'What {name} draws on when writing to your customers: the selling know-how it was given, and the answers learned from your own conversations.',

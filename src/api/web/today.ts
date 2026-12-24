@@ -113,10 +113,8 @@ export async function loadToday(db: Db, businessId: string, viewerId: string | u
     withTenantTx(db, B, async (tx) => {
       const zone = await zoneOf(tx, B);
       const { start, week, hour } = await dayStart(tx, zone, now);
-      // The wins' ladder (the quiet-day run): the first rung with any wins — today's; the last seven
-      // days', said as the week's; or, older, everything since the last day one was handled, said with
-      // its date. Production, 2026-10-05: the live workspace's last reply was fifteen days old, past the
-      // week, and Home said "has not handled a conversation yet".
+      // The wins' ladder (the quiet-day run): the first rung with any wins — today's; the last seven days', said
+      // as the week's; or, older, everything since the last day one was handled, said with its date.
       let scope: 'today' | 'week' | 'since' = 'today';
       let since = start;
       let handled = await readHandled(tx, B, start);
@@ -170,12 +168,8 @@ export function waitingHead(locale: Locale, total: number): string {
   return `<h2 id="today-now" class="tw-head"><span class="tw-need">${signalMark('waiting')} ${esc(tn(locale, 'today.waiting', total))}</span></h2>`;
 }
 
-/**
- * The name under a face: the first word of the customer's name, so two
- * customers drawn as the same initial (WhatsApp gives no photo) are told
- * apart without opening a card (phase 9, w4-today-setup-03). A name in a
- * script written without spaces is whole.
- */
+/** The name under a face: the first word of the customer's name, so two customers drawn as the same initial
+ * (WhatsApp gives no photo) are told apart without opening a card (phase 9, w4-today-setup-03). */
 export const shortName = (name: string): string => name.trim().split(/\s+/u)[0] ?? name;
 
 /** Which channels send, or that sending is paused — one line, the channels named. */

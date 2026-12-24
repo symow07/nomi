@@ -72,12 +72,7 @@ export function rateFor(
   return matches.reduce((newest, r) => (r.statedAt.getTime() > newest.statedAt.getTime() ? r : newest));
 }
 
-/**
- * Convert, or refuse.
- *
- * Converting money to its own currency is the identity and needs no rate — that
- * is not a conversion, it is the same figure. Everything else needs a row.
- */
+/** Convert, or refuse. */
 export function convertMoney(
   money: Money, to: Currency, rates: readonly OwnerRate[],
 ): Result<Converted, RateRefusal> {
@@ -95,14 +90,7 @@ export function convertMoney(
 
 export type RateError = 'missing' | 'not_a_number' | 'ambiguous' | 'not_positive' | 'same_currency';
 
-/**
- * Validate what she typed into the box.
- *
- * No plausibility band. A rate of 0.0001 or 900 looks absurd, and refusing it
- * would mean this module holding an opinion about what the yuan is worth —
- * which is exactly the outside knowledge it exists to keep out. Positive and
- * finite is the whole rule; the number is hers.
- */
+/** Validate what she typed into the box. */
 export function validateRate(input: {
   readonly from: Currency;
   readonly to: Currency;

@@ -10,10 +10,8 @@ import * as show from './values.js';
 import { icon } from './icons.js';
 import { tableFrame } from './booksEntries.js';
 
-/**
- * D1 (Phase 5, item 1) — THE TRIAL BALANCE on a page: a period chosen, each account opened / moved / closed, debit
- * and credit side by side, the totals, and whether they agree — said plainly, and by how much if they ever do not.
- */
+/** D1 (Phase 5, item 1) — THE TRIAL BALANCE on a page: a period chosen, each account opened / moved / closed, debit
+ * and credit side by side, the totals, and whether they agree — said plainly, and by how much if they ever do not. */
 const money = (locale: Locale, d: Decimal, currency: string) => {
   if (d === '0' || /^0(\.0+)?$/.test(d)) return '';
   const m = moneyFromRow(d, currency); return m ? esc(show.money(locale, m)) : esc(d);
@@ -53,10 +51,8 @@ export function renderTrialBalance(locale: Locale, p: Period, tb: TrialBalance, 
     <p><a class="deeper" href="/app/books">${esc(t(locale, 'books.workbook.again'))}</a></p>`;
 }
 
-/**
- * D4 (Avis 24) — THE MOROCCAN FEC on a page: each fiscal year, its check program's verdict (the numbers of each
- * journal, no gap, no repeat), the accounts whose number does not begin as the CGNC's do, and its file.
- */
+/** D4 (Avis 24) — THE MOROCCAN FEC on a page: each fiscal year, its check program's verdict (the numbers of each
+ * journal, no gap, no repeat), the accounts whose number does not begin as the CGNC's do, and its file. */
 export type FecYearView = {
   readonly id: string; readonly startsOn: string; readonly endsOn: string; readonly state: string; readonly lines: number;
   readonly numbering: readonly { journal: string; missing: number[]; repeated: number[] }[];
@@ -66,10 +62,7 @@ export type FecYearView = {
 /** E2 (0206) — which of the business's identifiers the file still goes without, said with the door to where they are given. */
 export type FecIdentityGaps = readonly ('ice' | 'taxId' | 'rc')[];
 
-/**
- * The FEC filename is a configurable default, not a regulatory requirement.
- * Only the owner can change the pattern.
- */
+/** The FEC filename is a configurable default, not a regulatory requirement. */
 export type FecFileNaming = { readonly pattern: string; readonly ice: string | null; readonly canChange: boolean };
 
 function fecFileNaming(locale: Locale, f: FecFileNaming): string {

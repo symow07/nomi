@@ -140,8 +140,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   } = kit;
 
     app.post('/app/settings/samples', async (req, reply) => {
-    // Phase 4 — what a sample costs is a price. Recording an address or
-    // marking one sent (below) stays the job of whoever handles it.
+    // what a sample costs is a price.
     const s = await ownerOnly(req, reply, 'price_rules', '/app/settings/samples');
     if (!s) return reply;
     const locale = localeOf(req);
@@ -193,9 +192,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
-    // Rule 104 — a tab opened before the overhaul may still post the time zone alone here. It carries no profile, so it
-    // saves the zone (its one home now: Hours and closures) and nothing else. A form that carries the profile's name
-    // is the whole profile, and is checked whole, as it always was.
+    // a tab opened before the overhaul may still post the time zone alone here.
     if (b['name'] === undefined && typeof b['zone'] === 'string' && b['zone'] !== '') {
       const zoneSaved = await saveZone(deps.db, s.businessId, b['zone']);
       facts.evict(s.businessId);
@@ -212,9 +209,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     const r = await saveBusinessProfile(deps.db, s.businessId, input, personOf(s).id);
     facts.evict(s.businessId);   // D — a complete profile is a setup step done
     if (r.code === 'saved') {
-      // Phase 3 — the profile page is ONE form: the zone and the currency ride
-      // with it. Each keeps its own rule: any zone this build knows; the
-      // currency only from the owner, and only until the first price is set.
+      // the profile page is ONE form: the zone and the currency ride with it.
       if (typeof b['zone'] === 'string' && b['zone'] !== '') {
         if ((await saveZone(deps.db, s.businessId, b['zone'])) !== 'saved') {
           return flashTo(reply, '/app/settings/profile#zone', 'settings.flash.zoneInvalid');
@@ -227,9 +222,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       }
       return flashTo(reply, '/app/settings/profile', 'settings.flash.profileSaved');
     }
-    // M20.4 (F-07) — a rejected save re-RENDERS the owner's own submission with
-    // the bad field marked. Redirecting would reload from the database and throw
-    // away everything she typed, which is the M21 defect.
+    // M20.4 (F-07) — a rejected save re-RENDERS the owner's own submission with the bad field marked. Redirecting
+    // would reload from the database and throw away everything she typed, which is the M21 defect.
     return reply.type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'settingsArea.profile'), active: 'settings',
       bodyHtml: await profileBody(s, locale, saidFlash(locale, 'settings.flash.profileFix'), { draft: {
@@ -241,10 +235,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     }));
   });
 
-  /**
-   * E2 (0206) — the business's ICE, IF and RC with its court: the owner's (the identity the books and the FEC carry).
-   * A refused field is said under it, with everything typed still in the form.
-   */
+  /** E2 (0206) — the business's ICE, IF and RC with its court: the owner's (the identity the books and the FEC
+   * carry). */
   app.post('/app/settings/identifiers', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'business_identifiers', '/app/settings/profile#identifiers');
     if (!s) return reply;
@@ -300,16 +292,10 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   app.get('/app/assistant/knowledge', authed('knowledge', async (s, req, locale, reply) => {
     return knowledgeBody(s, req, reply, locale);
   }));
-  /**
-   * Jury fix D9 — "Ask it as a customer": the answer is drawn on the page that answers the POST (it is never kept, so
-   * there is nothing to redirect to). Anyone who teaches may ask; the calls are paid, within the day's allowance.
-   */
-  /**
-   * Jury fix J4 — the free first look (STRAT-28, STRAT-M6): before any card or channel, the owner pastes a few real
-   * customer messages and sees the drafts. Drawn on the page that answers the POST (nothing is kept to redirect to);
-   * the "Would you send this?" answers are the one thing kept (0264). Anyone who teaches may use it, as "Ask it as a
-   * customer"; the calls are paid, within the day's allowance.
-   */
+  /** Jury fix D9 — "Ask it as a customer": the answer is drawn on the page that answers the POST (it is never kept,
+   * so there is nothing to redirect to). */
+  /** Jury fix J4 — the free first look (STRAT-28, STRAT-M6): before any card or channel, the owner pastes a few
+   * real customer messages and sees the drafts. */
   const lookCounts = (s: { businessId: string }) => {
     const b = parseBusinessId(s.businessId);
     return b.ok ? withTenantTx(deps.db, b.value, (tx) => verdictCounts(tx)) : Promise.resolve({ asIs: 0, smallEdit: 0, rewrite: 0 });
@@ -346,10 +332,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     return knowledgeBody(s, req, reply, locale, null, null, asked);
   }));
 
-  /**
-   * EXT — a page of her site, proposed as facts; nothing written until she
-   * ticks lines. Teaching facts is everyone's work (rule 11), and so is this.
-   */
+  /** EXT — a page of her site, proposed as facts; nothing written until she ticks lines. */
   app.post('/app/knowledge/from-page', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
@@ -369,10 +352,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       bodyHtml: await knowledgeBody(s, req, reply, locale, { address: String(b.address ?? ''), text: String(b.text ?? ''), reason: out.reason }),
     }));
   });
-  /**
-   * Jury fix D11 (AGENT-12, AGENT-M1) — THE WHOLE SITE. The GET lists the site's pages (its home page fetched, no model
-   * asked: free); the POST reads the ones she ticked, each as one page always was. Everyone's work, as a page is.
-   */
+  /** Jury fix D11 (AGENT-12, AGENT-M1) — THE WHOLE SITE. */
   const sitePage = (req: FastifyRequest, locale: Locale, bodyHtml: string) => page(req, { title: t(locale, 'd11.site.title'), active: 'knowledge', bodyHtml });
   app.get('/app/assistant/knowledge/site', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -401,10 +381,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     return out.failed > 0 ? flashTo(reply, back, 'd11.site.flash.failed', { n: out.read + out.already, failed: out.failed })
       : flashTo(reply, back, 'd11.site.flash.read', { n: out.read + out.already });
   });
-  /**
-   * Jury fix D11 — A DOCUMENT as knowledge: a Word document, a spreadsheet or a text file opened here (free), a PDF
-   * transcribed first (paid, within the allowance, only where the provider reads PDFs). Its lines wait for her ticks.
-   */
+  /** Jury fix D11 — A DOCUMENT as knowledge: a Word document, a spreadsheet or a text file opened here (free), a
+   * PDF transcribed first (paid, within the allowance, only where the provider reads PDFs). */
   app.post('/app/knowledge/from-file', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
@@ -439,10 +417,9 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     const held = new Map(p.lines.flatMap((l) => { const c = clashWith(l.fact, taught); return c ? [[l.key, c.content] as const] : []; }));
     return renderProposal(p, locale, takeFlash(req, reply), Boolean(deps.pageFactsReader),knowledgeFrom(req,'/app/assistant/knowledge?view=readings'), held);
   }));
-  /**
-   * 0220 — READ THE PAGE AGAIN. The GET is the confirm step and spends nothing: what happens to this reading, what
-   * the new one uses of today's allowance, that finding nothing still uses it. The POST makes the one paid reading.
-   */
+  /** 0220 — READ THE PAGE AGAIN. The GET is the confirm step and spends nothing: what happens to this reading, what
+   * the new one uses of today's allowance, that finding nothing still uses it. The POST makes the one paid
+   * reading. */
   const rereadPage = (req: FastifyRequest, locale: Locale, bodyHtml: string) => page(req, { title: t(locale, 'pageFacts.reread.title'), active: 'knowledge', bodyHtml });
   app.get('/app/assistant/knowledge/readings/:id/again', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
@@ -508,9 +485,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     }));
   });
 
-  // Teach/correct/archive/cert → redirect back to the product page (or the index
-  // for business-level rows) with a localized flash. All owner-authenticated.
-  // Phase 5 — Knowledge itself says what was done now, so a business-wide fact's notice lands there too.
+  // Teach/correct/archive/cert → redirect back to the product page (or the index for business-level rows) with a
+  // localized flash.
   const kBack = (reply: FastifyReply, req: FastifyRequest, productId: string, code: KnowledgeFlash | 'invalid') =>
     flashTo(reply, knowledgeFrom(req,productId ? `/app/assistant/knowledge/products/${encodeURIComponent(productId)}` : '/app/assistant/knowledge?view=facts'), `knowledge.flash.${code}` as MessageKey);
   /**
@@ -678,7 +654,6 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
     if (!bid.ok) return missingPage(locale, t(locale, 'knowledge.empty'), { href: ASSISTANT_PAGE_NOW, label: t(locale, 'nav.assistant') });
     const rows = await withTenantTx(deps.db, bid.value, (tx) => listProcedures(tx, bid.value));
     // Jury fix D9 — a topic that comes to the owner is a procedure too, listed on its own page.
-    // Jury fix B9 — "Start from an example" fills the form; nothing is saved until the owner saves it.
     const example = exampleOf((req.query as { example?: unknown } | undefined)?.example);
     return renderProceduresPage(locale, await mayNow(s, 'teach_rules'), rows.filter((p) => !isTopic(p)), takeFlash(req, reply), example);
   }));
@@ -751,11 +726,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
   // Each workspace practises on its OWN copy (0086), through the real queue,
   // worker, approval path and send gate; the copy's adapter has no network.
   {
-    /**
-     * P5 — every workspace practises, on its own copy: its turns are charged to
-     * it and capped (`practiceRefusal`). T1's pilot-only gate is gone; the
-     * copy is what keeps one workspace's practice from another's.
-     */
+    /** every workspace practises, on its own copy: its turns are charged to it and capped (`practiceRefusal`). */
     const liveOf = (s: OwnerSession) => parseBusinessId(s.businessId);
 
     app.get('/app/sandbox',movedPage('/app/assistant/practice'));
@@ -791,7 +762,6 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
         currency: await workspaceCurrency(deps.db, live.value),
       } : null;
       // Jury fix D12 — "Try this": five of the checklist's items, each a button, and the tries left today.
-      // Jury fix B5 — and the cases for this kind of business, each ticked once the copy was asked it.
       const pack = live.ok && copy ? await (async () => {
         const of = await practicePackOf(deps.db, live.value);
         const cases = packFor(of.category, of.kind);
@@ -819,11 +789,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       }));
     });
 
-    /**
-     * P3 — HAS THE ASSISTANT ANSWERED? The practice conversation's mark,
-     * both sides counted, on the session's own copy. Signed out, 401; no
-     * practice yet (or not this workspace's to ask), 404.
-     */
+    /** P3 — HAS THE ASSISTANT ANSWERED? The practice conversation's mark, both sides counted, on the session's own
+     * copy. Signed out, 401; no practice yet (or not this workspace's to ask), 404. */
     app.get('/app/live/practice', { logLevel: 'warn' }, async (req, reply) => {
       const s = sessionOf(req);
       const live = s ? liveOf(s) : null;
@@ -880,10 +847,9 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       return said(reply, outcome);
     });
 
-    /**
-     * Jury fix D12 — "TRY THIS": the customer's words for one checklist item, naming the seller's own product, sent
-     * as any practice line is (the day's fifty, the allowance). The item must be one this workspace is offered.
-     */
+    /** Jury fix D12 — "TRY THIS": the customer's words for one checklist item, naming the seller's own product,
+     * sent as any practice line is (the day's fifty, the allowance). The item must be one this workspace is
+     * offered. */
     app.post('/app/sandbox/try', async (req, reply) => {
       const s0 = sessionOf(req);
       if (!s0) return reply.redirect('/login');
@@ -946,8 +912,7 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       return reply.redirect(practiceUrl());
     });
 
-    // P4 — Practice's two switches, on the copy alone: "as if sending alone"
-    // (0090) and Practice's own Stop. Each lands on its notice.
+    // Practice's two switches, on the copy alone: "as if sending alone" (0090) and Practice's own Stop.
     const practiceSwitch = (what: 'alone' | 'stopped') => async (req: FastifyRequest, reply: FastifyReply) => {
       const s0 = sessionOf(req);
       if (!s0) return reply.redirect('/login');
@@ -997,10 +962,8 @@ export function registerKnowledgeRoutes(app: FastifyInstance, deps: WebDeps, kit
       return flashTo(reply, practiceUrl(), 'sandbox.reset.done');
     });
 
-    // ── M16.3 the human-control rehearsal ───────────────────────────────────
-    // The SAME lifecycle as the inbox: takeOver / ownerReply / resumeAi on the
-    // copy. The owner's reply goes through the one send path and the real
-    // outbound worker, to the practice adapter.
+    // ── M16.3 the human-control rehearsal ─────────────────────────────────── The SAME lifecycle as the inbox:
+    // takeOver / ownerReply / resumeAi on the copy.
     const sbxAction = (path: string, run: (bid: import('../../core/types/ids.js').BusinessId, cid: string, req: FastifyRequest, actor: string) => Promise<{ outcome: string }>) =>
       app.post(path, async (req, reply) => {
         const s = sessionOf(req);

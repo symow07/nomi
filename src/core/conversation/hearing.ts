@@ -65,18 +65,7 @@ export type HearingInput = {
 /** A transcript of only punctuation or whitespace is not speech. */
 const isMeaningful = (s: string): boolean => /[\p{L}\p{N}]/u.test(s);
 
-/**
- * G2b — the language the provider reported, as the code the rest of the
- * product speaks.
- *
- * Whisper's `verbose_json` reports a language NAME ("arabic", "chinese"),
- * while everything downstream — the proof page choosing the buyer's locale,
- * the owner's view of what was heard — reads ISO 639-1 codes. The proof page
- * took the first two letters, so "chinese" became "ch" and every Chinese
- * buyer was shown English. A code the provider already sent passes through;
- * a name outside this list is kept, lower-cased, rather than guessed — an
- * honest "we heard Swahili" beats a wrong code.
- */
+/** the language the provider reported, as the code the rest of the product speaks. */
 const LANGUAGE_CODES: Readonly<Record<string, string>> = {
   english: 'en', chinese: 'zh', mandarin: 'zh', cantonese: 'zh', arabic: 'ar',
   french: 'fr', spanish: 'es', portuguese: 'pt', russian: 'ru', turkish: 'tr',
@@ -106,9 +95,8 @@ export function decideHearing(input: HearingInput): HearingOutcome {
   if (!input.fetch || !input.fetch.ok) {
     const err = input.fetch?.error ?? 'media was not fetched';
     return {
-      // "unsupported audio: …" is a fact about the format, not a transient
-      // failure, and the owner's next action differs: ask for a resend in a
-      // different form, rather than wait.
+      // "unsupported audio: …" is a fact about the format, not a transient failure, and the owner's next action
+      // differs: ask for a resend in a different form, rather than wait.
       kind: 'unheard',
       reason: err.startsWith('unsupported audio') ? 'unsupported_format' : 'transcription_failed',
       retryable: input.fetch?.retryable ?? false,
@@ -127,9 +115,8 @@ export function decideHearing(input: HearingInput): HearingOutcome {
     };
   }
   const text = input.transcript.text.trim();
-  // A transcript with no letters or digits is not a reading of speech — it is
-  // the transcriber's way of saying it heard nothing. Refusing here is the
-  // difference between "she could not hear you" and a reply to silence.
+  // A transcript with no letters or digits is not a reading of speech — it is the transcriber's way of saying it
+  // heard nothing.
   if (!isMeaningful(text)) {
     return { kind: 'unheard', reason: 'transcription_failed', retryable: false, detail: 'transcript contained no words' };
   }

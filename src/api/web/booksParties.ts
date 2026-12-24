@@ -10,14 +10,8 @@ import { t } from './say.js';
 import * as show from './values.js';
 import { SAVE_KEY } from './settingsPage.js';
 
-/**
- * Jury fix I2 (BOOKS-6, BOOKS-M4, IA-26; rule 142) — THE BOOKS' CUSTOMERS AND SUPPLIERS: one list each, a page per
- * record to change it, archive it or merge it into another, and a new customer started from a Sales customer.
- *
- * Jury fix I4 (BOOKS-16, DESIGN-3) — the form asks for the identifiers the BOOKS' country uses (Morocco the ICE, the
- * UK the VAT number and company number, the US the tax ID and whether the customer is tax-exempt) and keeps every
- * other country's behind "Customer abroad", with the customer's country.
- */
+/** Jury fix I2 (BOOKS-6, BOOKS-M4, IA-26; rule 142) — THE BOOKS' CUSTOMERS AND SUPPLIERS: one list each, a page per
+ * record to change it, archive it or merge it into another, and a new customer started from a Sales customer. */
 type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const mayPost = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const kindPath = (k: PartyKind): string => (k === 'customer' ? '/app/books/customers' : '/app/books/suppliers');
@@ -59,10 +53,7 @@ function idField(locale: Locale, name: string, country: string | null, v: (n: st
   return `<label class="pq"><span>${esc(label)}</span><input name="${name}" value="${v(name)}" maxlength="${name === 'registro' ? 200 : 40}" dir="ltr" /></label>`;
 }
 
-/**
- * The fields of a customer (or supplier), new or changed. `books` is the books' country: its identifiers are asked by
- * name; the customer's own country and every other identifier are under "Customer abroad", open when any holds a value.
- */
+/** The fields of a customer (or supplier), new or changed. */
 export function partyFields(locale: Locale, books: string | null, kind: PartyKind, values: PartyFormValues, compact = false): string {
   const v = (n: string) => esc(values[n] ?? '');
   const own = OWN_FIELDS[books ?? ''] ?? ['taxNumber', 'registry'];

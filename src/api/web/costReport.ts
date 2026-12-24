@@ -8,11 +8,7 @@ import { pageHead } from './settingsPage.js';
 import { CHANNELS_HOME } from './channels.js';
 import * as show from './values.js';
 
-/**
- * Jury fix B11 (0262) — "What customers cost": the operator's page. Every workspace's paid calls of one UTC month,
- * by kind of call and engine, and what they come to for each customer answered. Reached only by the owner of the
- * installation's own workspace, from the technical details on Channels.
- */
+/** Jury fix B11 (0262) — "What customers cost": the operator's page. */
 export const COSTS_PAGE = '/app/settings/channels/costs';
 
 const shiftMonth = (ym: string, by: number): string => {

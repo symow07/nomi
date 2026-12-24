@@ -58,11 +58,9 @@ export type InsightAction =
    *  it is visible one conversation at a time, so that is where it points. */
   | { readonly kind: 'seeBuyers'; readonly href: '/app/inbox?filter=all' };
 
-/**
- * The design pass (§4) — the insights that count something are said through
- * the plural rules: one catalogue key per form (`.one`, `.other`…), `{n}` the
- * count, taken from `params.count`. "1 replies are written" was the old way.
- */
+/** The design pass (§4) — the insights that count something are said through the plural rules: one catalogue key
+ * per form (`.one`, `.other`…), `{n}` the count, taken from `params.count`. "1 replies are written" was the old
+ * way. */
 export const COUNTED_INSIGHTS = ['insight.draftsWaiting', 'insight.productsNoPrice', 'insight.uncertainSends', 'insight.followUpsWaiting'] as const;
 type CountedInsight = (typeof COUNTED_INSIGHTS)[number];
 const isCounted = (k: string): k is CountedInsight => (COUNTED_INSIGHTS as readonly string[]).includes(k);
@@ -73,26 +71,15 @@ export type Insight = {
   readonly params: Record<string, string | number>;
   /** Structurally mandatory. There is no Insight without somewhere to go. */
   readonly action: InsightAction;
-  /**
-   * The warmth run, phase 9 (w4-today-setup-05) — the one customer the line is
-   * about, so Today draws their face (the profile card's door) beside it, as
-   * it draws everyone it names. Absent: the line is about no one person.
-   */
+  /** The warmth run, phase 9 (w4-today-setup-05) — the one customer the line is about, so Today draws their face
+   * (the profile card's door) beside it, as it draws everyone it names. */
   readonly who?: FaceOf;
 };
 
 export type InsightsData = {
   /** At most MAX_INSIGHTS things to DO, most urgent first. */
   readonly insights: readonly Insight[];
-  /**
-   * G19 — what CHANGED this month, kept out of the three.
-   *
-   * It used to be pushed onto the same list and then cut by `slice(0, 3)`: on
-   * exactly the busy month it exists to explain, three things to do crowded it
-   * out, so the owner saw it only when little was happening. It is a different
-   * kind of thing — something to know, not something to do — and it now has its
-   * own place instead of competing for theirs. Null when nothing moved.
-   */
+  /** what CHANGED this month, kept out of the three. */
   readonly monthChange: Insight | null;
 };
 
@@ -124,9 +111,8 @@ export async function loadInsights(db: Db, businessIdRaw: string, viewerId?: str
       });
     }
 
-    // 1b. A message nobody can account for. Above drafts: a draft waiting is
-    //     work not yet done, while this one may ALREADY have reached a buyer,
-    //     and every hour it waits is an hour she does not know where she stands.
+    // 1b. A message nobody can account for. Above drafts: a draft waiting is work not yet done, while this one may
+    // ALREADY have reached a buyer, and every hour it waits is an hour she does not know where she stands.
     const unsure = (await sql<{ n: number; conversation_id: string | null; buyer: string | null }>`
       select count(*)::int as n,
              (array_agg(o.conversation_id::text order by o.created_at desc))[1] as conversation_id,
@@ -177,8 +163,7 @@ export async function loadInsights(db: Db, businessIdRaw: string, viewerId?: str
       });
     }
 
-    // 3. A capability that has earned promotion. Only reachable at all since
-    //    M34.7 gave spot checks a producer.
+    // 3. A capability that has earned promotion. Only reachable at all since M34.7 gave spot checks a producer.
     const caps = (await sql<{ capability: string }>`
       select capability from autonomy_policy
        where business_id = ${bid.value} and mode = 'draft' order by capability`.execute(tx)).rows;

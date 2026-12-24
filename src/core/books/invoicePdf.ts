@@ -70,10 +70,8 @@ export type InvoicePdfView = {
   readonly logo?: PdfImage | null;
 };
 
-/**
- * 0275 — a picture as a PDF carries it: a JPEG as it is (DCTDecode), or 8-bit samples deflated (FlateDecode) with its
- * see-through parts as a second, grey image (the soft mask). Made from the uploaded file in src/net/pdfImage.ts.
- */
+/** a picture as a PDF carries it: a JPEG as it is (DCTDecode), or 8-bit samples deflated (FlateDecode) with its
+ * see-through parts as a second, grey image (the soft mask). */
 export type PdfImage = {
   readonly width: number; readonly height: number;
   readonly colorSpace: 'DeviceRGB' | 'DeviceGray'; readonly filter: 'DCTDecode' | 'FlateDecode';
@@ -210,10 +208,7 @@ const wrap = (s: string, size: number, width: number): string[] => {
   return out;
 };
 
-/**
- * The PDF's bytes, or null: a text WinAnsi cannot draw, or more lines than one page holds. The caller falls back to
- * the proforma link in both cases.
- */
+/** The PDF's bytes, or null: a text WinAnsi cannot draw, or more lines than one page holds. */
 export function invoicePdf(v: InvoicePdfView): Uint8Array | null {
   const W = v.words ?? PDF_WORDS.en;
   [PAGE_W, PAGE_H] = PAPER[v.paper ?? 'a4'];

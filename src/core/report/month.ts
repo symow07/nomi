@@ -38,31 +38,18 @@ export type MonthReport = {
   readonly replies: {
     readonly alone: number; readonly drafted: number; readonly asWritten: number; readonly edited: number; readonly notSent: number;
   };
-  /**
-   * Time to the first reply. For each customer who wrote in the month, the clock time from their first message of the
-   * month to the first message after it that reached them, whoever wrote it (nights and weekends count: business hours
-   * are free text). `medianSeconds` is the median over the `measured` customers who had such a reply; null when none
-   * did. `waiting` counts those who wrote in the month and have had no reply since: they are left out of the median.
-   * measured + waiting is everyone who wrote in the month.
-   */
+  /** Time to the first reply. */
   readonly firstReply: { readonly medianSeconds: number | null; readonly measured: number; readonly waiting: number };
   /** Orders that stand, confirmed in the month, and their value — one total per currency. */
   readonly orders: { readonly confirmed: number; readonly totals: readonly Money[] };
-  /**
-   * Invoices paid in full in the month, from the books' own payment rows: issued invoices whose last payment, refunds
-   * aside, is dated in the month and left nothing owed. The totals are what those invoices were for, one per currency —
-   * not the cash received in the month. `booksStarted`: an issued invoice has ever existed in the workspace.
-   */
+  /** Invoices paid in full in the month, from the books' own payment rows: issued invoices whose last payment,
+   * refunds aside, is dated in the month and left nothing owed. */
   readonly invoicesPaid: { readonly count: number; readonly totals: readonly Money[]; readonly booksStarted: boolean };
-  /**
-   * Conversations handed to a person in the month, by the reason recorded with the hand-off (a signal type, as
-   * `takeover.reason.<reason>` names it), most first.
-   */
+  /** Conversations handed to a person in the month, by the reason recorded with the hand-off (a signal type, as
+   * `takeover.reason.<reason>` names it), most first. */
   readonly handedToYou: readonly { readonly reason: string; readonly n: number }[];
-  /**
-   * Only when the owner set minutes per reply: that figure × the replies counted (sent alone + drafts sent as
-   * written; edited drafts are not counted). Null otherwise.
-   */
+  /** Only when the owner set minutes per reply: that figure × the replies counted (sent alone + drafts sent as
+   * written; edited drafts are not counted). Null otherwise. */
   readonly estimate: null | { readonly minutesPerReply: number; readonly replies: number; readonly minutes: number };
   /** The owner stopped the monthly e-mail on the month page (`businesses.month_report_mail_off_at` is set). */
   readonly mailOff: boolean;
@@ -96,11 +83,7 @@ export function estimateOf(
 
 const FIXTURE_REPLIES = { alone: 61, drafted: 37, asWritten: 29, edited: 8, notSent: 5 } as const;
 
-/**
- * A finished month, every field filled, for the page's and the e-mail's tests and for designing against. The zone
- * crosses a clock change inside the month (London leaves summer time on 25 October 2026), so `from` and `to` are
- * not a whole number of 24-hour days apart.
- */
+/** A finished month, every field filled, for the page's and the e-mail's tests and for designing against. */
 export const FIXTURE_MONTH_REPORT: MonthReport = {
   month: '2026-10',
   zone: 'Europe/London',

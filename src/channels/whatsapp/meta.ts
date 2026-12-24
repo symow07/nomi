@@ -59,15 +59,7 @@ export function metaMediaFetcher(cfg: MetaConfig): MediaFetcher {
   return whatsappMediaFetcher(metaMediaConfig(cfg));
 }
 
-/**
- * G2b — voice notes, over the same two hops and the same token.
- *
- * `metaMediaFetcher` accepts IMAGES only — its MIME set is jpeg/png/webp — so
- * handing it to the audio path would type-check and then refuse every voice
- * note as `unsupported media: audio/ogg`. Audio gets its own fetcher for the
- * same reason `whatsappAudioFetcher` is its own function: a different accepted
- * set and a different size ceiling are different facts about different media.
- */
+/** voice notes, over the same two hops and the same token. */
 export function metaAudioFetcher(cfg: MetaConfig): AudioFetcher {
   return whatsappAudioFetcher(metaMediaConfig(cfg));
 }

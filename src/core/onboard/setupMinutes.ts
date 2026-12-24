@@ -9,10 +9,8 @@
 export const CONTACT_IMPORT_COLUMNS = ['name', 'phone', 'email', 'instagram', 'country', 'labels', 'language', 'notes'] as const;
 export type ContactImportColumn = typeof CONTACT_IMPORT_COLUMNS[number];
 
-/**
- * Zero-based source column indexes; null means unmapped. A phone, an e-mail or an Instagram column must be mapped
- * before Check. `keep`: the other columns kept as the business's own customer fields, named by their header (G5).
- */
+/** Zero-based source column indexes; null means unmapped. A phone, an e-mail or an Instagram column must be mapped
+ * before Check. `keep`: the other columns kept as the business's own customer fields, named by their header (G5). */
 /** The four columns the import first read; the rest (G5) may be absent from a file kept before them, read as unmapped. */
 type FirstColumn = 'name' | 'phone' | 'language' | 'notes';
 export type ContactImportMapping = Readonly<Record<FirstColumn, number | null>> & Readonly<Partial<Record<Exclude<ContactImportColumn, FirstColumn>, number | null>>>

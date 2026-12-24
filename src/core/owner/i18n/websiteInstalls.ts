@@ -1,9 +1,3 @@
-/**
- * Rule 182 (website support, block 5; the owner, 2026-12-12) — putting the chat on a site in one step (the WordPress
- * plugin, the Shopify theme's app embed where this installation has the app), and the shop's outside helpdesk: the
- * field, what the page says about it, and the words of the mail a hand-off sends it. Translations are Nomi's own,
- * queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
- */
 export const WEBSITE_INSTALLS_EN = {
   'ws.install.wordpress.get': 'Download the plugin',
   'ws.install.shopify.embed': 'Turn on in your theme',

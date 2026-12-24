@@ -160,11 +160,8 @@ export function gmailSender(fetchImpl: OAuthFetch, now: () => Date = () => new D
   };
 }
 
-/**
- * Microsoft Graph: create the message from MIME (which returns the
- * internetMessageId Exchange will use), then send it. Two calls, because
- * `sendMail` answers 202 with no body and so no id a reply could be matched by.
- */
+/** Microsoft Graph: create the message from MIME (which returns the internetMessageId Exchange will use), then send
+ * it. Two calls, because `sendMail` answers 202 with no body and so no id a reply could be matched by. */
 export function graphSender(fetchImpl: OAuthFetch, now: () => Date = () => new Date()): MailSender {
   return async (accessToken, message) => {
     const ours = mintMessageId(message.from);

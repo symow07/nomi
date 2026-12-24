@@ -52,8 +52,6 @@ export function sandboxSeedSql(): string {
     `  ('${P}', 'non woven bag', 'en', 'common') on conflict do nothing;`,
 
     // Draft-first autonomy: every capability starts as a draft (the safe default).
-    // The point of the sandbox is to practice the approval loop, so nothing auto-sends
-    // until the owner deliberately promotes a capability.
     `insert into autonomy_policy (business_id, capability)`,
     `  select '${B}', c from (values ('greet'),('qualify'),('recommend'),('quote'),('negotiate'),('confirm_order'),('follow_up')) v(c)`,
     `  on conflict do nothing;`,

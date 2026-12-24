@@ -130,10 +130,9 @@ export async function loadLiveConnection(db: Db, credentialKey: Buffer, business
   });
 }
 
-/**
- * How a read went. A refusal that waits on the owner (revoked, expired, gone) changes the state, and the page says so;
- * one that only needs time (Google or Odoo did not answer) changes nothing but the time it was tried.
- */
+/** How a read went. A refusal that waits on the owner (revoked, expired, gone) changes the state, and the
+ * page says so; one that only needs time (Google or Odoo did not answer) changes nothing but the time it was
+ * tried. */
 export async function noteRead(tx: Tx, businessId: string, system: ConnectedSystem,
   outcome: { readonly ok: true; readonly cursor: string | null } | { readonly ok: false; readonly reason: ConnectRefusalReason }): Promise<void> {
   if (outcome.ok) {
@@ -146,10 +145,9 @@ export async function noteRead(tx: Tx, businessId: string, system: ConnectedSyst
     where business_id = ${businessId}::uuid and system = ${system}`.execute(tx);
 }
 
-/**
- * Disconnect: the grant archived (never deleted), the row says so. `gaveBack` is how giving it back at the system went:
- * confirmed, the row says when; not confirmed (QuickBooks, Xero), it is a stale grant from now on.
- */
+/** Disconnect: the grant archived (never deleted), the row says so. `gaveBack` is how giving it back at the
+ * system went: confirmed, the row says when; not confirmed (QuickBooks, Xero), it is a stale grant from now
+ * on. */
 export async function disconnectSystem(tx: Tx, businessId: string, system: ConnectedSystem, by: string, gaveBack?: RevokeOutcome): Promise<void> {
   const done = gaveBack === 'given_back'; const stale = gaveBack === 'not_given_back' && GIVES_BACK.has(system);
   await sql`update connector_credentials set archived_at = now(), archived_by = ${by},

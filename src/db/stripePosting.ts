@@ -65,9 +65,8 @@ export async function postCapturedPayment(tx: Tx, businessId: string, attemptId:
   if (!pay.same) return result(tx,businessId,a,{ state:'exception',reason:'payment_differs' });
   await sql`update stripe_checkout_attempts set intent_id=${fact.id} where business_id=${businessId}::uuid and id=${a.id}::uuid`.execute(tx);
   if (!pay.entryId) {
-    // Money that arrived through a link is recorded whole, whatever the invoice still owes: another link already paid,
-    // a payment recorded by hand, a credit note. The excess is owed back to the customer (refund_due), the invoice says
-    // so and the owner is told once (`paid_over`). Nothing is refunded or reversed here.
+    // Money that arrived through a link is recorded whole, whatever the invoice still owes: another link already
+    // paid, a payment recorded by hand, a credit note.
     const over=(await sql<{over:boolean}>`select ${a.amount}::numeric > invoice_total(i.id)-invoice_credited(i.id)-invoice_paid(i.id) as over
       from invoices i where i.business_id=${businessId}::uuid and i.id=${a.invoiceId}::uuid`.execute(tx)).rows[0]?.over===true;
     // The payment names its attempt, and the database accepts that only for a PAID attempt: marked paid first, undone
@@ -99,14 +98,7 @@ export async function postCapturedPayment(tx: Tx, businessId: string, attemptId:
   return result(tx,businessId,a,{state:'posted'});
 }
 
-/**
- * A payment that has not succeeded. Only Stripe's documented asynchronous failure
- * (`checkout.session.async_payment_failed`, read against the CURRENT session and intent)
- * ends the attempt as failed; nothing is posted and a new link may then be made. A
- * failed attempt's other events are done. A still-processing attempt with no failure
- * stays as it is: money may still arrive. A later success is posted by
- * `postCapturedPayment`, which replaces this state.
- */
+/** A payment that has not succeeded. */
 export async function settleUnpaidPayment(tx: Tx, businessId: string, attemptId: string, fact: IntentFact, failed: boolean): Promise<StripePosting> {
   const found = await paymentAttempt(tx,businessId,attemptId);
   if (!found) return { state:'exception',reason:'unknown_payment' };
@@ -164,10 +156,8 @@ async function payoutRow(tx:Tx,bid:string,cid:string,id:string):Promise<PayoutRo
   return (await sql<PayoutRow>`select provider_id as id,amount::text,currency,event_date::text as date,status,nomi_amount::text as nomi,mapping_id::text as "mappingId",entry_id::text as "entryId",receipt_id::text as "receiptId",reversal_id::text as "reversalId",destination,failure_balance_id as "failureId",failure_date::text as "failureDate"
     from stripe_payouts where business_id=${bid}::uuid and connection_id=${cid}::uuid and provider_id=${id} for update`.execute(tx)).rows[0]??null;
 }
-/**
- * A payout entry's label is words and its date, never Stripe's id: the label is the entry page's heading, and a
- * 35-character id does not wrap on a phone. The id stays the entry's document reference.
- */
+/** A payout entry's label is words and its date, never Stripe's id: the label is the entry page's heading, and a
+ * 35-character id does not wrap on a phone. */
 export function payoutLabel(kind:'sent'|'received'|'returned',date:string):string {
   // The owner's own words from the payments page ('paymentLinks.received', 'paymentLinks.payoutReturned').
   return `${kind==='sent'?'Stripe payout':kind==='received'?'Stripe payout · Bank receipt matched':'Payout returned to your Stripe balance'} · ${date}`;

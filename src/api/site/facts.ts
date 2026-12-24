@@ -2,10 +2,8 @@ import { DISCLOSURE_LOCALES, DISCLOSURE_NATIVE_REVIEW } from '../../core/convers
 import type { SitePricing } from '../../db/billing.js';
 import { numberFormat } from '../../core/owner/intl.js';
 
-/**
- * The site's facts, shared by every page (Home in `site.ts`, the others in `pages.ts`): the example sale, the price as
- * the operator's plan row says it, the languages a reply may go out in alone, and how a workspace starts.
- */
+/** The site's facts, shared by every page (Home in `site.ts`, the others in `pages.ts`): the example sale, the
+ * price as the operator's plan row says it, the languages a reply may go out in alone, and how a workspace starts. */
 
 /** The example sale, the same on every object of the page and in the demo shop (`tools/site-demo.ts`). */
 export const SITE_SALE = { asked: 50, lowest: 56, offered: 63, list: 70, qty: 2, total: 126 } as const;

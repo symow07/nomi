@@ -42,11 +42,9 @@ import { nomiMark as mark, readNomiMark as readMark } from './mark.js';
  */
 
 export const QBO_SCOPE = 'com.intuit.quickbooks.accounting';
-/**
- * R4 (the App Assessment, item 7) — Intuit's OAuth endpoints are read from its DISCOVERY DOCUMENT, never written here:
- * the authorize, token and revocation addresses come from it, kept a day, and only on an https host of intuit.com. The
- * document's own address is the one Intuit publishes for production.
- */
+/** R4 (the App Assessment, item 7) — Intuit's OAuth endpoints are read from its DISCOVERY DOCUMENT, never written
+ * here: the authorize, token and revocation addresses come from it, kept a day, and only on an https host of
+ * intuit.com. */
 export const QBO_DISCOVERY = 'https://developer.api.intuit.com/.well-known/openid_configuration';
 const DISCOVERY_KEPT_MS = 24 * 3600 * 1000;
 const API = 'https://quickbooks.api.intuit.com/v3/company';
@@ -58,10 +56,9 @@ const PAGE = 1000;
 const ACCESS_MARGIN_MS = 5 * 60 * 1000;
 
 export type QboClient = { readonly clientId: string; readonly clientSecret: string };
-/**
- * R4 (items 5, 6) — what each call to Intuit is logged with: what it was, its status, Intuit's error code, and the
- * `intuit_tid` Intuit returns for its support to trace it. Never the payload, a token, the realm or QuickBooks' data.
- */
+/** R4 (items 5, 6) — what each call to Intuit is logged with: what it was, its status, Intuit's error code, and the
+ * `intuit_tid` Intuit returns for its support to trace it. Never the payload, a token, the realm or QuickBooks'
+ * data. */
 export type QboCall = { readonly op: string; readonly status: number | null; readonly error: string | null; readonly tid: string | null };
 export type QboDeps = { readonly client: QboClient; readonly fetch: OAuthFetch; readonly log?: (c: QboCall) => void; readonly now?: () => number };
 export type QboSource = { readonly accessToken: string; readonly realmId: string; readonly companyName?: string };
@@ -183,11 +180,10 @@ const openGrant = (grant: Grant): QboGrant | null => {
 };
 
 export type QboAccess = { readonly source: QboSource; readonly grant: Grant; readonly fresh: boolean };
-/**
- * The connection's access: its access token used again while it has more than five minutes left; refreshed when it
- * does not, or when `force` (a 401 on a token that should have been good). A refresh returns a new grant — Intuit's
- * refresh token changes every 24 hours — which the caller keeps before anything is read with it.
- */
+/** The connection's access: its access token used again while it has more than five minutes left; refreshed
+ * when it does not, or when `force` (a 401 on a token that should have been good). A refresh returns a new
+ * grant — Intuit's refresh token changes every 24 hours — which the caller keeps before anything is read
+ * with it. */
 export async function qboAccess(deps: QboDeps, grant: Grant, o: { readonly force?: boolean } = {}): Promise<QboAccess | ConnectRefusal> {
   const g = openGrant(grant);
   if (!g) return refused('revoked');
@@ -198,17 +194,15 @@ export async function qboAccess(deps: QboDeps, grant: Grant, o: { readonly force
   return { source: { accessToken: t.access, realmId: g.realm }, grant: packGrant({ r: t.refresh, realm: g.realm, a: t.access, ae: now + t.expiresIn * 1000 }), fresh: true };
 }
 
-/**
- * R4 (items 2, 4) — one piece of work with the connection's access: the grant kept first whenever it changed; and a
- * 401 on an access token used again is refreshed ONCE and the work retried once. A refresh Intuit refuses
- * (invalid_grant: the refresh token expired or was revoked) is `revoked`, and the owner is asked to connect again.
- */
+/** R4 (items 2, 4) — one piece of work with the connection's access: the grant kept first whenever it
+ * changed; and a 401 on an access token used again is refreshed ONCE and the work retried once. A refresh
+ * Intuit refuses (invalid_grant: the refresh token expired or was revoked) is `revoked`, and the owner is
+ * asked to connect again. */
 export async function qboWithAccess<T extends { readonly kind: string }>(deps: QboDeps, grant: Grant, keep: (g: Grant) => Promise<void>,
   run: (s: QboSource) => Promise<T>,
-  /**
-   * Audit batch 3 (B12) — how the access is got: `qboAccess` itself, or the caller's version under the connection's
-   * lock (`refreshUnderLock`), which reads the newest grant and keeps the next one itself (then `keep` does nothing).
-   */
+  /** Audit batch 3 (B12) — how the access is got: `qboAccess` itself, or the caller's version under the
+   * connection's lock (`refreshUnderLock`), which reads the newest grant and keeps the next one itself (then
+   * `keep` does nothing). */
   access: (g: Grant, o: { readonly force?: boolean }) => Promise<QboAccess | ConnectRefusal> = (g, o) => qboAccess(deps, g, o)): Promise<T | ConnectRefusal> {
   let a = await access(grant, {});
   if ('kind' in a) return a;

@@ -60,8 +60,7 @@ export function scoreSignup(s: SignupSignals): SignupScore {
   // The same fingerprint on the same network: likely the same person with the cookie cleared — or a colleague on
   // the same browser in the same office. With the network's own point, a card; with anything more, refused.
   add(s.earlierFromFingerprintAndNetwork > 0 ? 2 : 0, 'repeat_fingerprint');
-  // The same network alone: an office, a café or a mobile network is shared by strangers. A little, and more
-  // only when several workspaces came from it.
+  // The same network alone: an office, a café or a mobile network is shared by strangers.
   add(s.earlierFromNetwork >= 3 ? 2 : s.earlierFromNetwork > 0 ? 1 : 0, 'repeat_network');
   // A throwaway mailbox: alone, a card.
   add(s.throwawayEmail ? 2 : 0, 'fresh_email');
@@ -72,10 +71,8 @@ export function scoreSignup(s: SignupSignals): SignupScore {
   return { tier, points, reasons };
 }
 
-/**
- * The address as a mailbox, not as typed: lower case, a "+tag" set aside (most providers deliver
- * `name+anything@` to `name@`), and Gmail's dots, which Gmail ignores. Used only to compare, as a one-way code.
- */
+/** The address as a mailbox, not as typed: lower case, a "+tag" set aside (most providers deliver `name+anything@`
+ * to `name@`), and Gmail's dots, which Gmail ignores. */
 export function canonicalEmail(email: string): string {
   const e = email.trim().toLowerCase();
   const at = e.lastIndexOf('@');
@@ -98,11 +95,8 @@ export function isThrowawayEmail(email: string): boolean {
   return false;
 }
 
-/**
- * The network a caller's address belongs to: an IPv4 address's first three parts (a /24), an IPv6 address's first
- * three groups (a /48, what one site is usually given). The whole address would miss the same person moving
- * between neighbouring addresses; the network is what is compared. Null for anything that is not an address.
- */
+/** The network a caller's address belongs to: an IPv4 address's first three parts (a /24), an IPv6 address's first
+ * three groups (a /48, what one site is usually given). */
 export function networkOf(ip: string): string | null {
   const raw = ip.trim().toLowerCase().replace(/^::ffff:/, '');
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(raw);
@@ -116,11 +110,8 @@ export function networkOf(ip: string): string | null {
   return `${groups.slice(0, 3).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/48`;
 }
 
-/**
- * THE BROWSER FINGERPRINT: what every browser sends with every request — what it is and which version, its
- * languages, its platform. No script runs for it and nothing is stored on the device. Alone it is shared by many
- * people; with the same network it points at one browser. Kept only as a one-way code.
- */
+/** THE BROWSER FINGERPRINT: what every browser sends with every request — what it is and which version, its
+ * languages, its platform. */
 export function fingerprintSource(headers: Readonly<Record<string, string | string[] | undefined>>): string {
   const h = (name: string): string => {
     const v = headers[name];

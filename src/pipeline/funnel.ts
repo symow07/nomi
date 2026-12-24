@@ -70,11 +70,8 @@ export type ExitMeasures = {
   readonly firstReplyWithoutOperator: { readonly pass: number; readonly of: number };
 };
 
-/**
- * Decision 33's measures that rows can answer. "Able to connect" is the later
- * of the sign-up and the day Meta approved Nomi (`openFrom`, CH4's
- * META_APP_REVIEW date; before it, the sign-up).
- */
+/** Decision 33's measures that rows can answer. "Able to connect" is the later of the sign-up and the day Meta
+ * approved Nomi (`openFrom`, CH4's META_APP_REVIEW date; before it, the sign-up). */
 export function exitMeasures(rows: readonly FunnelRow[], now: Date, openFrom: Date | null): ExitMeasures {
   let pass7 = 0; let of7 = 0;
   for (const r of rows) {

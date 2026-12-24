@@ -37,11 +37,8 @@ export type TranscriptCursor = { readonly at: number; readonly id: string };
 
 /** The furthest instant a JavaScript Date can hold, either side of 1970; nothing past it is a stamp. */
 const MAX_MS = 8_640_000_000_000_000;
-/**
- * Negative too: a mail's own date header is its stamp (inboxReader), and a
- * cursor this could not read back would be a door that led to the same page
- * for ever.
- */
+/** Negative too: a mail's own date header is its stamp (inboxReader), and a cursor this could not read back would
+ * be a door that led to the same page for ever. */
 const CURSOR = /^(0|-?[1-9][0-9]{0,15})_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 export const encodeCursor = (m: { readonly sentAt: Date; readonly id: string }): string =>

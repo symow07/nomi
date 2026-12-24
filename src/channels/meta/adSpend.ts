@@ -56,10 +56,8 @@ export function adsDialogUrl(login: AdsLogin, o: { readonly redirectUri: string;
   return `https://www.facebook.com/${MARKETING_API_VERSION}/dialog/oauth?${q.toString()}`;
 }
 
-/**
- * The ads flow's state is signed with a key of its own, so a Page connect's state can never finish an ads
- * connection, nor the reverse. Same shape (`mintMetaState`), different key.
- */
+/** The ads flow's state is signed with a key of its own, so a Page connect's state can never finish an ads
+ * connection, nor the reverse. */
 export const adsStateSecret = (sessionSecret: string): string =>
   createHmac('sha256', sessionSecret).update('yf-meta-ads-state-v1').digest('hex');
 
@@ -94,10 +92,8 @@ export const knownZone = (z: string): boolean => {
 
 export type AdAccount = { readonly accountId: string; readonly name: string; readonly currency: string; readonly timezone: string };
 
-/**
- * The ad accounts the token sees (O2: not in the saved pages — `/me/adaccounts` with `account_id`, `name`,
- * `currency`, `timezone_name`). An account without a currency code or a readable zone is left out, not guessed.
- */
+/** The ad accounts the token sees (O2: not in the saved pages — `/me/adaccounts` with `account_id`, `name`,
+ * `currency`, `timezone_name`). */
 export async function listAdAccounts(
   userToken: string, fetchImpl: AdsFetch,
 ): Promise<{ readonly ok: true; readonly accounts: readonly AdAccount[] } | { readonly ok: false; readonly reason: ConnectFailure }> {
@@ -123,10 +119,8 @@ export async function listAdAccounts(
   return { ok: true, accounts };
 }
 
-/**
- * O5 (not in the saved pages): `paging.next` is followed only when it is https on Meta's Graph host with the
- * path we asked for. Anything else is not followed.
- */
+/** O5 (not in the saved pages): `paging.next` is followed only when it is https on Meta's Graph host with the path
+ * we asked for. */
 export function nextPage(body: J, path: string): string | null {
   const next = str(obj(body['paging'])['next']);
   if (!next) return null;
@@ -166,12 +160,7 @@ export function verdictOf(code: number | null): 'refused' | 'permission' | 'thro
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * One account's spend by day and placement, between two of the account's days. All or nothing: a row that is
- * not what was asked for (another account, another currency, a span longer than a day, a placement missing, an
- * amount that is not Meta's decimal string, the same day and placement twice) fails the read whole, so nothing
- * half-read is ever stored or summed.
- */
+/** One account's spend by day and placement, between two of the account's days. */
 export async function readInsights(
   input: { readonly token: string; readonly accountId: string; readonly currency: string; readonly since: string; readonly until: string },
   fetchImpl: AdsFetch,

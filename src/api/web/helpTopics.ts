@@ -19,10 +19,8 @@ export type Guide = {
   readonly door: string;
   /** How many lines it has (`help.g.<id>.<n>`). */
   readonly lines: 2 | 3;
-  /**
-   * Where it came from: the docs/product/kb article it was rewritten from (a draft, owner review), or `page` — written from
-   * the page it describes. Each was checked against the code and the positioning and says only what is built.
-   */
+  /** Where it came from: the docs/product/kb article it was rewritten from (a draft, owner review), or `page` —
+   * written from the page it describes. */
   readonly source: string;
 };
 
@@ -74,10 +72,7 @@ export const KB_SOURCES: Readonly<Record<string, readonly GuideId[] | { readonly
   '10-buyer-privacy.md': ['disclosure'],
 };
 
-/**
- * The page → guides map: the longest matching prefix wins; `/app` matches only itself. Two or three each, the
- * page's own first.
- */
+/** The page → guides map: the longest matching prefix wins; `/app` matches only itself. */
 const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
   ['/app', ['setup', 'approve', 'away']],
   ['/app/inbox', ['approve', 'inbox', 'disclosure']],
@@ -196,11 +191,7 @@ export function articleFor(path: string): PageArticle | null {
 export const articleLines = (a: PageArticle): MessageKey[] =>
   Array.from({ length: a.lines }, (_, i) => `pageHelp.${a.id}.${i + 1}` as MessageKey);
 
-/**
- * Jury fix E6 — THE BOOKS GUIDES SAY THE WORKSPACE'S OWN RULES. Two guides were written for Morocco (CNC Avis n° 24,
- * the CGNC chart) and were shown to every country. Outside Morocco these lines give way to their neutral form
- * (`<key>any`, or `titleAny`); in Morocco, and only there, the Moroccan text stands.
- */
+/** Jury fix E6 — THE BOOKS GUIDES SAY THE WORKSPACE'S OWN RULES. */
 const MOROCCAN_ONLY: Readonly<Partial<Record<string, MessageKey>>> = {
   'help.g.booksStart.title': 'help.g.booksStart.titleAny' as MessageKey,
   'help.g.booksStart.2': 'help.g.booksStart.2any' as MessageKey,

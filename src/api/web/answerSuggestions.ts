@@ -6,12 +6,8 @@ import { esc } from './layout.js';
 import { sourceText } from './knowledge-insights.js';
 import * as show from './values.js';
 
-/**
- * S5 (Phase 5, item 17) — ANSWERS PEOPLE GAVE, on the knowledge page: each question buyers asked that a person
- * answered in their own words, how many asked it, and that answer. The owner teaches it — in the words they leave in
- * the form — or sets it aside for good. Staff see what is offered and that the owner decides; nothing here is ever
- * taught without the owner pressing Teach.
- */
+/** S5 (Phase 5, item 17) — ANSWERS PEOPLE GAVE, on the knowledge page: each question buyers asked that a person
+ * answered in their own words, how many asked it, and that answer. */
 export function renderAnswerSuggestions(locale: Locale, rows: readonly AnswerSuggestion[], viewer: Viewer, now: Date): string {
   const card = (s: AnswerSuggestion) => {
     const head = `<div class="ki-q">${sourceText(locale, s.question)}</div>

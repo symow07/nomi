@@ -38,10 +38,8 @@ export async function liveTikTokShopAccount(tx: Tx, businessId: BusinessId): Pro
   return r ? ofRow(r) : null;
 }
 
-/**
- * A new connection archives the live one in the same transaction: one shop per business. `shop_taken` is the other
- * index speaking — another business holds that shop, invisible under row security.
- */
+/** A new connection archives the live one in the same transaction: one shop per business. `shop_taken` is the other
+ * index speaking — another business holds that shop, invisible under row security. */
 export async function connectTikTokShopAccount(
   tx: Tx, businessId: BusinessId,
   input: {
@@ -82,10 +80,8 @@ export async function markTikTokShopNeedsAttention(tx: Tx, accountId: string, re
              where id = ${accountId}::uuid and archived_at is null`.execute(tx);
 }
 
-/**
- * The credential row that ROUTES: `resolve_tenant('tiktok_shop', shop_id)` finds the business by the shop, and
- * `secret_ref` names the row that holds the grant rather than holding it.
- */
+/** The credential row that ROUTES: `resolve_tenant('tiktok_shop', shop_id)` finds the business by the shop, and
+ * `secret_ref` names the row that holds the grant rather than holding it. */
 export async function linkTikTokShopCredential(
   tx: Tx, businessId: BusinessId, input: { readonly accountId: string; readonly shopId: string; readonly actor: string },
 ): Promise<'linked' | 'shop_taken'> {

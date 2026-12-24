@@ -37,10 +37,8 @@
  * says it must come from such a system, is made there.
  */
 export type BooksCountry = 'MA' | 'GB' | 'US' | 'FR' | 'ES' | 'CN';
-/**
- * Jury fix I1 (0266, BOOKS-4) — when tax is due: on the invoice (the accrual or "débits" basis) or when the money comes in
- * (the cash or "encaissement" basis). Morocco's default is cash (CGI art. 95); the UK and US packs count on the invoice.
- */
+/** Jury fix I1 (0266, BOOKS-4) — when tax is due: on the invoice (the accrual or "débits" basis) or when the money
+ * comes in (the cash or "encaissement" basis). */
 export type TaxBasis = 'cash' | 'invoice';
 export const defaultTaxBasis = (country: string | null): TaxBasis => (country === 'MA' ? 'cash' : 'invoice');
 export const isTaxBasis = (v: unknown): v is TaxBasis => v === 'cash' || v === 'invoice';
@@ -206,30 +204,22 @@ function cnVat(rate: string): PackTaxCode[] {
   ];
 }
 
-/**
- * Jury fix I2 (BOOKS-5) — the sales tax a confirmed order's invoice is drafted with: the standard rate where the
- * country has one (Morocco TVA 20 %, the UK's VAT 20 %). The United States has none of its own — a sale's tax is the
- * state's where it ships — so an order there is drafted with the one state rate the owner keeps, or none.
- */
+/** Jury fix I2 (BOOKS-5) — the sales tax a confirmed order's invoice is drafted with: the standard rate where the
+ * country has one (Morocco TVA 20 %, the UK's VAT 20 %). */
 export const defaultSalesTaxCode = (country: string | null): string | null =>
   country === 'MA' || country === 'FR' ? 'TVA20' : country === 'GB' ? 'VAT20' : country === 'ES' ? 'IVA21' : null;
 // Rule 200: China has no one default — most small sellers are small-scale taxpayers (1 %), the rest general (13 %);
 // a wrong guess would put the wrong tax on every order's invoice, so the owner picks the code on the draft.
-/**
- * Rule 200 — what the seller's registry number is called on its invoices (the PDF's words are English where its font
- * cannot draw the country's own: China's code is named in English there).
- */
+/** what the seller's registry number is called on its invoices (the PDF's words are English where its font cannot
+ * draw the country's own: China's code is named in English there). */
 export const registryNameOf = (country: string | null): string =>
   country === 'FR' ? 'SIREN' : country === 'ES' ? 'NIF' : country === 'CN' ? 'Unified social credit code' : 'Company number';
 /** The exempt codes whose label is the law's own words, printed on the invoice when a line uses one (rule 200). */
 const PRINTED_MENTIONS: Readonly<Partial<Record<BooksCountry, readonly string[]>>> = {
   FR: ['FRANCHISE', 'INTRACOM', 'AUTOLIQ'], ES: ['IVA21_RE', 'IVA10_RE', 'IVA4_RE', 'EXENTO', 'ISP'],
 };
-/**
- * Rule 200 — the sentences an invoice of this country carries for the codes its lines use: France's « TVA non
- * applicable, art. 293 B du CGI », its intra-EU exemption and « Autoliquidation »; Spain's exención and inversión del
- * sujeto pasivo (RD 1619/2012, art. 6.1 j and m); and, in China, that the paper is not a fapiao.
- */
+/** the sentences an invoice of this country carries for the codes its lines use: France's « TVA non applicable,
+ * art. */
 export function invoiceMentions(country: string | null, codes: readonly (string | null)[]): string[] {
   const pack = isBooksCountry(country) ? COUNTRY_PACKS[country] : null;
   const printed = pack ? PRINTED_MENTIONS[pack.country] ?? [] : [];
@@ -260,10 +250,8 @@ export const usStateOf = (raw: string): string | null => {
 /** One tax code per state: `ST_` and the state. */
 export const stateTaxCode = (state: string): string => `ST_${state}`;
 export const stateOfTaxCode = (code: string): string | null => (/^ST_([A-Z]{2})$/.exec(code)?.[1] ?? null);
-/**
- * Jury fix I1 (BOOKS-3) — a local rate (a county, a city, a district) is one more code on the same account, `LT_`, the
- * state and a number: the owner names the place; Nomi never looks a rate up.
- */
+/** Jury fix I1 (BOOKS-3) — a local rate (a county, a city, a district) is one more code on the same account, `LT_`,
+ * the state and a number: the owner names the place; Nomi never looks a rate up. */
 export const localTaxCode = (state: string, n: number): string => `LT_${state}${n}`;
 export const stateOfLocalTaxCode = (code: string): string | null => (/^LT_([A-Z]{2})\d{1,3}$/.exec(code)?.[1] ?? null);
 /** The states' names, as the USPS lists them (proper nouns, the same in every language the owner reads). */

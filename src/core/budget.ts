@@ -1,7 +1,4 @@
-/**
- * Evaluate daily usage per business. The send gate needs the refusal reason
- * so the owner can see why an outbound message was paused.
- */
+/** Evaluate daily usage per business. */
 
 export type Usage = { llmCalls: number; tokens: number };
 export type Budget = {

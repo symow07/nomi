@@ -50,10 +50,8 @@ export type Simulator = {
   inboundImage(args: { from?: string; caption?: string | null; at?: Date }): SignedWebhook;
   /** G2b — a voice note, the shape the Cloud API sends: type 'audio'. */
   inboundAudio(args?: { from?: string; at?: Date }): SignedWebhook;
-  /**
-   * G2c — any other kind the Cloud API sends ('document', 'sticker',
-   * 'reaction', 'location', 'video'…), with `body` as its type-named object.
-   */
+  /** any other kind the Cloud API sends ('document', 'sticker', 'reaction', 'location', 'video'…), with `body` as
+   * its type-named object. */
   inboundOther(args: { from?: string; type: string; body?: Record<string, unknown>; at?: Date }): SignedWebhook;
   status(wamid: string, status: 'sent' | 'delivered' | 'read' | 'failed', args?: { at?: Date; errorTitle?: string }): SignedWebhook;
   /**
@@ -163,9 +161,8 @@ export function whatsappSimulator(
     const rawBody = JSON.stringify(payload);
     return { rawBody, payload, headers: { 'x-hub-signature-256': signBody(rawBody, SIMULATOR_SECRET) } };
   };
-  // Default to NOW — a real provider timestamps events in near-real-time, and
-  // a fixed past date silently trips the 7-day staleness guard once the
-  // calendar moves past it (tests inject their own clock when they need one).
+  // Default to NOW — a real provider timestamps events in near-real-time, and a fixed past date silently trips the
+  // 7-day staleness guard once the calendar moves past it (tests inject their own clock when they need one).
   const unixSeconds = (d: Date | undefined): string =>
     String(Math.floor((d ?? new Date()).getTime() / 1000));
 

@@ -10,10 +10,8 @@ import type { KnowHowRepo } from './ports.js';
 import { KNOW_HOW_VAULT, type KnowHowEntry } from '../core/conversation/knowHowVault.js';
 import { KNOW_HOW_SOURCES, type KnowHowSource } from '../core/conversation/knowHowSources.js';
 
-/**
- * The code's vault, written to the database: entries whose version moved are rewritten, entries no longer in the code
- * are retired. Idempotent and safe from several replicas at once. Returns how many rows changed.
- */
+/** The code's vault, written to the database: entries whose version moved are rewritten, entries no longer in the
+ * code are retired. Idempotent and safe from several replicas at once. Returns how many rows changed. */
 export async function syncKnowHow(
   // The pool or a transaction, whichever schema type it carries.
   db: Kysely<any>,

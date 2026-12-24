@@ -1,10 +1,8 @@
 import { type Money, currencySymbol, signBeforeFigure } from '../types/money.js';
 import { formatDecimal } from '../types/decimal.js';
 import { dateFormat, numberFormat } from './intl.js';
-/**
- * M1 — Chinese business formatting. ￥, 万. Pure; clock and zone injected
- * (TZ, 2026-09-30: the workspace's own zone, never a constant).
- */
+/** M1 — Chinese business formatting. ￥, 万. Pure; clock and zone injected (TZ, 2026-09-30: the workspace's own zone,
+ * never a constant). */
 
 /** ￥1,234.50 — RMB always with the sign the owner writes on paper. */
 export const formatRmb = (n: number): string =>
@@ -14,10 +12,7 @@ export const formatRmb = (n: number): string =>
 export const formatMoney = (m: Money): string =>
   signBeforeFigure(currencySymbol(m.currency), formatDecimal(numberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
 
-/**
- * Quantities the way a Yiwu owner says them: ≥10,000 in 万.
- * 5000 → "5000" · 12000 → "1.2万" · 200000 → "20万"
- */
+/** Quantities the way a Yiwu owner says them: ≥10,000 in 万. */
 export function formatQtyZh(n: number): string {
   if (n >= 10_000) {
     const wan = n / 10_000;

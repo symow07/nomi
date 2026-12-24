@@ -40,10 +40,8 @@ export type MetaLogin = {
   readonly configId: string;
 };
 
-/**
- * All three or nothing: half a login is a dialog that opens and then refuses.
- * The secret is the social app's — the same one that signs the webhooks.
- */
+/** All three or nothing: half a login is a dialog that opens and then refuses. The secret is the social app's
+ * — the same one that signs the webhooks. */
 export function metaLoginFrom(env: Record<string, string | undefined>, appSecret: string | undefined): MetaLogin | null {
   const appId = env['META_SOCIAL_APP_ID']?.trim();
   const configId = env['META_LOGIN_CONFIG_ID']?.trim();
@@ -146,11 +144,8 @@ const get = async (fetchImpl: MetaFetch, url: string): Promise<{ status: number;
   }
 };
 
-/**
- * The code Meta sent back → a long-lived USER token. Two calls: the code
- * exchange yields a short-lived token; `fb_exchange_token` makes it last (60
- * days), and the Page tokens read with it then never expire.
- */
+/** The code Meta sent back → a long-lived USER token. Two calls: the code exchange yields a short-lived token;
+ * `fb_exchange_token` makes it last (60 days), and the Page tokens read with it then never expire. */
 export async function exchangeMetaCode(
   login: MetaLogin,
   input: { readonly code: string; readonly redirectUri: string; readonly graphVersion: string },
@@ -198,11 +193,7 @@ export async function listMetaPages(
   return { ok: true, pages };
 }
 
-/**
- * The webhook fields a Page is subscribed to. CH3 — `message_echoes`: what the
- * owner types in Messenger's own app, so Nomi knows the customer was answered.
- * A Page connected before CH3 is re-subscribed by `tools/meta-resubscribe.mjs`.
- */
+/** The webhook fields a Page is subscribed to. */
 export const META_PAGE_FIELDS = 'messages,messaging_postbacks,message_echoes';
 
 /** Subscribe the Page to this app's webhook fields, with the Page's own token. */
@@ -250,12 +241,9 @@ export type MetaConnectDeps = {
   readonly graphVersion: string;
 };
 
-/**
- * From a code (first visit) or a stored user token (after she chose a Page):
- * the Page's own token, encrypted, and the credential rows that route her
- * buyers' messages to her. The network calls happen before any transaction
- * opens; the write is one transaction, archive-then-insert.
- */
+/** From a code (first visit) or a stored user token (after she chose a Page): the Page's own token,
+ * encrypted, and the credential rows that route her buyers' messages to her. The network calls happen before
+ * any transaction opens; the write is one transaction, archive-then-insert. */
 export async function completeMetaConnection(
   deps: MetaConnectDeps,
   input: {

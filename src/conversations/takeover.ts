@@ -62,15 +62,7 @@ export async function takeOver(deps: TakeoverDeps, input: { businessId: Business
 
     await lockConversation(tx, input.conversationId);
     const repos = tenantRepos(tx, input.businessId);
-    /**
-     * M47 — `assigned_to` names WHICH human, not just "a human".
-     *
-     * `actor` is a person id now; it was the 'owner' sentinel before, and both
-     * still read as OWNER_CONTROLLED through the same unchanged `ownershipOf`.
-     * That is the extension: the column's own documentation always allowed "a
-     * future human id", and this is it. Rows written before today keep meaning
-     * exactly what they meant.
-     */
+    /** `assigned_to` names WHICH human, not just "a human". */
     await repos.conversations.assign(cid, input.actor || OWNER_AGENT);
     await repos.events.append(cid, 'takeover', { actor: input.actor });
     return { outcome: 'taken_over', ownership: 'OWNER_CONTROLLED' };
@@ -115,21 +107,13 @@ export async function handTo(
     await handingAway(tx, input.conversationId);
     const repos = tenantRepos(tx, input.businessId);
     await repos.conversations.assign(cid, to.id);
-    // Both names, because "who gave it to me" is half of what the person
-    // receiving it needs to know.
+    // Both names, because "who gave it to me" is half of what the person receiving it needs to know.
     await repos.events.append(cid, 'handed_to', { actor: input.actor, to: to.id });
     return { outcome: 'handed' as const, ownership: 'OWNER_CONTROLLED' as const, toName: to.name };
   });
 }
 
-/**
- * Owner hands the conversation back to the AI.
- *
- * SAFELY: the problem signals that triggered the handoff are SOFT-resolved
- * (resolved_at set) so the AI does not instantly re-hand-off — the rows are
- * KEPT (history preserved), and a resume_ai event records that a human handled
- * it. If the buyer genuinely re-escalates, a fresh signal re-triggers handoff.
- */
+/** Owner hands the conversation back to the AI. */
 export async function resumeAi(deps: TakeoverDeps, input: { businessId: BusinessId; conversationId: string; actor: string }): Promise<TakeoverResult> {
   return withTenantTx(deps.db, input.businessId, async (tx) => {
     const cid = input.conversationId as ConversationId;

@@ -67,11 +67,8 @@ const MONEY = [
   /\breembols|\btransferencia\b|devolver\s+el\s+dinero|cobrar(?:le)?\b/i,
   /\bestorn|\btransfer[êe]ncia\b|devolver\s+o\s+dinheiro/i,
 ];
-/**
- * B9 (AGENT-17) — asking about money is not moving it: "Ask whether they want a refund or an exchange" is a question
- * the owner wants asked. A step that starts by asking (or finding out, or checking) is a question, in six languages;
- * "offer a refund" or "refund them" still moves money.
- */
+/** B9 (AGENT-17) — asking about money is not moving it: "Ask whether they want a refund or an exchange" is a
+ * question the owner wants asked. */
 const ASKS = [
   /^\s*(?:ask|find\s+out|check|confirm)\b(?:\s+(?:them|the\s+customer|the\s+client))?\s+(?:whether|if|which|what|how|why)\b/i,
   /^\s*(?:问|询问|问一下|问清楚|确认)(?:客户|一下)?(?:是否|是|要|想|哪|什么|为什么)/,
@@ -112,11 +109,8 @@ export function branchOf(line: string): { readonly when: string; readonly action
   return null;
 }
 
-/**
- * A step that tells the assistant to promise what nothing on this side does: a call, a reply later, a check, a send. The
- * reply guard (`promisesWhatNothingKeeps`) reads a reply's own sentences; a step is an instruction ("tell them we will
- * call back"), so the same promise is read here in its own shape, in six languages.
- */
+/** A step that tells the assistant to promise what nothing on this side does: a call, a reply later, a check, a
+ * send. */
 const PROMISES = [
   /\b(?:we|i|someone|somebody|the\s+team|a\s+colleague|the\s+owner)\s+(?:will|'ll|shall|are\s+going\s+to|is\s+going\s+to|would)\s+(?:call|phone|ring|get\s+back|come\s+back|reply|respond|answer|check|confirm|contact|email|e-mail|message|write|send|ship|deliver|follow\s+up)\b/i,
   /\b(?:tell|say|promise|assure)\s+(?:them|the\s+(?:customer|client))?\s*(?:that\s+)?(?:we|someone|the\s+team)\s+(?:will|'ll)\b/i,

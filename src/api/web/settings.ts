@@ -62,10 +62,8 @@ export type ProfileInput = {
   readonly name: string; readonly description: string; readonly location: string;
   readonly workingHours: string; readonly contactEmail: string; readonly contactPhone: string;
   readonly languagesServed: readonly string[];
-  /**
-   * 0133 — the business's postal address, for the footer of every first e-mail and follow-up. Absent (a form that
-   * does not carry the field, such as one from before it): left as it is, never cleared by omission.
-   */
+  /** 0133 — the business's postal address, for the footer of every first e-mail and follow-up. Absent (a form that
+   * does not carry the field, such as one from before it): left as it is, never cleared by omission. */
   readonly postalAddress?: string;
 };
 
@@ -136,21 +134,12 @@ export type BusinessProfile = {
   readonly postalAddress?: string | null;
   /** 0068 — whether the business writes first at all: the postal address is marked as needed only then. */
   readonly outreachArea?: boolean;
-  /**
-   * What the business sells, as How you sell asks it (`product_category`):
-   * `category` null until answered. Absent where How you sell does not ask it
-   * (a business with no catalogue), so the page draws no row for it.
-   */
+  /** What the business sells, as How you sell asks it (`product_category`): `category` null until answered. */
   readonly whatYouSell?: { readonly category: ProductCategory | null } | null;
-  /**
-   * E2 (0206) — the business's own ICE, IF and RC with its court, as its books and its FEC carry them. Asked of a
-   * business in Morocco, and shown wherever one is held. Absent where neither.
-   */
+  /** E2 (0206) — the business's own ICE, IF and RC with its court, as its books and its FEC carry them. */
   readonly identifiers?: Identifiers | null;
-  /**
-   * Jury fix I1 (BOOKS-18) — the identifiers the UK and US packs keep (0225, 0266): the VAT registration number and the
-   * company number, or the EIN, printed on the business's invoices. Absent where none is held.
-   */
+  /** Jury fix I1 (BOOKS-18) — the identifiers the UK and US packs keep (0225, 0266): the VAT registration number
+   * and the company number, or the EIN, printed on the business's invoices. */
   readonly packIds?: { readonly vatNumber: string | null; readonly companyNumber: string | null; readonly ein: string | null; readonly country?: string | null } | null;
 };
 
@@ -192,10 +181,8 @@ export async function loadBusinessProfile(db: Db, businessIdRaw: string): Promis
   });
 }
 
-/**
- * E2 (0206) — the business's identifiers saved: validated where an official source sets a rule (src/core/books/
- * identifiers.ts), the names of the fields that changed written to the audit, never their values.
- */
+/** E2 (0206) — the business's identifiers saved: validated where an official source sets a rule (src/core/books/
+ * identifiers.ts), the names of the fields that changed written to the audit, never their values. */
 export async function saveIdentifiers(
   db: Db, businessIdRaw: string, input: IdentifiersInput, actor: string,
 ): Promise<{ code: 'saved' } | { code: 'invalid'; errors: Partial<Record<IdentifierField, IdentifierError>> }> {
@@ -216,10 +203,8 @@ export async function saveIdentifiers(
   return { code: 'saved' };
 }
 
-/**
- * E2 — the identifiers, as a section of the profile's one form (rule 104): the owner's (`business_identifiers`);
- * anyone else sees the values and that the owner decides. What was typed stays in the form when a field is refused.
- */
+/** the identifiers, as a section of the profile's one form (rule 104): the owner's (`business_identifiers`); anyone
+ * else sees the values and that the owner decides. */
 function identifiersSection(
   ids: Identifiers, locale: Locale, viewer: Viewer,
   draft: IdentifiersInput | null, errors: Partial<Record<IdentifierField, IdentifierError>>,
@@ -322,11 +307,8 @@ export type MenuRow = {
   readonly tone?: 'ok' | 'warn' | 'bad' | undefined;
   /** The advisor run — the row IS the assistant: its own slot (`agentMark`) stands where a row's shape does. */
   readonly agent?: true;
-  /**
-   * UI Block 7 (F34) — a channel's states, each named: the first pair is the row's value (its connection, with the
-   * value's tone), then whether it can answer now and who gets replies; and the one next step, if there is one.
-   * They stand under the name, inside the same door.
-   */
+  /** UI Block 7 (F34) — a channel's states, each named: the first pair is the row's value (its connection, with the
+   * value's tone), then whether it can answer now and who gets replies; and the one next step, if there is one. */
   readonly states?: { readonly items: readonly (readonly [label: string, value: string])[]; readonly next: string | null;
     /** The text pass — a calm row shows its connection alone, as one pill, with at most one note beside it. */
     readonly calm?: true; readonly note?: string };
@@ -406,9 +388,8 @@ function zoneRow(c: ZoneChoice, locale: Locale): string {
     const label = zoneLabelsAmong(locale, all);
     return row(`<select id="pf-zone" name="zone">${all.map((z) => option(z, label(z))).join('')}</select>`);
   }
-  // Phase 9 (V1-522, V1-528) — without one, every zone a shop keeps (no
-  // research stations), under its region, named by its country in the
-  // owner's language; the city only where a country keeps several.
+  // Phase 9 (V1-522, V1-528) — without one, every zone a shop keeps (no research stations), under its region,
+  // named by its country in the owner's language; the city only where a country keeps several.
   const open = (zh: boolean, s: string) => (zh ? `（${s}）` : ` (${s})`);
   // The warmth run (V1-522) — zones of one country that keep the same clock
   // all year are one choice (Argentina's twelve are one); within a country,
@@ -439,11 +420,8 @@ function zoneRow(c: ZoneChoice, locale: Locale): string {
   return row(`<select id="pf-zone" name="zone">${lone}${groups}</select>`);
 }
 
-/**
- * CUR — the workspace's one currency, and whether it can still change: only
- * until the first price is set (`hasPrices`). After that every figure in the
- * workspace is in it, and nothing converts.
- */
+/** CUR — the workspace's one currency, and whether it can still change: only until the first price is set
+ * (`hasPrices`). */
 export type CurrencyChoice = { readonly currency: Currency; readonly fixed: boolean };
 
 export async function loadCurrencyChoice(db: Db, businessIdRaw: string): Promise<CurrencyChoice | null> {
@@ -620,10 +598,8 @@ export function renderProfile(
  * cannot rely on.
  */
 export type ForbiddenView = {
-  /**
-   * G8 — with her note: why she added it, in her words. The column existed
-   * since 0029 and nothing wrote it; it is hers, and never shown to a buyer.
-   */
+  /** G8 — with her note: why she added it, in her words. The column existed since 0029 and nothing wrote it; it is
+   * hers, and never shown to a buyer. */
   readonly own: readonly { readonly id: string; readonly term: string; readonly note?: string | null }[];
   readonly floor: readonly string[];
 };
@@ -681,10 +657,8 @@ export async function removeForbidden(
   });
 }
 
-/**
- * Phase 5 — Undo: a removed word is back on the list, unless the same word was
- * added again since (one live entry per word, 0029's index).
- */
+/** Undo: a removed word is back on the list, unless the same word was added again since (one live entry per word,
+ * 0029's index). */
 export async function restoreForbidden(
   db: Db, businessIdRaw: string, id: string,
 ): Promise<{ code: 'restored' | 'failed' }> {
@@ -718,12 +692,8 @@ const languageOf = (locale: Locale, code: string): string => {
 };
 const LIST_GAP: Readonly<Record<Locale, string>> = { en: ', ', zh: '、', ar: '، ', es: ', ', fr: ', ' };
 
-/**
- * The settings overhaul (rule 104) — WORDS TO AVOID, a section of Settings › Assistant › Promises and words (it was a
- * page of its own). The rule is on the page in one line; a word is ADDED with the list's own Add form and REMOVED by
- * its row, at once (the notice that follows offers Undo); the built-in list is read-only, folded. How a word is
- * matched is said under the field it concerns (V1-504: on the page itself).
- */
+/** The settings overhaul (rule 104) — WORDS TO AVOID, a section of Settings › Assistant › Promises and words (it
+ * was a page of its own). */
 export function forbiddenSection(v: ForbiddenView, locale: Locale, kept: Kept | null = null): string {
   const name = assistantName(locale);
   // Jury fix D (the S5 phone check) — the add form waits behind one button, open when it was sent back with an error.
@@ -764,12 +734,8 @@ export type RateView = {
   readonly current: OwnerRate | null;
   /** Previously stated rates, newest first. History, never overwritten. */
   readonly previous: readonly OwnerRate[];
-  /**
-   * CUR — what converts into what: the currency the workspace sells in, into
-   * the one its country counts in (`ratePairOf`). It was dollars into ￥ for
-   * everyone. Null when the two are the same, or the country's is not on the
-   * list: then there is nothing to convert, and no rate to set.
-   */
+  /** CUR — what converts into what: the currency the workspace sells in, into the one its country counts in
+   * (`ratePairOf`). */
   readonly pair: { readonly from: Currency; readonly to: Currency } | null;
   /** The workspace's one currency, for the sentence that says there is nothing to convert. */
   readonly currency: Currency;
@@ -785,13 +751,7 @@ const toRate = (r: { from_currency: string; to_currency: string; rate: string; s
     : { from, to, rate: decimal(r.rate), statedAt: r.stated_at };
 };
 
-/**
- * The one rate in force, inside a transaction the caller already has.
- *
- * Shaped like `loadProofLinkState`: any surface that shows a figure in her
- * money needs the rate AND its date, and neither should cost a second
- * connection or arrive without the other.
- */
+/** The one rate in force, inside a transaction the caller already has. */
 export async function loadCurrentRate(tx: Tx, businessId: BusinessId): Promise<OwnerRate | null> {
   const pair = await ratePairOf(tx, businessId);
   if (!pair) return null;
@@ -919,8 +879,7 @@ export async function addClosure(
   });
 }
 
-/** Archive, never erase — a past closure still explains a quote that promised
- *  no date in January. */
+/** Archive, never erase — a past closure still explains a quote that promised no date in January. */
 export async function removeClosure(
   db: Db, businessIdRaw: string, id: string,
 ): Promise<{ code: 'removed' | 'failed' }> {
@@ -956,13 +915,9 @@ const asciiDigits = (s: string): string =>
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
     .replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xFF10));
 
-/**
- * The warmth run, phase 9 (V1-008) — a closure's date as the form sends it:
- * three parts, `<name>_d`, `<name>_m` and `<name>_y`, put back together as the
- * one YYYY-MM-DD the server has always validated (`validateClosure`, which
- * still decides). A date posted whole (`<name>`, an older page) is read as it
- * was. Nothing given is missing; parts that make no date are not a date.
- */
+/** The warmth run, phase 9 (V1-008) — a closure's date as the form sends it: three parts, `<name>_d`, `<name>_m`
+ * and `<name>_y`, put back together as the one YYYY-MM-DD the server has always validated (`validateClosure`,
+ * which still decides). */
 export function closureDateField(body: Readonly<Record<string, string | undefined>>, name: 'from' | 'to'): string | null {
   const whole = body[name];
   if (typeof whole === 'string' && whole.trim()) return whole;
@@ -972,13 +927,8 @@ export function closureDateField(body: Readonly<Record<string, string | undefine
   return `${y}-${m!.padStart(2, '0')}-${d!.padStart(2, '0')}`;
 }
 
-/**
- * The date field, drawn in the owner's language: the day, the month by its
- * name, the year, in the order that language writes a date, each part with its
- * own label, the three one group named by the row. The browser's own date
- * control drew "yyyy/mm/dd" in Latin, left to right, on an Arabic page. What
- * was typed comes back in it when the form is sent back.
- */
+/** The date field, drawn in the owner's language: the day, the month by its name, the year, in the order that
+ * language writes a date, each part with its own label, the three one group named by the row. */
 function dateParts(locale: Locale, name: 'from' | 'to', label: string, kept: Kept | null, errId: string): string {
   const id = `cl-${name}`;
   const typed = kept?.values ?? {};
@@ -1330,10 +1280,8 @@ export async function markSampleHandled(
   });
 }
 
-/**
- * Customers › Sample requests: who is waiting for a sample, oldest first. (What a sample costs is a section of How
- * you sell since rule 104; this page leads there.)
- */
+/** Customers › Sample requests: who is waiting for a sample, oldest first. (What a sample costs is a section of How
+ * you sell since rule 104; this page leads there.) */
 export function renderSampleRequests(v: SamplesView, locale: Locale, flash: Flash | null, now: Date): string {
   const waiting = v.waiting.length === 0
     ? `<div class="empty whole">${esc(t(locale, 'samples.requests.empty'))}</div>`

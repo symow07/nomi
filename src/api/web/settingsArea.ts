@@ -15,12 +15,6 @@ export function settingsArea(body:string,locale:Locale,_path:string,_viewer:View
  // (the script points it there); Today without the script.
  return `<div class="settings-area" data-ap-src="${SETTINGS_JS}"><a class="sa-close" href="/app" data-close aria-label="${esc(t(locale,'pcard.close'))}">${icon('close','xi')}</a><div class="sa-content">${body}</div></div>`;
 }
-/**
- * The settings overhaul (2026-11-27, rule 104; the owner's condition 1) — `/app/settings` is the MENU PAGE at every
- * width. The jury fixes (S1, 2026-12-01): each row says in one line what it holds and how it stands (Needs you, Done,
- * Off); the rows that need the seller come first; the desktop directory links to groups. Sign out
- * is on Account only. The older group addresses (`/app/settings/business`, `/personal`) show this same page.
- */
 export function renderSettingsIndex(locale:Locale,flash:Flash|null,_viewer:Viewer,facts:SettingsMenuFacts|null=null,query=''):string {
  // Jury fix S2 (2026-12-04): the search field first; what it found above the menu, which stays whole below it.
  return `<h1 class="page">${esc(t(locale,'nav.settings'))}</h1>${flashBanner(flash)}${renderSettingsSearch(locale,query)}${settingsMenu(locale,settingsRowStates(locale,facts))}`;

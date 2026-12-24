@@ -126,11 +126,8 @@ export type ApplyOutcome =
       /** E3 — under `refuse`, the entries the other rules would have set apart as history. */
       readonly beforeBooks?: BeforeBooks };
 
-/**
- * Read `data` in from `system`, as one change or none: its own tenant transaction, rolled back on any problem — found
- * before writing, or after (a tax code not in force on an entry's day). `where` says where a record came from in the
- * source, for the problems.
- */
+/** Read `data` in from `system`, as one change or none: its own tenant transaction, rolled back on any problem —
+ * found before writing, or after (a tax code not in force on an entry's day). */
 export async function readInBooks(
   db: Db, businessId: BusinessId, by: string, system: BooksSystem, data: BooksData,
   where: (kind: RecordKind, key: string, line?: number) => { readonly sheet: string; readonly row: number },
@@ -141,8 +138,7 @@ export async function readInBooks(
       const out = await applyBooks(tx, businessId, by, system, data, where, history.kind !== 'refuse');
       if (out.kind === 'refused') throw new ReadInRefused(out.problems, out.undatedTaxes, out.beforeBooks);
       if (out.history === null || history.kind !== 'keep_file') return out;
-      // E3 — the file kept, in the same transaction as the read: a read refused keeps nothing. The same file kept
-      // twice is one document.
+      // the file kept, in the same transaction as the read: a read refused keeps nothing.
       const sha = createHash('sha256').update(history.bytes).digest('hex');
       const had = (await sql<{ id: string }>`select id::text as id from documents where business_id = ${businessId}::uuid
         and sha256 = ${sha} and history_entries is not null`.execute(tx)).rows[0]?.id ?? null;
@@ -245,8 +241,7 @@ async function applyBooks(
     plan.push({ record: r, action: 'add' });
   }
 
-  // D7 — what is written takes no value under a field Nomi has retired; what is kept as it was may hold one. A field
-  // that ARRIVES retired comes with the values written while it was in use: they are read in, and it is retired after.
+  // what is written takes no value under a field Nomi has retired; what is kept as it was may hold one.
   const retiredKeys = new Set((nomi.fields ?? []).filter((f) => f.retired).map(fieldKey));
   const written = (kind: RecordKind) => new Set(plan.filter((p) => p.record.kind === kind && p.action !== 'note').map((p) => p.record.key));
   const noRetired = (applies: BooksField['appliesTo'], values: CustomValues | undefined, kind: RecordKind, key: string, line?: number) => {
@@ -373,10 +368,8 @@ async function applyBooks(
   return { kind: 'applied', added, replaced, unchanged, history };
 }
 
-/**
- * C4 (Phase 5, item 13, part 2) — what Nomi WROTE to a system, remembered as if read: the next read of it then sees
- * nothing new, and the next write-back can tell the owner's own edits there from Nomi's.
- */
+/** C4 (Phase 5, item 13, part 2) — what Nomi WROTE to a system, remembered as if read: the next read of it then
+ * sees nothing new, and the next write-back can tell the owner's own edits there from Nomi's. */
 export async function rememberWritten(tx: Tx, businessId: string, system: BooksSystem, data: BooksData): Promise<void> {
   const records = recordsOf(data);
   for (const r of records) {
@@ -394,10 +387,7 @@ export async function rememberWritten(tx: Tx, businessId: string, system: BooksS
 export const GONE = '0'.repeat(64);
 
 export type UnreadRecord = { readonly kind: BooksRecord['kind']; readonly key: string; readonly how: 'changed' | 'removed' };
-/**
- * C4 — what a system holds that Nomi has not read or written there: the owner's own edits. A record changed or added
- * there, and one Nomi read or wrote there that is gone (the owner deleted the row: writing would put it back).
- */
+/** what a system holds that Nomi has not read or written there: the owner's own edits. */
 export async function unreadAt(tx: Tx, businessId: string, system: BooksSystem, data: BooksData): Promise<UnreadRecord[]> {
   const rows = (await sql<{ kind: BooksRecord['kind']; key: string; digest: string }>`select kind, key, digest from connector_records
     where business_id = ${businessId}::uuid and system = ${system} and digest <> ${GONE}`.execute(tx)).rows;

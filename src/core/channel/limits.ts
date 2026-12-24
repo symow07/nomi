@@ -11,30 +11,10 @@
  * day and obvious during a runaway.
  */
 
-/**
- * Employee-authored messages a tenant may actually send in one day (Shanghai).
- * CEIL (0085) — now each workspace's own number (`businesses.daily_send_ceiling`):
- * this is the one the workspaces that existed kept, and the gate's fallback. A
- * workspace made from 0085 on starts at 50 (the column's default): one
- * stranger's spam can get the Meta app every workspace shares restricted, so a
- * new workspace earns a higher number from the operator (tools/send-ceiling.mjs).
- */
+/** Employee-authored messages a tenant may actually send in one day (Shanghai). */
 export const DAILY_OUTBOUND_CEILING = 200;
 
-/**
- * C4.a — FIRST messages, to people who never wrote to her, in one day.
- *
- * An order of magnitude below the reply ceiling, and that gap is the point. The
- * ceiling above protects her from a loop answering a buyer who is already
- * talking to her; this one protects the ADDRESS SHE HAS USED FOR YEARS. A
- * thousand cold mails in an afternoon is how a domain's reputation dies, and
- * unlike a WhatsApp number it dies quietly and takes months to rebuild.
- *
- * It applies when she has stated no number of her own (`outreach_settings.
- * daily_cap` is null). Deliberately low rather than generous: the reply ceiling
- * should be invisible on a busy day, and this one should be something she raises
- * ON PURPOSE, having decided that is the volume she wants her name on.
- */
+/** C4.a — FIRST messages, to people who never wrote to her, in one day. */
 export const DAILY_OUTREACH_CEILING = 50;
 
 /**

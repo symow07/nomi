@@ -160,11 +160,9 @@ export async function roomMessages(tx: Tx, B: BusinessId, room: string, limit = 
 
 export type PostOutcome = 'sent' | 'empty' | 'too_long' | 'no_room' | 'no_customer';
 
-/**
- * A message into a room the writer is in. A customer card must be one the writer may open (the database answers:
- * a conversation they may not see is not found). Mentions in Everyone reach whoever is named; in two people's room,
- * only the other one.
- */
+/** A message into a room the writer is in. A customer card must be one the writer may open (the database answers: a
+ * conversation they may not see is not found). Mentions in Everyone reach whoever is named; in two people's room,
+ * only the other one. */
 export async function postTeamMessage(tx: Tx, B: BusinessId, m: {
   readonly room: string; readonly author: { readonly id: string; readonly name: string }; readonly body: string; readonly conversationId: string | null;
 }): Promise<{ readonly outcome: PostOutcome; readonly id?: string }> {
@@ -191,10 +189,8 @@ export async function postTeamMessage(tx: Tx, B: BusinessId, m: {
   return { outcome: 'sent', id };
 }
 
-/**
- * The room read up to `upTo` (the newest message shown; now, when writing), never moved back: a message that arrives
- * while the page is drawn stays new.
- */
+/** The room read up to `upTo` (the newest message shown; now, when writing), never moved back: a message that
+ * arrives while the page is drawn stays new. */
 export async function markRoomRead(tx: Tx, B: BusinessId, personId: string, room: string, upTo: Date | null = null): Promise<void> {
   if (!UUID.test(personId)) return;
   await sql`insert into team_reads (business_id, person_id, room, read_at) values (${B}::uuid, ${personId}::uuid, ${room}, coalesce(${upTo}::timestamptz, now()))

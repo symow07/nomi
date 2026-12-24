@@ -51,11 +51,7 @@ export async function pendingFragments(tx: Tx, conversationId: string): Promise<
   return r.rows.map((x) => ({ id: x.id, text: x.text, receivedAt: x.received_at }));
 }
 
-/**
- * Mark fragments answered, in the same transaction as the turn that answered
- * them. If the turn rolls back the fragments stay pending and the next wake
- * tries again — which is the whole reason they are rows rather than a variable.
- */
+/** Mark fragments answered, in the same transaction as the turn that answered them. */
 export async function markFragmentsProcessed(
   tx: Tx, fragmentIds: readonly string[], turnMessageId: string,
 ): Promise<void> {
@@ -71,11 +67,9 @@ export async function markFragmentsProcessed(
   }
 }
 
-/**
- * B24 — asked under the conversation's lock, before a turn runs: are all of these fragments still unanswered? Two
- * processes can both read the same batch before either takes the lock (a deploy's overlap; FAIR's limit is per
- * process). The one that takes the lock second finds them answered, and runs nothing.
- */
+/** B24 — asked under the conversation's lock, before a turn runs: are all of these fragments still
+ * unanswered? Two processes can both read the same batch before either takes the lock (a deploy's overlap;
+ * FAIR's limit is per process). The one that takes the lock second finds them answered, and runs nothing. */
 export async function stillWaiting(tx: Tx, fragmentIds: readonly string[]): Promise<boolean> {
   if (fragmentIds.length === 0) return true;
   const r = await sql<{ n: number }>`
@@ -84,10 +78,8 @@ export async function stillWaiting(tx: Tx, fragmentIds: readonly string[]): Prom
   return (r.rows[0]?.n ?? 0) === new Set(fragmentIds).size;
 }
 
-/**
- * B24 — a turn already answers this message (`turns.message_id` is unique). A voice note's or a photo's job carries
- * no fragments, so a retry after its turn committed would otherwise run a whole second turn.
- */
+/** B24 — a turn already answers this message (`turns.message_id` is unique). A voice note's or a photo's job
+ * carries no fragments, so a retry after its turn committed would otherwise run a whole second turn. */
 export async function turnRecorded(tx: Tx, messageId: string): Promise<boolean> {
   const r = await sql<{ e: boolean }>`select exists (select 1 from turns where message_id = ${messageId}) as e`.execute(tx);
   return r.rows[0]?.e === true;

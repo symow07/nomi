@@ -59,11 +59,7 @@ export const isOwnProvider = (v: unknown): v is OwnProvider => v === 'openai' ||
 
 export type KeyFailure = 'refused' | 'no_credit' | 'limited' | 'other';
 
-/**
- * What a failure of their key means. `null`: it is not about the key (a timeout, an overload, a server error): their
- * company is having a bad moment, so the call goes to Nomi's account inside the grace, and the grace is not started.
- * `'ours'`: the request was wrong (a 400), thrown as it came.
- */
+/** What a failure of their key means. */
 export function keyFailureOf(f: ProviderFailure): KeyFailure | 'ours' | null {
   if (f.kind === 'auth') return 'refused';
   if (f.kind === 'billing') return 'no_credit';
@@ -192,10 +188,8 @@ type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<
 type Params = Record<string, unknown>;
 type Create = (p: Params, opt?: Record<string, unknown>) => Promise<object>;
 
-/**
- * ONE client for every workspace: Nomi's (`nomi`, with its failover, watch and health) for most, theirs for a
- * workspace that gave its own key. Everything but `messages.create` is Nomi's client's.
- */
+/** ONE client for every workspace: Nomi's (`nomi`, with its failover, watch and health) for most, theirs for a
+ * workspace that gave its own key. */
 export function ownKeyClient(o: {
   readonly nomi: Anthropic;
   readonly book: KeyBook;
@@ -275,10 +269,8 @@ export function ownKeyEmbeddings(o: {
   };
 }
 
-/**
- * A refused transcription in the failure words of rule 192, from the status the transcriber reports
- * ("transcription 429 insufficient_quota"). Null: not the key's fault (a bad file, their server down).
- */
+/** A refused transcription in the failure words of rule 192, from the status the transcriber reports
+ * ("transcription 429 insufficient_quota"). */
 export function transcriptionFailureOf(error: string): KeyFailure | null {
   const m = /^transcription (\d{3})(?: (\S+))?/.exec(error);
   if (!m) return null;
@@ -292,12 +284,8 @@ export function transcriptionFailureOf(error: string): KeyFailure | null {
 
 const NOT_HEARD = (error: string): TranscriptResult => ({ ok: false, retryable: false, error });
 
-/**
- * Voice notes, under the same rule 192 as every other call: an OpenAI key of theirs hears it; a failure of that key is
- * recorded, Nomi's ear stands in for the 24 hours, and after them the note waits for a person. An Anthropic key has no
- * ear, so Nomi's hears it while that key works, as search meanings stay on Nomi's. Without an ear of Nomi's, a key of
- * theirs still hears.
- */
+/** Voice notes, under the same rule 192 as every other call: an OpenAI key of theirs hears it; a failure of that
+ * key is recorded, Nomi's ear stands in for the 24 hours, and after them the note waits for a person. */
 export function ownKeyTranscriber(o: {
   readonly nomi: Transcriber | undefined;
   readonly book: KeyBook;
@@ -327,10 +315,7 @@ export function ownKeyTranscriber(o: {
   };
 }
 
-/**
- * The test call before a key is saved: the smallest question there is, to their account, with their key. True when
- * it answered; else why not, in the failure's words for the page.
- */
+/** The test call before a key is saved: the smallest question there is, to their account, with their key. */
 export async function tryOwnKey(provider: OwnProvider, key: string, fetchImpl?: FetchLike): Promise<{ readonly ok: true } | { readonly ok: false; readonly why: KeyFailure | 'unreachable' }> {
   const p = ownLlmProvider(provider, key);
   try {

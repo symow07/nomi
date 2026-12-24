@@ -1,11 +1,3 @@
-/**
- * Jury fix E6, part 2 (2026-12-08) — ONE SHORT ARTICLE PER PAGE. The "?" panel opens with a few lines written for the
- * page it was opened from (src/api/web/helpTopics.ts `PAGE_ARTICLES`), before the longer guides. Two lines at most,
- * saying what the page is for and the one thing worth knowing on it; only what is built.
- *
- * The non-English lines are queued for a native read in docs/product/NATIVE-REVIEW-UI.md ("Thread E, PR 3"). Nobody is
- * gendered, no "AI", a customer is a customer, no Arabic imperative.
- */
 export const PAGE_HELP_EN = {
   'pageHelp.title': 'On this page',
   'side.waiting.zero': '{n} waiting',

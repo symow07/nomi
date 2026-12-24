@@ -4,10 +4,8 @@ import { earnedRung } from './ramp.js';
 import { sellingAnswers } from '../core/owner/sellingStyle.js';
 import { zoneOf } from './zone.js';
 import { sql } from 'kysely';
-/**
- * Q1 — one earlier message, at most this long, in the analyser's history: a
- * pasted catalogue in the history would otherwise cost more than the turn.
- */
+/** one earlier message, at most this long, in the analyser's history: a pasted catalogue in the history would
+ * otherwise cost more than the turn. */
 const HISTORY_MESSAGE_CHARS = 1000;
 import { autonomyReleasedFor } from '../core/conversation/disclosure.js';
 import { assistantIdForChannel, chosenName } from './assistants.js';
@@ -137,8 +135,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
           client_email_collected: state.contact.email !== null,
           problem_score: state.scores.problem,
           lead_score: state.scores.lead,
-          // The legacy blended score: nothing reads it since n8n was deleted
-          // (M28). The write stays until a migration drops the column (ADR-0007).
+          // The legacy blended score: nothing reads it since n8n was deleted (M28).
           escalation_score: state.scores.problem,
           pending_question: state.pendingQuestion,
           turn_count: state.turnCount,
@@ -158,9 +155,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
         .set({
           phase: state.phase,
           assigned_to: state.assignedTo,
-          // The warmth run (w4-whole-03) — a hand-over a turn makes is stamped
-          // as `assign()` stamps one, so the moment a customer began to wait is
-          // on record; an unchanged holder keeps its stamp.
+          // The warmth run (w4-whole-03) — a hand-over a turn makes is stamped as `assign()` stamps one, so the
+          // moment a customer began to wait is on record; an unchanged holder keeps its stamp.
           assigned_at: sql<Date | null>`case when ${state.assignedTo}::text is null then null
             when assigned_to is distinct from ${state.assignedTo}::text then now() else assigned_at end`,
           ai_disclosed_at: state.aiDisclosedAt,
@@ -344,10 +340,9 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
     async priceTiers(productId) {
       const rows = await tx.selectFrom('price_tiers').selectAll()
         .where('product_id', '=', productId).orderBy('min_qty').execute();
-      // M43a — a tier whose currency this build cannot price is DROPPED, never
-      // defaulted to USD. Defaulting is how a row in another currency becomes a
-      // dollar quote; dropping it makes the quote refuse for want of a tier,
-      // which is the fail-closed answer.
+      // M43a — a tier whose currency this build cannot price is DROPPED, never defaulted to USD. Defaulting
+      // is how a row in another currency becomes a dollar quote; dropping it makes the quote refuse for want
+      // of a tier, which is the fail-closed answer.
       return rows.flatMap((r): PriceTier[] => {
         const unitPrice = moneyFromRow(amountOf(r.unit_price_usd), r.currency);
         return unitPrice === null ? [] : [{
@@ -394,8 +389,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
       }));
     },
 
-    // M37.5 — live rows only; archived terms are history, not policy.
-    // 0229 — the owner's live procedures, for the analyser's list and the writer's step.
+    // live rows only; archived terms are history, not policy.
     procedures: () => activeProcedures(tx, businessId),
 
     async forbiddenTerms() {
@@ -429,9 +423,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
       return row ? { paymentTerms: row.payment_terms, incoterm: row.incoterm, statedAt: row.stated_at } : null;
     },
 
-    // M45 — the most recently stated policy is the one in force. A currency
-    // this build cannot price is not a policy it can quote: dropped, not
-    // defaulted, exactly as every other money read here.
+    // M45 — the most recently stated policy is the one in force. A currency this build cannot price is not a
+    // policy it can quote: dropped, not defaulted, exactly as every other money read here.
     async samplePolicy() {
       const r = await sql<{ price_amount: string; currency: string; credited_on_first_order: boolean; stated_at: Date }>`
         select price_amount, currency, credited_on_first_order, stated_at
@@ -468,11 +461,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
       const policy = [...rows.rows, ...own.map((r) => ({ ...r, allowed: true }))].map((r): AllowedClaim => ({
         kind: r.kind as ClaimKind, claimKey: r.claim_key, allowed: r.allowed,
       }));
-      // CK (0110) — the product claims bind a workspace that signed itself up,
-      // and any workspace whose owner picked what it sells. One the operator
-      // made and nobody categorised keeps saying what it said before (a live
-      // pilot's "100% cotton" is not held overnight); a practice copy answers
-      // as its workspace.
+      // CK (0110) — the product claims bind a workspace that signed itself up, and any workspace whose owner
+      // picked what it sells.
       const enforced = (await sql<{ e: boolean }>`
         select (p.signed_up_at is not null or p.product_category is not null) as e
           from businesses me join businesses p on p.id = coalesce(me.practice_of, me.id)
@@ -512,9 +502,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
           total_value_usd: order.total.amount,
           currency: order.total.currency,
           client_email: order.email,
-          // G6 — hers at the moment he confirmed, or null: kept with the order
-          // so a document he already holds is not rewritten when she changes
-          // her terms later.
+          // hers at the moment he confirmed, or null: kept with the order so a document he already holds is not
+          // rewritten when she changes her terms later.
           payment_terms: order.paymentTerms,
           incoterm: order.incoterm,
           status: 'confirmed',
@@ -522,10 +511,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
           confirmed_at: new Date(),
         }).returning(['id', 'order_reference']).executeTakeFirstOrThrow();
 
-        // G4 — the order's FIRST entry in its history, written by the one
-        // writer of that history. Without it the log had no head, the lookup
-        // (which reads the log, not the cache) found nothing, and "where is my
-        // order?" fell through to the model the minute after he confirmed.
+        // the order's FIRST entry in its history, written by the one writer of that history.
         await writeOrderState(tx, businessId, row.id, {
           state: 'confirmed', note: null, trackingReference: null,
           actor, at: new Date(),
@@ -611,10 +597,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
           case 'repeated_ambiguity':
             return { kind: 'repeated_ambiguity', turns: Number(p['turns'] ?? 2) } as Signal;
           case 'high_value': {
-            // M43a — a stored signal keeps the currency it was raised in. Rows
-            // written before 0030 carry none; they were all USD, and saying so
-            // here is a statement about history rather than a default applied
-            // to new data.
+            // a stored signal keeps the currency it was raised in.
             const total = moneyFromStored(storedAmount(p['total'] ?? p['totalUsd']), String(p['currency'] ?? 'USD'));
             return { kind: 'high_value', total: total ?? usd('0') } as Signal;
           }
@@ -670,9 +653,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
 
   // ── audit (replay records) ─────────────────────────────────────────────────
   const audit: AuditRepo = {
-    // M36 — the client's own price history for this product, newest first.
-    // Joined through conversations because quotes carry a conversation, not a
-    // client: the same buyer across two threads is one buyer.
+    // M36 — the client's own price history for this product, newest first. Joined through conversations because
+    // quotes carry a conversation, not a client: the same buyer across two threads is one buyer.
     async priorQuotesForClient(clientId, productId) {
       // G7b — only prices he was actually GIVEN. A quote whose reply became a
       // draft counts once she approved it unchanged (发送 — `applyOwnerCommand`
@@ -693,9 +675,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
               where t.quote_id = q.id and d.status <> 'approved')
          order by q.created_at desc limit 10
       `.execute(tx);
-      // A prior quote in a currency this build cannot price is dropped rather
-      // than compared: M36's consistency guard would otherwise order two
-      // amounts that were never comparable.
+      // A prior quote in a currency this build cannot price is dropped rather than compared: M36's consistency
+      // guard would otherwise order two amounts that were never comparable.
       return r.rows.flatMap((x) => {
         const unitPrice = moneyFromRow(x.unit_price_usd, x.currency);
         return unitPrice === null ? [] : [{ quantity: x.quantity, unitPrice, at: x.created_at }];
@@ -760,10 +741,8 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
   // autonomy_policy + drafts (migration 0009) — raw SQL, like db/channels.ts,
   // since they sit outside the typed core schema. Both are existing tables.
   const autonomy: import('./ports.js').AutonomyRepo = {
-    // M34.9 — the decision is core (demotionDecision), the write is here, and
-    // the evidence load is the SAME one promotion uses. Three call sites, one
-    // definition of what the evidence is: the alternative was a second copy of
-    // that query, which is the bug this repo pays for most often.
+    // the decision is core (demotionDecision), the write is here, and the evidence load is the SAME one promotion
+    // uses.
     async selfDemote({ capability, violations, language }) {
       const { loadCapabilityEvidence, autoDemote } = await import('../pipeline/capability.js');
       const { demotionDecision } = await import('../core/trust/evidence.js');
@@ -802,8 +781,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
     },
   };
 
-  // M34.6 — ops_flags (migration 0014). The same loader the SEND gate uses, so
-  // "is she silenced?" has one answer and one query, not two that can drift.
+  // ops_flags (migration 0014).
   const ops: import('./ports.js').OpsRepo = {
     switches: () => loadKillSwitches(tx, businessId),
     disclosesFirst: () => disclosesFirst(tx, businessId),

@@ -42,12 +42,7 @@ export type Gap = {
   readonly productId: string | null;
   readonly count: number;
   readonly lastAt: Date;
-  /**
-   * The customers who asked it, by id: everyone whose question is in the group. The question is said in the
-   * newest one's words, and they are each of theirs (the same words, but for case and punctuation) — so the
-   * advisor links a kept turn quoting it to each of them (0130). Always set here; optional only so a gap
-   * drawn by hand for a page need not invent one.
-   */
+  /** The customers who asked it, by id: everyone whose question is in the group. */
   readonly askers?: readonly string[];
 };
 
@@ -226,14 +221,7 @@ export function sourceText(locale: Locale, text: string): string {
 
 const reasonLabel = (l: Locale, r: GapReason) => t(l, `knowledge.gap.reason.${r}` as MessageKey);
 
-/**
- * `flash` (phase 5): what the last action said — a fact taught or set aside here, with its Undo.
- *
- * Phase 9 (V1-358) — the page opens on what there is to do: the questions
- * waiting for an answer, then (`renderKnowledgeIndex`) what is taught and the
- * form to teach more. The period's counts come last (`renderKnowledgePeriod`):
- * they were first, four zeros and two empty panels before anything to do.
- */
+/** `flash` (phase 5): what the last action said — a fact taught or set aside here, with its Undo. */
 export function renderKnowledgeOps(ops: KnowledgeOps, locale: Locale, now: Date, flash: Flash | null = null, options:{embedded?:boolean}={}): string {
   const gapCard = (g: Gap) => {
     const teachHref = g.productId
@@ -266,11 +254,9 @@ export function renderKnowledgeOps(ops: KnowledgeOps, locale: Locale, now: Date,
 /** The period, as a sentence names it: "this week", "today so far", "this month". */
 const periodWord = (locale: Locale, r: Range): string => t(locale, `knowledge.ops.period.${r}` as MessageKey);
 
-/**
- * Phase 9 (V1-358, V1-367, V1-370) — what changed in a period, at the foot of
- * the page. Its heading names the period; the tab for today is "So far today",
- * not the nav's "Today"; with nothing in the period, one line — no zero tiles.
- */
+/** Phase 9 (V1-358, V1-367, V1-370) — what changed in a period, at the foot of the page. Its heading names the
+ * period; the tab for today is "So far today", not the nav's "Today"; with nothing in the period, one line — no
+ * zero tiles. */
 export function renderKnowledgePeriod(ops: KnowledgeOps, locale: Locale, now: Date): string {
   const tab = (r: Range) =>
     `<a class="tab ${ops.range === r ? 'on' : ''}"${ops.range === r ? ' aria-current="page"' : ''} href="/app/assistant/knowledge?range=${r}#period">${esc(t(locale, `knowledge.ops.range.${r}` as MessageKey))}</a>`;

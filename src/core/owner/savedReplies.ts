@@ -28,10 +28,8 @@ export function savedReplyTexts(raw: Readonly<Record<string, string | undefined>
   return Object.fromEntries(SAVED_REPLY_LANGUAGES.map((l) => [l, (raw[l] ?? '').trim()] as const).filter(([, v]) => v !== ''));
 }
 
-/**
- * The words for this buyer: in the language they write in when the reply has it; else in the language of the person
- * answering; else the first the reply has, in the app's order. Null when it has none.
- */
+/** The words for this buyer: in the language they write in when the reply has it; else in the language of the
+ * person answering; else the first the reply has, in the app's order. */
 export function savedReplyFor(texts: SavedReplyTexts, buyerLanguage: string | null, personLocale: string): { readonly language: SavedReplyLanguage; readonly text: string } | null {
   const has = (l: string | null): l is SavedReplyLanguage => l !== null && (SAVED_REPLY_LANGUAGES as readonly string[]).includes(l) && Boolean(texts[l as SavedReplyLanguage]?.trim());
   const language = has(buyerLanguage) ? buyerLanguage : has(personLocale) ? personLocale : SAVED_REPLY_LANGUAGES.find((l) => has(l)) ?? null;

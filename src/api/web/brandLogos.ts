@@ -21,10 +21,8 @@ export const BRAND_LOGO = {
 
 export type BrandLogo = keyof typeof BRAND_LOGO;
 
-/**
- * The logos' own colours as the page's variables, for a page that does not carry the app's whole sheet (the public
- * site's scenes, rule 183): read from the tokens, so the colours stay named only there and here.
- */
+/** The logos' own colours as the page's variables, for a page that does not carry the app's whole sheet (the public
+ * site's scenes, rule 183): read from the tokens, so the colours stay named only there and here. */
 export const logoColourVars = (): string => Object.entries(DESIGN_TOKENS.color)
   .filter(([k]) => /^logo[A-Z]/.test(k))
   .map(([k, v]) => `--color-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`).join(';');
@@ -58,10 +56,8 @@ function inner(name: BrandLogo, key = '', uniqueKey = false): string {
     + `<path fill="url(#${gradientId})" d="${d}"/>`;
 }
 
-/**
- * "All channels" (the owner, 2026-11-26: "should look more expressive"): the four logos together, two by two, each
- * at a little under half the square, so the item says "every channel" in the channels' own marks.
- */
+/** "All channels" (the owner, 2026-11-26: "should look more expressive"): the four logos together, two by two, each
+ * at a little under half the square, so the item says "every channel" in the channels' own marks. */
 export function allChannelsSvg(className: string, size = 20, key = ''): string {
   const at = (name: BrandLogo, x: number, y: number): string => `<g transform="translate(${x} ${y}) scale(0.46)">${inner(name, key)}</g>`;
   return SVG(className, size, at('whatsapp', 0, 0) + at('instagram', 13, 0) + at('telegram', 0, 13) + at('tiktok', 13, 13));

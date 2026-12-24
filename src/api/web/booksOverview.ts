@@ -61,8 +61,6 @@ export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind
  const cashHref=booksHref('/app/books/reports/cash',scope),supplierHref=booksHref('/app/books/reports/suppliers',scope);
  const profitFrom=booksDay(locale,o.profit.from),profitTo=booksDay(locale,o.profit.to);
  // One figure: its name, its value, then its period and the report it is read from (the source, a door).
- // The text pass (2026-11-26) — the day is said once, under the title; a figure says a period only when it has one of
- // its own ("This month", the year's span); and a source three figures share is linked once, under them.
  const sourceLink=(href:string,source:MessageKey)=>`<p class="ba-source"><a class="deeper" href="${esc(href)}">${text(source)}${GO}</a></p>`;
  const figure=(key:MessageKey,value:string,period:string|null,source:readonly [href:string,key:MessageKey]|null,note='',hover='')=>`<div class="ba-fig"><dt${hover?` title="${hover}" tabindex="0"`:''}>${text(key)}</dt><dd>${value}</dd>${period===null?'':`<p class="ba-period">${period}</p>`}${note}${source?sourceLink(source[0],source[1]):''}</div>`;
  // Before the books have a year, nothing can be saved to them: a figure with nothing behind it is "Not on record",
@@ -77,9 +75,7 @@ export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind
  const ordersLine=viewer.isOwner&&orders&&orders.n>0?`<li><a href="/app/books/orders">${esc(tn(locale,'booksHome.ordersWaiting',orders.n))}${orders.total!==null&&orders.currency?` <span class="caption muted">${booksMoney(locale,decimal(orders.total),orders.currency)}</span>`:''}<span class="pill warn">${show.count(locale,orders.n)}</span></a></li>`:'';
  const owed=o.customerOwed.byCurrency.length?o.customerOwed.byCurrency.map(r=>`<div>${booksMoney(locale,r.owed,r.currency)}${r.refundDue!=='0'?`<p>${text('booksArea.refundDue',{amount:(moneyFromRow(r.refundDue,r.currency)?show.money(locale,moneyFromRow(r.refundDue,r.currency)!):r.refundDue+' '+r.currency)})}</p>`:''}</div>`).join(''):amountOf(decimal('0'));
  const setupRows: [string,MessageKey][]=[];if(!setup.year)setupRows.push(['/app/settings/books/starting-balances','booksArea.setupYear']);if(!setup.accounts)setupRows.push(['/app/settings/books/accounts','booksArea.setupAccounts']);
- // One setup notice: the first step still missing, as a door. The rest wait in Books settings.
- // Rule 104: where the route gives the checklist (the owner's), the whole of it is drawn as a card until its five steps
- // are done, and the one-line notice is not said twice.
+ // One setup notice: the first step still missing, as a door.
  const setupNotice=viewer.isOwner&&checklist?booksSetupCard(locale,checklist):viewer.isOwner&&setupRows.length?`<p class="ba-setup"><strong>${text('booksArea.setup')}</strong> <a href="${esc(setupRows[0]![0])}">${text(setupRows[0]![1])}</a></p>`:'';
  const actions=viewer.isOwner?`<div class="ba-actions" role="group" aria-label="${text('booksHome.actions')}"><a class="btn send" data-books-action href="/app/books/invoices/new">${text('booksArea.newInvoice')}</a><a class="deeper" href="/app/books/spending#bill">${text('booksInvoiceForm.expense')}</a><a class="btn" data-books-action href="/app/books/spending#receipt-upload">${text('booksArea.addReceipt')}</a><a class="btn" data-books-action href="/app/books/bank#read-statement">${text('booksArea.readStatement')}</a></div>`:'';
  const cash=`<section class="ba-group" aria-labelledby="ba-cash"><h2 id="ba-cash">${text('booksHome.cash')}</h2><dl>${

@@ -28,10 +28,8 @@ const intEnv = (name: string, fallback: number): number => {
   return Number.isFinite(v) && v > 0 ? v : fallback;
 };
 
-/**
- * The pg pool under each Db, for what a graceful stop reports (borrowed, idle, waiting) — `Kysely.destroy()` ends the
- * pool, and `Pool.end()` waits for every borrowed connection to come back.
- */
+/** The pg pool under each Db, for what a graceful stop reports (borrowed, idle, waiting) — `Kysely.destroy()` ends
+ * the pool, and `Pool.end()` waits for every borrowed connection to come back. */
 const POOLS = new WeakMap<Db, pg.Pool>();
 export type PoolState = {
   readonly borrowed: number; readonly idle: number; readonly waiting: number;
@@ -68,11 +66,7 @@ class StorableClient extends pg.Client {
   }
 }
 
-/**
- * Every session keeps UTC, whatever zone its Postgres was made with. A `::date` or an interval in a query is read in the
- * session's zone: on a database made in China, "due a day ago" was one day out for eight hours of every day, and an
- * invoice's reminder waited (2026-12-16). A day that is the shop's own is asked for by the workspace's zone, by name.
- */
+/** Every session keeps UTC, whatever zone its Postgres was made with. */
 const SESSION = '-c timezone=UTC';
 
 export function createDb(connectionString: string): Db {
@@ -90,12 +84,8 @@ export function createDb(connectionString: string): Db {
   return db;
 }
 
-/**
- * THE ADVISOR BATCH (2026-10-06) — the advisor's own pool: the same role (row security as ever), every
- * transaction read-only by the server's default (`default_transaction_read_only`), and small. The advisor
- * is handed this and nothing else, so a write it could ever attempt is refused by Postgres itself, not by
- * a convention (src/advisor/reads.ts also opens each read `read only`).
- */
+/** THE ADVISOR BATCH (2026-10-06) — the advisor's own pool: the same role (row security as ever), every transaction
+ * read-only by the server's default (`default_transaction_read_only`), and small. */
 export function createReadOnlyDb(connectionString: string): Db {
   const pool = new pg.Pool({
     connectionString,
@@ -109,11 +99,8 @@ export function createReadOnlyDb(connectionString: string): Db {
   return db;
 }
 
-/**
- * The ONLY entry point for tenant-scoped work. Application code never touches
- * the raw pool: a query that forgets its WHERE clause returns zero rows, not
- * another customer's order book — the database refuses, not the developer.
- */
+/** The ONLY entry point for tenant-scoped work. Application code never touches the raw pool: a query that forgets
+ * its WHERE clause returns zero rows, not another customer's order book — the database refuses, not the developer. */
 export async function withTenantTx<T>(
   db: Db,
   businessId: BusinessId,
@@ -141,10 +128,8 @@ const OPEN_TX = new AsyncLocalStorage<BusinessId>();
 /** Rule 192 — the same, for whoever must know whose work a call is (a model call picks the workspace's own key). */
 export const openTenantId = (): string | undefined => OPEN_TX.getStore();
 
-/**
- * A tenant transaction opened inside another: refused outside production, so a test finds it; in production it is
- * reported once per place and allowed, since refusing would turn a slow page into a broken one.
- */
+/** A tenant transaction opened inside another: refused outside production, so a test finds it; in production it is
+ * reported once per place and allowed, since refusing would turn a slow page into a broken one. */
 const NESTED_SEEN = new Set<string>();
 function nestedTenantTx(): void {
   const where = (new Error().stack ?? '').split('\n').slice(3, 5).map((l) => l.trim()).join(' < ');
@@ -156,11 +141,8 @@ function nestedTenantTx(): void {
   console.error(`[db] nested tenant transaction (a second pooled connection): ${where}`);
 }
 
-/**
- * Per-conversation serialisation (ADR-0004): two messages from one client must
- * never race on state. The advisory lock is transaction-scoped and released on
- * commit/rollback automatically.
- */
+/** Per-conversation serialisation (ADR-0004): two messages from one client must never race on state. The
+ * advisory lock is transaction-scoped and released on commit/rollback automatically. */
 export async function lockConversation(tx: Tx, conversationId: string): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended(${conversationId}, 0))`.execute(tx);
 }

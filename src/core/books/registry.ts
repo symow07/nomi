@@ -46,11 +46,8 @@ export function sirenLooksRight(siren: string): boolean {
   return sum % 10 === 0;
 }
 
-/**
- * An entity NIF's control character, as the tax software everyone writes computes it — NOT published by AEAT: a typo
- * warning only. Null where the NIF is not of the entity form (a letter, seven digits, a control), as for a sole
- * trader's: nothing is said of what is not computed.
- */
+/** An entity NIF's control character, as the tax software everyone writes computes it — NOT published by AEAT: a
+ * typo warning only. */
 export function nifLooksRight(nif: string): boolean | null {
   const m = /^([ABCDEFGHJNPQRSUVW])(\d{7})([0-9A-J])$/.exec(nif);
   if (!m) return null;

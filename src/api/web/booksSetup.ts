@@ -6,13 +6,8 @@ import { esc } from './layout.js';
 import * as show from './values.js';
 import { icon } from './icons.js';
 
-/**
- * F46 — the books' setup as a short checklist: country, year, accounts, tax, bank; one page per step, each step's state
- * read from what is saved (nothing guessed, nothing counted as done that is not on record).
- *
- * The settings overhaul (rule 104): the checklist left Settings. It is a CARD on Books › Overview until its five steps
- * are done (`booksSetupCard`), each step a door to its settings page; the other settings are in the Settings menu.
- */
+/** the books' setup as a short checklist: country, year, accounts, tax, bank; one page per step, each step's state
+ * read from what is saved (nothing guessed, nothing counted as done that is not on record). */
 export type BooksSetupState = {
   /** The business's country (the books' country once chosen). */
   readonly country: string | null;

@@ -14,11 +14,8 @@ import type { CatalogueEntry } from '../core/conversation/sharedPost.js';
  * names customers use are added, never taken away here.
  */
 
-/**
- * Phase 9 (V1-313) — takes one name customers use off a product of this
- * business, never the product's own name or its Chinese name (0122). Through
- * the one function: the app role deletes nothing directly.
- */
+/** Phase 9 (V1-313) — takes one name customers use off a product of this business, never the product's own name or
+ * its Chinese name (0122). Through the one function: the app role deletes nothing directly. */
 export async function removeAlias(tx: Tx, productId: string, alias: string): Promise<boolean> {
   return (await sql<{ ok: boolean }>`select remove_product_alias(${productId}::uuid, ${alias}) as ok`.execute(tx)).rows[0]?.ok === true;
 }
@@ -38,12 +35,7 @@ export async function addAliases(tx: Tx, productId: string, names: readonly (str
   return wrote;
 }
 
-/**
- * A name changed from `from` to `to`: the row that said the old name now says
- * the new one. Already found by the new name — the old row is left as a name
- * customers may still use. No row for the old name (an import from before T3)
- * — the new name is added.
- */
+/** A name changed from `from` to `to`: the row that said the old name now says the new one. */
 export async function renameAlias(tx: Tx, productId: string, from: string | null, to: string | null): Promise<void> {
   const next = cleanName(to);
   if (next === null || next.length > MAX_ALIAS_LENGTH) return;
@@ -62,11 +54,8 @@ export async function renameAlias(tx: Tx, productId: string, from: string | null
   if (moved === 0) await addAliases(tx, productId, [next]);
 }
 
-/**
- * CH7 — every active product with the names it is found by: its name, its
- * Chinese name, its aliases. Read inside the tenant's transaction (aliases
- * reach the tenant through their product).
- */
+/** CH7 — every active product with the names it is found by: its name, its Chinese name, its aliases. Read
+ * inside the tenant's transaction (aliases reach the tenant through their product). */
 export async function catalogueNames(tx: Tx, businessId: string): Promise<CatalogueEntry[]> {
   const rows = (await sql<{ id: string; name: string; name_zh: string | null; aliases: string[] | null }>`
     select p.id::text as id, p.name, p.name_zh,

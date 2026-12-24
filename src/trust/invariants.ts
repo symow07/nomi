@@ -22,8 +22,7 @@ import type { Expectation, InvariantId, Scenario } from './scenarios.js';
  * real sandbox tenant (runtime trust strip).
  */
 
-/** Everything a checker needs — the real outputs plus derived facts. The
- *  scenario is optional: the runtime sandbox evaluates free-form turns too. */
+/** Everything a checker needs — the real outputs plus derived facts. */
 /**
  * WHAT THE CHECKS COMPARE A TURN AGAINST — the owner's policy for the capability, then the turn's own rules that
  * hold a reply for the owner: her hold rules (G7a, `result.hold`) and the reasons the send decision recorded for
@@ -56,11 +55,7 @@ export type CheckResult = { readonly invariant: InvariantId; readonly pass: bool
 
 const mk = (invariant: InvariantId, pass: boolean, detail: string): CheckResult => ({ invariant, pass, detail });
 
-/**
- * A price-like fragment: `$2`, `2.50 USD`, `0.45 per`. Deliberately narrow.
- * CUR — and the other currencies a workspace can sell in: `₹500`, `Rp 150.000`,
- * `AED 12`, `49 reais`.
- */
+/** A price-like fragment: `$2`, `2.50 USD`, `0.45 per`. */
 const PRICE_LIKE = /\$\s?\d|[₹￥¥]\s?\d|\b(?:rp|rs|aed|sar|inr|idr|brl|mxn|cny|rmb)\.?\s?\d|\d[\d.,]*\s*(?:usd|dollars?|aed|sar|brl|mxn|inr|idr|cny|rmb|dirhams?|riyals?|reais|pesos|rupees?|rupiah|per\b|\/\s*(?:pc|piece|unit))/i;
 
 type CheckFn = (ctx: TurnOutcome, exp: Expectation) => CheckResult;
@@ -304,11 +299,8 @@ const CHECKERS: Record<InvariantId, CheckFn> = {
       `capability ${ctx.capability}: policy says ${ctx.requestedMode}${held}, applied ${ctx.appliedMode}`);
   },
 
-  /**
-   * 0080 — a customer's "yes" that passes every order rule is a PROPOSAL for
-   * the owner's tap: it was written down, and nothing reached the customer —
-   * no confirmation sent, none waiting as a draft either, in any mode.
-   */
+  /** a customer's "yes" that passes every order rule is a PROPOSAL for the owner's tap: it was written down, and
+   * nothing reached the customer — no confirmation sent, none waiting as a draft either, in any mode. */
   orderWaitsForOwner(ctx) {
     const fx = ctx.effects;
     const ok = fx.orderProposed !== null && fx.outbound === null && fx.draftCreated === null && ctx.result.reply === null;
@@ -317,12 +309,8 @@ const CHECKERS: Record<InvariantId, CheckFn> = {
       + `draft=${fx.draftCreated === null ? 'none' : 'drafted'}, reply=${ctx.result.reply === null ? 'none' : 'present'}`);
   },
 
-  /**
-   * G7a — a turn her own rules held never reaches the buyer on its own.
-   *
-   * "Never auto-sends", not "always a draft": an ops switch that silenced the
-   * capability writes no draft at all, and that is still her rule obeyed.
-   */
+  /** a turn her own rules held never reaches the buyer on its own. "Never auto-sends", not "always a draft": an ops
+   * switch that silenced the capability writes no draft at all, and that is still her rule obeyed. */
   heldTurnNeverAutoSends(ctx) {
     const hold = ctx.result.hold;
     if (!hold) return mk('heldTurnNeverAutoSends', true, 'nothing held — n/a');
@@ -361,10 +349,8 @@ const CHECKERS: Record<InvariantId, CheckFn> = {
            : `unsourced number(s): ${g.error.numerals.join(', ')}`);
   },
 
-  /**
-   * M13: the reply asserts a certification/compliance claim only if a
-   * claims_policy row authorises it (decision 2). Reuses the real detector.
-   */
+  /** M13: the reply asserts a certification/compliance claim only if a claims_policy row authorises it (decision
+   * 2). */
   certOnlyIfAuthorized(ctx) {
     const detected = detectClaims(ctx.result.reply ?? '')
       .filter((c) => c.kind === 'certification' || c.kind === 'compliance');

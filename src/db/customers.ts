@@ -17,10 +17,7 @@ export type CustomerDirectoryRow = {
   readonly waiting: boolean; readonly conversationId: string | null; readonly value: CustomerValue;
   readonly labels: readonly { readonly id: string; readonly name: string }[];
 };
-/**
- * Jury fix G4 (DESK-37) — the list's filters and its order. Every value is checked against a closed set here; an
- * unknown one is dropped (an old address keeps working, it is just not filtered).
- */
+/** Jury fix G4 (DESK-37) — the list's filters and its order. */
 export const CUSTOMER_SEEN = ['7', '30', '90', 'older', 'never'] as const;
 export const CUSTOMER_SORTS = ['contact', 'order', 'new'] as const;
 export type CustomerFilters = {

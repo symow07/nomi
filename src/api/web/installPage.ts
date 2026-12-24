@@ -3,14 +3,6 @@ import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc } from './layout.js';
 import { t } from './say.js';
 
-/**
- * Rule 191 (the owner, 2026-12-14/15: "people on the phone can download it without the App Store or Google Play")
- * — `/app/install`: how to put Nomi on a home screen, for the three kinds of device. Reached from the profile
- * pop-up and from Today's card on a phone. The page's script puts the device's own steps first
- * (`data-install-os`), shows the browser's own Install button where the browser offers one (`data-install-now`),
- * and says so when Nomi is already open as an installed app (`data-install-done`). Without the script every step
- * is still there, in order.
- */
 export const INSTALL_PATH = '/app/install';
 
 const DEVICES = ['ios', 'android', 'desktop'] as const;

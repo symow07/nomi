@@ -2,10 +2,8 @@ import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import type { BookRow, KeyFailure, OwnProvider } from '../llm/ownKey.js';
 
-/**
- * Rule 192 (0285) — a workspace's own OpenAI or Anthropic key. The key itself is sealed before it reaches here and
- * never read back by a page: a page reads `ownKeyState`, which has its last four characters and nothing more.
- */
+/** Rule 192 (0285) — a workspace's own OpenAI or Anthropic key. The key itself is sealed before it reaches here and
+ * never read back by a page: a page reads `ownKeyState`, which has its last four characters and nothing more. */
 
 export type OwnKeyState = {
   readonly provider: OwnProvider;

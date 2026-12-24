@@ -6,11 +6,8 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import { STEP_MAX, STEPS_MAX, TITLE_MAX } from '../../core/owner/procedures.js';
 import type { ProcedureRow } from '../../db/procedures.js';
 
-/**
- * PROCEDURES, THE PAGE (Block 3 PR 2; 0229) — `/app/assistant/knowledge/procedures`: each procedure with its steps,
- * the hand-off step marked; Remove (confirmed) and the form for a new one, for the owner only. Anyone signed in reads.
- * The settings idiom: `fieldRow`, `.btn send`, the knowledge page's own classes; no new CSS.
- */
+/** PROCEDURES, THE PAGE (Block 3 PR 2; 0229) — `/app/assistant/knowledge/procedures`: each procedure with its
+ * steps, the hand-off step marked; Remove (confirmed) and the form for a new one, for the owner only. */
 /** Jury fix B9 (AGENT-17, AGENT-M15) — the three examples a procedure can start from, filled in the owner's language. */
 export const PROCEDURE_EXAMPLES = ['return', 'exchange', 'late'] as const;
 export type ProcedureExample = (typeof PROCEDURE_EXAMPLES)[number];

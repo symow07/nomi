@@ -12,14 +12,7 @@ import { contactability } from './contacts.js';
 import { sendingDomain } from './sendingDomain.js';
 import { outreachAreaShown } from './workspace.js';
 
-/**
- * M42 — whether she has decided to write first, per channel.
- *
- * Insert-only history; the newest row per channel is the one in force. Reading
- * it is a `distinct on`, which is the same shape `owner_rates` and
- * `sample_policy` use and for the same reason: the row that was current in
- * March still explains a refusal from March.
- */
+/** whether she has decided to write first, per channel. */
 
 /**
  * May she even MAKE this decision yet?
@@ -190,10 +183,8 @@ export async function outreachFacts(
   const domain = await sendingDomain(tx, businessId);
   const cap = settings.get(input.channel)?.dailyCap ?? DAILY_OUTREACH_CEILING;
   const sent = await outreachSentToday(tx, businessId, input.channel, input.counting ?? 'sent');
-  // D — a workspace whose outreach area is off has outreach OFF, whatever its
-  // per-channel rows say: writing first, enrolling, each due step and the
-  // worker's send context all ask this one function. Switching the area off
-  // therefore pauses what was running, and nothing leaves.
+  // D — a workspace whose outreach area is off has outreach OFF, whatever its per-channel rows say: writing first,
+  // enrolling, each due step and the worker's send context all ask this one function.
   const shown = await outreachAreaShown(tx, businessId);
   return {
     channel: input.channel,

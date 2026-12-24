@@ -45,8 +45,7 @@ export async function expirePaymentLink(deps:PaymentDeps,bid:BusinessId,id:strin
     const found=await deps.client.findCheckout(c.account,a.id,Math.floor(a.createdAt.getTime()/1000)-300,Math.ceil(now.getTime()/1000));
     if(!found.ok)return {ok:false,reason:found.reason};
     if(!found.value){
-      // Requests carry the reservation's fixed expires_at. After the maximum session
-      // lifetime plus clock margin, a complete scan can safely retire an uncreated link.
+      // Requests carry the reservation's fixed expires_at.
       if(now.getTime()<a.createdAt.getTime()+24*3600000+300000)return {ok:false,reason:'recovery_wait'};
       const retired=await withTenantTx(deps.db,bid,async tx=>{
         await sql`select id from stripe_connections where business_id=${bid}::uuid and id=${c.id}::uuid for update`.execute(tx);
@@ -139,12 +138,8 @@ export async function reconcileStripePayments(deps:PaymentDeps,bid:BusinessId):P
   await tellPaidOver(deps,bid);
 }
 
-/**
- * When one attempt of an invoice is paid, every other link of that invoice still payable (making or open) is expired
- * through the one expiry path, and the expiry is recorded on it (`closed_for`). A link the provider will not expire, or
- * one already processing a payment, stays as it is and the invoice page says another link is still open
- * (`invoiceLinkState`). Nothing is refunded or reversed here.
- */
+/** When one attempt of an invoice is paid, every other link of that invoice still payable (making or open) is
+ * expired through the one expiry path, and the expiry is recorded on it (`closed_for`). */
 export async function closeOtherLinks(deps:PaymentDeps,bid:BusinessId,paidId:string):Promise<void>{
   const others=(await withTenantTx(deps.db,bid,tx=>sql<{id:string}>`select o.id::text from stripe_checkout_attempts a join stripe_checkout_attempts o
     on o.business_id=a.business_id and o.invoice_id=a.invoice_id and o.id<>a.id

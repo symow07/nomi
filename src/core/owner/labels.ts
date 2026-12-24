@@ -1,7 +1,4 @@
-/**
- * S2 (Phase 5, item 19) — LABELS: a workspace's own words to sort its buyers by. One line, 1 to 40 characters, its
- * spaces as one; the same label whatever its capitals ("Wholesale" is "wholesale"). Pure: 0196 checks the same.
- */
+/** S2 (Phase 5, item 19) — LABELS: a workspace's own words to sort its buyers by. */
 export const LABEL_MAX = 40;
 
 /** The label as kept, or null when it cannot be one. */

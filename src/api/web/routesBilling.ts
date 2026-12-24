@@ -51,20 +51,9 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     takeFlash,
   } = kit;
 
-    /**
-   * A1 — "how do I sign in?" Her own e-mail, and her own password changed only
-   * against the one she has now: a session left open on a shared computer must
-   * not be enough to lock her out of her own factory.
-   */
-  // V1 step two — every component in every state, on one page, for review by
-  // eye and by the screenshot tool. Signed-in, not owner-only: OWNER_ONLY is
-  // the six business actions, and a page of buttons is not one of them.
-  // Phase 9 — the component gallery is a developer's page: no link reaches it
-  // (phase 3), and like the machine room only the installation's own workspace
-  // gets it at all. Every other owner is told there is no such page.
-  // The warmth run, phase 9 (V1-006) — and only where the installation serves
-  // it (`componentGallery`, a local instance's switch): on a normal one the
-  // owner of the installation's own workspace is told the same.
+    /** "how do I sign in?" Her own e-mail, and her own password changed only against the one she has now: a session
+     * left open on a shared computer must not be enough to lock her out of her own factory. */
+  // V1 step two — every component in every state, on one page, for review by eye and by the screenshot tool.
   app.get('/app/settings/components', {
     preHandler: async (req, reply) => {
       const s = sessionOf(req);
@@ -72,12 +61,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     },
   }, authed('settings', (_session, _request, locale) => renderComponents(locale)));
 
-  /**
-   * BILL (0117) — Billing: where the workspace stands, the plans, the doors to
-   * Stripe. Saving a card charges nothing; the subscription is made when the
-   * first channel connects (the five-minute sweep), its trial running from
-   * there. Owner-only: money is the owner's (rule 11).
-   */
+  /** BILL (0117) — Billing: where the workspace stands, the plans, the doors to Stripe. */
   const billingBase = (deps.publicBaseUrl ?? '').replace(/\/+$/, '');
   app.get('/app/settings/billing', ownerPage('billing', 'settings', '/app/settings/setup', async (s, req, reply, locale) => {
     const bid = parseBusinessId(s.businessId);
@@ -103,8 +87,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
   }));
 
   /** The plan, then Stripe's page to save a card — or, with one saved, only the plan. */
-  // J3 (0263) — the owner's ceiling on the month's further customers: a whole number, or empty for none. No Stripe
-  // call: the ceiling is Nomi's own rule, read by the turn's gate and the count's trigger.
+  // J3 (0263) — the owner's ceiling on the month's further customers: a whole number, or empty for none.
   app.post(BILLING_CEILING_ACTION, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'billing', '/app/settings/billing');
     if (!s) return reply;
@@ -210,11 +193,8 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return reply.redirect(p.value.url);
   });
 
-  /**
-   * Stripe's word, signed (`Stripe-Signature`, verified over the raw body; a
-   * bad or old signature is 400 and changes nothing). 500 asks Stripe to send
-   * it again: a step that needed Stripe failed half-way.
-   */
+  /** Stripe's word, signed (`Stripe-Signature`, verified over the raw body; a bad or old signature is 400 and
+   * changes nothing). */
   if (deps.stripe) {
     const stripe = deps.stripe;
     void app.register(async (scope) => {
@@ -250,9 +230,8 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
    */
   app.get('/app/settings/business/data', ownerPage('data_rights', 'settings', '/app/settings/setup',
     async (s, req, reply, locale) => {
-      // Rule 104 — the workspace's Copilot history policy is a section of this page: whether the workspace allows
-      // history, and the team (never what anyone kept). Read through the same narrow port; without it (or when it
-      // does not answer) the policy reads off and nobody is listed, as its older page read.
+      // the workspace's Copilot history policy is a section of this page: whether the workspace allows history,
+      // and the team (never what anyone kept).
       const mem = deps.advisorMemory, me = personOf(s).id;
       const history = {
         workspaceOn: mem ? await mem.state(s.businessId, me, new Date()).then((st) => st.workspaceOn).catch(() => false) : false,
@@ -265,10 +244,9 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
         locale, takeFlash(req, reply), personOf(s));
     }));
 
-  /**
-   * Jury fix S4 (2026-12-04) — "Download everything": every file of the page in one archive, as each is downloaded
-   * alone (the same loaders, the same dialect, each recorded on the business's own trail). One pass of the throttle.
-   */
+  /** Jury fix S4 (2026-12-04) — "Download everything": every file of the page in one archive, as each is downloaded
+   * alone (the same loaders, the same dialect, each recorded on the business's own trail). One pass of the
+   * throttle. */
   app.get('/app/settings/data/everything.zip', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'data_rights', '/app/settings/setup');
     if (!s) return reply;

@@ -26,10 +26,7 @@ export type OrderAsk = { readonly orderName: string; readonly email: string | nu
 const ORDER_TOKEN = /(?<![\p{L}\p{N}_#/&=.-])#([A-Za-z0-9][A-Za-z0-9_-]{0,39})(?![\p{L}\p{N}_-])/gu;
 const EMAIL_TOKEN = /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 
-/**
- * The customer's order number and e-mail, by fixed rules. Null when there is no single `#` number (none, or two
- * different ones) or more than one e-mail: then no lookup happens, and the turn is what it was before 5.5.
- */
+/** The customer's order number and e-mail, by fixed rules. */
 export function readOrderAsk(text: string): OrderAsk | null {
   const names = new Map<string, string>();
   for (const m of text.matchAll(ORDER_TOKEN)) {
@@ -81,10 +78,8 @@ export type OrderShipment = {
   readonly display_status?: string;
   readonly delivered_on?: string;
   readonly expected_on?: string;
-  /**
-   * The tracking numbers only. Never the carrier or a tracking link (its host names the carrier): the claims guard reads
-   * a courier's name as a delivery promise the owner has not ticked, so the writer is never handed one.
-   */
+  /** The tracking numbers only. Never the carrier or a tracking link (its host names the carrier): the claims guard
+   * reads a courier's name as a delivery promise the owner has not ticked, so the writer is never handed one. */
   readonly tracking?: readonly { readonly number: string }[];
 };
 /** What the writer is given: one verified order. No e-mail, no id, no address, no phone, no name. */
@@ -137,10 +132,8 @@ function realEmail(v: unknown): string | null {
   return e.ok ? e.value : null;
 }
 
-/**
- * Shopify's answer to `SHOPIFY_ORDER_QUERY`, judged. `errors` on an HTTP 200 are never a success: an error whose path
- * reaches an e-mail is the e-mail withheld (`redacted`); any other is `unavailable`, partial data or not.
- */
+/** Shopify's answer to `SHOPIFY_ORDER_QUERY`, judged. `errors` on an HTTP 200 are never a success: an error whose
+ * path reaches an e-mail is the e-mail withheld (`redacted`); any other is `unavailable`, partial data or not. */
 export function readOrderAnswer(json: unknown, ask: {
   readonly orderName: string; readonly email: string; readonly readsAllOrders: boolean; readonly now: Date; readonly zone: string;
 }): OrderReading {
@@ -224,10 +217,8 @@ export function orderScopes(scopes: readonly string[]): { readonly readsOrders: 
   return { readsOrders, readsAllOrders: readsOrders && scopes.includes('read_all_orders') };
 }
 
-/**
- * The figures of a verified order, sourced for the numeral guard like her taught facts: every figure in every value,
- * and each date's year, month and day on their own ("12 November" says 12).
- */
+/** The figures of a verified order, sourced for the numeral guard like her taught facts: every figure in every
+ * value, and each date's year, month and day on their own ("12 November" says 12). */
 export function orderFactNumbers(o: OrderContext): number[] {
   const words: string[] = [o.name, o.placed_on, o.cancelled_on ?? ''];
   const dates: string[] = [o.placed_on, o.cancelled_on ?? ''];
@@ -244,11 +235,8 @@ export function orderFactNumbers(o: OrderContext): number[] {
   return [...new Set(out)];
 }
 
-/**
- * A reply that says the order (or a parcel) WAS delivered, in the six languages the fixed sentences are written in. A
- * sentence that negates it ("has not been delivered yet", 还没送到) says no such thing. Read only on a reply built on
- * order facts, and only where no shipment has a delivery time: a fulfilment is not a delivery.
- */
+/** A reply that says the order (or a parcel) WAS delivered, in the six languages the fixed sentences are written
+ * in. */
 const DELIVERED = [
   /\b(?:delivered|arrived)\b/i,
   /\b(?:entregad[oa]s?|lleg[óo]|llegaron)\b/iu,

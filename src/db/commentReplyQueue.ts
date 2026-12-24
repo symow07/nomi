@@ -37,10 +37,8 @@ async function standing(tx: Tx, business: string, id: string, lock: boolean): Pr
    ${lock ? sql`for update of c` : sql``}`.execute(tx)).rows[0] ?? null;
 }
 
-/**
- * A reservation that never reached Instagram (refused by the send gate before any call: the owner's or the
- * operator's silence, an opt-out) may be pointed at a new reply. Anything that was ever attempted is used for good.
- */
+/** A reservation that never reached Instagram (refused by the send gate before any call: the owner's or the
+ * operator's silence, an opt-out) may be pointed at a new reply. */
 const reusable = (s: Standing): boolean =>
   s.reply_outcome === 'reserved' && s.reply_attempted === null && (s.reply_outbound === null || s.outbound_status === 'canceled');
 

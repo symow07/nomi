@@ -20,10 +20,8 @@ import { numberFormat } from '../owner/intl.js';
  * gender (rule 6): the passive, a noun phrase, «يُرجى», the unvowelled ـك.
  */
 
-/**
- * A unit as each language writes it in a customer's sentence — one and many
- * where the language tells them apart; one it does not know is left as written.
- */
+/** A unit as each language writes it in a customer's sentence — one and many where the language tells them apart;
+ * one it does not know is left as written. */
 const UNIT_WORDS: Readonly<Record<Exclude<FixedLanguage, 'en'>, Readonly<Record<string, readonly [string, string]>>>> = {
   zh: { pack: ['包', '包'], box: ['盒', '盒'], bottle: ['瓶', '瓶'], pcs: ['件', '件'], item: ['件', '件'], items: ['件', '件'], sets: ['套', '套'], pairs: ['双', '双'], cartons: ['箱', '箱'], dozen: ['打', '打'], rolls: ['卷', '卷'], m: ['米', '米'], kg: ['公斤', '公斤'] },
   ar: { pack: ['عبوة', 'عبوة'], box: ['علبة', 'علبة'], bottle: ['زجاجة', 'زجاجة'], pcs: ['قطعة', 'قطعة'], item: ['قطعة', 'قطعة'], items: ['قطعة', 'قطعة'], sets: ['طقم', 'طقم'], pairs: ['زوج', 'زوج'], cartons: ['كرتون', 'كرتون'], dozen: ['دزينة', 'دزينة'], rolls: ['لفة', 'لفة'], m: ['متر', 'متر'], kg: ['كغ', 'كغ'] },
@@ -31,10 +29,8 @@ const UNIT_WORDS: Readonly<Record<Exclude<FixedLanguage, 'en'>, Readonly<Record<
   fr: { pack: ['paquet', 'paquets'], box: ['boîte', 'boîtes'], bottle: ['bouteille', 'bouteilles'], pcs: ['pièce', 'pièces'], item: ['pièce', 'pièces'], items: ['pièce', 'pièces'], sets: ['lot', 'lots'], pairs: ['paire', 'paires'], cartons: ['carton', 'cartons'], dozen: ['douzaine', 'douzaines'], rolls: ['rouleau', 'rouleaux'], m: ['mètre', 'mètres'], kg: ['kg', 'kg'] },
   pt: { pack: ['pacote', 'pacotes'], box: ['caixa', 'caixas'], bottle: ['garrafa', 'garrafas'], pcs: ['unidade', 'unidades'], item: ['unidade', 'unidades'], items: ['unidade', 'unidades'], sets: ['conjunto', 'conjuntos'], pairs: ['par', 'pares'], cartons: ['caixa', 'caixas'], dozen: ['dúzia', 'dúzias'], rolls: ['rolo', 'rolos'], m: ['metro', 'metros'], kg: ['kg', 'kg'] },
 };
-/**
- * 2026-11-30 — English too tells one from many: the confirmation said "2 item of …". Only the unit CODES whose word
- * changes (products.ts, `UNIT_CODES`); the owner's own word, and `pcs`, `dozen`, `kg` …, are left as written.
- */
+/** 2026-11-30 — English too tells one from many: the confirmation said "2 item of …". Only the unit CODES whose
+ * word changes (products.ts, `UNIT_CODES`); the owner's own word, and `pcs`, `dozen`, `kg` …, are left as written. */
 const EN_MANY: Readonly<Record<string, string>> = { item: 'items', pair: 'pairs', set: 'sets', pack: 'packs', box: 'boxes', carton: 'cartons', bottle: 'bottles' };
 /** The unit codes a product is sold by, under the older plural keys each language already has a word for. */
 const CODE_AS: Readonly<Record<string, string>> = { pair: 'pairs', set: 'sets', carton: 'cartons' };
@@ -213,11 +209,7 @@ export const HANDOFF_REPLIES: Readonly<Record<FixedLanguage, string>> = {
   pt: 'Agradecemos a mensagem. Alguém da nossa equipe vai responder pessoalmente assim que possível.',
 };
 
-/**
- * G8 — the one reply that needs no guard: no figure, no claim, no promise, no
- * word an owner could reasonably forbid. Used when even the stand-in below
- * fails a guard, and always held for her (core/conversation/hold.ts).
- */
+/** the one reply that needs no guard: no figure, no claim, no promise, no word an owner could reasonably forbid. */
 export const SAFE_REPLIES: Readonly<Record<FixedLanguage, string>> = {
   en: 'Thanks for your message. Let me check the details and come back to you shortly.',
   zh: '谢谢您的消息。我核对一下细节，稍后回复您。',
@@ -227,11 +219,8 @@ export const SAFE_REPLIES: Readonly<Record<FixedLanguage, string>> = {
   pt: 'Agradecemos a mensagem. Vamos verificar os detalhes e responder em breve.',
 };
 
-/**
- * Stand-in when generation failed the guards twice. G8: guarded before use
- * (pipeline/turn.ts), and `nextQuestion` must be the analyser's question —
- * never an internal note meant for the writer.
- */
+/** Stand-in when generation failed the guards twice. G8: guarded before use (pipeline/turn.ts), and `nextQuestion`
+ * must be the analyser's question — never an internal note meant for the writer. */
 const TELL_ME_MORE: Readonly<Record<FixedLanguage, string>> = {
   en: 'Thanks for your message. Could you tell me a little more about what you need?',
   zh: '谢谢您的消息。能再多说一点您的需求吗？',
@@ -243,9 +232,7 @@ const TELL_ME_MORE: Readonly<Record<FixedLanguage, string>> = {
 
 export function guardFallbackReply(quote: Quote | null, nextQuestion: string | null, language: FixedLanguage = 'en'): string {
   if (quote) {
-    // Symbol and code both come from the quote's currency. A hardcoded "$"
-    // beside an amount that is not dollars is the defect M43a removes.
-    // CUR — a currency written by its code ("AED 12.00") is not repeated after it.
+    // Symbol and code both come from the quote's currency.
     const unit = `${currencySymbol(quote.unitPrice.currency)}${formatDecimal(numberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }), quote.unitPrice.amount)}` +
       `${symbolIsCode(quote.unitPrice.currency) ? '' : ` ${quote.unitPrice.currency}`}`;
     const total = `${currencySymbol(quote.total.currency)}${formatDecimal(numberFormat('en-US'), quote.total.amount)}`;

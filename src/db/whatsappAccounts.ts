@@ -2,11 +2,8 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * WA (0120) — the WhatsApp number a business connected itself through
- * Embedded Signup. A store, like `metaAccounts`: it decides nothing, and the
- * business token arrives encrypted and leaves encrypted.
- */
+/** WA (0120) — the WhatsApp number a business connected itself through Embedded Signup. A store, like
+ * `metaAccounts`: it decides nothing, and the business token arrives encrypted and leaves encrypted. */
 
 export type WhatsAppAccount = {
   readonly id: string;
@@ -36,11 +33,9 @@ export async function liveWhatsAppAccount(tx: Tx, businessId: BusinessId): Promi
   } : null;
 }
 
-/**
- * A new connection archives the live one in the same transaction: one number
- * per business. `number_taken` is the other index speaking — another business
- * holds that number, invisible under RLS, so the conflict is how we learn it.
- */
+/** A new connection archives the live one in the same transaction: one number per business. `number_taken` is
+ * the other index speaking — another business holds that number, invisible under RLS, so the conflict is how
+ * we learn it. */
 export async function connectWhatsAppAccount(
   tx: Tx, businessId: BusinessId,
   input: {
@@ -116,11 +111,7 @@ export async function linkWhatsAppCredentials(
   return 'linked';
 }
 
-/**
- * The number this business's WhatsApp credential routes, while it is switched
- * on; null when it has none. The outbound worker reads it to keep the
- * installation's number for the business that number is connected to.
- */
+/** The number this business's WhatsApp credential routes, while it is switched on; null when it has none. */
 export async function activeWhatsAppNumber(tx: Tx, businessId: BusinessId): Promise<string | null> {
   return (await sql<{ ref: string }>`select external_ref as ref from channel_credentials
     where business_id = ${businessId} and channel = 'whatsapp' and is_active limit 1`.execute(tx)).rows[0]?.ref ?? null;

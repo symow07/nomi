@@ -10,10 +10,8 @@ import { isPositive, moneyFromRow, type Money } from '../core/types/money.js';
 import { formatMoney } from '../core/owner/i18n/format.js';
 import type { MorningFacts } from '../core/owner/morningSummary.js';
 
-/**
- * Phase 2a (0150) — the morning summary's store: whose summary is due (claimed once per local day), the facts it
- * says, and what came of it. The words are core/owner/morningSummary.ts's; the way out is notify.ts's.
- */
+/** Phase 2a (0150) — the morning summary's store: whose summary is due (claimed once per local day), the facts it
+ * says, and what came of it. The words are core/owner/morningSummary.ts's; the way out is notify.ts's. */
 
 export type DueSummary = { readonly businessId: string; readonly personId: string; readonly day: string };
 

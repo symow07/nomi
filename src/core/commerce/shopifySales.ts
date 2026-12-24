@@ -84,10 +84,9 @@ export function centsOf(amount: unknown): bigint | null {
   return neg ? -cents : cents;
 }
 
-/**
- * One page of Shopify's answer, judged. `errors` on an HTTP 200 are never a success; a node that cannot be read whole
- * makes the page unreadable (a total missing would make the day's figure wrong). Cancelled and test orders are left out.
- */
+/** One page of Shopify's answer, judged. `errors` on an HTTP 200 are never a success; a node that cannot be read
+ * whole makes the page unreadable (a total missing would make the day's figure wrong). Cancelled and test orders
+ * are left out. */
 export function readSalesPage(json: unknown): SalesPage {
   const root = obj(json);
   if (!root || (Array.isArray(root['errors']) && root['errors'].length > 0)) return { ok: false };

@@ -38,11 +38,8 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${N}$${R}$${P}$${salt.toString('base64url')}$${key.toString('base64url')}`;
 }
 
-/**
- * True only for the password that made the hash. Never throws: a stored value
- * that cannot be parsed is a password that does not match, not a server error
- * at the door.
- */
+/** True only for the password that made the hash. Never throws: a stored value that cannot be parsed is a password
+ * that does not match, not a server error at the door. */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split('$');
   if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
@@ -62,11 +59,8 @@ export async function verifyPassword(password: string, stored: string): Promise<
   }
 }
 
-/**
- * What is spent when the e-mail is unknown, so that "no such login" and "wrong
- * password" take the same time and the door does not say which addresses have
- * an account.
- */
+/** What is spent when the e-mail is unknown, so that "no such login" and "wrong password" take the same time and
+ * the door does not say which addresses have an account. */
 let decoy: Promise<string> | null = null;
 export async function spendAVerification(password: string): Promise<void> {
   decoy ??= hashPassword('nobody-signs-in-with-this');

@@ -54,37 +54,22 @@ export type PilotReadiness = {
     readonly assistantNamedAt: Date | null;
   };
   readonly validation: { readonly at: Date | null; readonly pass: number | null; readonly total: number | null };
-  /**
-   * When the scheduled backup last restored cleanly in its own drill
-   * (`backup_runs`, 0069). Checked for the owner, so "Backup tested" no longer
-   * needs a tick by hand; the hand-made attestation still counts where it was
-   * made before the job existed.
-   */
+  /** When the scheduled backup last restored cleanly in its own drill (`backup_runs`, 0069). */
   readonly backupVerifiedAt: Date | null;
   readonly readyToLaunch: boolean;   // everything but the channel (that's what launch turns on)
-  /**
-   * Jury fix D7 (SELLER-9) — factory certifications are asked of a factory only (kind `manufacturer`, or a workspace
-   * with no kind, which keeps the old defaults): for everyone else they are not a step and never hold going live.
-   */
+  /** Jury fix D7 (SELLER-9) — factory certifications are asked of a factory only (kind `manufacturer`, or a
+   * workspace with no kind, which keeps the old defaults): for everyone else they are not a step and never hold
+   * going live. */
   readonly certsAsked?: boolean;
-  /**
-   * G6 — a workspace that signed itself up. Its Getting ready shows only what
-   * applies: "Ready for customers" (the Practice checklist) in place of the
-   * installation's facts (backup, secrets) and the old fixed-scenario check.
-   */
+  /** a workspace that signed itself up. */
   readonly selfServe?: boolean;
   /** G6 — the Practice checklist, for a self-serve workspace: seen of total, and whether complete. */
   readonly ready?: { readonly done: number; readonly total: number; readonly complete: boolean } | null;
-  /**
-   * B16 — the same count for EVERY workspace (`loadReadiness`): Getting ready's Practice row and Going live say it
-   * as Practice and Ready for customers do. Only a self-serve workspace is held to it (`ready`).
-   */
+  /** the same count for EVERY workspace (`loadReadiness`): Getting ready's Practice row and Going live say it as
+   * Practice and Ready for customers do. */
   readonly practice?: { readonly done: number; readonly total: number; readonly complete: boolean };
-  /**
-   * What the box is pre-filled with: her stored name, or — before any row
-   * exists — the one the signup locale would give her. A suggestion, not a
-   * decision; `assistantNamedAt` records the decision.
-   */
+  /** What the box is pre-filled with: her stored name, or — before any row exists — the one the signup locale would
+   * give her. */
   readonly assistantName: string;
 };
 
@@ -146,10 +131,8 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
         (select last_validation_total from os) as last_validation_total
     `.execute(tx)).rows[0]!;
 
-    // Same answer as Setup's channels step (`connectedChannels`): the two had
-    // drifted once already — a rotated credential left readiness saying
-    // "connected" while My factory's next step said "connect WhatsApp". Phase
-    // 4b: any place a buyer writes counts, not WhatsApp alone.
+    // Same answer as Setup's channels step (`connectedChannels`): the two had drifted once already — a rotated
+    // credential left readiness saying "connected" while My factory's next step said "connect WhatsApp".
     const channel = anyConnected(await connectedChannels(tx, B));
 
     const sandbox = r.last_validation_at !== null && r.last_validation_pass !== null
@@ -160,9 +143,8 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
     const attest = { backupTestedAt: r.backup_tested_at, secretsRotatedAt: r.secrets_rotated_at,
       ownerReadyAt: r.owner_ready_at, assistantNamedAt: r.assistant_named_at };
     const backupVerifiedAt = r.backup_verified_at;
-    // G6 — a self-serve workspace answers for what is its own: the Practice
-    // checklist stands where the installation's facts and the fixed-scenario
-    // check stood. A workspace the operator made is held to them as before.
+    // a self-serve workspace answers for what is its own: the Practice checklist stands where the installation's
+    // facts and the fixed-scenario check stood.
     const readyToLaunch = detected.profile && detected.products && detected.priceRules
       && detected.knowledge && detected.claims
       && (ready
@@ -181,14 +163,9 @@ export async function loadPilotReadiness(db: Db, businessIdRaw: string): Promise
   });
 }
 
-/**
- * M17.6 — the pilot feedback loop: "what actually happened, and what keeps
- * happening?" Derived entirely from data the system already stores —
- * conversation_signals (why a human was needed) and conversation_events (what
- * the owner did). Counts and timestamps ONLY: no score, no rating, no judgement
- * of how well the employee performed. Recurring issues are simply the reasons
- * that occurred most often, in plain descending count order.
- */
+/** the pilot feedback loop: "what actually happened, and what keeps happening?" Derived entirely from data the
+ * system already stores — conversation_signals (why a human was needed) and conversation_events (what the owner
+ * did). */
 export type FeedbackItem = {
   readonly kind: string;
   readonly count: number;
@@ -290,11 +267,8 @@ export async function attest(db: Db, businessIdRaw: string, which: AttestKey): P
 }
 
 
-/**
- * Replay the M12.1 golden scenarios through the REAL engine (the promoted
- * harness — the same computeTurn/commitTurn the sandbox uses) and record the
- * summary. No per-scenario history yet.
- */
+/** Replay the M12.1 golden scenarios through the REAL engine (the promoted harness — the same
+ * computeTurn/commitTurn the sandbox uses) and record the summary. */
 export async function runValidation(db: Db, businessIdRaw: string): Promise<{ pass: number; total: number }> {
   const bid = parseBusinessId(businessIdRaw);
   const report = await runAll(SCENARIOS);
@@ -320,11 +294,9 @@ export async function runValidation(db: Db, businessIdRaw: string): Promise<{ pa
  */
 const mk = (done: boolean): string => done ? `<span class="mk">${shape('ok')}</span>` : `<span class="mk dot todo">${shape('waiting')}</span>`;
 
-/**
- * M17.1 — which build is running. Owner-authenticated only: the same facts are
- * deliberately NOT on /health, so a public probe cannot advertise the commit.
- * Anything the host does not report renders as "Not reported", never a guess.
- */
+/** M17.1 — which build is running. Owner-authenticated only: the same facts are deliberately NOT on /health, so a
+ * public probe cannot advertise the commit. Anything the host does not report renders as "Not reported", never a
+ * guess. */
 function deploymentSection(d: DeploymentInfo, locale: Locale, unauthoredPriceRules = 0): string {
   const unknown = t(locale, 'runbook.deploy.unknown');
   const row = (label: MessageKey, value: string) =>
@@ -351,11 +323,8 @@ function deploymentSection(d: DeploymentInfo, locale: Locale, unauthoredPriceRul
   </div>`;
 }
 
-/**
- * M17.2 — WhatsApp go-live preparation. READ-ONLY: it reports what is still
- * missing and switches nothing on. Credential VALUES never appear here — only
- * whether each one is set and correctly shaped.
- */
+/** M17.2 — WhatsApp go-live preparation. READ-ONLY: it reports what is still missing and switches nothing on.
+ * Credential VALUES never appear here — only whether each one is set and correctly shaped. */
 function metaSection(m: MetaReadiness, locale: Locale, templateState: TemplateState): string {
   const rows = m.credentials.map((c) => {
     const done = c.state === 'ok';
@@ -458,12 +427,8 @@ const technicalBody = (locale: Locale, o: TechnicalParts): string =>
     + (o.rehearsal ? engineSection(o.rehearsal, locale) : '')
     + (o.deployment ? deploymentSection(o.deployment, locale, o.unauthoredPriceRules ?? 0) : '');
 
-/**
- * Rule 104 — the same technical details as the LAST section of Settings › Channels (`#technical`): read-only, so it
- * is folded under its name (a fold is allowed for read-only detail, never for a field). Drawn only for whoever the
- * page was for: the owner of the installation's own workspace (the route decides). `open` draws it unfolded, for a
- * link that asks for it (the older address `/app/settings/channels/technical`).
- */
+/** the same technical details as the LAST section of Settings › Channels (`#technical`): read-only, so it is folded
+ * under its name (a fold is allowed for read-only detail, never for a field). */
 export function renderTechnicalSection(locale: Locale, o: TechnicalParts, open = false): string {
   return `<details class="sa-subject ch-fold set-tech" id="technical"${open ? ' open' : ''}><summary><h2 class="sa-sname">${esc(t(locale, 'pilot.technical.title'))}</h2></summary>
     <div class="sa-body"><p class="muted">${esc(t(locale, 'pilot.technical.intro'))}</p>${technicalBody(locale, o)}${costsDoor(locale)}</div></details>`;

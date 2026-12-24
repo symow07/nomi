@@ -5,19 +5,6 @@ import { SITE_SALE, languagesAlone, listed, startOf } from './facts.js';
 import { faqSection, switchboard, dialBox, priceSheet, soonSticker } from './pages.js';
 import type { SiteInput } from './site.js';
 
-/**
- * HOME, IN V6'S SHAPE (the owner, 2026-12-08: "the best version that I see so far was V6, but what I wanted to have is
- * all the additional informations … and also the multiple page thing"). V6's order, section by section: the seal slip;
- * the rest of that sale, playing; the other half, the books; everything one sale could not show, and who is on your
- * side; the switchboard; six rules beside the setting; one price; the questions; the last word. What the later
- * versions added is in it: the sale's true figures ($50 asked, $56 lowest, $63 offered), the app's own pictures (rule
- * 171) in place of a recording, the setting a reader can try, Today, the price read from the operator's plan with the
- * further customers and the trial's clock, the free first look, invoices to the customer who ordered, and a door from
- * each section to the page that tells the rest.
- *
- * Every sentence is true of a brand-new workspace on day one (rule 12 as V9 amended it), as on the other pages.
- */
-
 type Faq = readonly [question: string, answer: string];
 const S = SITE_SALE;
 const $ = (n: number): string => `$${n}`;

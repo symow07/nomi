@@ -35,11 +35,9 @@ export type StoredImport = {
 const KINDS: readonly ImportKind[] = ['paste', 'photo', 'store', 'file'];
 const CHALLENGE: readonly ChallengeState[] = ['ask', 'ok', 'mismatch'];
 
-/**
- * A row as stored, read back defensively: the jsonb is ours, but a row this
- * build cannot read is dropped from the review rather than shown half-read, and
- * a row with an unreadable price is a row with no price — never a guessed one.
- */
+/** A row as stored, read back defensively: the jsonb is ours, but a row this build cannot read is dropped from the
+ * review rather than shown half-read, and a row with an unreadable price is a row with no price — never a guessed
+ * one. */
 function rowOf(x: unknown): ImportRow | null {
   if (typeof x !== 'object' || x === null) return null;
   const o = x as Record<string, unknown>;

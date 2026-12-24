@@ -25,10 +25,8 @@ export type NumeralViolation = {
   readonly reply: string;
 };
 
-/**
- * Numbers that are never commercially meaningful and would be noise to flag —
- * UNLESS they appear in a commercial position (see `commercial` below).
- */
+/** Numbers that are never commercially meaningful and would be noise to flag — UNLESS they appear in a commercial
+ * position (see `commercial` below). */
 const SAFE_SMALL_INTEGERS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 
 /** A figure the guard lets pass as an ordinary word (the owner's page lists no source for it). */
@@ -46,8 +44,7 @@ export const isSafeSmall = (n: ExtractedNumeral): boolean => !n.commercial && SA
 const COMMERCIAL_CONTEXT = new RegExp(
   [
     /[$€£¥]\s*\d[\d,]*(?:\.\d+)?/.source,                       // $7, ¥1,200
-    // T2 — a small number beside ANY currency is a price: "9 AED" and "₹9"
-    // passed as ordinary words. Symbols, ISO codes, and the words for them.
+    // a small number beside ANY currency is a price: "9 AED" and "₹9" passed as ordinary words.
     /[₹₩₽₺₫₪]\s*\d[\d,]*(?:\.\d+)?/.source,
     /\d[\d,]{0,30}(?:\.\d{1,30})?\s*(?:[₹₩₽₺₫₪]|(?:aed|sar|qar|kwd|omr|bhd|egp|inr|idr|gbp|hkd|aud|cad|sgd|jpy|cny|try|mxn|brl)\b|درهم|دراهم|ريال|دينار|جنيه|روبية|بيزو|元|块|美元|欧元|英镑)/.source,
     /(?:aed|sar|qar|kwd|omr|bhd|egp|inr|idr|gbp|hkd|aud|cad|sgd|jpy|cny|try|mxn|brl)\s*\d[\d,]*(?:\.\d+)?/.source,
@@ -80,15 +77,9 @@ export type ExtractedNumeral = {
   readonly at?: readonly [number, number];
 };
 
-/**
- * Extract numerals with position context:
- * "5,000" -> 5000 · "0.45" -> 0.45 · "12%" -> 12 (commercial)
- */
-/**
- * T2 — Arabic-Indic digits (٠-٩, and the Persian ۰-۹) and their separators
- * read as the figures they are: "٥٠٠ قطعة" is 500, and it was invisible to
- * this guard. One character for one, so positions are kept.
- */
+/** Extract numerals with position context: "5,000" -> 5000 · "0.45" -> 0.45 · "12%" -> 12 (commercial) */
+/** Arabic-Indic digits (٠-٩, and the Persian ۰-۹) and their separators read as the figures they are: "٥٠٠ قطعة" is
+ * 500, and it was invisible to this guard. */
 export function asciiDigits(text: string): string {
   return text.replace(/[٠-٩۰-۹٫٬]/g, (c) => {
     const code = c.charCodeAt(0);
@@ -115,12 +106,9 @@ function zhNumber(s: string): number | null {
   return total + section + digit;
 }
 
-/**
- * T2 — a figure written in Chinese numerals, where it counts something or
- * prices it: "五百个", "三十天", "十二元". Never inside a word that happens to
- * hold a numeral character — 一下, 一起, 一样, 万一, 十分 — which is why a unit
- * must follow. Before 元/块/美元/欧元 it is a price.
- */
+/** T2 — a figure written in Chinese numerals, where it counts something or prices it: "五百个", "三十天", "十二元". Never
+ * inside a word that happens to hold a numeral character — 一下, 一起, 一样, 万一, 十分 — which is why a unit must follow.
+ * Before 元/块/美元/欧元 it is a price. */
 const ZH_FIGURE = /(?<![零〇一二两三四五六七八九十百千万])[零〇一二两三四五六七八九十百千万]+(?=\s*(?:个|件|套|箱|双|只|条|张|台|米|厘米|天|周|个月|年|元|块|美元|欧元|%))/g;
 const ZH_MONEY = /^\s*(?:元|块|美元|欧元)/;
 
@@ -201,10 +189,7 @@ const markRe = (m: Mark, side: 'before' | 'after'): RegExp => {
 const BEFORE = MARKS.map((m) => ({ re: markRe(m, 'before'), means: m.means }));
 const AFTER = MARKS.map((m) => ({ re: markRe(m, 'after'), means: m.means }));
 
-/**
- * The currencies the words right beside a figure can mean, or null when they
- * name none. `text` is the text the figure's `at` indexes (digits made ASCII).
- */
+/** The currencies the words right beside a figure can mean, or null when they name none. */
 export function currencyBeside(text: string, at: readonly [number, number]): readonly Currency[] | null {
   const before = text.slice(Math.max(0, at[0] - 16), at[0]);
   const after = text.slice(at[1], at[1] + 24);
@@ -218,20 +203,14 @@ export function currencyBeside(text: string, at: readonly [number, number]): rea
   return named.reduce((x, y) => x.filter((c) => y.includes(c)));
 }
 
-/**
- * CUR — Brazil and Indonesia write "R$ 1.250,50" and "Rp 150.000". For a quote
- * in their currency the SAME figure may be written that way; the ordinary
- * reading would take "150.000" for 150 and hold a right reply. Each such
- * figure, read their way, with its place in the text.
- */
+/** CUR — Brazil and Indonesia write "R$ 1.250,50" and "Rp 150.000". */
 const DOT_FIGURE = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d{1,2})?|\d+,\d{1,2})(?![\d.,]*\d)/g;
 function dotFigures(text: string): { value: number; at: [number, number]; oneWay: boolean }[] {
   const out: { value: number; at: [number, number]; oneWay: boolean }[] = [];
   for (const m of text.matchAll(DOT_FIGURE)) {
     const value = Number(m[1]!.replace(/[.\s\u00a0\u202f]/g, '').replace(',', '.'));
-    // A1 — reads one way only: it has a decimal comma ("0,45", "1.250,00"), two groups or more ("1.250.000"), or
-    // spaces between its groups ("1 250": a space is never a decimal mark).
-    // A bare "1.250" is 1.25 to one reader and 1250 to another.
+    // reads one way only: it has a decimal comma ("0,45", "1.250,00"), two groups or more ("1.250.000"), or spaces
+    // between its groups ("1 250": a space is never a decimal mark).
     const oneWay = m[1]!.includes(',') || (m[1]!.match(/\./g) ?? []).length >= 2 || /[ \u00a0\u202f]/.test(m[1]!);
     if (Number.isFinite(value)) out.push({ value, at: [m.index, m.index + m[0].length], oneWay });
   }
@@ -261,11 +240,8 @@ export type ProductWords = {
   readonly sku: string | null;
 };
 
-/**
- * The catalogue text the guard may set aside: every name, and the owner's OWN
- * codes. A code the import made up (CC-31, `ownSku`) is never shown to a
- * customer, so a reply that carries one is still held for its figures.
- */
+/** The catalogue text the guard may set aside: every name, and the owner's OWN codes. A code the import made up
+ * (CC-31, `ownSku`) is never shown to a customer, so a reply that carries one is still held for its figures. */
 export function catalogueWords(products: readonly ProductWords[]): string[] {
   const out = new Set<string>();
   for (const p of products) {
@@ -279,12 +255,8 @@ export function catalogueWords(products: readonly ProductWords[]): string[] {
 /** A base character with its marks, folded as one: "é" and "é" are the same letter. */
 const CLUSTER = /\P{M}\p{M}*|\p{M}+/gu;
 
-/**
- * The text as the exemption compares it: NFKC, lower case, every digit ASCII
- * (Arabic-Indic and Persian as the guard reads them, full-width by NFKC),
- * invisible format marks dropped, whitespace runs one space. `from[i]`/`to[i]`
- * give, for the i-th folded code unit, the span of the original it came from.
- */
+/** The text as the exemption compares it: NFKC, lower case, every digit ASCII (Arabic-Indic and Persian as the
+ * guard reads them, full-width by NFKC), invisible format marks dropped, whitespace runs one space. */
 function fold(raw: string): { text: string; from: number[]; to: number[] } {
   let text = '';
   const from: number[] = [];
@@ -318,13 +290,7 @@ const WORDISH = /[\p{L}\p{N}\p{M}]/u;
 const SCRIPTS = [/\p{sc=Latin}/u, /\p{sc=Arabic}/u, /\p{sc=Cyrillic}/u, /\p{sc=Greek}/u, /\p{sc=Hebrew}/u, /\p{sc=Hangul}/u, /\p{sc=Devanagari}/u];
 const scriptOf = (c: string): number => SCRIPTS.findIndex((re) => re.test(c));
 
-/**
- * Would a name ending between these two characters be part of a longer word?
- * A letter or digit beside a letter or digit is one word — "ZX-300" is not in
- * "ZX-3000", nor "12oz natural" in "12oz naturals" — except a letter beside a
- * letter of another script (a Latin code inside Arabic), and Chinese, Japanese
- * and Thai, which put no space between words.
- */
+/** Would a name ending between these two characters be part of a longer word? */
 function glued(a: string | undefined, b: string | undefined): boolean {
   if (a === undefined || b === undefined) return false;
   if (!WORDISH.test(a) || !WORDISH.test(b)) return false;
@@ -333,11 +299,8 @@ function glued(a: string | undefined, b: string | undefined): boolean {
   return true;
 }
 
-/**
- * A name or code that could carry a price is never set aside: money (the
- * guard's own marks, below), a percent, or the words for a price, a discount,
- * a minimum, a deposit or a fee — en, zh, ar, es, fr and pt.
- */
+/** A name or code that could carry a price is never set aside: money (the guard's own marks, below), a percent, or
+ * the words for a price, a discount, a minimum, a deposit or a fee — en, zh, ar, es, fr and pt. */
 const MONEY_IN_NAME: readonly RegExp[] = [
   ...MARKS.map((m) => new RegExp(`${m.word ? '(?<![\\p{L}])' : ''}(?:${m.re})${m.word ? '(?![\\p{L}])' : ''}`, m.caps ? 'u' : 'iu')),
   /[%٪]/u,
@@ -346,11 +309,8 @@ const MONEY_IN_NAME: readonly RegExp[] = [
   /سعر|أسعار|اسعار|ثمن|خصم|تخفيض|أدنى|ادنى|عربون|رسوم/u,
 ];
 
-/**
- * May this catalogue text be set aside at all? Only a name with letters in it
- * (a bare figure is a value, never a name), with a figure to set aside, and
- * with nothing in it that could make one of its figures a price.
- */
+/** May this catalogue text be set aside at all? Only a name with letters in it (a bare figure is a value, never a
+ * name), with a figure to set aside, and with nothing in it that could make one of its figures a price. */
 function exemptable(entry: string): boolean {
   const t = asciiDigits(entry.normalize('NFKC'));
   if (!/\p{L}/u.test(t)) return false;
@@ -403,11 +363,8 @@ function catalogueFigures(reply: string, text: string, catalogue: readonly strin
   };
 }
 
-/**
- * Every numeral in `reply` must trace to the quote, the conversation state, or
- * something the client themselves said. Anything else means the model invented
- * a commercial fact, and the reply must not be sent.
- */
+/** Every numeral in `reply` must trace to the quote, the conversation state, or something the client themselves
+ * said. Anything else means the model invented a commercial fact, and the reply must not be sent. */
 export function guardNumerals(input: {
   reply: string;
   quote: Quote | null;
@@ -416,16 +373,11 @@ export function guardNumerals(input: {
   clientText: string;
   /** Extra values the caller knows are legitimate (e.g. an order reference). */
   allow?: readonly number[];
-  /**
-   * PC — this business's own catalogue text (`catalogueWords`): its product
-   * names and the owner's own codes. Their exact words are set aside; their
-   * figures are never sourced values.
-   */
+  /** PC — this business's own catalogue text (`catalogueWords`): its product names and the owner's own codes. Their
+   * exact words are set aside; their figures are never sourced values. */
   catalogue?: readonly string[];
-  /**
-   * Rule 164 — values sourced only where the reply does NOT put them in a money position: a shop-wide fact's
-   * "30 days" may be said as days, never as "$30".
-   */
+  /** values sourced only where the reply does NOT put them in a money position: a shop-wide fact's "30 days" may be
+   * said as days, never as "$30". */
   allowPlain?: readonly number[];
 }): Result<string, NumeralViolation> {
   const { reply, quote, state, clientText, allow = [], catalogue = [], allowPlain = [] } = input;

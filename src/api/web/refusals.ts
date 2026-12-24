@@ -42,13 +42,7 @@ export type Refusal = {
   readonly origin: 'employee' | 'owner' | 'outreach';
 };
 
-/**
- * Re-exported from the worker, which is where "every reason the worker can
- * write" actually belongs. This module is a READ MODEL and a test holds it to
- * that: it may not name the gate at all, and importing the gate's vocabulary
- * from here — even as a list of strings — would be the first step back toward a
- * page that decides something.
- */
+/** Re-exported from the worker, which is where "every reason the worker can write" actually belongs. */
 export { REFUSAL_REASONS } from '../../outbound/worker.js';
 import { REFUSAL_REASONS } from '../../outbound/worker.js';
 
@@ -63,13 +57,7 @@ const parseReason = (stored: string | null): RefusalReason | null => {
 /** A message the send gate refused — the cards' rule, and (CC-26) the live line's. */
 export const isRefusal = sql`status = 'canceled' and cancel_reason = any(${sql.val(STORED)}::text[])`;
 
-/**
- * Refusals, newest first.
- *
- * Scoped to a window rather than all history: a refusal from six weeks ago is
- * archaeology, and a list that only grows is one the owner stops reading.
- * Nothing is deleted — this is a view, not a purge.
- */
+/** Refusals, newest first. */
 export async function loadRefusals(
   db: Db, businessIdRaw: string,
   opts: { readonly conversationId?: string; readonly sinceDays?: number; readonly limit?: number } = {},
@@ -118,11 +106,7 @@ export async function loadRefusals(
   });
 }
 
-/**
- * How many messages did not reach a buyer, for Today's attention list. A real
- * count of persisted rows, by the same predicate the list uses — counted by the
- * database, not derived, estimated or scored.
- */
+/** How many messages did not reach a buyer, for Today's attention list. */
 export async function countRefusals(
   db: Db, businessIdRaw: string, sinceDays = 7,
 ): Promise<number> {
@@ -138,16 +122,7 @@ export async function countRefusals(
   });
 }
 
-/**
- * 0052 — messages whose fate nobody knows, and the two things she can do.
- *
- * A read model like the refusals above, and for the same reason: the worker
- * already wrote the row and its reason, and nothing here re-decides anything.
- * The difference is that a refusal is FINISHED — it did not go, and the gate
- * said why — while this one is a QUESTION nobody but a person can close. So it
- * carries what she needs to answer it: who it was for, what it said, and when
- * the answer went missing.
- */
+/** messages whose fate nobody knows, and the two things she can do. */
 export type UncertainSend = {
   readonly outboundId: string;
   readonly conversationId: string;

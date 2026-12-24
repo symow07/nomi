@@ -1,21 +1,5 @@
-/**
- * My factory (Nomi Phase E) — the owner's place for the things that are ABOUT
- * their business: who they are, what they sell, what they promise, and where
- * buyers reach them. Daily work lives in Today / Buyers / 小雅; nothing here
- * is an operation.
- *
- * This module OWNS NO DATA. It composes the existing read models —
- * `loadBusinessProfile` (M11.1), `loadProductList` (M9.5), the catalog port's
- * `claimsPolicy`/`pricingPolicy` (the guard's own allowlist), and
- * `loadChannels` (M9.4) — into one calm page. No new table, no new SQL for
- * anything an existing loader already answers, no second settings system.
- *
- * The deep surfaces (/app/settings, /app/products, /app/knowledge,
- * /app/channels) stay exactly as they are and are linked, not replaced.
- *
- * THE WARMTH RUN (2026-10-03), phase 7 — the page is a menu now, and each of
- * its sections a screen a level down (see "the menu" below).
- */
+/** My factory (Nomi Phase E) — the owner's place for the things that are ABOUT their business: who they are, what
+ * they sell, what they promise, and where buyers reach them. */
 import { emojiMark } from './emojiMark.js';
 import type { MetaReview } from '../../core/channel/metaReview.js';
 import { currencyOfCountry } from '../../core/owner/currencies.js';
@@ -70,13 +54,7 @@ import {
 import * as show from './values.js';
 import { GO } from './icons.js';
 
-/**
- * What the factory still needs. Phase F: there is now exactly ONE derivation of
- * that in the product — `loadOnboarding`'s four live EXISTS checks. This page
- * composes it; it does not re-decide it. `settings.ts` used to keep a third
- * answer (a per-field checklist) and `onboarding.ts` had a fourth (an unrouted
- * renderer); both are gone.
- */
+/** What the factory still needs. */
 export type FactoryStep = OnboardingStep;
 
 export type FactoryPromises = {
@@ -109,12 +87,9 @@ export type FactoryPromises = {
   readonly askVaries?: boolean;
 };
 
-/**
- * Phase 4b — one of the places other than WhatsApp a buyer writes, as My
- * business shows it. The state is read from the same sources the Channels page
- * reads (`metaLinkStatus` through `InboundLink`, and the live mailbox), so the
- * two pages cannot disagree.
- */
+/** Phase 4b — one of the places other than WhatsApp a buyer writes, as My business shows it. The state is read from
+ * the same sources the Channels page reads (`metaLinkStatus` through `InboundLink`, and the live mailbox), so the
+ * two pages cannot disagree. */
 export type ReachChannel = {
   readonly channel: 'instagram' | 'messenger' | 'email' | 'web_chat' | 'telegram' | 'tiktok' | 'tiktok_shop';
   readonly state: 'connected' | 'not_connected' | 'attention';
@@ -122,11 +97,8 @@ export type ReachChannel = {
   readonly as?: string;
 };
 
-/**
- * What this installation offers besides WhatsApp, built by the route from the
- * same facts `/app/channels` renders: the Instagram/Messenger links, and
- * whether a mailbox can be connected here at all.
- */
+/** What this installation offers besides WhatsApp, built by the route from the same facts `/app/channels` renders:
+ * the Instagram/Messenger links, and whether a mailbox can be connected here at all. */
 export type ReachOffer = {
   readonly inbound: ReadonlyMap<OutreachChannel, InboundLink>;
   readonly mailConnectable: boolean;
@@ -167,10 +139,8 @@ export type FactoryReadiness = {
   readonly blockers: readonly ActivationRefusal[];
   /** Who may receive a message once she is live. Real allowlist rows. */
   readonly recipients: readonly { readonly phone: string; readonly label: string | null }[];
-  /**
-   * M20.3.1 — the ONE channel-state answer. Both the connection section and
-   * this one render from it, so the page cannot contradict itself.
-   */
+  /** M20.3.1 — the ONE channel-state answer. Both the connection section and this one render from it, so the page
+   * cannot contradict itself. */
   readonly lifecycle: ChannelLifecycle;
   /** The owner has actually turned messaging on AND it can carry a message. */
   readonly live: boolean;
@@ -183,10 +153,8 @@ export type FactoryReadiness = {
   readonly assistantStop?: AssistantStop;
   /** 0071 — ops has paused sending (the kill switch). Absent reads as not paused. */
   readonly opsSilenced?: boolean;
-  /**
-   * G3 — today's allowance, always shown: how much is used (null: this
-   * workspace has no cap), whether it is used up, and when it renews.
-   */
+  /** today's allowance, always shown: how much is used (null: this workspace has no cap), whether it is used up,
+   * and when it renews. */
   readonly allowance?: { readonly pctUsed: number | null; readonly used: boolean; readonly renewsAt: Date };
   /** B16 — the Practice checklist's count (`activationPreconditions`), beside "Finish getting {name} ready". */
   readonly practice?: { readonly done: number; readonly total: number; readonly complete: boolean };
@@ -199,48 +167,35 @@ export type FactoryView = {
     readonly needPrice: number;
     /** A handful, for recognition only — localized at render time. */
     readonly names: readonly { readonly name: string | null; readonly nameZh: string | null }[];
-    /**
-     * Phase 9 — every product's Chinese name by its name, so the rehearsal's
-     * lists (which carry the name only) say the same names as "What you sell"
-     * on a Chinese page. Absent: the names as they are.
-     */
+    /** every product's Chinese name by its name, so the rehearsal's lists (which carry the name only) say the same
+     * names as "What you sell" on a Chinese page. */
     readonly namesZh?: Readonly<Record<string, string>>;
-    /**
-     * Jury fix D17 — each product on offer by its name: its id (for a door to what the assistant knows about it) and
-     * how many conversations were about it, so the rehearsal can name the most asked about first. Absent: no doors.
-     */
+    /** Jury fix D17 — each product on offer by its name: its id (for a door to what the assistant knows about it)
+     * and how many conversations were about it, so the rehearsal can name the most asked about first. */
     readonly asked?: Readonly<Record<string, { readonly id: string; readonly conversations: number }>>;
   };
   readonly promises: FactoryPromises;
   readonly connection: {
     readonly channel: ChannelView;
     readonly ownerPhone: string | null;
-    /**
-     * Phase 4b (CC-11) — every OTHER place a buyer can write that this
-     * installation offers, with its state. WhatsApp keeps its own block, because
-     * only WhatsApp has an activation and a list of who may be messaged.
-     * Absent reads as none offered.
-     */
+    /** Phase 4b (CC-11) — every OTHER place a buyer can write that this installation offers, with its state.
+     * WhatsApp keeps its own block, because only WhatsApp has an activation and a list of who may be messaged.
+     * Absent reads as none offered. */
     readonly others?: readonly ReachChannel[];
     /** CC-15 — her sign-up country (ISO), for the phone example. */
     readonly country?: string | null;
     /** A2 — the channels she said she uses, in her order: the order they are shown. */
     readonly channelsUsed?: readonly string[];
-    /**
-     * w4-whole-11 — which places a customer writes are CONNECTED, by the one
-     * definition Setup, Ready for customers and the guide read
-     * (`connectedChannels`). Absent: read from the lifecycle, as before.
-     */
+    /** w4-whole-11 — which places a customer writes are CONNECTED, by the one definition Setup, Ready for customers
+     * and the guide read (`connectedChannels`). */
     readonly connected?: ConnectedChannels;
   };
   /** null = the factory is set up. A complete factory feels complete. */
   readonly nextStep: FactoryStep | null;
   readonly readiness: FactoryReadiness;
-  /**
-   * M20.5 — what she cannot answer yet, derived from this factory's own rows.
-   * Advisory ONLY: nothing here reaches `readiness`, and `activationPreconditions`
-   * has never heard of it. null when the business id could not be resolved.
-   */
+  /** M20.5 — what she cannot answer yet, derived from this factory's own rows. Advisory ONLY: nothing here reaches
+   * `readiness`, and `activationPreconditions` has never heard of it. null when the business id could not be
+   * resolved. */
   readonly rehearsal: RehearsalReport | null;
   /** M29 — how much of her own price limits she has actually stated. */
   readonly prices: PriceRulesView;
@@ -250,11 +205,9 @@ export type FactoryView = {
   readonly menu?: BusinessMenu;
 };
 
-/**
- * THE WARMTH RUN, phase 7 — what the menu's rows (and How you sell's) say they
- * are set to, read through the loaders the pages behind them already use:
- * nothing re-derived here, so a row and the page it opens cannot disagree.
- */
+/** THE WARMTH RUN, phase 7 — what the menu's rows (and How you sell's) say they are set to, read through the
+ * loaders the pages behind them already use: nothing re-derived here, so a row and the page it opens cannot
+ * disagree. */
 export type BusinessMenu = {
   /** The kind of business as stored (the tail of a `business.kind.*` key); null = not answered yet. */
   readonly kind: string | null;
@@ -289,11 +242,8 @@ export async function loadBusinessMenu(db: Db, businessIdRaw: string, owner: boo
   };
 }
 
-/**
- * The owner's promises: the claims guard's OWN allowlist, read through the
- * catalog port the guard uses. Nothing is re-derived and nothing is inferred —
- * a claim the owner never authorised is simply absent (default-deny).
- */
+/** The owner's promises: the claims guard's OWN allowlist, read through the catalog port the guard uses. Nothing is
+ * re-derived and nothing is inferred — a claim the owner never authorised is simply absent (default-deny). */
 async function loadPromises(db: Db, businessIdRaw: string): Promise<FactoryPromises> {
   const bid = parseBusinessId(businessIdRaw);
   const none: FactoryPromises = {
@@ -421,9 +371,8 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
       moq: r.moq === null ? null : Number(r.moq),
       unit: r.unit,
       leadTimeDays: r.lead_time_days === null ? null : Number(r.lead_time_days),
-      // M43a — a tier the build cannot price is dropped, exactly as in the
-      // repos: the rehearsal must show what the ENGINE would do, and the engine
-      // never sees such a row.
+      // a tier the build cannot price is dropped, exactly as in the repos: the rehearsal must show what the ENGINE
+      // would do, and the engine never sees such a row.
       tiers: (r.tiers ?? []).flatMap((t) => {
         const unitPrice = moneyFromRow(t.unitPrice, t.currency);
         return unitPrice === null ? [] : [{
@@ -453,11 +402,8 @@ async function loadFactoryFixture(db: Db, businessIdRaw: string): Promise<Factor
   });
 }
 
-/**
- * Run the rehearsal for a business. Exported because the OPERATOR surface
- * (/app/onboarding) needs the violations with their evidence, while the owner's
- * page needs only the findings — one derivation, read two ways.
- */
+/** Run the rehearsal for a business. Exported because the OPERATOR surface (/app/onboarding) needs the violations
+ * with their evidence, while the owner's page needs only the findings — one derivation, read two ways. */
 export async function loadFactoryRehearsal(db: Db, businessIdRaw: string): Promise<RehearsalReport | null> {
   const fixture = await loadFactoryFixture(db, businessIdRaw);
   return fixture === null ? null : rehearseFactory(fixture);
@@ -467,10 +413,8 @@ export async function loadFactory(
   db: Db, businessIdRaw: string, messagingEnabled: boolean,
   /** Phase 4b — what else this installation offers; the route builds it as /app/channels does. */
   offer: ReachOffer = NO_OFFER,
-  /**
-   * Phase 7 — the rehearsal runs products × probes in process, and only the
-   * going-live screen shows it: the menu and the other screens skip it.
-   */
+  /** the rehearsal runs products × probes in process, and only the going-live screen shows it: the menu and the
+   * other screens skip it. */
   o: { readonly rehearse?: boolean } = {},
 ): Promise<FactoryView> {
   const bid = parseBusinessId(businessIdRaw);
@@ -490,9 +434,7 @@ export async function loadFactory(
     // 0071 — and whether ops has paused sending (the kill switch).
     bid.ok ? withTenantTx(db, bid.value, (tx) => loadKillSwitches(tx, bid.value)).then((k) => k.globalSilence) : false,
     bid.ok ? listAllowlist(db, bid.value) : [],
-    // M20.5 — advisory, and deliberately NOT an input to `pre`. If this threw
-    // or hung it would take the whole page with it, which is why it reads rows
-    // the page already trusts and runs pure code over them.
+    // advisory, and deliberately NOT an input to `pre`.
     o.rehearse === false ? null : loadFactoryRehearsal(db, businessIdRaw),
     loadPriceRules(db, businessIdRaw),
     loadPeople(db, businessIdRaw),
@@ -535,8 +477,7 @@ export async function loadFactory(
       blockers: pre?.blockers ?? [],
       lifecycle: pre?.lifecycle ?? 'not_connected',
       recipients: recipients.map((r) => ({ phone: r.phone, label: r.label })),
-      // Live means the owner turned it ON — not merely that the channel is
-      // connected. That distinction is the whole of M20.1.
+      // Live means the owner turned it ON — not merely that the channel is connected.
       live: pre?.lifecycle === 'active',
       activatedAt: state?.activatedAt ?? null,
       activatedBy: state?.activatedBy ?? null,
@@ -579,12 +520,8 @@ export async function loadFactory(
  */
 export const BUSINESS_FACTS_PATH = '/app/settings/business/profile';
 
-/**
- * The profile is done once it holds what setting up asks of it (a name, a
- * description, a location and a way to be reached — db/setup.ts). One answer,
- * read by My business's row and by the assistant's "can talk about" row
- * (w4-business-assistant-31), so the two rows for it say one thing.
- */
+/** The profile is done once it holds what setting up asks of it (a name, a description, a location and a way to be
+ * reached — db/setup.ts). */
 export const profileFinished = (p: Pick<BusinessProfile, 'name' | 'description' | 'location' | 'contactEmail' | 'contactPhone'>): boolean =>
   p.name.trim() !== '' && Boolean(p.description) && Boolean(p.location) && Boolean(p.contactEmail || p.contactPhone);
 export const BUSINESS_PRODUCTS_PATH = '/app/products';
@@ -595,10 +532,8 @@ export const BUSINESS_SCREEN_PATH: Readonly<Record<BusinessScreen, string>> = {
   promises: '/app/assistant/promises', how: '/app/assistant/selling',
 };
 
-/**
- * M20.5 — where each kind of gap is actually closed. A finding that cannot be
- * acted on is a complaint, so every one of these points at a real screen.
- */
+/** M20.5 — where each kind of gap is actually closed. A finding that cannot be acted on is a complaint, so every
+ * one of these points at a real screen. */
 const FINDING_FIX: Record<FindingReason, string> = {
   no_price: '/app/products',
   no_price_at_moq: '/app/products',
@@ -618,13 +553,8 @@ const FINDING_DOOR: Record<FindingReason, MessageKey> = {
   claim_not_authorised: 'factory.rehearsal.fix.claims',
 };
 
-/**
- * Phase 9 — a list of product names that never breaks inside a name or starts
- * a line with its separator: each name and the "·" after it are one unit, and
- * a line breaks only between units. In Arabic each Latin name stays whole
- * where it falls in the right-to-left line (V1-386), instead of its halves
- * landing at the two ends of two lines.
- */
+/** a list of product names that never breaks inside a name or starts a line with its separator: each name and the
+ * "·" after it are one unit, and a line breaks only between units. */
 const nameList = (names: readonly string[], more = false): string =>
   names.map((n, i) => `<span class="fitem"><bdi>${esc(n)}</bdi>${i < names.length - 1 ? ' ·' : more ? ' …' : ''}</span>`).join(' ');
 
@@ -639,18 +569,14 @@ function rehearsalBlock(
   asked: FactoryView['products']['asked'] = undefined,
 ): string {
   if (r.productsChecked === 0) return '';
-  // Phase 9 — under a list of gaps, "Checked all 12 of your products" told the
-  // owner nothing; it is said where it qualifies something: beside "nothing
-  // missing", or when only some of the products were checked.
+  // under a list of gaps, "Checked all 12 of your products" told the owner nothing; it is said where it qualifies
+  // something: beside "nothing missing", or when only some of the products were checked.
   const scope = r.productsTotal > r.productsChecked
     ? t(locale, 'factory.rehearsal.scopeSome', { n: r.productsChecked, total: r.productsTotal })
     : r.findings.length === 0 ? t(locale, 'factory.rehearsal.scopeAll', { n: r.productsChecked }) : null;
   const shownName = (n: string) => productName(locale, { name: n, nameZh: namesZh[n] ?? null }) ?? n;
 
-  // Grouped by reason, not one line per product. A new factory has the same gap
-  // on every product it sells; twelve identical sentences read as an indictment,
-  // while one sentence over twelve names reads as a job to do. The names are all
-  // there either way — the grouping changes the tone, not the information.
+  // Grouped by reason, not one line per product.
   const groups = new Map<FindingReason, string[]>();
   for (const f of r.findings) {
     const names = groups.get(f.reason);
@@ -676,11 +602,8 @@ function rehearsalBlock(
     ${scope ? `<p class="fdesc muted">${esc(scope)}</p>` : ''}`;
 }
 
-/**
- * Jury fix D17 (SELLER-39) — the products the assistant knows only the price of, as ONE line: how many, then the
- * three most asked about, each a door to what the assistant knows about it. A shop with 200 products got a wall of
- * names. With nobody having asked yet, it says "start with these" rather than claim they are the most asked about.
- */
+/** Jury fix D17 (SELLER-39) — the products the assistant knows only the price of, as ONE line: how many, then the
+ * three most asked about, each a door to what the assistant knows about it. */
 function onlyPriced(
   names: readonly string[], locale: Locale,
   asked: NonNullable<FactoryView['products']['asked']>, shownName: (n: string) => string,
@@ -705,10 +628,8 @@ const productCount = (locale: Locale, n: number): string =>
 /** A list of short values on one line ("WhatsApp · Instagram"), the same separator in every language. */
 const inLine = (xs: readonly string[]): string => xs.join(' · ');
 
-/**
- * Where WhatsApp and every other channel stand, read once for the menu, the
- * channels screen and going live — so the three can never disagree.
- */
+/** Where WhatsApp and every other channel stand, read once for the menu, the channels screen and going live — so
+ * the three can never disagree. */
 function standing(f: FactoryView) {
   const r = f.readiness;
   const lc = r.lifecycle;
@@ -754,9 +675,8 @@ export function renderFactory(
     ? deeper(STEP_LINK[f.nextStep], t(locale, `factory.next.${f.nextStep}` as MessageKey, { name }), 'next')
     : '';
 
-  // The profile: done once it holds what setting up asks of it (a description,
-  // a location and a way to be reached — db/setup.ts). The business's name is
-  // the page's own header already; the row says where the profile stands.
+  // The profile: done once it holds what setting up asks of it (a description, a location and a way to be reached
+  // — db/setup.ts).
   const unnamed = p.name.trim() === '';
   const unfinished = !profileFinished(p);
   const profile = menuRow({ href: BUSINESS_FACTS_PATH, icon: 'business', label: t(locale, 'settings.profile.title'),
@@ -925,8 +845,7 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
   const alerts = menuGroup('alerts', null, [menuRow({ href: channelScreenHref('alerts'), icon: 'alerts', label: channelScreenTitle(locale, 'alerts'),
     value: f.connection.ownerPhone ?? t(locale, 'setup.value.notSetUp') })]);
 
-  // Rule 104 — the template: the title is the menu's label, one line under it, then ONE table of every channel.
-  // Technical details (read-only, the installation's own workspace) are the page's last section, folded.
+  // the template: the title is the menu's label, one line under it, then ONE table of every channel.
   return `${pageHead(t(locale, 'side.channelsAll'), t(locale, 'set.channels.lede'))}
     ${flashBanner(flash)}
     ${approvalHtml}
@@ -937,11 +856,9 @@ function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, vie
     ${technicalHtml}`;
 }
 
-/**
- * Who may be messaged on WhatsApp (M20.4, F-06), and — once WhatsApp is live —
- * whether only they get replies (WA, 0120). It reuses pilot_allowlist and the
- * existing add/archive services: no second store, no permission system.
- */
+/** Who may be messaged on WhatsApp (M20.4, F-06), and — once WhatsApp is live — whether only they get replies
+ * (WA, 0120). It reuses pilot_allowlist and the existing add/archive services: no second store, no
+ * permission system. */
 function allowlistScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer): string {
   const name = assistantName(locale);
   const lc = f.readiness.lifecycle;
@@ -1001,10 +918,7 @@ export type GoLiveExtras = {
   readonly contact?: string | null;
 };
 
-/**
- * Where each of the owner's blockers is fixed: its own page, or the list on this page (D2, D3). The team's have none:
- * they are said under "Waiting on others", with who, when and how to ask.
- */
+/** Where each of the owner's blockers is fixed: its own page, or the list on this page (D2, D3). */
 const BLOCKER_FIX: Readonly<Record<ActivationRefusal, string>> = {
   not_ready: '#list', schema_stale: '#waits', secrets_not_rotated: '#waits',
   no_channel: channelScreenHref('whatsapp'),
@@ -1071,8 +985,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
            <p class="fdesc">${esc(t(locale, 'goLive.start.listFirst', { name }))}</p>
            ${recipientList ? `<p class="fdesc fdesc-lead">${esc(t(locale, 'activation.recipients.title', { name }))}</p>${recipientList}` : ''}
            <p class="fnever">${esc(t(locale, 'activation.stillDrafts', { name }))}</p>`
-        // Not yet: the act is shown, switched off, with its reasons beside it — never hidden four levels down. Each
-        // reason of the owner's opens where it is done; what waits on someone else is said under "Waiting on others".
+        // Not yet: the act is shown, switched off, with its reasons beside it — never hidden four levels down.
         : `<div class="facts"><button class="btn" type="button" disabled aria-describedby="start-why">${esc(t(locale, 'goLive.start'))}</button></div>
            <div id="start-why">${ownerBlockers.length || listLeft
              ? `<p class="fdesc">${esc(t(locale, 'activation.cannot', { name }))}</p><ul class="fsteps">${listLeft
@@ -1212,10 +1125,7 @@ function readyScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer
     ${rehearsed ? `<section class="fblock">${rehearsed}</section>` : ''}`;
 }
 
-/**
- * Edit the claims allowlist here using certTable. The knowledge page is
- * read-only for certifications. Explain that unlisted claims are refused.
- */
+/** Edit the claims allowlist here using certTable. */
 function promisesScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW, wordsHtml = '', promisesHtml = '',
   certs: { readonly kind: string | null; readonly reviewed: boolean } = { kind: null, reviewed: false }): string {
   const name = assistantName(locale);
@@ -1305,9 +1215,7 @@ function howScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: 
     ...(home !== null && home !== f.prices.currency ? [menuRow({ href: '/app/settings/business/currency', icon: 'rate', label: t(locale, 'business.row.rate'),
       value: m === null ? null : m.rate ? t(locale, 'rate.current', { rate: m.rate.rate, from: m.rate.from, to: m.rate.to }) : t(locale, 'setup.value.notSetUp') })] : []),
   ];
-  // Phase 9 — the first door is the questions; the rest change one of the
-  // same facts directly, and say so. Each row is named short, as a menu's are;
-  // the page it opens keeps its full name.
+  // the first door is the questions; the rest change one of the same facts directly, and say so.
   return `${head(locale, t(locale, 'factory.sellhow.title'), flash)}
     ${questions}
     <section class="sgroup">

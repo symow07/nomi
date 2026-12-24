@@ -15,41 +15,18 @@ export const TERMS_VERSION: string = createHash('sha256')
   .update(TERMS_KEYS.map((k) => t('en', k)).join('\n'))
   .digest('hex').slice(0, 12);
 
-/**
- * The two pages a stranger may read without writing to anyone: what is kept
- * about the people who write to a business through this product, and how they
- * have it removed.
- *
- * Meta reads both before an app may leave development mode — Instagram
- * messages are delivered only to a published app — and a buyer may follow them
- * from a Page. They are built to the unsubscribe page's rules (no script, no
- * stylesheet, no font; the same tokens as everything else) with one
- * difference: they are INDEXABLE. A privacy page nobody can find is not one.
- *
- * The contact address is the installation's (`LEGAL_CONTACT_EMAIL`). Absent,
- * the page does not go blank where an address should be: it says to write to
- * the business from the account you used, which is always true here and is
- * the way most people will ask anyway.
- *
- * What these pages promise, `docs/product/LEGAL.md` says how the operator keeps.
- */
+/** The two pages a stranger may read without writing to anyone: what is kept about the people who write to a
+ * business through this product, and how they have it removed. */
 
-/**
- * Phase 9 (V1-058, V1-066, V1-073) — each page opens like the site: the mark
- * and the name, leading to the site (`home`), and the language switch, which
- * returns to the same page (`path`).
- */
+/** Phase 9 (V1-058, V1-066, V1-073) — each page opens like the site: the mark and the name, leading to the site
+ * (`home`), and the language switch, which returns to the same page (`path`). */
 const SHELL = (locale: Locale, title: string, body: string, home: string, path: string, css: string = PUBLIC_TOP_CSS): string =>
   publicFrame({ locale, title: `${title} · Nomi`, mainClass:'legal', body: `${publicTop(locale, home, path)}<article class="legal-copy">${withContents(locale, body)}</article>`, extraCss: css + LEGAL_READING_CSS });
 
 /** A page with at least this many sections opens them with a list of contents. */
 const CONTENTS_FROM = 4;
 
-/**
- * UI correction Block 8 (F42) — every section heading can be linked to, and a long page lists its sections first.
- * The legal text itself is untouched: each `<h2>` is left as written; one with an id of its own is linked to it, any other
- * to an empty mark just before it (`part-N`, the same in every language), and the list, built from those same headings, is placed before the first.
- */
+/** UI correction Block 8 (F42) — every section heading can be linked to, and a long page lists its sections first. */
 function withContents(locale: Locale, body: string): string {
   let n = 0;
   const parts: { id: string; label: string }[] = [];
@@ -90,12 +67,6 @@ const LEGAL_READING_CSS=`
 const withLink = (l: Locale, key: string, param: string, href: string, label: string): string =>
   esc(t(l, key as Parameters<typeof t>[1], { [param]: '\u0000' })).replace('\u0000', `<a href="${esc(href)}">${esc(label)}</a>`);
 
-/**
- * WHO RUNS NOMI, AT THE TOP OF EVERY LEGAL PAGE (the owner's decision at the Phase 4 gate, 2026-10-14). Until the
- * company exists, "we" on these pages names a company that does not, and real buyers' names, numbers and messages
- * pass through Nomi in the pilot: so each page says, first, that a person runs it — named — and that "we" means
- * them; the contact section below carries the address. Absent (`OPERATOR_PERSON` unset), nothing is said here.
- */
 const whoRuns = (l: Locale, person: string | null): string =>
   person ? `<p class="who-runs">${esc(t(l, 'legal.operator.person', { person }))}</p>` : '';
 
@@ -115,13 +86,7 @@ const contact = (l: Locale, email: string | null, business: boolean): string => 
   ${ask}` : '';
 };
 
-/**
- * When the page last changed. Each page keeps its own date: a date that moved
- * with no change to a page would read as a change to it. The privacy and
- * deletion pages changed together until the advisor's history (2026-10-07),
- * which changed the privacy page and the terms and left the deletion page as
- * it was.
- */
+/** When the page last changed. */
 const updated = (l: Locale, key: 'legal.updated' | 'legal.updated.privacy' | 'legal.updated.terms' | 'legal.updated.deletion' | 'legal.updated.refunds' = 'legal.updated'): string =>
   `<p class="updated">${esc(t(l, key))}</p>`;
 
@@ -159,10 +124,8 @@ export type LegalFacts = {
   readonly tiktok?: boolean;
   /** Rule 201 — businesses here can connect their own TikTok Shop: TikTok carries those chats, and is named. */
   readonly tiktokShop?: boolean;
-  /**
-   * MAIL (D18, 2026-10-30) — the dedicated sender (Resend or Postmark) carrying Nomi's own mail here, by name:
-   * named in the "who" list, and in the business section in place of Google. Absent, Google carries it.
-   */
+  /** MAIL (D18, 2026-10-30) — the dedicated sender (Resend or Postmark) carrying Nomi's own mail here, by name:
+   * named in the "who" list, and in the business section in place of Google. Absent, Google carries it. */
   readonly mailSender?: string | null;
   /** D18 (2026-11-06) — Stripe bills the business here: named in the business section, where the card goes. */
   readonly stripe?: boolean;
@@ -170,10 +133,8 @@ export type LegalFacts = {
   readonly webPush?: boolean;
 };
 
-/**
- * 0166 — every part of Nomi that asks a model fails over, not only the replies: while failing over is on, each sentence
- * that names where words go names both companies.
- */
+/** every part of Nomi that asks a model fails over, not only the replies: while failing over is on, each sentence
+ * that names where words go names both companies. */
 const processorsOf = (l: Locale, facts: Pick<LegalFacts, 'processor' | 'fallback'>): string => facts.fallback
   ? t(l, 'legal.privacy.processorOrFallback', { processor: processorLabel(facts.processor, l), fallback: processorLabel(facts.fallback, l), primary: facts.processor.name })
   : processorLabel(facts.processor, l);
@@ -204,13 +165,8 @@ function advisorProviders(l: Locale, facts: Pick<LegalFacts, 'processor' | 'fall
   return said.replace(/\s*[:：]\s*\u0000$/u, l === 'zh' ? '。' : '.').replace('\u0000', '');
 }
 
-/**
- * §9.4 — the cookies, drawn from the registry the code is checked against
- * (thirdParty.ts `COOKIES`), so the page cannot list a cookie the code does not
- * set or miss one it does. Cookies with the same purpose and lifetime share a
- * row, as the three connection cookies do. Each name is its own left-to-right
- * island, so an Arabic row keeps "yf_oauth، yf_meta" in order.
- */
+/** §9.4 — the cookies, drawn from the registry the code is checked against (thirdParty.ts `COOKIES`), so the page
+ * cannot list a cookie the code does not set or miss one it does. */
 function cookieTable(l: Locale): string {
   const rows: { names: string[]; purpose: (typeof COOKIES)[number]['purpose']; life: number }[] = [];
   for (const c of COOKIES) {
@@ -364,11 +320,7 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
     ${updated(l, 'legal.updated.privacy')}`, home, '/privacy', privacyCss(l));
 }
 
-/**
- * The terms — for the BUSINESS that uses this product, which is who Meta's
- * "Terms of Service URL" is about. The people who write in are covered by the
- * privacy page, and the first paragraph says so.
- */
+/** The terms — for the BUSINESS that uses this product, which is who Meta's "Terms of Service URL" is about. */
 export function renderLegalTerms(l: Locale, email: string | null, home = '/site', person: string | null = null): string {
   const k = (key: string) => esc(t(l, key as Parameters<typeof t>[1]));
   const list = (keys: readonly string[]) => `<ul>${keys.map((x) => `<li>${k(x)}</li>`).join('')}</ul>`;
@@ -424,31 +376,7 @@ export function renderRefunds(l: Locale, email: string | null, facts: { readonly
     ${updated(l, 'legal.updated.refunds')}`, home, '/refunds');
 }
 
-/**
- * CC-02a — what actually happens when a buyer asks, and nothing more.
- *
- * The page used to promise that "a person at the business" removes the
- * records by hand within 30 days and tells the buyer "on the same channel".
- * None of it was true: the business could not record the request, nothing
- * counted the days, and nothing told anyone. Every sentence here now names a
- * step the product or its operator performs:
- *
- *   HOW (0126, the owner's direction of 2026-10-04) — the customer asks the
- *   business, from the account they wrote from (or writes to the legal
- *   address, and the operator passes it on); the business deletes their data
- *   in Nomi, at once and for good (`erase_customer`); nothing writes to the
- *   customer by itself, and the page says so. There is NO FORM here, and the
- *   page says why: only the business knows which conversation is the
- *   asker's, and a form anyone could fill in could erase someone else.
- *   Closing a workspace erases everything in it (`close_workspace`).
- *
- *   WHAT IS DELETED and WHAT IS KEPT — the operator's contract, item by item,
- *   including the copies no deletion inside Nomi reaches (Meta's, the
- *   business's own mailbox, the service's backups).
- *
- * tests/parity/deletion-page.test.ts holds every one of these in all three
- * languages, and holds the old promises out.
- */
+/** CC-02a — what actually happens when a buyer asks, and nothing more. */
 /** What the deletion page names by its configured name; a page drawn without them names the defaults. */
 type DeletionFacts = Pick<LegalFacts, 'processor' | 'fallback' | 'hosting' | 'transcriber'>;
 const DEFAULT_DELETION_FACTS: DeletionFacts = { processor: DEFAULT_PROCESSOR, hosting: HOSTING, transcriber: null };

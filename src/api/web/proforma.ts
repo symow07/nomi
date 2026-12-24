@@ -62,10 +62,8 @@ export type ProformaView = {
   readonly paymentTerms: string;
 };
 
-/**
- * The token to its page, or null — for every failure alike (unknown, turned off, the customer erased, the order no
- * longer carrying what a proforma needs), so the route's 404 tells a stranger nothing.
- */
+/** The token to its page, or null — for every failure alike (unknown, turned off, the customer erased, the order no
+ * longer carrying what a proforma needs), so the route's 404 tells a stranger nothing. */
 export async function loadProformaPage(db: Db, token: string): Promise<ProformaView | null> {
   const r = await resolveProforma(db, token);
   if (!r) return null;
@@ -102,11 +100,9 @@ export async function loadProformaPage(db: Db, token: string): Promise<ProformaV
   };
 }
 
-/**
- * The document. Standalone like the price page: no nav, no session, no way into the app, nothing of Nomi's — it is
- * the seller's paper. Its rules travel inside it (`publicFrame`: everything inside the page, nothing to fetch), and it
- * prints as a plain A4 sheet.
- */
+/** The document. Standalone like the price page: no nav, no session, no way into the app, nothing of Nomi's — it is
+ * the seller's paper. Its rules travel inside it (`publicFrame`: everything inside the page, nothing to fetch),
+ * and it prints as a plain A4 sheet. */
 export function renderProformaPage(v: ProformaView): string {
   return withZone(v.zone, () => {
     const l = v.locale;
@@ -183,11 +179,7 @@ export function renderProformaPage(v: ProformaView): string {
   });
 }
 
-/**
- * The document's own rules; the tokens and base rules are the public frame's (UI correction Block 8). Ink on the sheet,
- * nothing of the brand. The seller's name is in the frame's one sans: the serif is kept for a legal document's title
- * alone, and this is the seller's paper, not a policy of Nomi's to read.
- */
+/** The document's own rules; the tokens and base rules are the public frame's (UI correction Block 8). */
 const PROFORMA_CSS = `
   main.pi { max-width:var(--measure-column); padding:var(--space-32) var(--space-16) var(--space-48); }
   .pi-sheet { max-width:var(--measure-column); margin:0 auto; background:var(--color-surface); border:1px solid var(--color-border);

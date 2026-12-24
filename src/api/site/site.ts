@@ -53,10 +53,7 @@ export const SITE_HOSTS_SHAPE = (v: string): boolean =>
 export const hostOf = (header: string | string[] | undefined): string =>
   String(Array.isArray(header) ? header[0] : header ?? '').trim().toLowerCase().replace(/:\d+$/, '');
 
-/**
- * The site hosts in force: the configured ones, minus the app's own host. If
- * both named the same host, `/app` there would redirect to itself forever.
- */
+/** The site hosts in force: the configured ones, minus the app's own host. */
 export function siteHostsInForce(hosts: readonly string[], publicBaseUrl: string | null | undefined): ReadonlySet<string> {
   let app: string | null = null;
   try { app = publicBaseUrl ? new URL(publicBaseUrl).hostname.toLowerCase() : null; } catch { app = null; }
@@ -67,10 +64,7 @@ export function siteHostsInForce(hosts: readonly string[], publicBaseUrl: string
 const APP_PATH = /^\/(app|login|signup|verify)(?=[/?#]|$)/;
 export const isAppPath = (url: string): boolean => APP_PATH.test(url);
 
-/**
- * Where an app address asked of the site host goes: the same path and query on
- * `PUBLIC_BASE_URL`. Null when there is no base to send it to.
- */
+/** Where an app address asked of the site host goes: the same path and query on `PUBLIC_BASE_URL`. */
 export function appAddress(publicBaseUrl: string | null | undefined, url: string): string | null {
   if (!publicBaseUrl) return null;
   return `${publicBaseUrl.replace(/\/+$/, '')}${url}`;
@@ -94,8 +88,7 @@ export type SiteInput = {
   readonly noindex: boolean;
   /** The plan on offer, as the operator defined it from Stripe, with the trial and the card rule. Null: no price. */
   readonly pricing?: SitePricing | null;
-  /** The price's figures are shown (rule 188). Absent or false, Nomi is not open yet: no amount anywhere, "Coming
-   * soon" where the figure stands. The owner turns it on the day Nomi opens for business. */
+  /** The price's figures are shown (rule 188). */
   readonly priceShown?: boolean;
 };
 
@@ -134,9 +127,7 @@ export function renderSite(v: SiteInput): string {
   });
 }
 
-/** The one writer of a site page: everything inside it but the three font files and the one deferred script. `script`
- * (the site's own, `siteScript.ts`) is for the pages that play; the request pages, which hold a form and nothing that
- * moves, leave it out. */
+/** The one writer of a site page: everything inside it but the three font files and the one deferred script. */
 export function siteDocument(d: { readonly title: string; readonly description?: string; readonly noindex: boolean; readonly css: string; readonly body: string; readonly script?: boolean }): string {
   return `<!doctype html>
 <html lang="en" dir="ltr"><head><meta charset="utf-8">
@@ -152,11 +143,8 @@ ${d.script === false ? '' : `<script src="${SITE_JS}" defer></script>\n`}</head>
 /** The field's grain: an SVG noise, as base64 (a percent-encoded URI would put "%" in the page). */
 const GRAIN = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><rect width="220" height="220" filter="url(#n)"/></svg>`).toString('base64')}`;
 
-/**
- * The site's rules (V8's theme, kept: the seal's magentas, paper and blush, Newsreader and Inter (rule 184), five text
- * sizes — 14, 16, 18, 22, 28 — and the display sizes of the headings and the price). No "%" anywhere on the page:
- * proportions are container units (cqw), lengths or fractions.
- */
+/** The site's rules (V8's theme, kept: the seal's magentas, paper and blush, Newsreader and Inter (rule 184), five
+ * text sizes — 14, 16, 18, 22, 28 — and the display sizes of the headings and the price). */
 export const SITE_CSS = `
 :root{
  --m:#9A0F5E;

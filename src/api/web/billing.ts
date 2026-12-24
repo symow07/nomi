@@ -11,12 +11,9 @@ import type { BillingHold, BillingState, Plan } from '../../db/billing.js';
 import type { OwnKeyState } from '../../db/modelKeys.js';
 import { GRACE_MS } from '../../llm/ownKey.js';
 
-/**
- * BILL (0117) — the Billing page: where the workspace stands, the plans on
- * offer, the month's customers against the plan, and the doors to Stripe —
- * saving a card (nothing charged) and Stripe's own page for the card and the
- * invoices. Owner-only: money is the owner's (rule 11).
- */
+/** BILL (0117) — the Billing page: where the workspace stands, the plans on offer, the month's customers against
+ * the plan, and the doors to Stripe — saving a card (nothing charged) and Stripe's own page for the card and the
+ * invoices. */
 export type BillingView = {
   /** The installation has a payment provider (STRIPE_*). */
   readonly configured: boolean;
@@ -46,10 +43,9 @@ export type BillingView = {
 export const OWN_KEY_ACTION = '/app/settings/billing/own-key';
 export const OWN_KEY_REMOVE_ACTION = '/app/settings/billing/own-key/remove';
 
-/**
- * Rule 192 (0285) — "Your own OpenAI or Anthropic account": what it is for in one line, the key as it stands (its last
- * four characters only, and whether it fails), then the form that checks and saves one, and the way back to Nomi's.
- */
+/** Rule 192 (0285) — "Your own OpenAI or Anthropic account": what it is for in one line, the key as it stands (its
+ * last four characters only, and whether it fails), then the form that checks and saves one, and the way back to
+ * Nomi's. */
 export function ownKeySection(v: BillingView, locale: Locale): string {
   if (!v.ownKeyOffered) return '';
   const k = v.ownKey ?? null;
@@ -108,9 +104,8 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   const date = (d: Date | null) => (d ? show.date(locale, d) : '—');
   const plan = v.plan ?? v.plans.find((p) => p.id === s.planId) ?? null;
   const price = (p: Plan) => t(locale, `billing.price.${p.period}` as MessageKey, { price: priceText(locale, p.amountMinor, p.currency) });
-  // Phase 6 — back from Stripe with a card: while Stripe has not confirmed it,
-  // the page says so as work in progress, and its script draws the answer in
-  // (live.ts `billingWatch`); once it has, the status line says it and this goes.
+  // back from Stripe with a card: while Stripe has not confirmed it, the page says so as work in progress, and its
+  // script draws the answer in (live.ts `billingWatch`); once it has, the status line says it and this goes.
   const returned = v.returned === 'saved' ? (s.cardSavedAt ? '' : atWork(t(locale, 'billing.returned.saved')))
     : v.returned ? `<p class="muted" role="status">${esc(t(locale, `billing.returned.${v.returned}` as MessageKey))}</p>` : '';
 
@@ -122,10 +117,8 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
     : s.status === 'active' ? `<p>${esc(t(locale, 'billing.status.active', { date: date(s.currentPeriodEnd), plan: plan?.name ?? '—' }))}</p>`
     : s.cardSavedAt ? `<p>${esc(t(locale, 'billing.status.cardSaved', { plan: plan?.name ?? '—' }))}</p>`
     : `<p>${esc(t(locale, 'billing.status.none'))}</p>`;
-  // 4.1 — the trial as it stands (N days, or on request), the card asked first, and what the trial's end does: said
-  // from the rows (`trial_days_for`, `billing_card_needed()`), never a figure typed here. Not once it is over.
-  // J3 (0263) — the trial's clock starts when a channel can reach customers: while every channel connected waits on
-  // Meta it has not started, said so; once it has, the day it ends, from the rows (`trial_clock_at` + the days).
+  // the trial as it stands (N days, or on request), the card asked first, and what the trial's end does: said from
+  // the rows (`trial_days_for`, `billing_card_needed()`), never a figure typed here.
   const trial = s.status !== 'none' || trialOver || s.trialStartedAt ? ''
     : s.waitsOnMeta ? `<p class="muted">${esc(t(locale, 'j3.trial.waitsMeta'))}</p>`
     : s.trialDays && s.firstChannelAt ? `<p>${esc(t(locale, 'j3.trial.endsOn', { date: date(new Date(s.firstChannelAt.getTime() + s.trialDays * 86_400_000)) }))}</p>`

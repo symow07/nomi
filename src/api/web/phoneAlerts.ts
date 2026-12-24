@@ -35,19 +35,6 @@ export type PhoneAlertsView = {
   readonly ways?: AlertWaysView | null;
 };
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 8 — this person's way out of Nomi, as
- * Notifications draws it: what they chose (null: the default), who they are,
- * where an e-mail would go, and where WhatsApp stands for them:
- *   open      reachable (an alert number on a live channel) and Meta approved
- *             Nomi: WhatsApp may be chosen, and is the default;
- *   early     reachable, not yet approved: it may be chosen (the pilot heard
- *             of hand-overs this way before this page), with one honest line —
- *             a message more than a day after the owner's last one to the
- *             business may not arrive, and e-mail then carries it;
- *   number    not reachable: no alert number, or no live channel;
- *   owner     a colleague: the alert number is the owner's.
- */
 export type AlertWaysView = {
   readonly choice: AlertChannel | null;
   readonly isOwner: boolean;
@@ -81,13 +68,7 @@ export async function loadAlertWays(db: Db, businessIdRaw: string, sessionPerson
   });
 }
 
-/**
- * Save the way chosen on Notifications. Refused (null, nothing written) when
- * it is not a way, or not one this person can take now: WhatsApp only for the
- * owner, with an alert number on a live channel (approval or not); Browser only
- * where this installation sends phone alerts. The owner choosing the default
- * stores "the default" (`storedAlertChoice`).
- */
+/** Save the way chosen on Notifications. */
 export async function chooseAlertWay(
   db: Db, businessIdRaw: string, sessionPersonId: string, raw: unknown, o: { readonly approved: boolean; readonly pushOn: boolean },
 ): Promise<AlertChannel | null> {
@@ -152,11 +133,8 @@ const waysOpen = (w: AlertWaysView, v: Pick<PhoneAlertsView, 'publicKey' | 'phon
 /** The way wanted: the choice, or the owner's default; a colleague who chose nothing wants none. */
 const wantedWay = (w: AlertWaysView): AlertChannel | null => w.choice ?? (w.isOwner ? defaultAlertChannel(w.whatsapp === 'open') : null);
 
-/**
- * The way a notification would take to this person now — the one the sender
- * takes (`reachPeople` asks `alertChannelFor` the same) — and the one the page
- * ticks and Setup's row names. Null: nothing reaches them.
- */
+/** The way a notification would take to this person now — the one the sender takes (`reachPeople` asks
+ * `alertChannelFor` the same) — and the one the page ticks and Setup's row names. */
 export function alertWayNow(w: AlertWaysView, v: Pick<PhoneAlertsView, 'publicKey' | 'phones'>): AlertChannel | null {
   const wanted = wantedWay(w);
   return wanted ? alertChannelFor(wanted, waysOpen(w, v)) : null;
@@ -231,19 +209,10 @@ const wayToChoose = (w: AlertWaysView, v: PhoneAlertsView): boolean => {
   return choosable.length > 1 || (choosable.length === 1 && alertWayNow(w, v) !== choosable[0]);
 };
 
-/**
- * The Notifications page (it was "Alerts on your phone", G5b): what reaches
- * anyone outside Nomi — the two things, said plainly — how it reaches this
- * person, and the phones and computers that turned notifications on.
- * Phase 9 of the warmth run: one name for one thing (w4-settings-a-06), the
- * e-mails that come whatever the way (w4-settings-a-05), and where phone
- * notifications are not offered here, the way's own line says so and no
- * empty section repeats it (w4-settings-a-08).
- */
-/**
- * Phase 2a (0150) — the owner's morning summary: one switch and the quiet hours, in the business's own zone. The
- * summary goes the way chosen above; this says only whether, and when not.
- */
+/** The Notifications page (it was "Alerts on your phone", G5b): what reaches anyone outside Nomi — the two things,
+ * said plainly — how it reaches this person, and the phones and computers that turned notifications on. */
+/** Phase 2a (0150) — the owner's morning summary: one switch and the quiet hours, in the business's own zone. The
+ * summary goes the way chosen above; this says only whether, and when not. */
 function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | undefined, reaches = true): string {
   // Jury fix S4 (2026-12-04): a summary that cannot be delivered is never shown ticked; the row says why.
   const on = reaches && (kept?.morningOn ?? m.on);
@@ -253,7 +222,6 @@ function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | un
       <option value=""${value === '' ? ' selected' : ''}>${esc(t(locale, 'alerts.morning.none'))}</option>${Array.from({ length: 24 }, (_, h) =>
       `<option value="${h}"${value === String(h) ? ' selected' : ''}>${esc(show.isolate(locale, `${String(h).padStart(2, '0')}:00`))}</option>`).join('')}</select>`;
   // `morning` tells the page's one Save that these fields were on the form (an unticked box sends nothing).
-  // UI Block 7 (F37) — From and Until side by side, each label over its own control.
   return `<input type="hidden" name="morning" value="1" />${setSection({ id: 'morning', title: t(locale, 'alerts.morning.title'), help: t(locale, 'alerts.morning.lede'), rows: [
     setRow(locale, { label: t(locale, 'alerts.morning.on'), forId: 'morning-on', ...(reaches ? {} : { desc: t(locale, 'alerts.cannotDeliver') }),
       control: `<input id="morning-on" type="checkbox" name="on" value="1"${on ? ' checked' : ''}${reaches ? '' : ' disabled'} />` }),
@@ -266,10 +234,8 @@ function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | un
   ] })}`;
 }
 
-/**
- * Rule 104 — what was sent when the page's one Save was refused: everything typed is drawn again, and each refusal
- * is said under its own field (the quiet hours here; the number, in the section the route draws).
- */
+/** what was sent when the page's one Save was refused: everything typed is drawn again, and each refusal is said
+ * under its own field (the quiet hours here; the number, in the section the route draws). */
 export type AlertsKept = {
   readonly channel?: string; readonly morningOn?: boolean; readonly quietFrom?: string; readonly quietUntil?: string;
   readonly quietBad?: boolean;
@@ -311,8 +277,7 @@ export function renderPhoneAlerts(
   const ways = v.ways ? waysSection(v.ways, v, locale) : '';
   const keptWay = o.kept?.channel && /^[a-z]+$/.test(o.kept.channel) ? o.kept.channel : null;
   const waysDrawn = keptWay ? ways.replace(/ checked/g, '').replace(`value="${keptWay}"`, `value="${keptWay}" checked`) : ways;
-  // Rule 104 — ONE Save for the way, the morning summary with its quiet hours, and the notification number. It is
-  // drawn only where there is something to save: a colleague with one way open, already in use, has no field here.
+  // ONE Save for the way, the morning summary with its quiet hours, and the notification number.
   const fields = `${waysDrawn}
     <p class="ways-sub ways-after">${esc(t(locale, 'alerts.rest'))}</p>
     ${also}

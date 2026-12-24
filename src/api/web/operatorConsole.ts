@@ -223,10 +223,8 @@ export const outcomeNotice = (outcome: string | null): { text: string; tone?: 'w
   return good.includes(outcome) ? { text } : { text, tone: 'warn' };
 };
 
-/**
- * The one script in the console (0288): the passkey ceremonies, which only a browser can run. Same-origin JSON posts;
- * the server checks every answer (src/security/passkey.ts) and decides where to go.
- */
+/** The one script in the console (0288): the passkey ceremonies, which only a browser can run. Same-origin JSON
+ * posts; the server checks every answer (src/security/passkey.ts) and decides where to go. */
 const PASSKEY_SCRIPT = `<script>(()=>{
 const b64=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
 const unb=(s)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),(c)=>c.charCodeAt(0));

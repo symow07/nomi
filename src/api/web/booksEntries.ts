@@ -116,20 +116,15 @@ export const ENTRY_FORM_LINES = 8;
 export const ENTRY_CUSTOM = 'cf_entry_';
 export const lineCustom = (i: number): string => `cf_line${i}_`;
 
-/**
- * 0216 (a) — how many line rows a form draws: its own number, or a draft's lines and two more (a draft made from an
- * order or a workbook may have more than the form's eight). The handler reads the same number of rows back.
- */
+/** 0216 (a) — how many line rows a form draws: its own number, or a draft's lines and two more (a draft made from
+ * an order or a workbook may have more than the form's eight). */
 export const formLines = (values: Readonly<Record<string, string>>, base: number, key: string): number => {
   let last = -1;
   for (const k of Object.keys(values)) { const m = new RegExp(`^${key}(\\d{1,3})$`).exec(k); if (m && values[k]) last = Math.max(last, Number(m[1])); }
   return Math.min(200, Math.max(base, last + 3));
 };
 
-/**
- * A new entry by hand: up to eight lines; empty ones are left out. Saved as a DRAFT, posted from its own page.
- * 0216 (a) — `editing`, a draft's id: the same form, filled with the draft, saving over it.
- */
+/** A new entry by hand: up to eight lines; empty ones are left out. */
 export function renderNewEntry(locale: Locale, c: EntryChoices, values: Readonly<Record<string, string>>, problems: readonly string[], today: string,
   editing: string | null = null, opts:{readonly returnHref?:string}={}): string {
   const returnHref=safeBooksReturn(opts.returnHref);
@@ -147,9 +142,7 @@ export function renderNewEntry(locale: Locale, c: EntryChoices, values: Readonly
       <td class="el-label" data-label="${esc(t(locale, 'books.entry.lineLabel'))}"><input name="label${i}" value="${v(`label${i}`)}" aria-label="${esc(t(locale, 'books.entry.lineLabel'))} ${i + 1}" /></td>
       <td class="el-fx" data-label="${esc(t(locale, 'books.entry.fx'))}"><label class="el-fx-hit"><input type="checkbox" name="fx${i}" value="1"${values[`fx${i}`] ? ' checked' : ''} aria-label="${esc(t(locale, 'books.entry.fx'))} ${i + 1}" /></label></td>
       ${customInputs(locale, c.fields ?? [], 'line', lineCustom(i), values, { bare: true, n: i + 1 })}</tr>`;
-  // F22 (UI correction, Block 5; F21's remainder) — eight full lines made the phone form 4,839 px. The lines up to the
-  // last one holding anything (at least two: an entry needs two) are open; the empty ones after it sit behind one
-  // disclosure, inside the same form, with the same names: a closed disclosure's fields are still sent.
+  // F22 (UI correction, Block 5; F21's remainder) — eight full lines made the phone form 4,839 px.
   const count = formLines(values, ENTRY_FORM_LINES, 'account');
   const filled = (i: number) => Object.keys(values).some((k) => values[k] !== '' && values[k] !== undefined && (k.startsWith(lineCustom(i))
     || ['account', 'party', 'tax', 'debit', 'credit', 'label', 'fx'].some((f) => k === `${f}${i}`)));
@@ -179,10 +172,8 @@ export function renderNewEntry(locale: Locale, c: EntryChoices, values: Readonly
     <p class="caption muted">${esc(t(locale, 'books.entry.draftNote'))}</p>`;
 }
 
-/**
- * C1 (0183) — Nomi's confirmed orders not in the books yet, each with a draft to make; and the owner's choice of the
- * accounts every drafted entry uses (sales journal, receivable, sales; the exchange loss and gain of 0182).
- */
+/** C1 (0183) — Nomi's confirmed orders not in the books yet, each with a draft to make; and the owner's choice of
+ * the accounts every drafted entry uses (sales journal, receivable, sales; the exchange loss and gain of 0182). */
 export function renderBooksOrders(locale: Locale, orders: readonly OrderToEnter[], accountsSet: boolean, c: Pick<EntryChoices, 'parties' | 'taxCodes'>): string {
   const ready = accountsSet && c.parties.length > 0;
   const choose = (o: OrderToEnter) => `<form method="post" action="/app/books/orders/${esc(o.id)}/draft" class="pform">

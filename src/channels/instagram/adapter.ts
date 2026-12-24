@@ -16,12 +16,9 @@ import { parseMetaMessaging, metaMessagingSender, metaImageSender, metaAudioSend
  * before any of this code is reached.
  */
 export function instagramAdapter(cfg: {
-  /**
-   * The Facebook Page the Instagram account is connected to. A reply is posted
-   * to `/{page}/messages` with the Page token and Meta routes it to Instagram
-   * by the buyer's scoped id. Posting to the Instagram account's own id on
-   * graph.facebook.com is refused with a 400 — found on the first live reply.
-   */
+  /** The Facebook Page the Instagram account is connected to. A reply is posted to `/{page}/messages` with
+   * the Page token and Meta routes it to Instagram by the buyer's scoped id. Posting to the Instagram
+   * account's own id on graph.facebook.com is refused with a 400 — found on the first live reply. */
   readonly pageId: string;
   /** Only connected-account composition supplies the private-comment endpoint. */
   readonly igAccountId?: string;

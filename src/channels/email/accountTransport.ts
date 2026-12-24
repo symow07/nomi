@@ -130,8 +130,7 @@ export function accountMailTransport(deps: {
         if (typeof token !== 'string') return token;
         const r = await send(token, { ...message, from: deps.system?.from ?? account.address });
         if (!('unauthorized' in r)) return r;
-        // A 401 with a token we believed fresh: refresh once and try again. A
-        // second 401 means the grant itself no longer lets us send.
+        // A 401 with a token we believed fresh: refresh once and try again.
         cache.delete(account.id);
       }
       await markDead('refused');

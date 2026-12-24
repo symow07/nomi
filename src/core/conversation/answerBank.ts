@@ -1,17 +1,3 @@
-/**
- * Rule 153 (0272) — THE ANSWER BANK: what makes a written reply worth keeping, and when a kept one answers again.
- *
- * The owner, 2026-12-09: every reply the model writes is kept, said again when the same question comes back, and
- * still said when every model provider is down. Pure: the rules only. The table and its one reading of "close
- * enough" are in migrations/0272_answer_bank.sql; the turn that uses them is src/pipeline/turn.ts.
- *
- * Everything is kept (the owner, 20:15 UTC: "Nomi learns from everything"); what may be SAID AGAIN is decided twice.
- * Here, by the words: nothing that can carry one customer's details to another (`sayableToOthers`), and the reasons
- * a turn gives (a customer's own order, a procedure step, several products). In the database, by what happened next:
- * only an answer that went out alone and was not corrected within a day, one the owner sent or rewrote, or one the
- * owner typed, is ever said again.
- */
-
 /** The closest words a kept question may have and still answer this one alone (trigram similarity, 0 to 1). */
 export const BANK_WORDS_MIN = 0.8;
 /** The closest meaning a kept question may have (cosine of the two meanings), with the same words test after it. */
@@ -20,10 +6,7 @@ export const BANK_MEANING_MIN = 0.9;
 export const BANK_ANSWER_MIN = 2;
 export const BANK_ANSWER_MAX = 1200;
 
-/**
- * A question as the bank compares it: one form of each letter, lower case, words only, one space between them.
- * Letters and digits of every script are kept; everything else is a space.
- */
+/** A question as the bank compares it: one form of each letter, lower case, words only, one space between them. */
 export function questionKey(text: string): string {
   return text.normalize('NFKC').toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -68,10 +51,9 @@ export function askedTheSame(asked: string, kept: string, answer: string): boole
   return true;
 }
 
-/**
- * May these words be said to someone else? Never one with an e-mail address, a link, a run of six digits or more (a
- * phone, an order, a tracking number), the first name of the customer it was written to, or a length no answer has.
- */
+/** May these words be said to someone else? Never one with an e-mail address, a link, a run of six digits or more
+ * (a phone, an order, a tracking number), the first name of the customer it was written to, or a length no answer
+ * has. */
 export function sayableToOthers(answer: string, customerName: string | null): boolean {
   const t = answer.trim();
   if (t.length < BANK_ANSWER_MIN || t.length > BANK_ANSWER_MAX) return false;

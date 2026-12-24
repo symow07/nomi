@@ -13,11 +13,8 @@ import {
   type PickOption,
 } from './settingsPage.js';
 
-/**
- * THE SETTINGS OVERHAUL (rule 104) — the BOOKS pages that were rebuilt on the one template: Accounts (and the chart it
- * opens), Starting balances, Invoices. Only where controls are drawn changed: every form posts what it posted, to a
- * route that calls the save function it called.
- */
+/** THE SETTINGS OVERHAUL (rule 104) — the BOOKS pages that were rebuilt on the one template: Accounts (and the
+ * chart it opens), Starting balances, Invoices. */
 
 type Row = { readonly id: string; readonly code: string; readonly name: string };
 export type MoneyChoice = Row & { readonly marked: boolean; readonly byRule: boolean };
@@ -45,13 +42,6 @@ const fieldErr = (id: string, text: string | undefined): string | undefined =>
   text ? `<span class="fielderr" role="alert" id="${esc(id)}">${esc(text)}</span>` : undefined;
 const invalid = (id: string, text: string | undefined): string => text ? ` aria-invalid="true" aria-describedby="${esc(id)}"` : '';
 
-/**
- * ACCOUNTS. Three subjects, in the order they are needed: the chart itself (its state, the action that loads it, a
- * door to see it), the accounts that hold money (a short list: each row acts at once), and LAST the accounts Nomi
- * posts to, whose fields the page's ONE Save sends, so the Save ends the page (rule 104). An account counted by its
- * name says so on a line of its own under the name, on every row and at every width. The chart is written ONCE, as the list the four search fields complete from: the page
- * used to write it four times as dropdowns and once more as 210 tick boxes.
- */
 export function renderBooksAccountsPage(locale: Locale, o: {
   readonly accounts: readonly Row[]; readonly journals: readonly Row[]; readonly chosen: BooksAccounts;
   readonly money: readonly MoneyChoice[]; readonly cgnc: boolean; readonly draft?: AccountsDraft | null;
@@ -134,10 +124,8 @@ function nextYear(endsOn: string): { starts: string; ends: string } {
  * the fiscal years (a list, and "Open this fiscal year"), and, for a Moroccan workspace, how its books are best
  * started: one line each on the page, the long form in the page's help (`help.g.booksStart`).
  */
-/**
- * Jury fix I7 (BOOKS-12, 0269; rule 144) — the balances themselves: each bank and cash account, what customers owed,
- * what was owed, and the rest to the owner's own money, posted once as the opening entry. Or "started with nothing".
- */
+/** Jury fix I7 (BOOKS-12, 0269; rule 144) — the balances themselves: each bank and cash account, what customers
+ * owed, what was owed, and the rest to the owner's own money, posted once as the opening entry. */
 function renderBalancesForm(locale: Locale, sb: StartingBalances): string {
   const title = t(locale, 'booksStart.title', { day: sb.day ? dayOf(locale, sb.day) : '' });
   if (sb.posted) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.posted', { key: sb.posted.key }), door: { href: `/app/books/advanced/entries/${sb.posted.id}`, label: sb.posted.key } }) });
@@ -197,11 +185,7 @@ export function renderStartingBalances(locale: Locale, viewer: Who, v: Pick<Clos
   return pageHead(t(locale, 'booksArea.opening'), t(locale, 'setBooks.start.lede')) + start + balances + years + morocco;
 }
 
-/**
- * INVOICES (0226): the workspace's one switch, the owner's alone. Off: nothing is sent and the order-confirmed reply
- * promises no invoice; that line is on the page, beside the switch. How an invoice goes and when it is reminded are one
- * line each; their long form is in the page's help (`help.g.booksInvoices`).
- */
+/** INVOICES (0226): the workspace's one switch, the owner's alone. */
 export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoiceSending.js').InvoiceSettings, mayChange: boolean, problem?: string, logo: string | null = null): string {
   const on = v.on;
   const lines = setNotice({ text: t(locale, on ? 'invoice.settings.stateOn' : 'invoice.settings.stateOff'), id: 'invoices-state' })
@@ -237,11 +221,8 @@ export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoic
   ] }) + saveActs(locale));
 }
 
-/**
- * COUNTRY AND TAX, its second subject: the business's legal details (kept on the business profile, linked by name),
- * and the dates the owner confirmed for a connected source's taxes. `forms` is the existing confirmation form, one
- * per source that has confirmed dates.
- */
+/** COUNTRY AND TAX, its second subject: the business's legal details (kept on the business profile, linked by
+ * name), and the dates the owner confirmed for a connected source's taxes. */
 export function renderTaxSection(locale: Locale, forms: string): string {
   return setSection({ id: 'tax', title: t(locale, 'booksArea.taxDates'), help: t(locale, 'setBooks.tax.help'), rows:
     setNotice({ text: t(locale, 'setBooks.tax.details'), door: { href: '/app/settings/business/profile/details#identifiers', label: t(locale, 'setBooks.tax.detailsDoor') } })

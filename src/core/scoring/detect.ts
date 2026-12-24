@@ -6,11 +6,7 @@ import { asksForDeletion, normalizeForDeletion } from '../safety/deletion.js';
 import { asksToStop, namesAPerson, namesTheMachine } from '../safety/optOut.js';
 import { fromInteger } from '../types/decimal.js';
 
-/**
- * Deterministic signal detection from the message text and analysis.
- * Ported from the n8n Escalation Score Calculator; the request for a person
- * has since been rebuilt in two layers (below).
- */
+/** Deterministic signal detection from the message text and analysis. */
 
 /**
  * ── "WANTS A PERSON", IN TWO LAYERS (the owner's direction, 2026-09-28) ─────
@@ -61,12 +57,8 @@ const readable = (text: string): string =>
 /** Arabic letters, for word edges: `\b` knows only ASCII. */
 const AR = String.raw`\u0621-\u064A\u066E-\u06D3`;
 
-/**
- * A pattern that fires wherever it matches — unless the words right after the
- * person it matched put that person on the buyer's own side: "someone in my
- * team", "a person at our office", «شخص في شركتي». Those are the buyer's
- * business, and layer 2's to read.
- */
+/** A pattern that fires wherever it matches — unless the words right after the person it matched put that person on
+ * the buyer's own side: "someone in my team", "a person at our office", «شخص في شركتي». */
 type Framed = { readonly re: RegExp; readonly own: RegExp | null };
 
 const firesIn = (t: string, { re, own }: Framed): boolean => {
@@ -80,10 +72,8 @@ const firesIn = (t: string, { re, own }: Framed): boolean => {
 
 // ── English ──────────────────────────────────────────────────────────────────
 const EN_TALK = String.raw`(?:speak|talk|chat)\s+(?:to|with)`;
-/**
- * "human" as a person, never as a product: it must end the phrase or be
- * followed by a word that cannot make it "human hair".
- */
+/** "human" as a person, never as a product: it must end the phrase or be followed by a word that cannot make it
+ * "human hair". */
 const EN_HUMAN = String.raw`human(?:\s+being)?(?=\s*(?:$|[.!?,;:)]|(?:please|pls|plz|now|asap|not|instead|who|that|to|and|or|for|here|there|agent|on|at|about|in|from|with|i|we|if|so|because|thanks|thank)\b))`;
 /** Who it is when it can only be the seller's: a human, an agent, customer service, "your …". */
 const EN_THEIRS = String.raw`(?:(?:a|an|the|some|any)\s+)?(?:(?:real|actual|live)\s+)?(?:person|${EN_HUMAN}|agent|representative|rep|operator|salesperson|sales\s+(?:person|rep|representative|agent)|customer\s+(?:service|support|care)(?:\s+(?:agent|representative|rep|person|team))?)`
@@ -180,11 +170,8 @@ const namesSellersManager = (t: string): boolean =>
   || SELLERS_IN_CHARGE.test(t.replace(THEIR_OWN_IN_CHARGE, ' '));
 
 // ── Chinese ──────────────────────────────────────────────────────────────────
-/**
- * Where the word ends: anything that is not a Chinese character (punctuation,
- * full-width or not, a space, an emoji), or a particle or thanks. Another
- * character would make a compound: 人工成本 is labour cost, 人工智能 is AI.
- */
+/** Where the word ends: anything that is not a Chinese character (punctuation, full-width or not, a space, an
+ * emoji), or a particle or thanks. */
 const ZH_STOP = String.raw`(?=$|[^\u4e00-\u9fff]|吧|啊|呀|哦|哈|吗|嗎|嘛|呢|谢|謝|好吗|好嗎|可以|行吗|行嗎)`;
 const ZH_HEAD = String.raw`(?:经理|經理|老板|老闆|负责人|負責人|主管(?!部门|部門|单位|單位)|领导|領導|老总|老總)`;
 /** Not asked for: 不用转人工, 别找真人, 不需要人工客服 — the buyer declining a person. */
@@ -245,8 +232,7 @@ const ZH: readonly Framed[] = [
   { re: new RegExp(String.raw`有(?:没有|沒有)?真人(?=$|[^\u4e00-\u9fff]|吗|嗎|呢|在|可以|能|跟|和|帮|幫|回|说|說|聊)`, 'g'), own: null },
   // 换个人跟我说 / 能换个人吗 — someone else, not this; never 换个人收货 (someone else receives)
   { re: new RegExp(String.raw`(?:换|換)(?:一个|一個|个|個)(?:真人|人)(?:来|來)?(?:(?:跟|和)我)?(?:${ZH_TALK}|(?=$|[^\u4e00-\u9fff]|吗|嗎|吧|呢))`, 'g'), own: null },
-  // 我不想跟机器说话 / 不要机器人回复 — asking for the one thing a machine is not;
-  // never 不要机器做的 (not machine-made)
+  // 我不想跟机器说话 / 不要机器人回复 — asking for the one thing a machine is not; never 不要机器做的 (not machine-made)
   { re: new RegExp(String.raw`(?:不想|不要|不愿意|不願意)(?:(?:跟|和|与|與|同)(?:机器人|機器人|机器|機器|ai|自动回复|自動回覆)|(?:机器人|機器人|ai)(?:${ZH_TALK}|回复|回覆|聊天))`, 'g'), own: null },
 ];
 
@@ -260,25 +246,18 @@ const AR_WANT_ONE = `(?:${AR_WANTS})`;
 /** …before a verb, which more of them take: «اود التحدث», «يمكنني التواصل». */
 const AR_WANT = `(?:${AR_WANTS}|ابغا|عايزه|عاوزه|حابب|حابه|اود|نود|يمكنني|اقدر|نقدر|ارجو|نرجو|اطلب|نطلب)`;
 const AR_TALK = String.raw`(?:التحدث|التكلم|الحديث|الكلام|التواصل|الاتصال|اتحدث|اتكلم|اكلم|احكي|اتواصل|اتصل|نتحدث|نتكلم|نكلم|نحكي|نتواصل)`;
-/**
- * Somebody the buyer asks the seller for — including a manager, «المدير», when
- * it is asked for. «احد» is "someone" only before a verb, «من», or the end:
- * before a noun it is "one of" («التواصل مع احد المصانع», one of the factories).
- */
+/** Somebody the buyer asks the seller for — including a manager, «المدير», when it is asked for. «احد» is "someone"
+ * only before a verb, «من», or the end: before a noun it is "one of" («التواصل مع احد المصانع», one of the
+ * factories). */
 const AR_WHO = String.raw`(?:شخصا?(?:\s+حقيقيا?)?|انسانا?(?:\s+حقيقيا?)?|بشر|موظف[اهة]?|احد\s+(?:الموظفين|موظفيكم)|احدا|حدا|(?:احد|حد)(?=\s*(?:$|[.!?،,؟])|\s+(?:ي[${AR}]+|من\s))|مس[ؤئو]?ول[اهة]?|المس[ؤئو]?ول[هة]?|مدير[اهة]?|المدير[هة]?|مدير(?:ت)?(?:كم|ك)|خدم[هة]\s+العملاء|الدعم(?:\s+الفني)?|ممثلا?(?:\s+(?:عن|ل)?\s*(?:الشرك[هة]|خدم[هة]\s+العملاء))?|صاحب\s+(?:الشرك[هة]|المصنع|المحل)|البائع|بائعا?|(?:قسم\s+)?المبيعات)(?![${AR}])`;
-/**
- * The buyer's own side after the person: «في شركتي», «من فريقنا», «لدينا» — a
- * preposition and a word ending in «ي» (my) or «نا» (our). Wider than it needs
- * to be («في دبي» ends in «ي» too), which only ever sends a message to layer 2.
- */
+/** The buyer's own side after the person: «في شركتي», «من فريقنا», «لدينا» — a preposition and a word ending in «ي»
+ * (my) or «نا» (our). */
 const AR_OWN = new RegExp(String.raw`^(?:\s+[${AR}]+){0,2}?\s+(?:في|من|لدي|عند|داخل|مع)\s+[${AR}]*(?:ي|نا)(?![${AR}])|^\s+(?:لدي|لدينا|عندي|عندنا|تبعي|تبعنا)(?![${AR}])`);
 
 /** Where an Arabic request can begin: the start or a stop, then perhaps "please". */
 const AR_START = String.raw`(?:^|[.!?،,؟؛:]\s*)(?:(?:من\s+فضلك|رجاء|رجاءا|لو\s+سمحت|لو\s+سمحتي|ارجو|نرجو|يرجي)\s+)?`;
-/**
- * What may follow a call to the buyer when it is a request and not a report:
- * «اتصل بي مديري أمس» (my manager called me yesterday) has a subject after it.
- */
+/** What may follow a call to the buyer when it is a request and not a report: «اتصل بي مديري أمس» (my manager
+ * called me yesterday) has a subject after it. */
 const AR_CALL_TAIL = String.raw`(?=\s*(?:$|[.!?،,؟]|من\s+فضلك|رجاء|لو\s+سمحت|الان|الحين|حالا|غدا|بكره|بكرة|بعدين|علي\s+(?:الرقم|رقمي|الواتس|الواتساب|هذا|هاتفي|جوالي)|في\s+اقرب|[0-9٠-٩+]))`;
 
 const AR_FRAMES: readonly Framed[] = [
@@ -405,10 +384,8 @@ const PT: readonly Framed[] = [
 
 const LAYER_ONE: readonly Framed[] = [...EN, ...ZH, ...AR_FRAMES, ...ES, ...FR, ...PT];
 
-/**
- * Layer 1: does the buyer's own text ask, unmistakably, for a person on the
- * seller's side — or name the seller's manager? Raw text in; it normalises.
- */
+/** Layer 1: does the buyer's own text ask, unmistakably, for a person on the seller's side — or name the seller's
+ * manager? */
 export function asksForPerson(text: string): boolean {
   const t = readable(text ?? '');
   if (!t) return false;
@@ -432,34 +409,6 @@ export function personRequestLanguage(text: string): 'en' | 'zh' | 'ar' | 'es' |
   return OPENER_CLAUSES[i]?.[0] ?? null;
 }
 
-/**
- * ── A SHOP'S OPENER (the owner's decision, 2026-09-28) ──────────────────────
- *
- * 客服在吗 — "customer service, are you there?" — is how a Chinese buyer opens
- * a chat with a shop, and 老板在吗, 有人吗, «فيه أحد؟» and "Is anyone there?" are
- * the same greeting: aimed at a shop, not a request for a named human. Handed
- * to a person, a buyer's first message waited for the owner to look up.
- *
- * So the assistant answers it, and the DISCLOSURE carries the weight: the first
- * message sent alone already says what the assistant is and how to reach a
- * person, so nobody is misled. One condition: asked again AFTER the disclosure
- * went out in this conversation, it is a real request and hands off — at
- * layer 1, before any model. A second ask is not an opener.
- *
- *   · Before the disclosure, only a message that is the opener and nothing
- *     else (a greeting, 请问, punctuation around it) sets the model's "wants a
- *     person" aside. With more in it — 客服在吗？这个包多少钱 — the model reads
- *     the rest (prompts/analysis.txt says the opener alone asks for nobody).
- *   · After it, the opener anywhere in the message hands off.
- *   · A plain ask is layer 1's and hands off on the first message, opener or
- *     not: 人工在吗 and 真人在吗 name the human agent, 转人工, "I want a real
- *     person". So does everything on the deletion list.
- *   · 在吗, 亲在吗, "are you there?", «موجود؟» address whoever answers — the
- *     assistant — and ask for nobody: not openers, answered in either state.
- *
- * The corpus holds every opener in both states (tests/person/person-corpus.ts,
- * OPENERS).
- */
 /** A greeting that may stand around an opener: 你好, 请问, "hello there", «السلام عليكم». */
 const OPENER_GREETING = String.raw`(?<![a-z${AR}])(?:你好|您好|哈喽|哈囉|嗨|亲+(?!亲)|親|请问|請問|在吗|在嗎|早上好|下午好|晚上好|(?:hi|hello|hey|hallo)(?:\s+there)?|good\s+(?:morning|afternoon|evening)|excuse\s+me|السلام\s+عليكم(?:\s+ورحم[هة]\s+الله(?:\s+وبركاته)?)?|سلام|مرحبا|اهلا|هلا|مساء\s+الخير|صباح\s+الخير|لو\s+سمحت|من\s+فضلك|hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+d[ií]as|disculpe|perd[oó]n|bonjour|bonsoir|salut|coucou|excusez[-\s]moi|pardon|ol[aá]|oi|bom\s+dia|boa\s+(?:tarde|noite)|com\s+licen[cç]a)(?![a-z${AR}])`;
 /** A clause's end: the end, a stop, or a greeting after it. Never a word: "anyone there knows…". */
@@ -467,7 +416,6 @@ const OPENER_PUNCT = String.raw`[,，、.。!！?？;；:：~～…)）،؟؛]`;
 const OPENER_END = String.raw`(?=\s*(?:$|${OPENER_PUNCT}|${OPENER_GREETING}))`;
 /** A clause's start: the start or a stop, then perhaps greetings — never mid-sentence (没有人在). */
 // «¿» and «¡» open a Spanish question or exclamation: "Hola, ¿hay alguien?".
-// At most eight greetings, twenty marks apart: without a limit a long run of them was read again from every one.
 const OPENER_START = String.raw`(^|${OPENER_PUNCT})(?:[\s,，、!！.。،¿¡]{0,20}${OPENER_GREETING}){0,8}[\s,，、!！.。،¿¡]{0,20}`;
 const ZH_Q = String.raw`(?:吗|嗎|么|麼|嘛|呢|呀|啊)`;
 
@@ -493,11 +441,7 @@ const OPENER_CLAUSES: readonly (readonly ['en' | 'zh' | 'ar' | 'es' | 'fr' | 'pt
 const OPENER_RES: readonly RegExp[] = OPENER_CLAUSES.map(([, c]) => new RegExp(`${OPENER_START}(?:${c})`, 'g'));
 const GREETINGS = new RegExp(OPENER_GREETING, 'g');
 
-/**
- * `only`: the message is a shop's opener and nothing else — greetings and
- * stops around it. `within`: an opener is one of its clauses. Null: there is
- * none. Raw text in; it normalises.
- */
+/** `only`: the message is a shop's opener and nothing else — greetings and stops around it. */
 export function shopOpener(text: string): 'only' | 'within' | null {
   let rest = readable(text ?? '');
   let found = false;

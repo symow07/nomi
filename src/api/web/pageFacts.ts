@@ -108,9 +108,8 @@ export async function startPageFacts(
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { ok: false, reason: 'unreachable' };
   if (!deps.reader) return { ok: false, reason: 'not_configured' };
-  // B19 — the same page sent again while its reading still waits for her ticks is that reading, not a second one:
-  // nothing fetched, no model asked, nothing charged. 0220 — and an address whose newest reading she approved opens
-  // that reading too: reading it again is its own step, with what it uses of the day's allowance shown first.
+  // the same page sent again while its reading still waits for her ticks is that reading, not a second one:
+  // nothing fetched, no model asked, nothing charged.
   const kept = async (source: string) => withTenantTx(db, bid.value, async (tx) => {
     const r = (await sql<{ id: string; decided: boolean }>`
       select id::text as id, decided_at is not null as decided from knowledge_proposals
@@ -122,8 +121,7 @@ export async function startPageFacts(
   let text: string; let source: string; let print: string | null = null;
   if (input.text.trim()) {
     text = pageText(input.text);
-    // B19 — text pasted is known again by its fingerprint (never kept itself): `pasted:` and 16 hex of its SHA-256.
-    // D11 — a document's text the same way, with its name: `file:<16 hex>:<name>`.
+    // text pasted is known again by its fingerprint (never kept itself): `pasted:` and 16 hex of its SHA-256.
     const print = createHash('sha256').update(text).digest('hex').slice(0, 16);
     const named = input.fileName?.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
     source = named ? `${FILE}:${print}:${named}` : `${PASTED}:${print}`;
@@ -312,12 +310,7 @@ export async function confirmPageFacts(
   });
 }
 
-/**
- * The form, on the knowledge page: an address, or the page's text pasted.
- * Phase 6 — a page that came to nothing says why UNDER THE FIELD, on the
- * knowledge page itself, with what was typed still in it; it was a page of its
- * own ("Nothing was read") that lost the address.
- */
+/** The form, on the knowledge page: an address, or the page's text pasted. */
 export type PageFactsKept = { readonly address: string; readonly text: string; readonly reason: PageFactsRefusal };
 export function renderPageFactsForm(locale: Locale, kept: PageFactsKept | null = null, open: readonly OpenProposal[] = []): string {
   const bad = kept ? ' aria-invalid="true" aria-describedby="pf-err" autofocus' : '';
@@ -342,19 +335,14 @@ export function renderPageFactsForm(locale: Locale, kept: PageFactsKept | null =
   </div>`;
 }
 
-/**
- * The proposal: each line with the sentence it came from; none ticked. 0220 — a reading of an address offers "Read
- * the page again" (a door to the confirm step) wherever a reader exists; one a newer reading replaced says so and
- * leads to it; one that would replace an approved reading says so above its lines.
- */
+/** The proposal: each line with the sentence it came from; none ticked. */
 export function renderProposal(p: Proposal, locale: Locale, flash: Flash | null, canReread = false, returnHref='',
   /** Rule 175 — the lines that disagree with what she taught (their key → the taught line): shown, never tickable. */
   held: ReadonlyMap<string, string> = new Map()): string {
   const from=assistantReturnHref(returnHref,'/app/assistant/knowledge?view=readings');
   const reading=(id:string,again=false)=>'/app/assistant/knowledge/readings/'+encodeURIComponent(id)+(again?'/again':'')+'?from='+encodeURIComponent(from);
-  // UI Block 6 (F31) — each line is the page's sentence and what would be learned from it, side by side in two neutral
-  // columns named once above them; the tick sits beside what it approves. On a phone the two are one linked section,
-  // each part saying its own name. No wash: the assistant's seal marks what it read.
+  // UI Block 6 (F31) — each line is the page's sentence and what would be learned from it, side by side in two
+  // neutral columns named once above them; the tick sits beside what it approves.
   const heads=`<div class="reading-heads" aria-hidden="true"><span>${esc(t(locale,'pageFacts.colSource'))}</span><span>${esc(t(locale,'pageFacts.colFact'))}</span></div>`;
   const lines=(editable:boolean)=>`${heads}<ul class="rows reading-lines">${p.lines.map(l=>`<li class="reading-line"><blockquote><span class="caption muted rl-name">${esc(t(locale,'assistantKnowledge.sourceSentence'))}</span><p dir="auto">${esc(l.quote)}</p></blockquote>${editable&&held.has(l.key)?`<div class="reading-fact held"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span><p class="caption" id="held-${esc(l.key)}">${esc(t(locale,'site.held',{taught:held.get(l.key)??''}))}</p></div>`:editable?`<label class="pcheck"><input type="checkbox" name="line:${esc(l.key)}"><span class="rl-fact"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span></span></label>`:`<div class="reading-fact"><span class="caption muted rl-name">${esc(t(locale,'pageFacts.colFact'))}</span><span dir="auto">${markSmall(16,null)}${esc(l.fact)}</span></div>`}</li>`).join('')}</ul>`;
   const head=`<div class="reading-review">${back(from,t(locale,'nav.knowledge'))}<h1 class="page">${esc(t(locale,'pageFacts.reviewTitle'))}</h1>${flashBanner(flash)}<p>${esc(t(locale,'pageFacts.from',{source:sourceLabel(locale,p.source,true)}))}</p><p class="caption muted">${esc(show.dateYear(locale,p.createdAt))}</p>`;
@@ -365,10 +353,8 @@ export function renderProposal(p: Proposal, locale: Locale, flash: Flash | null,
   return `${head}${p.rereadOf?.decidedAt?`<p id="replaces">${esc(t(locale,'pageFacts.replacesOn',{date:show.date(locale,p.rereadOf.decidedAt)}))}</p>`:''}<p>${esc(t(locale,'pageFacts.tickIntro'))}</p><form method="post" action="/app/knowledge/from-page/${esc(p.id)}/confirm" class="pform"><input type="hidden" name="from" value="${esc(from)}">${lines(true)}<button class="btn" type="submit">${esc(t(locale,'pageFacts.confirm'))}</button></form>${again}</div>`;
 }
 
-/**
- * 0220 — the confirm step of "Read the page again": what happens to this reading, what the new one uses of today's
- * allowance, and — before the button — that a reading which finds nothing still uses it. Used up: the reason, no button.
- */
+/** the confirm step of "Read the page again": what happens to this reading, what the new one uses of today's
+ * allowance, and — before the button — that a reading which finds nothing still uses it. */
 export function renderReread(p: Proposal, charge: RereadCharge, locale: Locale, refused: PageFactsRefusal | null = null, returnHref=''): string {
   const cost = charge.kind === 'share' ? t(locale, 'pageFacts.reread.charge', { at: charge.atMost, used: charge.used })
     : charge.kind === 'no_limit' ? t(locale, 'pageFacts.reread.noLimit') : null;

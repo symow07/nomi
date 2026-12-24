@@ -5,25 +5,11 @@ import { defaultPeriod, type Period } from './booksReports.js';
 import { moneyAccountIds } from './booksOverview.js';
 import { defaultTaxBasis, type TaxBasis } from '../core/books/countryPacks.js';
 
-/**
- * REPORTS IN THE OWNER'S WORDS (Block 2 PR 5 of the finishing roadmap; 2026-11-06; no migration). Five readers, each a
- * query over posted entries for a period, each the sum of the rows it shows, each with a download:
- *   · made      — "What you made": income less spending, by account.
- *   · money     — "Money in and out": what came into and left the bank and cash accounts (0225's `holds_money` or rule
- *                 91's words), a transfer between two of them counted on neither side; opening balances said apart.
- *   · tax       — "Tax you owe": collected less deductible, by code, from the lines that carry a code.
- *   · customers — "Top customers": what each was invoiced in the period, net of credit notes, top ten.
- *   · unpaid    — "Unpaid invoices by age": what customers still owe, by how long past due.
- * The accountant's trial balance and pack are untouched; `tests/integration/books-owner-reports.test.ts` holds each
- * figure to the trial balance's over the same rows.
- */
 export type Span = 'month' | 'last_month' | 'quarter' | 'last_quarter' | 'year' | 'last_year';
 export const SPANS: readonly Span[] = ['month', 'last_month', 'quarter', 'last_quarter', 'year', 'last_year'];
 export const isSpan = (v: unknown): v is Span => typeof v === 'string' && (SPANS as readonly string[]).includes(v);
-/**
- * Jury fix I1 (BOOKS-2) — a period is a span (this or last month, quarter, year) or any two days the owner names, so
- * a closed quarter (a UK stagger ending in April, a Moroccan month) can be read after it ends.
- */
+/** Jury fix I1 (BOOKS-2) — a period is a span (this or last month, quarter, year) or any two days the owner names,
+ * so a closed quarter (a UK stagger ending in April, a Moroccan month) can be read after it ends. */
 export type PeriodPick = { readonly span: Span } | { readonly from: string; readonly to: string };
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`))
   && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
@@ -134,21 +120,11 @@ export type Tax = {
   /** Jury fix I1 (BOOKS-4) — counted on the invoice, or when the money moved (Morocco's default). */
   readonly basis: TaxBasis;
   readonly country: string | null;
-  /**
-   * Jury fix I1 (BOOKS-38) — what the tax accounts hold at the period's end (credits less debits, every posted entry up
-   * to that day): the ledger's own figure, beside the one worked out from the codes. They differ when tax was paid to
-   * the authority, adjusted by hand, or (on the cash basis) is not yet due. Null when no code has an account.
-   */
+  /** Jury fix I1 (BOOKS-38) — what the tax accounts hold at the period's end (credits less debits, every posted
+   * entry up to that day): the ledger's own figure, beside the one worked out from the codes. */
   readonly ledger: Decimal | null;
 };
-/**
- * The pack's own tax reading (D3): each code's base and its tax at its rate, from the lines that carry it.
- *
- * Jury fix I1 (BOOKS-4) — on the CASH basis a line counts when its money moved, not on its entry's day: an invoice's
- * lines by each payment received (and less each refund) in the period, in the share that payment is of the invoice's
- * total; a bill's lines on the day it was paid (the day it was recorded, when it was paid at once), and not at all while
- * it waits. Every other entry (a credit note, a receipt read, an entry typed by hand) counts on its own day.
- */
+/** The pack's own tax reading (D3): each code's base and its tax at its rate, from the lines that carry it. */
 export async function taxReport(tx: Tx, businessId: string, period: Period): Promise<Tax> {
   const settings = (await sql<{ country: string | null; basis: TaxBasis | null }>`select b.country, s.tax_basis as basis
     from businesses b left join books_settings s on s.business_id = b.id where b.id = ${businessId}::uuid`.execute(tx)).rows[0];

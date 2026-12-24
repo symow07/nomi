@@ -47,13 +47,7 @@ import { packNamesProduct, type PackCase } from '../../core/owner/practicePack.j
  * send gate, and a sandbox every signed-in owner could read and reset.
  */
 
-/**
- * CC-25 — the practice page's address. It lands where the conversation page
- * lands (`conversationUrl`): on the newest line, with the notice and the reply
- * to approve under it. Every practice action comes back through here; `before`
- * is the "Earlier messages" door. A cursor is digits, hex and `_`, so no `%`
- * reaches the page.
- */
+/** CC-25 — the practice page's address. */
 export const practiceUrl = (before?: string | null): string =>
   `/app/assistant/practice${before ? `?before=${encodeURIComponent(before)}` : ''}#latest`;
 
@@ -89,12 +83,7 @@ export async function sayInPractice(
   return 'sent';
 }
 
-/**
- * 0224 (Block 1 #11) — the owner sends a photo or a voice note as a customer would. The same gates as a typed line
- * (the operator's switch, the day's fifty, the copy brought in line), then the bytes are kept on the copy and the job
- * joins the inbound queue as a channel's media job does: the worker hears or sees it with the real transcriber and
- * vision, and records the message with what it heard or saw, as it does for any customer.
- */
+/** 0224 (Block 1 #11) — the owner sends a photo or a voice note as a customer would. */
 export async function sayMediaInPractice(
   deps: { readonly db: Db; readonly enqueue: (job: InboundJob) => Promise<void> },
   live: BusinessId, media: { readonly kind: PracticeMediaKind; readonly mediaType: string; readonly bytes: Buffer; readonly caption: string | null },
@@ -114,13 +103,7 @@ export async function sayMediaInPractice(
   return 'sent';
 }
 
-/**
- * A recorded practice quote's unit price, from a payload of either vintage.
- *
- * Rows written before M43a carry `unitPriceUsd: number`; rows written after
- * carry `unitPrice: Money`. Both were USD, and the older shape says so by its
- * name — which is the last useful thing that name does.
- */
+/** A recorded practice quote's unit price, from a payload of either vintage. */
 export function quoteUnit(q: NonNullable<PracticeTrust['quote']>): Money {
   const legacy = (q as unknown as { unitPriceUsd?: number }).unitPriceUsd;
   return q.unitPrice ?? moneyFromStored(legacy ?? 0, 'USD') ?? usd('0');
@@ -144,11 +127,8 @@ export type SandboxView = {
   readonly messages: readonly SandboxMessage[];
   /** CC-25 — the same window the conversation page reads; absent reads as the newest, with nothing before it. */
   readonly transcript?: { readonly earlier: string | null; readonly older: boolean };
-  /**
-   * P4 — the conversation as its own page reads it (`loadConversationDetail`,
-   * on the copy): the reply waiting with why it waited and where each figure
-   * came from, and why it was handed to a person. Absent before a message.
-   */
+  /** the conversation as its own page reads it (`loadConversationDetail`, on the copy): the reply waiting with why
+   * it waited and where each figure came from, and why it was handed to a person. */
   readonly detail?: ConversationDetail | null;
   readonly lastTurn: PracticeTrust | null;
   /** M16.3 — the SAME ownership model as the inbox (ownershipOf), so the owner
@@ -208,11 +188,7 @@ export async function loadPracticeView(
 
 // ── renderer (pure, localized, escaped) ───────────────────────────────────────
 
-/**
- * Each check by its words. Typed against the checks themselves: a check with
- * no line in the catalogue fails the typecheck — seven were shown as raw keys
- * ("sandbox.inv.noDeletionPromise") until 2026-09-30.
- */
+/** Each check by its words. */
 const invLabel = (locale: Locale, id: InvariantId): string => t(locale, `sandbox.inv.${id}` as const satisfies MessageKey);
 
 /** M16.4b — the owner-facing name of a practice case, by scenario id. */
@@ -246,11 +222,8 @@ function renderTrust(trust: PracticeTrust | null, locale: Locale): string {
   </div>`;
 }
 
-/**
- * P4 — "your total first": a price the owner knows by heart, typed BEFORE the
- * answer comes, so a misread or shifted price is caught by the owner and not
- * by a customer. Only where there is a price list to quote from.
- */
+/** "your total first": a price the owner knows by heart, typed BEFORE the answer comes, so a misread or shifted
+ * price is caught by the owner and not by a customer. */
 const parseTotal = (raw: unknown): Decimal | null => {
   // A1 — a figure with two readings is no total: it is not guessed at (amount.ts).
   const n = readTypedAmount(String(raw ?? ''));
@@ -259,16 +232,11 @@ const parseTotal = (raw: unknown): Decimal | null => {
 const TRILLION = decimal('1000000000000');
 export { parseTotal };
 
-/**
- * Phase 4 — the customer's box is the page's primary act only while nothing
- * else waits for the owner: a reply to approve, or a conversation the owner
- * holds, takes the one fill, and the box is outlined.
- */
+/** the customer's box is the page's primary act only while nothing else waits for the owner: a reply to approve, or
+ * a conversation the owner holds, takes the one fill, and the box is outlined. */
 function renderComposer(locale: Locale, prefill = '', totals = true, primary = true, currency: Currency = 'USD', exhausted = false): string {
-  // Jury fix D12 (AGENT-5) — the fixed golden situations are CI's, not the owner's: no list of them here. "Try this"
-  // (`renderTryThis`) sends the seller's own cases instead.
-  // CC-25 — `compose` is where a "try it in practice" link lands: the box sits
-  // under the transcript now, where the conversation continues.
+  // Jury fix D12 (AGENT-5) — the fixed golden situations are CI's, not the owner's: no list of them here. "Try
+  // this" (`renderTryThis`) sends the seller's own cases instead.
   return `
   <div id="compose" class="card sbx-compose">
 
@@ -292,10 +260,8 @@ function renderComposer(locale: Locale, prefill = '', totals = true, primary = t
   </div>`;
 }
 
-/** M16.3 — the human-control card, driven by ownership exactly like the inbox
- *  (same ownershipOf, same takeover.* wording, same take-over/reply/return
- *  services). Sandbox routes carry no conversation id — there is one active
- *  conversation, resolved server-side. */
+/** the human-control card, driven by ownership exactly like the inbox (same ownershipOf, same takeover.* wording,
+ * same take-over/reply/return services). */
 function sandboxTakeoverCard(view: SandboxView, locale: Locale): string {
   if (!view.hasConversation) return '';
   const take = `<form method="post" action="/app/sandbox/takeover" class="inline"><button class="btn" type="submit">${esc(t(locale, 'takeover.action.take'))}</button></form>`;
@@ -324,12 +290,8 @@ function sandboxTakeoverCard(view: SandboxView, locale: Locale): string {
   }
 }
 
-/**
- * P4 — HOW PRACTICE ANSWERS: the owner's levels, or "as if sending alone" (0090)
- * — the customer's view of an assistant that sends without waiting; and
- * Practice's own Stop. Both are the copy's alone. The owner's real Stop, when
- * on, stops Practice too, and there is nothing here to lift it.
- */
+/** HOW PRACTICE ANSWERS: the owner's levels, or "as if sending alone" (0090) — the customer's view of an assistant
+ * that sends without waiting; and Practice's own Stop. */
 function practiceModeCard(settings: PracticeSettings, locale: Locale): string {
   const name = assistantName(locale);
   const toggle = (action: string, on: boolean, label: string) =>
@@ -346,10 +308,8 @@ function practiceModeCard(settings: PracticeSettings, locale: Locale): string {
   return `<div class="card sbx-mode"><h2>${esc(t(locale, 'practice.mode.title'))}</h2>${mode}${stop}</div>`;
 }
 
-/**
- * UI Block 6 · F38 — THE TRUST EVIDENCE, ONE DISCLOSURE beside the customer's box: what was checked on the newest
- * turn, then the safety checks that ran (the same cases, words and count as their own fold). Closed, it is one line.
- */
+/** UI Block 6 · F38 — THE TRUST EVIDENCE, ONE DISCLOSURE beside the customer's box: what was checked on the newest
+ * turn, then the safety checks that ran (the same cases, words and count as their own fold). */
 function trustEvidence(view: SandboxView, locale: Locale): string {
   // D1 (jury fix, AGENT-5) — the fixed cases are not counted for the owner: the one count is Getting started's.
   // D12 — nor shown: the 41 golden situations are the same in every workspace and prove nothing about this one; they
@@ -357,11 +317,8 @@ function trustEvidence(view: SandboxView, locale: Locale): string {
   return `<details class="practice-trust"><summary>${esc(t(locale, 'sandbox.trust.title'))}</summary>${renderTrust(view.lastTurn, locale)}</details>`;
 }
 
-/**
- * P4 — THE CHECKLIST: what the owner has seen in Practice, from the list for
- * this kind of business (a catalogue, a shop, or none). Seen once is seen:
- * it is written on the workspace, so Start over does not take it back.
- */
+/** THE CHECKLIST: what the owner has seen in Practice, from the list for this kind of business (a catalogue, a
+ * shop, or none). */
 export type PracticeChecklistView = {
   readonly items: readonly ChecklistItem[];
   readonly seen: ReadonlySet<ChecklistItem>;
@@ -486,12 +443,7 @@ export function renderSandbox(view: SandboxView, locale: Locale, opts: {
 
 // ── Jury fix D12 — "Try this" ──────────────────────────────────────────────────
 
-/**
- * Jury fix D12 (SELLER-23, AGENT-5, AGENT-15, AGENT-M6, STRAT-11) — PRACTICE AS A REHEARSAL. Five buttons in plain
- * words, each a customer's message about the seller's OWN catalogue (the product customers asked about most), each
- * ticking itself when the copy shows it was handled (the checklist's own reading, `observeChecklist`). The page says
- * that Practice is paid from the day's allowance, and how many tries are left today.
- */
+/** Jury fix D12 (SELLER-23, AGENT-5, AGENT-15, AGENT-M6, STRAT-11) — PRACTICE AS A REHEARSAL. */
 export const TRY_ITEMS: readonly ChecklistItem[] = ['found_by_name', 'retail_price', 'discount_held', 'price_handed', 'offer_answered',
   'bot_answered', 'person_handoff', 'handed_over'];
 

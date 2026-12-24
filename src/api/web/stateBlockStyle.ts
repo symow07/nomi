@@ -1,8 +1,4 @@
-/** UI Block 9 (F47): a page's state, its heading, its reason and its one next step (stateBlock.ts). Each kind carries
- * a mark of its own shape beside the heading, so the kinds differ by more than colour.
- * The alignment audit (N2, 2026-12-09): one look for every empty page, the Inbox's: a white card with a hairline, the
- * full width of the page, and the mark a drawn icon in a soft tile above the heading (the old ring read as a radio
- * button). Still aligned like the page around it (m49). */
+/** UI Block 9 (F47): a page's state, its heading, its reason and its one next step (stateBlock.ts). */
 import { iconImage, type IconId } from './icons.js';
 
 const MARK: Readonly<Record<string, IconId>> = { empty: 'kinds', nomatch: 'search', loading: 'history', error: 'nope', forbidden: 'account', unavailable: 'stop' };

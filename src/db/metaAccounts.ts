@@ -2,11 +2,8 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * C10 — the Page a business connected itself (0054). A store, like
- * `mailAccounts`: it decides nothing, and it never holds anything that could
- * send by itself — the Page token arrives encrypted and leaves encrypted.
- */
+/** C10 — the Page a business connected itself (0054). A store, like `mailAccounts`: it decides nothing, and it
+ * never holds anything that could send by itself — the Page token arrives encrypted and leaves encrypted. */
 
 export type MetaAccount = {
   readonly id: string;
@@ -36,11 +33,9 @@ export async function liveMetaAccount(tx: Tx, businessId: BusinessId): Promise<M
   } : null;
 }
 
-/**
- * A new connection archives the live one in the same transaction: one Page per
- * business. `page_taken` is the other index speaking — another business holds
- * that Page, invisible under RLS, so the conflict is how we learn of it.
- */
+/** A new connection archives the live one in the same transaction: one Page per business. `page_taken` is the
+ * other index speaking — another business holds that Page, invisible under RLS, so the conflict is how we
+ * learn of it. */
 export async function connectMetaAccount(
   tx: Tx, businessId: BusinessId,
   input: {

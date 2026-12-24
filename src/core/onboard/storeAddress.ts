@@ -45,13 +45,7 @@ function v4(ip: string): readonly number[] | null {
   return n.every((x) => x >= 0 && x <= 255) ? n : null;
 }
 
-/**
- * Is this resolved address on the public internet? Refused: loopback,
- * private (10/8, 172.16/12, 192.168/16), shared (100.64/10), link-local
- * (169.254/16 — the cloud metadata address among them), "this network",
- * multicast and reserved; for IPv6 the same kinds, and an IPv4 address
- * written inside one.
- */
+/** Is this resolved address on the public internet? */
 export function isPublicAddress(ip: string): boolean {
   const a = v4(ip);
   if (a) {

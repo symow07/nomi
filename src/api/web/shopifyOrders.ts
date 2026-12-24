@@ -94,10 +94,7 @@ function lookupList(locale: Locale, rows: readonly LookupRecord[]): string {
     ? `<p class="muted">${sayOnPage(locale, 'shopifyOrders.lookups.none')}</p>` : `<ul class="scard">${items}</ul>`}</section>`;
 }
 
-/**
- * Rule 194 — one field and one button: the store's name, then Shopify's own page to approve on. A GET, so the store
- * name is in the address Shopify comes back to; it changes nothing here until Shopify answers.
- */
+/** one field and one button: the store's name, then Shopify's own page to approve on. */
 function oneButtonForm(locale: Locale): string {
   const text = (k: MessageKey) => sayOnPage(locale, k);
   return `<form method="get" action="/app/connect/shopify/start" class="pform set-form shop-one" autocomplete="off">

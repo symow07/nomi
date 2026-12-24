@@ -45,12 +45,7 @@ export type OwnerMailer = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * P3 — Owner WhatsApp alerts. The QUEUES.notify consumer: a NotifyJob carries a
- * language-NEUTRAL `kind` (the event code); this resolves the business's persisted
- * owner locale + destination and renders the owner-facing text via the existing
- * t() catalog. No translated strings live in the pipeline or the job — only codes.
- */
+/** Owner WhatsApp alerts. */
 
 export type AlertKind = NotifyJob['kind'];
 export type AlertOutcome = 'sent' | 'skipped_no_destination' | 'skipped_practice' | 'skipped_quiet' | 'failed_permanent';
@@ -131,12 +126,7 @@ export const SELF_DEMOTION_REASONS = ['policy_violation', 'hallucination', 'seri
 /** Where the self-demotion alert opens: the level on the assistant's page — one level into Settings since the advisor run (2026-10-06; `ASSISTANT_HOME` in layout.ts; the old address redirects, so an alert already sent still arrives). */
 export const SELF_DEMOTION_PAGE = '/app/assistant/permissions#on-her-own';
 
-/**
- * G3 — the day's allowance, at the soft-warn line and at 100%, each once a UTC
- * day (`claim_allowance_alerts()`, 0101). Phase 8 of the warmth run: they wait
- * in the app (`QUIET_KINDS`) — at 100% each new message is handed over, and
- * that hand-over is what reaches the owner.
- */
+/** the day's allowance, at the soft-warn line and at 100%, each once a UTC day (`claim_allowance_alerts()`, 0101). */
 export const ALLOWANCE_ALERT_KINDS = ['allowance_warn', 'allowance_reached'] as const satisfies readonly AlertKind[];
 
 /**
@@ -165,13 +155,6 @@ export const interrupts = (kind: AlertKind): boolean => (INTERRUPTION_KINDS as r
 export const DAILY_KINDS = ['morning_summary'] as const satisfies readonly AlertKind[];
 export const isDaily = (kind: AlertKind): boolean => (DAILY_KINDS as readonly AlertKind[]).includes(kind);
 
-/**
- * THE DAILY LETTER WAITS ITS TURN (found 2026-10-13, by the integration suite). The sweep claims every owner whose
- * clock reached 08:00 at once, and the alert queue is one: its worker takes a job a poll (about two seconds), oldest
- * first among equals. Fifty summaries queued at 08:00 put a customer's hand-over, queued a second later, behind all
- * of them — a hundred seconds late. pg-boss takes the higher priority first; every other alert is sent at 0, so a
- * summary goes below them: an interruption queued after fifty summaries is the next one out.
- */
 export const DAILY_PRIORITY = -1;
 
 /**
@@ -189,10 +172,7 @@ export const URGENT_PRIORITY = 1;
 export const alertPriority = (kind: AlertKind): number =>
   isUrgent(kind) ? URGENT_PRIORITY : isDaily(kind) ? DAILY_PRIORITY : 0;
 
-/**
- * THE ONE WAY AN ALERT IS QUEUED: with its class's priority. `tests/parity/alert-priority.test.ts` refuses any other
- * `send` to the alert queue anywhere in src/.
- */
+/** THE ONE WAY AN ALERT IS QUEUED: with its class's priority. */
 export function sendAlert(boss: Pick<PgBoss, 'send'>, job: NotifyJob, options: SendOptions = {}): Promise<string | null> {
   return boss.send(QUEUES.notify, job, { ...options, priority: alertPriority(job.kind) });
 }
@@ -209,26 +189,6 @@ export function lateUrgentAlert(kind: AlertKind, queuedAt: Date | null | undefin
   return waited > URGENT_LATE_MS ? waited : null;
 }
 
-/**
- * …and what used to reach the owner outside Nomi and now waits in it, by the
- * same rule ("Everything else waits quietly in-app"). Where each waits:
- *
- *   · `hot_lead` — a customer who looks ready to buy: the assistant is still
- *     answering them; their conversation is in the Inbox;
- *   · `draft_waiting` — a reply waiting for the owner: Needs you, the rail's
- *     count and the toast (a plain draft is not an order waiting for a tap);
- *   · `self_demoted` — the assistant stepped back: its replies wait under
- *     Needs you, and its page says why;
- *   · `allowance_warn`, `allowance_reached` — at 100% each new message is
- *     handed over, and each of those hand-overs is an interruption itself;
- *   · `dead_letter` (`delivery_failed` shares its words) — a job that gave up:
- *     the operator hears of it (`app_error`, CC-10), a message that did not go
- *     is on the Inbox's "Did not send" tab, and a turn that gave up hands its
- *     customer over (0077) — an interruption.
- *
- * Nothing is lost: the words stay in the catalogue, and a job of these kinds
- * already queued at a deploy is consumed and dropped (`skipped_quiet`).
- */
 export const QUIET_KINDS = ['hot_lead', 'draft_waiting', 'self_demoted', ...ALLOWANCE_ALERT_KINDS,
   'dead_letter'] as const satisfies readonly AlertKind[];
 
@@ -262,12 +222,6 @@ export const waitsInApp = (kind: AlertKind): boolean => (QUIET_KINDS as readonly
 export const alertLink = (base: string, conversationId: string): string =>
   `${base.replace(/\/$/, '')}${conversationUrl(conversationId)}`;
 
-/**
- * D4 (the owner, 2026-10-12) — A DELETION ALERT CARRIES NO CUSTOMER DATA: "a deletion request is
- * waiting, open Nomi", and nothing more. Not the date asked, not how long, not the conversation's
- * address: the link opens Your data, which lists every waiting request. The first alert and the
- * reminders alike, on every way (e-mail, phone, WhatsApp).
- */
 export const DELETION_ALERT_KINDS = ['deletion_requested', 'deletion_reminder'] as const satisfies readonly AlertKind[];
 export const isDeletionAlert = (kind: AlertKind): boolean => (DELETION_ALERT_KINDS as readonly AlertKind[]).includes(kind);
 export const deletionAlertLink = (base: string): string => `${base.replace(/\/$/, '')}/app/settings/data#buyers`;
@@ -384,8 +338,7 @@ export function renderOwnerAlert(
       ? t(locale, 'notify.backup_stale', { when: formatDate(locale, detail.lastBackupAt, detail.zone ?? 'UTC') })
       : t(locale, 'notify.backup_stale.never');
   }
-  // CC-02a — which requests, whose, asked when and due by when; a late one
-  // says so. The words for the kind of request are the owner's page's own.
+  // CC-02a — which requests, whose, asked when and due by when; a late one says so.
   if (kind === 'deletion_due') {
     const due = detail.deletionsDue ?? [];
     const shown = due.slice(0, DELETION_ALERT_LINES);
@@ -568,20 +521,16 @@ export type NotifyDeps = {
   readonly adapter: { sendText(to: string, body: string): Promise<SendResult> };
   /** The installation's own sender (A3). Null: no e-mail leaves this installation. */
   readonly mail?: OwnerMailer | null;
-  /**
-   * MAIL (decision 36) — where the operator's alerts go when owner alerts have a
-   * dedicated sender: the operator's own mailbox. Absent, `mail` carries both.
-   */
+  /** MAIL (decision 36) — where the operator's alerts go when owner alerts have a dedicated sender: the operator's
+   * own mailbox. */
   readonly operatorMail?: OwnerMailer | null;
   /** G5 — where the app is served (`PUBLIC_BASE_URL`): an alert links to its conversation. */
   readonly publicBaseUrl?: string | null;
   /** G5b — the installation's push keys and the way out to a push service; null: no phone alerts. */
   readonly push?: { readonly keys: VapidKeys; readonly fetch: PushFetch } | null;
-  /**
-   * Phase 8 of the warmth run — Meta approved Nomi (`META_APP_REVIEW=approved:<date>`,
-   * `metaReviewFrom`). Until it says so, WhatsApp is not the default way out of
-   * Nomi; an owner may still choose it where their alert number is on a live channel.
-   */
+  /** Phase 8 of the warmth run — Meta approved Nomi (`META_APP_REVIEW=approved:<date>`, `metaReviewFrom`). Until it
+   * says so, WhatsApp is not the default way out of Nomi; an owner may still choose it where their alert number is
+   * on a live channel. */
   readonly whatsappApproved?: boolean;
 };
 
@@ -605,10 +554,7 @@ export type NotifyDeps = {
 export async function deliverOwnerAlert(deps: NotifyDeps, job: NotifyJob): Promise<AlertOutcome> {
   const bid = parseBusinessId(job.businessId);
   if (!bid.ok) return 'skipped_no_destination';
-  // P3 — Practice alerts nobody. A practice copy (0086) hands conversations to
-  // a person and asks for approvals like the workspace does, and every one of
-  // those queues an alert: this one check refuses them all, whichever path
-  // queued it. The owner is on the Practice page, watching it happen.
+  // Practice alerts nobody.
   if (await withTenantTx(deps.db, bid.value, (tx) => isPracticeCopy(tx, bid.value))) return 'skipped_practice';
   if (job.kind === 'comment_asking') return deliverCommentAlert(deps, bid.value, job);
   if (waitsInApp(job.kind)) return 'skipped_quiet';
@@ -692,8 +638,7 @@ async function deliverOperatorAlert(deps: NotifyDeps, bid: BusinessId, job: Noti
   if (!found.row) return 'skipped_no_destination';
   const locale: Locale = parseLocale(found.row.owner_locale) ?? 'en';
   const words = renderOwnerAlert(locale, job.kind, null, { ...operatorDetailOf(job), zone: found.zone });
-  // R5 — the self-demotion opens the level on the assistant's page, when the installation knows its address.
-  // KS6 — an approval opens Channels, where the first channel can now connect.
+  // the self-demotion opens the level on the assistant's page, when the installation knows its address.
   const opens = job.kind === 'self_demoted' ? SELF_DEMOTION_PAGE
     : job.kind === 'connection_approved' ? CONNECTION_APPROVAL_PAGE
     // 0217 — a dead mailbox opens the e-mail channel page, where it is connected again.
@@ -940,11 +885,8 @@ export async function deliverOwnerInterruption(deps: NotifyDeps, bid: BusinessId
   return r.outcome;
 }
 
-/**
- * The three ways out to a person, for one message: e-mail to their sign-in address, a push to their phones, and
- * WhatsApp to the owner's alert number. Shared by the interruptions and the morning summary (2a), so both leave
- * the same way and fall back the same way (`reachPeople`).
- */
+/** The three ways out to a person, for one message: e-mail to their sign-in address, a push to their phones, and
+ * WhatsApp to the owner's alert number. */
 function ownerWays(deps: NotifyDeps, bid: BusinessId, kind: AlertKind,
   msg: {
     readonly subject: string; readonly words: string; readonly text: string; readonly link: string | null;
@@ -984,12 +926,6 @@ function ownerWays(deps: NotifyDeps, bid: BusinessId, kind: AlertKind,
   };
 }
 
-/**
- * Phase 2a (0150) — THE MORNING SUMMARY, the fourth class (the owner's word, 2026-10-13): not an interruption,
- * not quiet in the app, but a daily letter to the owner that the owner can stop. Claimed once per local day
- * (`claim_morning_summaries`); built at the moment it leaves, so it says what is true then; nothing leaves on a
- * day with nothing to say. It goes the owner's chosen way, with e-mail as the floor, like the interruptions.
- */
 export async function deliverMorningSummary(deps: NotifyDeps, bid: BusinessId, job: NotifyJob): Promise<AlertOutcome> {
   const personId = job.personId ?? null;
   const day = job.summaryDay ?? null;
@@ -1023,11 +959,8 @@ export async function deliverMorningSummary(deps: NotifyDeps, bid: BusinessId, j
 }
 
 /** The job's own fields, as the words for its kind need them. Dates travel as ISO strings. */
-/**
- * The subject line: the kind's own, and for the model provider's account (0128)
- * the escalation said in it — "still refusing" after the first, "urgent" when
- * the balance no longer pays for a reply.
- */
+/** The subject line: the kind's own, and for the model provider's account (0128) the escalation said in it — "still
+ * refusing" after the first, "urgent" when the balance no longer pays for a reply. */
 export function operatorSubjectKey(job: Pick<NotifyJob, 'kind' | 'providerRefusal' | 'providerBalance'>): MessageKey {
   if (job.kind === 'provider_refusing' && (job.providerRefusal?.step ?? 0) > 0) return 'notify.provider_refusing.subject.still';
   if (job.kind === 'provider_balance' && job.providerBalance?.step === 'unavailable') return 'notify.provider_balance.subject.unavailable';
@@ -1076,12 +1009,9 @@ function operatorDetailOf(job: NotifyJob): OperatorAlertDetail {
  * installation's business), in the operator's language. Nothing a customer
  * said; never the new owner's password or code.
  */
-/**
- * KS6 (0115) — a workspace asks to connect its first channel: the operator
- * hears at once, by the installation's own mail, with what to look at — the
- * business, what it sells, its website, where it can be seen — and the
- * command that decides.
- */
+/** KS6 (0115) — a workspace asks to connect its first channel: the operator hears at once, by the installation's
+ * own mail, with what to look at — the business, what it sells, its website, where it can be seen — and the
+ * command that decides. */
 export async function notifyOperatorOfConnectionAsk(
   deps: { readonly db: Db; readonly mail: OwnerMailer }, operatorBusinessIdRaw: string, askingBusinessIdRaw: string,
 ): Promise<'sent' | 'skipped' | 'failed'> {
@@ -1114,12 +1044,8 @@ export async function notifyOperatorOfConnectionAsk(
   return r.ok ? 'sent' : 'failed';
 }
 
-/**
- * Phase 9 — an owner on an installation that cannot connect a number by
- * itself gives the WhatsApp number it uses with customers. The operator hears
- * at once, with the address to write back to; the mail is the request, so
- * nothing new is stored.
- */
+/** an owner on an installation that cannot connect a number by itself gives the WhatsApp number it uses with
+ * customers. */
 export async function notifyOperatorOfWhatsAppNumber(
   deps: { readonly db: Db; readonly mail: OwnerMailer }, operatorBusinessIdRaw: string, askingBusinessIdRaw: string, number: string,
 ): Promise<'sent' | 'skipped' | 'failed'> {
@@ -1195,11 +1121,8 @@ export async function notifyOperatorOfSignup(
   return r.ok ? 'sent' : 'failed';
 }
 
-/**
- * Homepage V9 (0253) — a request for an invitation from the site reaches the operator at once, by e-mail to the operator's own
- * sign-in address, as a new sign-up does. The site has promised an answer within one working day: this is what lets
- * the operator keep it. English, like the site it came from.
- */
+/** Homepage V9 (0253) — a request for an invitation from the site reaches the operator at once, by e-mail to the
+ * operator's own sign-in address, as a new sign-up does. */
 export async function notifyOperatorOfSiteRequest(
   deps: { readonly db: Db; readonly mail: OwnerMailer }, operatorBusinessIdRaw: string,
   r: { readonly email: string; readonly business: string; readonly sells: string | null; readonly channels: string | null },

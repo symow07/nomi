@@ -1,9 +1,3 @@
-/**
- * The Inbox row's reason chip (the owner, 2026-12-14: "use those chips in multiple colours, same shade, same shape,
- * instead of just typing Asked"). A row that needs the owner says why in one short coloured chip, in the words of the
- * site's Inbox scene. The other reasons reuse words the app already has (buyers.badge.*, alerts.why.*). Translations are
- * Nomi's own; Arabic uses a noun phrase, so the reader is not gendered.
- */
 export const INBOX_REASONS_EN = {
   'inbox.reason.draft': 'Reply waits for your Send',
   'inbox.reason.order': 'Order waits for your tap',

@@ -136,14 +136,8 @@ export function parseCalendarQuery(query: unknown, now: Date, firstDay = 1): Cal
   };
 }
 
-/**
- * THE OLD ADDRESSES (List · Week · Month · Day, before the owner's correction):
- * the address on this screen that means the same, or null when the query is
- * already this screen's. `?view=day|week&at=X` chooses X (today when there is
- * no X); `?view=month&at=X` shows X's month; the list's `?from=F` shows the
- * month of the day it was drawn around (F + a week); an `?at=X` alone — where
- * adding a date used to land — chooses X. The kind and the customer are kept.
- */
+/** THE OLD ADDRESSES (List · Week · Month · Day, before the owner's correction): the address on this screen that
+ * means the same, or null when the query is already this screen's. */
 export function legacyCalendarAddress(query: unknown, now: Date): string | null {
   const q = (query && typeof query === 'object' ? query : {}) as Record<string, unknown>;
   if (!('view' in q) && !('at' in q) && !('from' in q)) return null;
@@ -165,11 +159,7 @@ export function legacyCalendarAddress(query: unknown, now: Date): string | null 
   return href(keep);
 }
 
-/**
- * An address on this screen. Only month and day words, category words and
- * uuids go in, so nothing needs encoding. This month with nothing chosen is
- * the plain address; a chosen day always carries its month.
- */
+/** An address on this screen. */
 function href(p: { month?: string | null; day?: string | null; category?: string | null; buyer?: string | null }): string {
   const parts = [
     p.month ? `month=${p.month.slice(0, 7)}` : '',
@@ -253,11 +243,8 @@ export function detailOf(locale: Locale, e: CalendarEntry): string {
 const doneBy = (locale: Locale, by: NonNullable<CalendarEntry['detail']['doneBy']>): string =>
   t(locale, 'juryG.cal.by', { name: by.assistant ? assistantName(locale) : by.name ?? t(locale, 'juryG.cal.team') });
 
-/**
- * Jury fix G8 (DESIGN-28: "November is a log") — what already happened is not a date: a conversation closed and a
- * sample dealt with stay on the customer's record, and off the calendar. A price worked out stays: one whose reply
- * waits for review is still owed.
- */
+/** Jury fix G8 (DESIGN-28: "November is a log") — what already happened is not a date: a conversation closed and a
+ * sample dealt with stay on the customer's record, and off the calendar. */
 export const LOG_KINDS: ReadonlySet<CalendarEntry['kind']> = new Set(['conversation_closed', 'sample_handled']);
 
 /** Who or what a date is about: the customer, the owner's own title, a closure's name, an address. */
@@ -268,14 +255,8 @@ const nameOf = (locale: Locale, e: CalendarEntry): string => e.kind === 'own' ? 
 /** A private-use character: where a value sits in a sentence, found again after the sentence is built. */
 const MARK = '';
 
-/**
- * A sentence with one value in it — a name, a label — escaped, and the value
- * isolated (`bdi`) where the sentence put it, so "Pedro" inside Arabic, or
- * «أحمد» inside English, keeps its own direction and is never cut. The
- * catalogue's own joining rules (a Chinese name runs on, a Latin one is set
- * off) are kept: the sentence is built with the real value, and the mark only
- * says where to look for it.
- */
+/** A sentence with one value in it — a name, a label — escaped, and the value isolated (`bdi`) where the sentence
+ * put it, so "Pedro" inside Arabic, or «أحمد» inside English, keeps its own direction and is never cut. */
 function withValue(locale: Locale, key: MessageKey, param: string, value: string, more: Record<string, string> = {}): string {
   const plain = t(locale, key, { ...more, [param]: value });
   const at = t(locale, key, { ...more, [param]: MARK }).indexOf(MARK);
@@ -283,12 +264,8 @@ function withValue(locale: Locale, key: MessageKey, param: string, value: string
   return i < 0 ? esc(plain) : `${esc(plain.slice(0, i))}<bdi>${esc(value)}</bdi>${esc(plain.slice(i + value.length))}`;
 }
 
-/**
- * THE SENTENCE (the warmth run): one line of context per date, in the reader's
- * language, the customer named in it — "Reply owed to Pedro", "Order from
- * Anna", "Closed: Mid-Autumn". The day heads the group, so the line carries no
- * date. The owner's own date is its own title.
- */
+/** THE SENTENCE (the warmth run): one line of context per date, in the reader's language, the customer named in it
+ * — "Reply owed to Pedro", "Order from Anna", "Closed: Mid-Autumn". */
 function sentence(locale: Locale, e: CalendarEntry): string {
   if (e.kind === 'own') return `<bdi>${esc(e.detail.title ?? '')}</bdi>`;
   return withValue(locale, sayKey(e), 'who', nameOf(locale, e));
@@ -312,19 +289,13 @@ const sayKey = (e: CalendarEntry): MessageKey => e.kind !== 'price_worked_out' ?
 const doorOf = (e: CalendarEntry): string | null => e.orderId ? `/app/orders/${encodeURIComponent(e.orderId)}`
   : e.conversationId ? conversationUrl(e.conversationId) : null;
 
-/**
- * An owner's own date is taken off here: a button — it changes something. It
- * does not ask first: the notice that follows carries Undo (phase 5).
- */
+/** An owner's own date is taken off here: a button — it changes something. */
 const removeForm = (locale: Locale, e: CalendarEntry): string => e.kind === 'own' && e.detail.entryId
   ? `<form method="post" action="/app/calendar/entries/${esc(e.detail.entryId)}/remove" class="cal-rm">
       <button class="btn ghost" type="submit">${esc(t(locale, 'calendar.remove'))}</button></form>`
   : '';
 
-/**
- * Audit batch 3 (B13) — a promise still open is marked kept here: a button — it changes something. A delivery has no
- * other way to be kept (a follow-up is kept by the next message that reaches the customer); a price's end, none.
- */
+/** Audit batch 3 (B13) — a promise still open is marked kept here: a button — it changes something. */
 const keptForm = (locale: Locale, e: CalendarEntry): string =>
   (e.kind === 'promise_follow_up' || e.kind === 'promise_delivery') && e.detail.kept !== true
     ? `<form method="post" action="/app/calendar/promises/${esc(e.source.id)}/kept" class="cal-rm">
@@ -341,12 +312,8 @@ function isOwed(e: CalendarEntry, now: Date): boolean {
     || (e.kind.startsWith('promise_') && e.kind !== 'promise_price_end' && e.day <= dayKey(now, workspaceZone()));
 }
 
-/**
- * A date's STATE, as a shape and a colour (phase 4): ○ owed, ✕ owed and late,
- * ✓ done (phase 9, inbox-calendar-new-13 — done was grey text alone, the word
- * only for a screen reader). The assistant's mark (`agentMark`, the icons run)
- * is its hand: a price it worked out, a promise it made.
- */
+/** A date's STATE, as a shape and a colour (phase 4): ○ owed, ✕ owed and late, ✓ done (phase 9,
+ * inbox-calendar-new-13 — done was grey text alone, the word only for a screen reader). */
 function marksOf(locale: Locale, e: CalendarEntry, now: Date): { readonly done: boolean; readonly marks: string } {
   const done = isDone(e, now);
   const state = isOwed(e, now) ? `${signalMark(e.detail.overdue ? 'failed' : 'waiting')} `
@@ -395,11 +362,8 @@ export function isDone(e: CalendarEntry, now: Date): boolean {
 const faceOf = (b: CalendarBuyer): FaceOf => ({ clientId: b.id, name: b.name, photo: b.photo ?? null });
 const addressFace = (e: CalendarEntry): FaceOf => ({ clientId: `address:${e.identity ?? ''}`, name: e.identity });
 
-/**
- * WHO A DATE IS ABOUT, as a face (the warmth run): the customer's, opening
- * their card, with the kind's icon on its corner. A date that is nobody's —
- * a closure, the owner's own — has the kind's icon alone, in the face's place.
- */
+/** WHO A DATE IS ABOUT, as a face (the warmth run): the customer's, opening their card, with the kind's icon on its
+ * corner. */
 function whoOf(locale: Locale, e: CalendarEntry): string {
   const badge = kindIcon(e);
   if (e.buyer) return `<span class="dl-who">${faceLink(faceOf(e.buyer), { size: 's', label: nameOf(locale, e) })}${badge}</span>`;
@@ -407,13 +371,8 @@ function whoOf(locale: Locale, e: CalendarEntry): string {
   return `<span class="dl-who dl-only">${kindIcon(e)}</span>`;
 }
 
-/**
- * ONE DATE in the list: the hour, who it is about, the sentence and what it
- * is past that; a door where it came from a conversation or an order. Done is
- * greyed and ✓; what is owed carries its signal however old. In the owed list,
- * whose rows come from many days, the hour stands under its day ("Oct 2",
- * or "Today" in magenta).
- */
+/** ONE DATE in the list: the hour, who it is about, the sentence and what it is past that; a door where it came
+ * from a conversation or an order. */
 function dateRow(locale: Locale, e: CalendarEntry, now: Date, today: string | null = null, onHome = false): string {
   const { done, marks } = marksOf(locale, e, now);
   const hour = e.allDay ? t(locale, 'calendar.allDay')
@@ -469,9 +428,8 @@ export const MONTH_WHOLE = 3;
 function monthItem(locale: Locale, e: CalendarEntry, now: Date): string {
   const done = isDone(e, now);
   const owed = isOwed(e, now) ? ` ${signalMark(e.detail.overdue ? 'failed' : 'waiting')}` : '';
-  // The mark beside the name, not inside it: on a phone the name folds away (the face says who) and the mark stays.
-  // Jury fix G8 (DESIGN-28: "the Calendar shows who, not what") — a customer's date says what it is (the face says who,
-  // and the name is read out after it); the owner's own date and a closure are already named by what they are.
+  // The mark beside the name, not inside it: on a phone the name folds away (the face says who) and the mark
+  // stays.
   const about = e.buyer !== null || e.identity !== null;
   const what = about ? t(locale, `calendar.kind.${e.kind}` as MessageKey) : nameOf(locale, e);
   const name = `<span class="mo-n"><bdi>${esc(what)}</bdi></span>${owed}`;
@@ -483,11 +441,8 @@ function monthItem(locale: Locale, e: CalendarEntry, now: Date): string {
   return `<span ${attrs} title="${esc(sentenceText(locale, e))}">${mark}${name}${kind}</span>`;
 }
 
-/**
- * "+2 more", its sign and figure one run, isolated: in Arabic the "+" stays before its 2 however the cell
- * wraps the words (the catalogue isolates the figure alone, and a sign left outside it is read right to left).
- * One span holds the words, so the door's box lays them out as one line of text that may wrap.
- */
+/** "+2 more", its sign and figure one run, isolated: in Arabic the "+" stays before its 2 however the cell wraps
+ * the words (the catalogue isolates the figure alone, and a sign left outside it is read right to left). */
 const moreSaid = (locale: Locale, n: number): string =>
   `<span>${esc(t(locale, 'calendar.more', { n })).replace(/\+\u2068?([0-9]+)\u2069?/, '<bdi>+$1</bdi>')}</span>`;
 
@@ -583,13 +538,8 @@ function filterForm(locale: Locale, v: CalendarView, hidden: Record<string, stri
       </form>`;
 }
 
-/**
- * What the page's marks mean, drawn with the marks themselves: where a date
- * came from (its edge), the assistant's hand (its mark), owed (●) and done (✓).
- * Phase 9 (V1-200, inbox-calendar-new-14, missed-16) — the edge drawn as a
- * small square-cornered swatch, not a pill that read as a switch. Block 3 F40
- * keeps this key beside the date controls, showing only the marks in view.
- */
+/** What the page's marks mean, drawn with the marks themselves: where a date came from (its edge), the assistant's
+ * hand (its mark), owed (●) and done (✓). */
 function legend(locale: Locale, entries: readonly CalendarEntry[], now: Date): string {
   const item = (mark: string, key: MessageKey, params: Record<string, string> = {}): string =>
     `<span class="cal-li">${mark} ${esc(t(locale, key, params))}</span>`;
@@ -604,12 +554,8 @@ function legend(locale: Locale, entries: readonly CalendarEntry[], now: Date): s
   return items.length ? `<p class="cal-legend small">${items.join('')}</p>` : '';
 }
 
-/**
- * THE PAGE'S ONE FOLD (the warmth run): the choice of one kind or one
- * customer (only when there is something to choose between), adding a date,
- * and — at its foot — what the page holds. Closed until reached for; open
- * when the add form came back with a reason.
- */
+/** THE PAGE'S ONE FOLD (the warmth run): the choice of one kind or one customer (only when there is something to
+ * choose between), adding a date, and — at its foot — what the page holds. */
 function toolsFold(locale: Locale, v: CalendarView, hidden: Record<string, string | null>, day: string, kept: Kept | null): string {
   const choose = filterable(v);
   // Jury fix G8 (DESK-44) — "Add a date" is its own button, beside the choice of what to show (it was inside that fold).
@@ -661,17 +607,7 @@ const withChosen = (locale: Locale, what: string): string => {
   return plain.replace(MARK, () => what);
 };
 
-/**
- * THE LIST, NOTHING CHOSEN: what is owed first, then the month's other dates.
- *
- *   1. "Still owed" — every date read that is still owed, the late ones before
- *      today included (as far back as the week before today), each under its
- *      day. Nothing owed is said in a line.
- *   2. The month's other dates by day: today and forward first; the days of
- *      the month behind today below, folded under "Before today" (greyed
- *      where done). A month wholly behind or ahead of today is drawn as it is.
- *      Where the dates stop before the month does, the list says so.
- */
+/** THE LIST, NOTHING CHOSEN: what is owed first, then the month's other dates. */
 function owedList(locale: Locale, v: CalendarView, ask: CalendarAsk, now: Date): string {
   const monthName = show.month(locale, ask.month);
   const owed = inOrder(v.entries.filter((e) => isOwed(e, now)))
@@ -702,11 +638,8 @@ function owedList(locale: Locale, v: CalendarView, ask: CalendarAsk, now: Date):
   return `${owedPart}${otherPart}`;
 }
 
-/**
- * THE LIST, A DAY CHOSEN: the way back to the month's list, the day's name,
- * then its dates in time order — or a warm panel when it holds none, its one
- * door adding a date on it.
- */
+/** THE LIST, A DAY CHOSEN: the way back to the month's list, the day's name, then its dates in time order — or a
+ * warm panel when it holds none, its one door adding a date on it. */
 function dayList(locale: Locale, v: CalendarView, ask: CalendarAsk, day: string, now: Date, kept: Kept | null, clear: string): string {
   const here = inOrder(v.entries.filter((e) => covers(e, day)));
   const toMonth = href({ month: ask.month.slice(0, 7) === v.today.slice(0, 7) ? null : ask.month, category: v.category, buyer: v.buyer?.id ?? null });
@@ -716,12 +649,8 @@ function dayList(locale: Locale, v: CalendarView, ask: CalendarAsk, day: string,
       : emptyPanel(locale, v, 'calendar.empty.day', clear, day, kept)}`;
 }
 
-/**
- * THE SCREEN: the title; the month's name and how to move from it; what is
- * shown when one thing is chosen; the one fold (only when the month holds
- * something); then the agenda and month together. The agenda comes first in the page so
- * a phone can select a date and read its commitments without a compact grid.
- */
+/** THE SCREEN: the title; the month's name and how to move from it; what is shown when one thing is chosen; the one
+ * fold (only when the month holds something); then the agenda and month together. */
 export function renderCalendar(all: CalendarView, locale: Locale, page: CalendarPage = {}): string {
   const v: CalendarView = { ...all, entries: all.entries.filter((e) => !LOG_KINDS.has(e.kind)) };
   const now = page.now ?? dayStart(v.today, workspaceZone());

@@ -1,11 +1,3 @@
-/**
- * Rule 172 (2026-12-12) — Team and each person's seat, in the look the owner approved ("make it look different, but
- * interactive and beneficial"; then "use better colours … I like the multiple colour things"): a Right-now band in the
- * product's own magenta, deep to light (the owner, 2026-12-14: "stick to our original pattern … the magenta, the light
- * magenta stuff with grading"; the same field as Today's cards),
- * three things worth acting on, who carries what, and people as cards in their own colour, ranked by the figure picked.
- * Each person's colour is one team hue (`--team-N`, class `tcN`), mixed with white for its lighter shades (`tone`).
- */
 /** The magenta field, as Today's cards draw it (todayFaceStyle.ts): deep at one corner, light at the other. */
 const CUE_MID = 'color-mix(in srgb, var(--color-cue) 88%, var(--color-ink))';
 const CUE_LIFT = 'color-mix(in srgb, var(--color-cue) 80%, var(--color-surface))';

@@ -1,10 +1,8 @@
 import { estimateCost } from '../../core/conversation/answerPath.js';
 import { addMoney, numeralOf, usd as usdMoney, type Money } from '../../core/types/money.js';
 
-/**
- * Rule 195 — a period of model calls, priced for the operator console. An ESTIMATE in US dollars from the list prices
- * (`MODEL_PRICES_PER_MTOK`), summed exactly, shown rounded, never added to a ledger.
- */
+/** Rule 195 — a period of model calls, priced for the operator console. An ESTIMATE in US dollars from the list
+ * prices (`MODEL_PRICES_PER_MTOK`), summed exactly, shown rounded, never added to a ledger. */
 export type UsageRow = {
   readonly businessId: string; readonly day: string; readonly kind: string; readonly model: string; readonly calls: number;
   readonly inputTokens: number; readonly cachedInputTokens: number; readonly outputTokens: number;
@@ -16,10 +14,7 @@ export function rowCostEstimate(r: UsageRow): Money | null {
   return m && m.currency === 'USD' ? m : null;
 }
 
-/**
- * The period's totals. Sums are exact (`addMoney`); each total leaves as a plain figure (`numeralOf`) only to be drawn,
- * rounded, in the console: none goes back into anything that is added up.
- */
+/** The period's totals. */
 export type CostSummary = {
   readonly usd: number;
   readonly calls: number;

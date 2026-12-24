@@ -1,9 +1,3 @@
-/**
- * Rule 148 (2026-12-09) — THE CUSTOMER PREVIEW, design A (customerCard.ts `renderCustomerPreview`). One calm card:
- * the head reads from the start edge (face, name, where they are from), their last words in a quiet box, three
- * figures between hairlines, one row of chips, one row of actions. In the sheet the close button sits inside the
- * card's corner (it floated outside it); on a phone the card is a bottom sheet with a grab line.
- */
 export const PREVIEW_CSS = `
   .pview { display:flex; flex-direction:column; gap:var(--space-16); max-inline-size:28rem; margin-inline:auto;
     padding:var(--space-24); background:var(--color-surface); border-radius:var(--radius-panel); box-shadow:var(--shadow-lift1); }

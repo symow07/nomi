@@ -30,23 +30,13 @@ export type RequestScope = {
   readonly outreach: boolean;
   /** Null outside a workspace — a public page, a test rendering a fragment. */
   readonly setup: SetupProgress | null;
-  /**
-   * CC-14 — the business's own name, as the owner typed it at sign-up or last
-   * saved it. The shell leads with it; absent (outside a workspace, or a
-   * look-up that failed), the shell says what it always said.
-   */
+  /** CC-14 — the business's own name, as the owner typed it at sign-up or last saved it. */
   readonly business?: string | null;
-  /**
-   * The design pass — how many customers need the owner now (Buyers' "Needs
-   * you"), for the rail's one number. Read fresh on every page, never cached:
-   * a count that lags is a count that lies. Absent: the rail shows none.
-   */
+  /** The design pass — how many customers need the owner now (Buyers' "Needs you"), for the rail's one number. Read
+   * fresh on every page, never cached: a count that lags is a count that lies. Absent: the rail shows none. */
   readonly needsYou?: number | null;
-  /**
-   * The warmth run (w4-whole-03) — the second the latest customer began to
-   * wait for this reader, drawn into the rail's mark with the count, so the
-   * page's script is told of a NEWCOMER, not of a number that moved.
-   */
+  /** The warmth run (w4-whole-03) — the second the latest customer began to wait for this reader, drawn into the
+   * rail's mark with the count, so the page's script is told of a NEWCOMER, not of a number that moved. */
   readonly needsYouAt?: number | null;
   /** TZ — the workspace's time zone; every date and time on its pages is said in it. */
   readonly zone?: string;
@@ -71,21 +61,14 @@ export type RequestScope = {
   readonly channelsHere?: { readonly chat: boolean; readonly telegram: boolean; readonly tiktok: boolean; readonly tiktokShop?: boolean };
   /** Jury fix E11: payment links are listed only where they run live (Stripe Connect in live mode). */
   readonly paymentLinks?: boolean;
-  /**
-   * Jury fix E15 — how replies go out right now, for the one sending mark (`sendingStatus.ts`). Read fresh for the
-   * pages that show it (Today, the Inbox, a conversation), from `aloneNow`; absent elsewhere.
-   */
+  /** Jury fix E15 — how replies go out right now, for the one sending mark (`sendingStatus.ts`). */
   readonly messagingEnabled?: boolean;
   readonly sending?: SendingState;
-  /**
-   * Jury fix IA-M7 — how many things wait on a section sidebar's own pages, by the item's address (Books' overdue
-   * invoices, unmatched bank lines, receipts to check). Read only on the area's own pages; absent elsewhere.
-   */
+  /** Jury fix IA-M7 — how many things wait on a section sidebar's own pages, by the item's address (Books' overdue
+   * invoices, unmatched bank lines, receipts to check). */
   readonly sideCounts?: Readonly<Record<string, number>>;
-  /**
-   * Jury fix DESK-43 — how many conversations a person on the team holds, for the Inbox sidebar's "With your team",
-   * listed where the Inbox's own tab is: when someone holds one. Read with the rail's count.
-   */
+  /** Jury fix DESK-43 — how many conversations a person on the team holds, for the Inbox sidebar's "With your
+   * team", listed where the Inbox's own tab is: when someone holds one. */
   readonly teamHolds?: number;
   /** Rule 178 — what waits for this person from the team (mentions not seen, messages not read), for Team on the rail. */
   readonly teamNew?: number;
@@ -99,11 +82,7 @@ const scope = new AsyncLocalStorage<RequestScope>();
 export const withWorkspace = <T>(facts: RequestScope, fn: () => T): T =>
   scope.run(facts, () => withZone(facts.zone ?? 'UTC', () => withCountry(facts.country ?? null, fn)));
 
-/**
- * Run `fn` with this name in force. A blank name leaves things as they were.
- * Nested inside a request (a page about one conversation narrowing to that
- * conversation's assistant) it keeps the request's other facts.
- */
+/** Run `fn` with this name in force. */
 export const withAssistantName = <T>(
   name: string | null | undefined, fn: () => T, several = false,
 ): T => {
@@ -116,12 +95,9 @@ export const withAssistantName = <T>(
   }, fn);
 };
 
-/**
- * Phase 9 of the warmth run (w4-settings-a-24) — the rail's count for a page
- * drawn where the request's own look-up does not read it: a form sent back
- * from a POST. Inside a request it keeps the request's other facts; outside
- * one there is no rail to count for.
- */
+/** Phase 9 of the warmth run (w4-settings-a-24) — the rail's count for a page drawn where the request's own look-up
+ * does not read it: a form sent back from a POST. Inside a request it keeps the request's other facts; outside one
+ * there is no rail to count for. */
 export const withNeedsYou = <T>(needsYou: number | null, fn: () => T): T => {
   const outer = scope.getStore();
   return outer ? scope.run({ ...outer, needsYou }, fn) : fn();
@@ -141,11 +117,7 @@ export const viewerRole = (): 'owner' | 'team' | 'lead' | 'accountant' => scope.
 /** Is the outreach area shown for this workspace? Outside a scope: no. */
 export const adsShown = (): boolean => scope.getStore()?.ads ?? false;
 export const outreachShown = (): boolean => scope.getStore()?.outreach ?? false;
-/**
- * Rule 104 — can this installation connect the channel today? False outside a workspace and wherever the host has not
- * set it up: the reason the channel's own screen prints "Not set up here yet". One function per channel, read by the
- * Settings menu and by the Channels table.
- */
+/** can this installation connect the channel today? */
 export const webChatConnectable = (): boolean => scope.getStore()?.channelsHere?.chat ?? false;
 export const telegramConnectable = (): boolean => scope.getStore()?.channelsHere?.telegram ?? false;
 export const tiktokConnectable = (): boolean => scope.getStore()?.channelsHere?.tiktok ?? false;
@@ -177,11 +149,8 @@ export const needsYouSince = (): number => scope.getStore()?.needsYouAt ?? 0;
 /** How far setup has come, for the badge and the Today card. Outside a scope: nothing to say. */
 export const setupState = (): SetupProgress | null => scope.getStore()?.setup ?? null;
 
-/**
- * The name in force here, else "Your assistant" — capitalised, because a caller
- * that prints this on its own prints a label. Passed into `t` as `{name}`, the
- * catalogue sets the case for where it lands in the sentence.
- */
+/** The name in force here, else "Your assistant" — capitalised, because a caller that prints this on its own prints
+ * a label. */
 export const assistantName = (locale: Locale): string => {
   const fallback = ASSISTANT_FALLBACK[locale];
   return scope.getStore()?.name ?? fallback.charAt(0).toLocaleUpperCase() + fallback.slice(1);
@@ -207,20 +176,13 @@ const isolated = (locale: Locale, params: Record<string, string | number> | unde
 export const t = (locale: Locale, key: MessageKey, params?: Record<string, string | number>): string =>
   isolateFigures(locale, sayPlain(locale, key, { ...(scope.getStore()?.name ? { name: scope.getStore()!.name! } : {}), ...isolated(locale, params) }));
 
-/**
- * A counted sentence (`tn` in the catalogue): the form the language gives the
- * count, `{n}` the count as the language writes it — isolated on a
- * right-to-left page, like every figure — and `{name}` from the request.
- */
+/** A counted sentence (`tn` in the catalogue): the form the language gives the count, `{n}` the count as the
+ * language writes it — isolated on a right-to-left page, like every figure — and `{name}` from the request. */
 export const tn = (locale: Locale, base: string, n: number, params?: Record<string, string | number>): string =>
   isolateFigures(locale, countedPlain(locale, base, n, { ...(scope.getStore()?.name ? { name: scope.getStore()!.name! } : {}), ...isolated(locale, params) }));
 
-/**
- * The facts per business, remembered for a minute so a page costs no extra
- * look-up, and forgotten the moment any of them changes — a rename, a
- * confirmed name, a step of setup completed. `null` is a real answer ("no row
- * yet") and is remembered too.
- */
+/** The facts per business, remembered for a minute so a page costs no extra look-up, and forgotten the moment any
+ * of them changes — a rename, a confirmed name, a step of setup completed. */
 export type WhoAnswers = { readonly name: string | null; readonly several: boolean };
 
 export type NameCache<T extends object = WhoAnswers> = {

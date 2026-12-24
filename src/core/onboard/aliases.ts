@@ -59,11 +59,8 @@ export type CustomerNames =
   | { readonly ok: true; readonly names: readonly string[] }
   | { readonly ok: false; readonly error: 'too_long' | 'too_many' };
 
-/**
- * The owner's box of names customers use: one per line, or separated by
- * commas in any of the three scripts (, ， 、 ،). A name too long, or more than
- * `MAX_CUSTOMER_NAMES`, is refused whole — never silently cut.
- */
+/** The owner's box of names customers use: one per line, or separated by commas in any of the three scripts (, ， 、
+ * ،). A name too long, or more than `MAX_CUSTOMER_NAMES`, is refused whole — never silently cut. */
 export function parseCustomerNames(raw: string | null | undefined): CustomerNames {
   const parts = (raw ?? '').split(/[\n\r,，、،]+/u).map(cleanName).filter((n): n is string => n !== null);
   if (parts.some((n) => n.length > MAX_ALIAS_LENGTH)) return { ok: false, error: 'too_long' };

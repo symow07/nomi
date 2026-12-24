@@ -76,30 +76,14 @@ export type EmployeeProfile = {
   readonly growth: readonly GrowthEvent[];
   readonly promoted: boolean;
   readonly conditions: readonly { readonly cond: ConditionCode; readonly met: boolean }[];
-  /**
-   * G4 (0102) — has this workspace earned sending alone? A workspace that
-   * signed itself up has not until the ramp (or the operator) says so; until
-   * then the page says replies wait, and offers only stepping down. Absent
-   * reads as earned (every workspace the operator made).
-   */
+  /** G4 (0102) — has this workspace earned sending alone? */
   readonly earned?: boolean;
-  /**
-   * R2 (0106) — the ramp, for a workspace that signed itself up: how far the
-   * switch may go, and how close the next rung is ("14 of 20"). Absent for a
-   * workspace the operator made.
-   */
+  /** R2 (0106) — the ramp, for a workspace that signed itself up: how far the switch may go, and how close the next
+   * rung is ("14 of 20"). */
   readonly ramp?: RampState;
-  /**
-   * M34.7 — 抽查 waiting for the owner. This page is a READ MODEL and creates
-   * none of them: they are written when work completes (pipeline/approve.ts),
-   * so viewing this page stays free of side effects.
-   */
+  /** 抽查 waiting for the owner. */
   readonly spotChecks: readonly PendingSpotCheck[];
-  /**
-   * R5 (0109) — the level the owner last chose on this page, and when. Null
-   * where none was chosen here (the capabilities were set one by one). Shown
-   * beside what is in force when the system's own demotions moved it since.
-   */
+  /** R5 (0109) — the level the owner last chose on this page, and when. */
   readonly chosen?: { readonly level: AutonomyLevel; readonly at: Date } | null;
   /** R5 — each capability the system stepped back since that choice (or in the last 30 days): when and why. Newest per capability. */
   readonly stepped?: readonly {
@@ -107,32 +91,19 @@ export type EmployeeProfile = {
     /** 0163 — narrowed to this language, and whether that withdrawal still stands (the owner has not chosen again). */
     readonly language?: string | null; readonly open?: boolean;
   }[];
-  /**
-   * THE WARMTH RUN, phase 7 — what the menu's rows say before they are
-   * opened: the products on sale (My business's own count) and the words the
-   * owner forbade. Absent: the row says nothing rather than a guess.
-   */
+  /** THE WARMTH RUN, phase 7 — what the menu's rows say before they are opened: the products on sale (My business's
+   * own count) and the words the owner forbade. */
   readonly products?: number;
   readonly words?: number;
-  /**
-   * 0070 / 0071 (rule 13) — the owner's Stop, and the operator's pause. Either
-   * one means nothing the assistant writes is sent, whatever level is chosen,
-   * so the page says so beside the choice. Absent reads as answering.
-   */
+  /** 0070 / 0071 (rule 13) — the owner's Stop, and the operator's pause. */
   readonly stopped?: boolean;
   readonly silenced?: boolean;
-  /**
-   * Phase 9 (rule 13) — some place a customer writes is connected (the one
-   * definition, `connectedChannels`), so something the assistant writes could
-   * reach a customer: the landing then offers the owner's Stop. Absent reads
-   * as nothing connected.
-   */
+  /** Phase 9 (rule 13) — some place a customer writes is connected (the one definition, `connectedChannels`), so
+   * something the assistant writes could reach a customer: the landing then offers the owner's Stop. Absent reads
+   * as nothing connected. */
   readonly answering?: boolean;
-  /**
-   * Phase 9 (V1-420) — the name waiting to be confirmed: the main assistant's
-   * row name as it stands. Shown on the Name screen, with Confirm, until the
-   * owner confirms it; never shown as the name anywhere else (rule 7).
-   */
+  /** Phase 9 (V1-420) — the name waiting to be confirmed: the main assistant's row name as it stands. Shown on the
+   * Name screen, with Confirm, until the owner confirms it; never shown as the name anywhere else (rule 7). */
   readonly pendingName?: string | null;
 };
 
@@ -281,11 +252,10 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  */
 
 /** Phase 7 — the screens one row each opens, in the menu's order. */
-/*
- * The settings overhaul (rule 104) — "How sending without you works" (`alone`) is cut as a page: its state is on Reply
- * permissions and its explanation in that page's help. The name is Settings › Assistant › Name and identity, drawn by
- * assistantSettings.ts. Each kind of reply, one kind at a time and what comes next are sections of Reply permissions.
- */
+/** The settings overhaul (rule 104) — "How sending without you works" (`alone`) is cut as a page: its state
+ * is on Reply permissions and its explanation in that page's help. The name is Settings › Assistant › Name
+ * and identity, drawn by assistantSettings.ts. Each kind of reply, one kind at a time and what comes next
+ * are sections of Reply permissions. */
 export const EMPLOYEE_SCREENS = ['talk', 'learning', 'checks', 'month', 'history'] as const;
 /** Settings › Assistant › Name and identity. */
 export const NAME_HOME = '/app/assistant/name';
@@ -301,16 +271,8 @@ const SCREEN_TITLE: Readonly<Record<EmployeeScreen, MessageKey>> = {
 };
 export const screenTitle = (locale: Locale, s: EmployeeScreen): string => t(locale, SCREEN_TITLE[s]);
 
-/*
- * Phase 9 — the history ("What changed") carries no state marks: an event
- * that happened is not a state, and ✕ is "it went wrong", not "it waits for
- * you again". The words say what happened; the date says when.
- *
- * A task list is a list, not a stack of cards: nothing in it can be pressed.
- * A state's shape is drawn in its own colour (`signalMark`); a group that is
- * a standing rule ("always waits for you") carries no shape at all, so it is
- * told apart from "waits for you" by more than its colour.
- */
+// the history ("What changed") carries no state marks: an event that happened is not a state, and ✕ is "it went
+// wrong", not "it waits for you again".
 /**
  * Nomi Phase C — the rest of "who is she today?", composed by the route from
  * read models that already exist (M13/M14 knowledge, the operations snapshot,
@@ -359,12 +321,8 @@ export type ScreenExtras = { readonly talk?: TalkAbout };
 const countRow = (value: number, label: string): string =>
   `<div class="hrow"><span class="hnum">${value}</span><span class="hlabel">${esc(label)}</span></div>`;
 
-/**
- * Phase 9 — a count said as a sentence in the form its language gives that
- * number (Arabic: «ردّان جاهزان», «3 ردود», «11 ردًّا»; Spanish: "1 conversación
- * necesitó" / "2 conversaciones necesitaron"), the figure itself in bold. A
- * figure beside a fixed plural read as an error in Arabic.
- */
+/** a count said as a sentence in the form its language gives that number (Arabic: «ردّان جاهزان», «3 ردود», «11
+ * ردًّا»; Spanish: "1 conversación necesitó" / "2 conversaciones necesitaron"), the figure itself in bold. */
 function countLine(locale: Locale, base: string, n: number): string {
   const said = esc(tn(locale, base, n));
   const figure = esc(numberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale).format(n));
@@ -374,9 +332,8 @@ function countLine(locale: Locale, base: string, n: number): string {
 }
 
 /** 1 · What does she know? Her learning, in her terms — never a "database". */
-// Phase 9 (w4-business-assistant-33) — "What {name} knows" is the landing's
-// row; here the counts and the one door to Knowledge follow the questions,
-// under no second heading of the same name.
+// Phase 9 (w4-business-assistant-33) — "What {name} knows" is the landing's row; here the counts and the one door
+// to Knowledge follow the questions, under no second heading of the same name.
 function knowsSection(e: EmployeeProfile, c: HerContext | undefined, locale: Locale): string {
   if (e.knows === 0 && (!c || (c.taughtRecently === 0 && c.corrected === 0))) {
     return `<div class="block">
@@ -431,11 +388,8 @@ function teachBody(c: HerContext | undefined, locale: Locale): string {
       </a>`).join('')}</div></div>`;
 }
 
-/**
- * R2 — the ramp, in the owner's words: each rung earned (and when), or how
- * close it is — "14 of the last 20 sent as written". The rung is the
- * workspace's, counted over every decision; the levels above follow it.
- */
+/** the ramp, in the owner's words: each rung earned (and when), or how close it is — "14 of the last 20 sent as
+ * written". */
 export function rampBlock(r: RampState, locale: Locale): string {
   const name = assistantName(locale);
   const talks = r.talksEarnedAt
@@ -510,11 +464,7 @@ function demotionWhy(locale: Locale, reasons: readonly string[]): string {
   return formatList(locale, (known.length ? known : ['repeated_corrections']).map((r) => t(locale, `notify.self_demoted.why.${r}` as MessageKey)));
 }
 
-/**
- * 0163 — each capability withdrawn in ONE language that still stands, with the language, the date and why. Shown
- * where the alert and Today land (the levels) and a level down: the capability's own mode still says "alone", so
- * nothing else on the page would show it waits in that language.
- */
+/** each capability withdrawn in ONE language that still stands, with the language, the date and why. */
 export function withdrawnRows(e: EmployeeProfile, locale: Locale): string {
   const open = (e.stepped ?? []).filter((x) => x.language && x.open);
   return open.length ? `<ul class="rows">${open.map((x) => `<li class="row">${esc(t(locale, 'autonomy.since.inLanguage', {
@@ -523,11 +473,8 @@ export function withdrawnRows(e: EmployeeProfile, locale: Locale): string {
   }))}</li>`).join('')}</ul>` : '';
 }
 
-/**
- * R5 — what the owner chose and when; and, where the system's own demotions (a guard in auto, a spot check, a wrong
- * price) or a hold moved things since, what is in force now and each step back with its date and reason. Nothing
- * when nothing was chosen here and nothing differs.
- */
+/** what the owner chose and when; and, where the system's own demotions (a guard in auto, a spot check, a wrong
+ * price) or a hold moved things since, what is in force now and each step back with its date and reason. */
 function chosenLines(e: EmployeeProfile, locale: Locale, st: ReturnType<typeof standing>): string {
   if (!e.chosen) return '';
   const levelName = (l: AutonomyLevel) => t(locale, `autonomy.level.${l}` as MessageKey);
@@ -544,10 +491,7 @@ function chosenLines(e: EmployeeProfile, locale: Locale, st: ReturnType<typeof s
       }))}</li>`).join('')}</ul>` : ''}`;
 }
 
-/**
- * S4 — strict mode: in which languages only signed sentences go alone. None until a native reader signs a set; the
- * line says so. Only while something goes alone at all.
- */
+/** strict mode: in which languages only signed sentences go alone. */
 function strictLine(locale: Locale, hold: AloneHold | null): string {
   if (hold !== null || !autonomyReleased()) return '';
   const strict = STRICT_LOCALES.filter((l) => STRICT_SIGNED[l] !== undefined);
@@ -609,14 +553,7 @@ export type PermissionsExtra = {
 /** The form the page's one Save sends; the levels, drawn above the table, belong to it by its id. */
 const PERMISSIONS_FORM = 'reply-permissions';
 
-/**
- * T1 — HOW MUCH THE ASSISTANT DOES ALONE: the three levels in their own words, the one that is set ticked. They are
- * FIELDS: they wait for the page's Save, with the follow-up rule (one route validates both, then calls the two saves
- * that were always called). The level the page was drawn with travels with them (`level_was`), so a Save that only
- * changes the follow-up words does not choose the level again. Owner only; a member of staff reads where it stands.
- * The rung of a workspace that signed itself up (rule 63) decides which levels are offered; one that has earned
- * nothing is offered none (the notice above lets it step down).
- */
+/** HOW MUCH THE ASSISTANT DOES ALONE: the three levels in their own words, the one that is set ticked. */
 function levelsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: ReturnType<typeof standing>, x: PermissionsExtra): string {
   const name = assistantName(locale);
   const { level } = st;
@@ -624,7 +561,6 @@ function levelsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: R
   const ticked = x.level === undefined ? level : x.level;
   const setAlone = e.capabilities.filter((c) => c.mode === 'auto').map((c) => capabilityName(locale, c.capability));
   // The mix, in words, when none of the three applies: said under the levels, beside the choice.
-  // Jury fix D6 (SELLER-8, AGENT-21) — the mix is said once, in the page's first sentence; nothing here repeats it.
   void setAlone;
   const mixed = '';
   const choice = !viewer.isOwner
@@ -649,12 +585,7 @@ function levelsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: R
     rows: `${choice}${chosenLines(e, locale, st)}${withdrawn}${again}${languagesLine(locale, st.hold)}${strictLine(locale, st.hold)}${rampWhy}${e.ramp ? rampBlock(e.ramp, locale) : ''}` });
 }
 
-/**
- * EACH KIND OF REPLY — one visible table: the kind, where it stands now, and the one act the owner has on it. A row's
- * act is sent at once, in its own small form, asking first (the one saving rule): "Wait for my OK" for a kind set to
- * go alone, "Send without my OK" for a kind that has earned it. The four that always wait are rows too, locked.
- * Staff read the table and are given no button (G9a).
- */
+/** EACH KIND OF REPLY — one visible table: the kind, where it stands now, and the one act the owner has on it. */
 function kindsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: ReturnType<typeof standing>): string {
   const name = assistantName(locale);
   const capName = (c: string) => capabilityName(locale, c);
@@ -687,7 +618,6 @@ function kindsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: Re
   const always = [capName('confirm_order'), ...NEVER_ALLOWED.map((key) => t(locale, key))]
     .map((kind) => row(kind, `<span class="pill long stop">${esc(t(locale, 'her.handles.always'))}</span>`, locked('as.perm.locked'), ' as-always'));
   // What comes next, in one line: now → next; and what earns it, while nothing goes out alone yet.
-  // Jury fix D6 — no "Now: … · Next: …" line: what is in force is the page's first sentence. What earns sending alone stays.
   const next = `<div id="progress">${e.conditions.length ? `<p class="set-help">${esc(t(locale, 'perm.d6.earns'))}</p>` : ''}${e.conditions.length
     ? `<ul class="conds as-conds">${e.conditions.map((c) => `<li class="cond">${signalMark(c.met ? 'ok' : 'waiting')} ${esc(t(locale, `employee.promo.cond.${c.cond}` as MessageKey, { name }))}</li>`).join('')}</ul>` : ''}</div>`;
   const table = `<table class="team-table as-kinds"><thead><tr><th scope="col">${esc(t(locale, 'as.perm.kind'))}</th><th scope="col">${esc(t(locale, 'employee.promo.current'))}</th><th scope="col"></th></tr></thead>
@@ -699,11 +629,8 @@ function kindsSection(e: EmployeeProfile, locale: Locale, viewer: Viewer, st: Re
     <div class="set-rows">${table}${next}<p class="set-help">${esc(t(locale, 'employee.actions.note'))}</p>${viewer.isOwner ? '' : `<p class="set-help">${esc(t(locale, 'staff.ownerDecides'))}</p>`}</div></details></section>`;
 }
 
-/**
- * FOLLOW-UPS AFTER A QUOTE — the rule's three FIELDS (on or off, the days, the words), always in view, saved by the
- * page's Save. A refusal says what is wrong under the field it is about, with what was typed kept. A member of staff
- * reads the rule. The words are English where the catalogue has no other (`wordsHtml` says so to the browser).
- */
+/** FOLLOW-UPS AFTER A QUOTE — the rule's three FIELDS (on or off, the days, the words), always in view, saved by
+ * the page's Save. */
 function followUpRows(locale: Locale, rule: FollowUpRule, owner: boolean, error: FollowUpRuleError | null): string {
   const say = (key: MessageKey, p?: Record<string, string | number>): string => wordsHtml(locale, key, p);
   const daysKey = (n: number): MessageKey => (n === 1 ? 'followUp.day' : 'followUp.days');
@@ -731,11 +658,8 @@ function followUpRows(locale: Locale, rule: FollowUpRule, owner: boolean, error:
   ].join('');
 }
 
-/**
- * A row of the menu: the settings pattern's own row (`settings.ts` menuRow —
- * one definition, so a fix to how a row draws its value reaches these too),
- * with the id a door elsewhere lands on.
- */
+/** A row of the menu: the settings pattern's own row (`settings.ts` menuRow — one definition, so a fix to how a row
+ * draws its value reaches these too), with the id a door elsewhere lands on. */
 type MenuRow = {
   readonly href: string | null; readonly icon: IconId; readonly label: string;
   readonly value?: string; readonly tone?: 'ok' | 'warn' | undefined; readonly desc?: string; readonly id?: string;
@@ -809,11 +733,8 @@ export function nowSentence(e: EmployeeProfile, locale: Locale, st: ReturnType<t
   return `${t(locale, 'perm.d6.now.waits')}${why}`;
 }
 
-/**
- * One screen of the menu: the way back to it, the row's own words as the
- * heading, the notice that followed an action here, and the former section,
- * its words and its controls unchanged.
- */
+/** One screen of the menu: the way back to it, the row's own words as the heading, the notice that followed an
+ * action here, and the former section, its words and its controls unchanged. */
 export function renderEmployeeScreen(
   screen: EmployeeScreen, e: EmployeeProfile, locale: Locale, flash: Flash | null,
   ctx?: HerContext, _viewer: Viewer = OWNER_VIEW, extras: ScreenExtras = {},
@@ -827,8 +748,7 @@ export function renderEmployeeScreen(
   const head = `${back(returnTo, returnLabel)}<h1 class="page">${esc(screenTitle(locale, screen))}</h1>${flashBanner(flash)}`;
 
   switch (screen) {
-    // Two doors, one data: what the assistant answers from, each line opening
-    // the one place it is changed. Read only — no form here edits a fact.
+    // Two doors, one data: what the assistant answers from, each line opening the one place it is changed.
     case 'talk': {
       const k = extras.talk;
       if (!k) return `${head}<div class="empty">${esc(t(locale, 'her.menu.nothingYet'))}</div>`;

@@ -99,14 +99,10 @@ export async function readRuntimeIdentity(db: Db): Promise<RuntimeIdentity> {
   };
 }
 
-/**
- * Boot-time gate for the RUNTIME application connection only.
- *
- * In production this THROWS — refusing to start is the correct outcome when
- * tenant isolation is not in force. Elsewhere it warns loudly and continues, so
- * local development, migrations, seed scripts and tests are unaffected (they
- * connect as the admin role on purpose).
- */
+/** Boot-time gate for the RUNTIME application connection only.  In production this THROWS — refusing to start
+ * is the correct outcome when tenant isolation is not in force. Elsewhere it warns loudly and continues, so
+ * local development, migrations, seed scripts and tests are unaffected (they connect as the admin role on
+ * purpose). */
 export async function assertSafeRuntimeRole(
   db: Db,
   opts: { readonly production: boolean; readonly warn?: (msg: string) => void },

@@ -1,13 +1,5 @@
 import { esc } from './layout.js';
 
-/**
- * PHASE 3 OF THE UI REBUILD (2026-10-02) — a setting is a row, not a stack of
- * paragraphs. On a wide screen: what the setting is (its name, one line under
- * it where there is one) on the line's start side, its control on the end
- * side. On a phone the two stack, name first. Rows sit in cards, one card per
- * labelled group, as on Setup itself; a settings form has ONE save, in a bar
- * that stays at the foot of the screen while the form scrolls.
- */
 export type FieldRow = {
   readonly label: string;
   /** The control's id, so the name is its label; absent for a row that only shows a value. */
@@ -34,12 +26,9 @@ export const fieldRow = (r: FieldRow): string =>
 export const rowsCard = (title: string | null, rows: readonly string[], id?: string): string =>
   `<section class="sgroup"${id ? ` id="${esc(id)}"` : ''}>${title ? `<h2 class="sgroup-h">${esc(title)}</h2>` : ''}<div class="scard">${rows.join('')}</div></section>`;
 
-/**
- * PHASE 6 OF THE UI REBUILD (2026-10-02) — A FORM SENT BACK. A refusal that is
- * about one field is said under that field, on the same page, with everything
- * typed still in the form; it was a notice at the top of the page after a
- * redirect that emptied the form.
- */
+/** PHASE 6 OF THE UI REBUILD (2026-10-02) — A FORM SENT BACK. A refusal that is about one field is said under that
+ * field, on the same page, with everything typed still in the form; it was a notice at the top of the page after a
+ * redirect that emptied the form. */
 export type Kept = { readonly values: Readonly<Record<string, string>>; readonly field: string; readonly text: string };
 /** What was typed in `name`, escaped for an attribute; '' when nothing was kept. */
 export const keptValue = (k: Kept | null | undefined, name: string): string => esc(k?.values[name] ?? '');

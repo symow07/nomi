@@ -18,10 +18,7 @@ export const IS_SET_ASIDE: RawBuilder<boolean> = sql<boolean>`(${IS_SNOOZED} or 
 export type SnoozeFor = 'hours' | 'tomorrow' | 'week';
 export const snoozeForOf = (raw: unknown): SnoozeFor | null => (raw === 'hours' || raw === 'tomorrow' || raw === 'week' ? raw : null);
 
-/**
- * When a snooze ends, on the workspace's own clock: in three hours; tomorrow at nine; next Monday at nine.
- * The wall time is found by asking what the zone's clock reads, then stepping to nine there.
- */
+/** When a snooze ends, on the workspace's own clock: in three hours; tomorrow at nine; next Monday at nine. */
 export function snoozeUntil(choice: SnoozeFor, now: Date, zone: string): Date {
   if (choice === 'hours') return new Date(now.getTime() + 3 * 3_600_000);
   const fmt = dateFormat('en-GB', { timeZone: zone, hourCycle: 'h23', weekday: 'short', hour: '2-digit', minute: '2-digit' });

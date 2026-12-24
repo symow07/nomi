@@ -67,15 +67,7 @@ const WORK_JOINS = sql`
             and e.id = case when s.work_ref ~ '^auto:[0-9]+$' then substr(s.work_ref, 6)::bigint end
       left join turns t on t.business_id = s.business_id and t.message_id = coalesce(d.turn_message_id, e.payload->>'messageId')`;
 
-/**
- * Completed work that has never been spot-checked.
- *
- * A draft the owner APPROVED or EDITED is work she signed off in the moment,
- * which is precisely what a later re-read is for. Every business starts fully
- * draft (migration 0009: "trust is earned, not defaulted"), so if this only
- * offered auto-sent work there would be nothing to check until promotion, and
- * nothing could be promoted without checks — a closed loop with no entrance.
- */
+/** Completed work that has never been spot-checked. */
 async function checkableWork(tx: Tx, businessId: string): Promise<readonly CompletedWork[]> {
   const rows = await sql<{
     id: string; capability: string; buyer_message: string | null;
@@ -129,11 +121,8 @@ async function checkableWork(tx: Tx, businessId: string): Promise<readonly Compl
   }));
 }
 
-/**
- * Create up to the weekly budget of checks, and no more. Idempotent: safe to
- * call on every resolved draft, because it counts what already exists rather
- * than assuming it created nothing.
- */
+/** Create up to the weekly budget of checks, and no more. Idempotent: safe to call on every resolved draft, because
+ * it counts what already exists rather than assuming it created nothing. */
 export async function ensureSpotChecks(tx: Tx, businessId: string): Promise<number> {
   const counts = await sql<{ pending: number; this_week: number }>`
     select count(*) filter (where answered_at is null)::int as pending,
@@ -142,9 +131,7 @@ export async function ensureSpotChecks(tx: Tx, businessId: string): Promise<numb
   `.execute(tx);
   const c = counts.rows[0] ?? { pending: 0, this_week: 0 };
 
-  // Two ceilings, and the lower wins. The weekly one is the M5 budget; the
-  // pending one stops unanswered checks piling into a backlog that reads as a
-  // chore rather than a two-minute ritual.
+  // Two ceilings, and the lower wins.
   const room = Math.min(
     SPOT_CHECKS_PER_WEEK - c.this_week,
     SPOT_CHECKS_PER_WEEK - c.pending,
@@ -213,11 +200,8 @@ export async function loadPendingSpotChecks(
  * Idempotent by `answered_at is null`: a double submit finds it answered and
  * changes nothing, the same guard `applyOwnerCommand` uses on drafts.
  */
-/**
- * R5 — A WRONG PRICE. A check of priced work (quote, negotiate) that the owner
- * calls seriously wrong, or corrects with figures the reply did not hold. Not
- * a wording correction: "too formal" changes no figure.
- */
+/** R5 — A WRONG PRICE. A check of priced work (quote, negotiate) that the owner calls seriously wrong, or corrects
+ * with figures the reply did not hold. Not a wording correction: "too formal" changes no figure. */
 export function wrongPrice(capability: string, verdict: SpotCheckVerdict, correction: string | null, reply: string): boolean {
   if (!(SELLS as readonly string[]).includes(capability)) return false;
   if (verdict === 'serious') return true;
@@ -232,9 +216,7 @@ export async function answerSpotCheck(
 ): Promise<{ answered: boolean; verdict: SpotCheckVerdict | null; demoted: boolean }> {
   const parsed = parseSpotCheckReply(rawReply);
   const { correction } = parsed;
-  // R1 (fix 5) — the evidence is read BEFORE the verdict is written, and the
-  // verdict folded in once below. Read after, it already held the verdict and
-  // `applySpotCheck` added it a second time: one correction demoted at once.
+  // R1 (fix 5) — the evidence is read BEFORE the verdict is written, and the verdict folded in once below.
   const open = (await sql<{ capability: string; reply: string | null }>`
     select s.capability, coalesce(d.sent_text, d.draft_text, e.payload->>'body') as reply
       from spot_checks s
@@ -273,9 +255,8 @@ export async function answerSpotCheck(
   const decision: DemotionDecision = priceWrong
     ? { action: 'return_to_learning', reasons: ['wrong_price'] } : demotionDecision(evidence);
   const d = await autoDemote(tx, businessId, row.capability, decision, evidence);
-  // R5 — and the price rung goes, even where the capability was not in auto
-  // (the check was of an approved draft): on a workspace that earned it, the
-  // loss is the system's own demotion, on the record and told to the owner.
+  // and the price rung goes, even where the capability was not in auto (the check was of an approved draft): on a
+  // workspace that earned it, the loss is the system's own demotion, on the record and told to the owner.
   if (priceWrong && !d.demoted) {
     const had = (await sql<{ had: boolean }>`
       select sells_earned_at is not null as had from businesses where id = ${businessId}::uuid`.execute(tx)).rows[0]?.had === true;

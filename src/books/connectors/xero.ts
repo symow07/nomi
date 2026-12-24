@@ -310,10 +310,7 @@ const updatedOf = (v: unknown): string | null => {
   return m ? new Date(Number(m[1])).toISOString().slice(0, 19) : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(v) ? v.slice(0, 19) : null;
 };
 
-/**
- * The connector (B1's shape). `connect` exchanges the code (`code`, `redirectUri`) and finds the organisation the
- * owner chose; `refresh` returns the NEW grant (Xero rotates it); `changedSince` reads.
- */
+/** The connector (B1's shape). */
 export function xeroConnector(deps: XeroDeps, bookCurrency: string): BooksConnector<XeroSource, XeroRaw> {
   return {
     config: { system: 'xero', signIn: 'oauth',

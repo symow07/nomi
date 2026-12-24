@@ -48,8 +48,7 @@ export function quantityWasHeardNotTyped(input: {
 }): boolean {
   if (input.provenance !== 'transcribed') return false;
   if (!input.quote) return false;
-  // Did the quantity that priced this quote come out of the heard words? If
-  // the figure is not in the transcript, it came from somewhere she was told.
+  // Did the quantity that priced this quote come out of the heard words?
   const heard = new Set(extractNumerals(input.turnText).map((n) => n.value));
   return heard.has(input.quote.quantity.value);
 }

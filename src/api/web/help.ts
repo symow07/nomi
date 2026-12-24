@@ -6,20 +6,6 @@ import { channelScreenHref, channelScreenTitle } from './channels.js';
 import * as show from './values.js';
 import { AWAY } from './icons.js';
 
-/**
- * CH2 (the one-month build order, 2026-09-30) — WHAT TO CHECK, AND WHY.
- *
- * One page for connecting a Facebook Page and its Instagram, in the order of
- * "Your accounts" (CH1): each step says what to check and why it matters, and
- * — where Meta has a page for it — links to Meta's own help for where to
- * click. Meta's screens change, and three languages of screenshots would be
- * wrong within the year; what to check does not change, and the Channels page
- * proves each step by reading its state.
- *
- * Only links whose pages were read and named on 2026-09-30 (their titles are
- * in the comments). A step with no such page says where the setting is instead.
- */
-
 type HelpStep = {
   readonly id: string;
   readonly title: MessageKey;

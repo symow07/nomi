@@ -91,10 +91,7 @@ export function providerWords(s: string): string {
   return one.length > PROVIDER_WORDS_MAX ? `${one.slice(0, PROVIDER_WORDS_MAX - 1)}…` : one;
 }
 
-/**
- * A response the provider sent: its status and its parsed body (or text).
- * Null for a success (2xx): nothing failed.
- */
+/** A response the provider sent: its status and its parsed body (or text). */
 export function classifyProviderResponse(status: number, body: unknown): ProviderFailure | null {
   if (status >= 200 && status < 300) return null;
   const w = wordsOf(body);
@@ -124,10 +121,8 @@ function isTimeoutLike(e: Obj): boolean {
     || /timed? ?out/i.test(message);
 }
 
-/**
- * A thrown error, whatever threw it: the SDK's APIError (status, parsed body,
- * message), a connection error, or anything else.
- */
+/** A thrown error, whatever threw it: the SDK's APIError (status, parsed body, message), a connection error, or
+ * anything else. */
 /**
  * WHAT THE PROVIDER SAID WHEN IT REFUSED OUR REQUEST (2026-12-11). The fallback answered every check with a bare
  * HTTP 400 from 2026-10-27 on, and the log kept only "http_400": nobody could tell which field it refused. Its own

@@ -68,10 +68,7 @@ export function decimal(raw: string): Decimal {
   return d;
 }
 
-/**
- * A whole number into a Decimal. Integers only — quantities, counts — so no fraction is ever read out of a float.
- * A float that holds a price is refused: it is exactly the value this module exists to keep out.
- */
+/** A whole number into a Decimal. */
 export function fromInteger(n: number): Decimal {
   if (!Number.isSafeInteger(n)) throw new Error(`decimal: ${n} is not a whole number`);
   return text({ n: BigInt(n), s: 0 });
@@ -138,10 +135,8 @@ export const ceilDecimal = (a: Decimal, places: number): Decimal => {
   return text({ n: q, s: places });
 };
 
-/**
- * a ÷ b, rounded half away from zero at `places` decimals — exact up to that rounding (the quotient is computed as
- * a fraction, never as a float). Division by zero throws.
- */
+/** a ÷ b, rounded half away from zero at `places` decimals — exact up to that rounding (the quotient is computed as
+ * a fraction, never as a float). */
 export const divDecimal = (a: Decimal, b: Decimal, places: number): Decimal => {
   if (!Number.isInteger(places) || places < 0) throw new Error(`decimal: ${places} decimal places`);
   const [x, y] = aligned(scaled(a), scaled(b));

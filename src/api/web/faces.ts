@@ -48,13 +48,9 @@ export function tintOf(clientId: string): number {
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-/**
- * The first letter of the name, as a reader would pick it: past an @, a +, a
- * quotation mark or a space; a whole character (an accented letter, a Chinese
- * character, an Arabic letter in its own form), upper-cased where the script
- * has case. A name with no letter (a number, nothing) has no initial: the
- * face draws a person's outline instead.
- */
+/** The first letter of the name, as a reader would pick it: past an @, a +, a quotation mark or a space; a whole
+ * character (an accented letter, a Chinese character, an Arabic letter in its own form), upper-cased where the
+ * script has case. */
 export function initialOf(name: string | null): string | null {
   if (!name) return null;
   // The warmth run's re-audit (w4-whole-20) — an Arabic name's article (ال) is
@@ -66,22 +62,15 @@ export function initialOf(name: string | null): string | null {
   return null;
 }
 
-/**
- * A person's outline, for a customer with no name yet (a number on WhatsApp).
- * The Solar run (2026-10-05): Solar's person, at 1.4em of the face's size, its
- * line the one for the size it is drawn at (layout.ts); Phosphor's, bold, before.
- */
+/** A person's outline, for a customer with no name yet (a number on WhatsApp). */
 const OUTLINE = icon('person', 'fi');
 
 /** Where a customer's photo is served from; `v` changes when the photo does. */
 export const faceSrc = (clientId: string, version: string): string =>
   `/app/faces/${encodeURIComponent(clientId)}?v=${encodeURIComponent(version)}`;
 
-/**
- * The face. `extra` is a class the page adds for its own placement (never a
- * colour: the tint is the face's). Always `aria-hidden`: the name is said
- * beside it.
- */
+/** The face. `extra` is a class the page adds for its own placement (never a colour: the tint is the face's).
+ * Always `aria-hidden`: the name is said beside it. */
 export function face(who: FaceOf, size: FaceSize = 'm', extra = ''): string {
   const initial = initialOf(who.name);
   const ground = `<span class="face-i">${initial ? esc(initial) : OUTLINE}</span>`;
@@ -91,13 +80,6 @@ export function face(who: FaceOf, size: FaceSize = 'm', extra = ''): string {
   return `<span class="face face-${size} t${tintOf(who.clientId)}${extra ? ` ${esc(extra)}` : ''}" aria-hidden="true">${ground}${photo}</span>`;
 }
 
-/**
- * THE PROFILE CARD'S DOOR (phase 3). A face, or a face with a name, that
- * opens the customer's card: with the page's script, the card springs up over
- * the page (a bottom sheet on a phone); without it, the link goes to the
- * card's own page, which is the same card. `label` is what a screen reader
- * hears for the link — the customer's name, and anything the page adds.
- */
 export const cardHref = (clientId: string): string => `/app/customers/${encodeURIComponent(clientId)}`;
 
 export function faceLink(who: FaceOf, opts: {

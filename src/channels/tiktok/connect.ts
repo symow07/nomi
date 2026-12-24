@@ -61,10 +61,8 @@ export async function completeTikTokConnection(
   return { outcome: 'connected', openId: t.openId };
 }
 
-/**
- * Disconnect: the grant given back at TikTok (best effort, and said), the credential switched off and the account
- * archived here — whatever TikTok answers. Null: there was nothing connected.
- */
+/** Disconnect: the grant given back at TikTok (best effort, and said), the credential switched off and the account
+ * archived here — whatever TikTok answers. */
 export async function disconnectTikTokAccount(
   deps: TikTokConnectDeps, input: { readonly businessId: BusinessId; readonly by: string },
 ): Promise<{ readonly givenBack: boolean } | null> {

@@ -3,24 +3,12 @@ import { withTenantTx, type Db, type Tx } from './client.js';
 import { parseBusinessId, type BusinessId } from '../core/types/ids.js';
 import { ensureConversation } from './channels.js';
 
-/**
- * PRACTICE, PER WORKSPACE (docs/architecture/PRACTICE.md; 0086, 0087).
- *
- * Each workspace practises on its own copy: a business row whose `practice_of`
- * is the workspace, holding what the assistant answers from and nobody real.
- * A practice message is an ordinary inbound message ON THE COPY — the queue,
- * the worker, the turn and the send gate are the real ones; only the adapter
- * at the end (`src/channels/practice.ts`) has no network.
- */
+/** PRACTICE, PER WORKSPACE (docs/architecture/PRACTICE.md; 0086, 0087). */
 
 /** Practice runs as Instagram (P1): its own window rules, no new channel value. */
 export const PRACTICE_CHANNEL = 'instagram' as const;
 
-/**
- * The practice customer, one per copy. `client_channels` is unique on
- * (channel, identity) across the whole installation, so a shared identity —
- * the old sandbox's one "sandbox-buyer" — would collide between copies.
- */
+/** The practice customer, one per copy. */
 export const practiceCustomer = (copy: BusinessId): string => `practice:${copy}`;
 
 const copyId = (raw: string | null | undefined): BusinessId | null => {
@@ -29,12 +17,9 @@ const copyId = (raw: string | null | undefined): BusinessId | null => {
   return p.ok ? p.value : null;
 };
 
-/**
- * The workspace's copy, created on first use and brought in line with the
- * workspace NOW — before a practice message, so a price fixed on Products a
- * moment ago is the price the next reply quotes. One definer, in the
- * workspace's own transaction: it refuses any other workspace, and a copy.
- */
+/** The workspace's copy, created on first use and brought in line with the workspace NOW — before a practice
+ * message, so a price fixed on Products a moment ago is the price the next reply quotes. One definer, in the
+ * workspace's own transaction: it refuses any other workspace, and a copy. */
 export async function refreshPractice(db: Db, live: BusinessId): Promise<BusinessId> {
   const raw = await withTenantTx(db, live, async (tx) =>
     (await sql<{ id: string }>`select practice_refresh(${live}::uuid)::text as id`.execute(tx)).rows[0]?.id);
@@ -73,11 +58,9 @@ export const PRACTICE_DAILY_LIMIT = 50;
 
 export type PracticeRefusal = 'switched_off' | 'daily_limit';
 
-/**
- * Why Practice will not take a message now, or null. The operator's switch
- * first (0088: `practice_off`, for everyone or for this workspace — read, never
- * written, by the app), then the day's fifty. Nothing is created to answer it.
- */
+/** Why Practice will not take a message now, or null. The operator's switch first (0088: `practice_off`, for
+ * everyone or for this workspace — read, never written, by the app), then the day's fifty. Nothing is created to
+ * answer it. */
 export async function practiceRefusal(db: Db, live: BusinessId): Promise<PracticeRefusal | null> {
   const off = await withTenantTx(db, live, async (tx) => (await sql<{ off: boolean }>`
     select exists (select 1 from ops_flags where flag = 'practice_off' and cleared_at is null
@@ -96,10 +79,8 @@ export async function practiceLinesToday(db: Db, live: BusinessId): Promise<numb
       from businesses where id = ${live}::uuid`.execute(tx)).rows[0]?.n ?? 0);
 }
 
-/**
- * Jury fix D12 (SELLER-23, STRAT-11) — the product a "Try this" message names: one of the seller's own, the one
- * customers asked about most, else the first priced one. Null with no catalogue.
- */
+/** Jury fix D12 (SELLER-23, STRAT-11) — the product a "Try this" message names: one of the seller's own, the one
+ * customers asked about most, else the first priced one. */
 export async function practiceProductName(db: Db, live: BusinessId): Promise<string | null> {
   return withTenantTx(db, live, async (tx) => (await sql<{ name: string }>`
     select p.name from products p
@@ -118,11 +99,9 @@ export async function countPracticeLine(db: Db, live: BusinessId): Promise<void>
      where id = ${live}::uuid`.execute(tx));
 }
 
-/**
- * The copy's practice conversation, as a customer's first message would make
- * it — and the customer's window opened, as their message would open it: the
- * send gate reads `client_channels.last_inbound_at` for Instagram's 24 hours.
- */
+/** The copy's practice conversation, as a customer's first message would make it — and the customer's window
+ * opened, as their message would open it: the send gate reads `client_channels.last_inbound_at` for Instagram's 24
+ * hours. */
 export async function practiceConversation(tx: Tx, copy: BusinessId): Promise<string> {
   const identity = practiceCustomer(copy);
   const { conversationId } = await ensureConversation(tx, copy, identity, null, PRACTICE_CHANNEL);
@@ -164,10 +143,8 @@ export async function startPracticeOver(db: Db, live: BusinessId): Promise<numbe
 }
 
 /** P6 — the daily erasure: every copy's practice conversations quiet for thirty days (0089). The number erased. */
-/**
- * G5b — every waiting reply whose channel's day has passed, marked expired
- * (0098): a Send the channel would refuse is never offered.
- */
+/** every waiting reply whose channel's day has passed, marked expired (0098): a Send the channel would refuse is
+ * never offered. */
 export async function expireWaitingDrafts(db: Db): Promise<number> {
   return (await sql<{ n: number }>`select expire_waiting_drafts() as n`.execute(db)).rows[0]?.n ?? 0;
 }
@@ -188,11 +165,8 @@ export async function practiceSettings(db: Db, live: BusinessId, copy: BusinessI
   return { alone: row?.alone === true, stopped: row?.stopped === true, ownerStopped };
 }
 
-/**
- * P4 — a practice-only switch, on the COPY: "as if sending alone" (0090) or
- * Practice's own Stop (0086). The workspace's own levels and Stop are never
- * touched; the copy is refreshed at once, so the next message meets it.
- */
+/** P4 — a practice-only switch, on the COPY: "as if sending alone" (0090) or Practice's own Stop (0086). The
+ * workspace's own levels and Stop are never touched; the copy is refreshed at once, so the next message meets it. */
 export async function setPractice(db: Db, live: BusinessId, what: 'alone' | 'stopped', on: boolean): Promise<void> {
   const copy = await refreshPractice(db, live);
   await withTenantTx(db, copy, (tx) => (what === 'alone'

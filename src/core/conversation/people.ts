@@ -89,9 +89,7 @@ export const OWNER_ONLY = [
   'messaging_activation',
   'price_rules',
   'people',
-  // M42 — letting her write to someone who never wrote first. On WhatsApp it
-  // risks the number permanently, which is the same class of decision as
-  // turning messaging on at all.
+  // letting her write to someone who never wrote first.
   'outreach',
   // Phase 2 — taking a copy of everything, and asking for everything to go.
   // The export is every buyer, every message and every price in one file: the
@@ -112,31 +110,16 @@ export const OWNER_ONLY = [
 ] as const;
 export type OwnerOnlyAction = (typeof OWNER_ONLY)[number];
 
-/**
- * May this person do an owner-only thing?
- *
- * One predicate, one distinction. Every owner-only route calls this; a route
- * that forgets is caught by a test that walks them.
- */
+/** May this person do an owner-only thing? */
 export const mayDo = (person: Person, action: OwnerOnlyAction): boolean =>
   person.isOwner || (person.kind === 'lead' && (LEAD_MAY as readonly string[]).includes(action));
 
-/**
- * J7 (0265, rule 138) — A TEAM LEAD: a member of the team the owner trusts with three more things. Assign (hand a
- * conversation to another assistant, as anyone can hand it to a person), teach (an answer given becoming what the
- * assistant says to everyone; the topics and procedures it follows) and read the whole team's report. Nothing of
- * money, people, channels, prices or the books: those stay the owner's. A role the owner changes on Team at any time.
- */
+/** J7 (0265, rule 138) — A TEAM LEAD: a member of the team the owner trusts with three more things. */
 export const LEAD_MAY = ['answers_given', 'assign_assistant', 'teach_rules'] as const satisfies readonly OwnerOnlyAction[];
 /** Does this person read the whole team's report (who answered what)? The owner and a team lead. */
 export const seesTeamReport = (person: Pick<Person, 'isOwner' | 'kind'>): boolean => person.isOwner || person.kind === 'lead';
 
-/**
- * G9a — who is LOOKING at a page, for hiding the controls behind an
- * owner-only action. The routes are the gate; this only spares a sales
- * assistant a button that can only refuse her. Renderers default to the
- * owner's view, which is what every page was before staff existed.
- */
+/** who is LOOKING at a page, for hiding the controls behind an owner-only action. */
 export type Viewer = Pick<Person, 'isOwner'> & {
   /** G9b — so an action of theirs reads as "you". Absent = the owner's view. */
   readonly id?: string;
@@ -189,13 +172,7 @@ export function heldByName(
 
 export type PersonError = 'name_missing' | 'name_too_long';
 
-/**
- * What she typed when adding someone.
- *
- * Only a name. No email, no phone, no role — a person is someone who can log
- * in and hold a conversation, and every extra field here would be a field
- * nothing reads.
- */
+/** What she typed when adding someone. */
 export function validatePerson(name: string | null | undefined):
 { ok: true; value: string } | { ok: false; error: PersonError } {
   const clean = (name ?? '').trim();

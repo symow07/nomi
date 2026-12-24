@@ -8,12 +8,9 @@ import {
   ALL_QUESTIONS, isQuestion, type Answer, type Line, type Question, type SellingState,
 } from '../core/owner/howYouSell.js';
 
-/**
- * HS (0096) — where the owner is in "How you sell", what is in force, and the
- * one writer of the lines she ticked. Every write happens in the caller's
- * transaction; each line goes to the table that already holds that fact, with
- * that table's own audit trail, and one `how_you_sell_saved` row names them.
- */
+/** HS (0096) — where the owner is in "How you sell", what is in force, and the one writer of the lines she
+ * ticked. Every write happens in the caller's transaction; each line goes to the table that already holds
+ * that fact, with that table's own audit trail, and one `how_you_sell_saved` row names them. */
 
 export type Progress = Readonly<Partial<Record<Question, { readonly state: 'draft' | 'answered' | 'skipped'; readonly answer: Answer | null }>>>;
 
@@ -93,11 +90,7 @@ const audit = (tx: Tx, bid: BusinessId, action: string, actor: string, detail: u
   insert into channel_audit (business_id, channel_id, action, actor, detail)
   values (${bid}, null, ${action}, ${actor}, ${JSON.stringify(detail)}::jsonb)`.execute(tx);
 
-/**
- * The ticked lines, written. Each to its own table, as the page that owns
- * that fact would write it; then the question is answered. `told` is the
- * label each word-for-word answer is kept under, in her language.
- */
+/** The ticked lines, written. */
 export async function applyLines(
   tx: Tx, bid: BusinessId, q: Question, lines: readonly Line[], actor: string,
   told: { readonly label: string; readonly language: string },

@@ -198,12 +198,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
   channelAction('/app/channels/whatsapp/test', (b, actor) => testChannel(deps.db, b, actor, whatsappConfigured));
 
-  /**
-   * KS6 (0115) — the owner asks the operator to look at the business before
-   * its first channel connects, naming where it can be seen. Once: a second
-   * ask changes nothing. The operator hears at once, by the installation's own
-   * mail; the decision comes back to the owner by e-mail (the five-minute sweep).
-   */
+  /** KS6 (0115) — the owner asks the operator to look at the business before its first channel connects, naming
+   * where it can be seen. */
   app.post('/app/channels/approval', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'messaging_activation', CHANNELS_HOME);
     if (!s) return reply;
@@ -285,8 +281,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     facts.evict(s.businessId);
     return flashTo(reply, channelScreenHref('chat'), on ? 'channels.chat.flash.on' : 'channels.chat.flash.off');
   });
-  // Rule 173 — the chat's look on the business's own site and the site's address: the page's ONE Save (rule 104). A
-  // refusal sends the page back with what was typed and the reason under its field; nothing is saved.
+  // the chat's look on the business's own site and the site's address: the page's ONE Save (rule 104).
   app.post(WEBSITE_SAVE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('chat')); if (!s) return reply;
     const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(channelScreenHref('chat'));
@@ -314,8 +309,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     await withTenantTx(deps.db, bid.value, (tx) => saveCheck(tx, bid.value, seen.platform, seen.found));
     return flashTo(reply, back, seen.found ? 'ws.flash.found' : 'ws.flash.missing');
   });
-  // Rule 182 — the WordPress plugin, made for this workspace: activating it puts the chat's line on every page. A GET:
-  // nothing changes, and the file holds only the chat's public address (the line the page already shows).
+  // the WordPress plugin, made for this workspace: activating it puts the chat's line on every page.
   app.get(WEBSITE_WORDPRESS, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'messaging_activation', channelScreenHref('chat')); if (!s) return reply;
     const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.redirect(channelScreenHref('chat'));
@@ -378,8 +372,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       const yours = screen === 'meta' ? await yourAccountsFor(s.businessId) : null;
       // S7 — the chat page's address while it is on.
       const chatKey = screen === 'chat' && bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => chatPageKey(tx, bid.value)) : null;
-      // Rule 173 — how the chat looks on the business's own site, with the shop's name and logo for the preview.
-      // Rule 175 — and what the chat knows from that site: its pages read, the weekly look, where it disagrees.
+      // how the chat looks on the business's own site, with the shop's name and logo for the preview.
       const site = screen === 'chat' && bid.ok && chatKey ? await withTenantTx(deps.db, bid.value, async (tx) => {
         const look = await loadLook(tx, bid.value);
         return {
@@ -429,12 +422,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       return channelScreenPage(req, reply, s, screen);
     });
   }
-  /**
-   * Rule 104 — E-mail's ONE Save: the sending domain, the key name of its signature record and, where a first e-mail
-   * can leave, the most first e-mails a day. Everything is checked first; a refusal sends the page back with what was
-   * typed and the reason under its field, and nothing is saved. Then the same writes the older routes make
-   * (`setSendingDomain`, `setOutreach`), each only where its value changed. Owner-only, as they are.
-   */
+  /** E-mail's ONE Save: the sending domain, the key name of its signature record and, where a first e-mail can
+   * leave, the most first e-mails a day. */
   app.post(EMAIL_SAVE, async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', channelScreenHref('email'));
     if (!sess) return reply;
@@ -468,10 +457,8 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   // …and the screens a level down, each one former section of the page,
   // unchanged in substance: where customers reach you (the channels' one
   // home), who may be messaged, going live, what is promised, how you sell.
-  /**
-   * The switchboard (Settings › Channels) — each tool's state for the board. `none`: this installation has no client
-   * for it, or (payments) the workspace's country or kind cannot use it. Read only.
-   */
+  /** The switchboard (Settings › Channels) — each tool's state for the board. `none`: this installation has no
+   * client for it, or (payments) the workspace's country or kind cannot use it. Read only. */
   const boardTools = async (businessId: BusinessId): Promise<BoardTools> => {
     const f = await withTenantTx(deps.db, businessId, (tx) => boardToolFacts(tx, businessId, deps.stripeConnect ? deps.stripeConnect.config.live : null));
     const ledger = (system: string, offered: boolean): BoardState => {
@@ -555,8 +542,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     flashTo(reply, to, key, params);
 
   app.post('/app/business/activate', async (req, reply) => {
-    // OWNER ONLY: the one step that cannot be undone — a buyer who has been
-    // written to has been written to.
+    // OWNER ONLY: the one step that cannot be undone — a buyer who has been written to has been written to.
     const s = await ownerOnly(req, reply, 'messaging_activation', READY);
     if (!s) return reply;
     const bid = parseBusinessId(s.businessId);
@@ -600,8 +586,7 @@ export function registerChannelsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
 
   app.post('/app/business/deactivate', async (req, reply) => {
-    // OWNER ONLY: the one step that cannot be undone — a buyer who has been
-    // written to has been written to.
+    // OWNER ONLY: the one step that cannot be undone — a buyer who has been written to has been written to.
     const s = await ownerOnly(req, reply, 'messaging_activation', READY);
     if (!s) return reply;
     const bid = parseBusinessId(s.businessId);

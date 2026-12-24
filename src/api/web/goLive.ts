@@ -11,11 +11,7 @@ import { TEST_NUMBERS_HREF, type GoLiveList, type GoLiveStep, type GoLiveStepKey
 import type { Viewer } from '../../core/conversation/people.js';
 import * as show from './values.js';
 
-/**
- * Jury fix D1 — THE ONE READINESS LIST, drawn once (Getting started). Built from the guide's own step cards (no new
- * pattern): one heading per step, its state, its own door, how to do it while it is open, and the minutes it takes.
- * The count is said here and nowhere else: every other page links here (`goLive.seeList`) and repeats no number.
- */
+/** Jury fix D1 — THE ONE READINESS LIST, drawn once (Getting started). */
 const SETUP_OF: Partial<Record<GoLiveStepKey, SetupStep>> = { profile: 'profile', products: 'products', channel: 'channels' };
 
 const LABEL: Readonly<Record<GoLiveStepKey, MessageKey>> = {

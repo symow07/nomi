@@ -132,11 +132,8 @@ export async function salesCustomersFor(tx: Tx, businessId: string, q: string): 
      order by c.last_seen_at desc nulls last, c.created_at desc limit 50`.execute(tx)).rows;
 }
 
-/**
- * The books customer a Sales customer is: the one linked to them, else one made from their record now (name, e-mail,
- * country and language copied; the code the next free one). Null where the Sales customer has no name to put on an
- * invoice, or is not this workspace's.
- */
+/** The books customer a Sales customer is: the one linked to them, else one made from their record now (name,
+ * e-mail, country and language copied; the code the next free one). */
 export async function partyForClient(tx: Tx, businessId: string, clientId: string): Promise<string | null> {
   if (!UUID.test(clientId)) return null;
   const linked = (await sql<{ id: string; active: boolean }>`select id::text as id, is_active as active from parties

@@ -89,10 +89,7 @@ export async function sendDueSurveys(tx: Tx, businessId: BusinessId, now: Date, 
   return queued;
 }
 
-/**
- * Is this buyer's message their answer to a survey? Kept if so: the language the question was asked in, and the
- * business's name, for the thank-you (sent only where its sentence is signed); null when it is no answer.
- */
+/** Is this buyer's message their answer to a survey? */
 export async function recordSurveyAnswer(tx: Tx, businessId: BusinessId, conversationId: string, o: {
   readonly text: string; readonly messageId: string | null; readonly now: Date;
 }): Promise<{ readonly language: string | null; readonly business: string } | null> {

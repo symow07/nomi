@@ -5,11 +5,7 @@ import {
   REOPEN_TEMPLATE, pickReopenLanguage, renderReopen, reopenParam, type ReopenLanguage,
 } from '../core/channel/reopen.js';
 
-/**
- * WA-S (0120) — the reopening template's languages for a business, as Meta
- * last answered. A store: Meta decides the status, this keeps it; the
- * outbound worker reads only `reopenFor`.
- */
+/** WA-S (0120) — the reopening template's languages for a business, as Meta last answered. */
 export type TemplateRow = {
   readonly language: string; readonly status: string; readonly reason: string | null;
   readonly submittedAt: Date; readonly checkedAt: Date | null;
@@ -61,12 +57,9 @@ export type Reopen = {
   readonly text: string;
 };
 
-/**
- * The template that reopens THIS customer's window, for a business whose own
- * number is live: an APPROVED language of the reopening template on that
- * number's account, the customer's own when it is approved. Null otherwise —
- * and then a closed window stays closed.
- */
+/** The template that reopens THIS customer's window, for a business whose own number is live: an APPROVED language
+ * of the reopening template on that number's account, the customer's own when it is approved. Null otherwise — and
+ * then a closed window stays closed. */
 export async function reopenFor(tx: Tx, businessId: BusinessId, customerLanguage: string | null): Promise<Reopen | null> {
   const row = (await sql<{ name: string; default_language: string | null; langs: string[] | null }>`
     select b.name, b.default_language,

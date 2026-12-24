@@ -2,24 +2,10 @@ import type { ExtractedLine } from './extract.js';
 import { type Money, type Currency, DOT_THOUSANDS } from '../types/money.js';
 import { type Decimal, signOf, compareDecimal, fromInteger } from '../types/decimal.js';
 import { readWrittenFigure } from '../commerce/amount.js';
-/**
- * M6 — Tolerant catalog import. Messy Excel pastes, forwarded messages,
- * price-list photos (via the M4 vision path) — anything goes in; what comes
- * out is a CONFIRM list the owner approves. No rigid template, ever.
- *
- * Two stages: a deterministic line parser catches the common shapes for
- * free; an LLM extractor port handles the truly messy rest. Both feed the
- * same validator — nothing enters the catalog unvalidated or unconfirmed.
- */
+/** Tolerant catalog import. */
 
 export type ExtractedProduct = {
-  /**
-   * M22 (F-02) — the owner's OWN article number, when the line carried one.
-   * This is how she, her buyers and her factory floor all refer to the product;
-   * a generated `NEW-<timestamp>` in its place means she can no longer find her
-   * own goods, and a re-import creates a second copy of everything.
-   * null when the line had none — then, and only then, one is generated.
-   */
+  /** M22 (F-02) — the owner's OWN article number, when the line carried one. */
   readonly sku: string | null;
   readonly name: string;
   readonly nameZh: string | null;
@@ -39,11 +25,8 @@ export type ExtractedProduct = {
    */
   readonly sourceLine?: string;
   readonly unit: string;               // default 'pcs'
-  /**
-   * Phase 9 (V1-334) — the line held two products ("Mug 8 or bowl 12"): this is
-   * the first or the second of them. Both keep the whole line as `sourceLine`,
-   * and the review asks the owner to check each.
-   */
+  /** Phase 9 (V1-334) — the line held two products ("Mug 8 or bowl 12"): this is the first or the second of them.
+   * Both keep the whole line as `sourceLine`, and the review asks the owner to check each. */
   readonly half?: 1 | 2;
   /**
    * T4 — the line has a price this parser will not guess at: written two ways
@@ -80,20 +63,7 @@ const UNIT_WORDS = 'pcs|pieces?|sets?|pairs?|boxes|cartons?|个|件|套|双|箱'
 /** "Minimum order", as owners write it: MOQ, 起订, 最低, and Arabic «حد أدنى» / «الحد الأدنى». */
 const MOQ_WORD = String.raw`(?:MOQ|起订|最低|(?:ال)?حد\s*(?:ال)?أدنى)`;
 
-/**
- * T4 — a figure as written, read one way or refused. Thousands commas
- * (`1,250.00`) are thousands: that line was read as $1.00. A dot before
- * exactly three digits after a non-zero whole part, or both marks at once
- * (`1.250`, `1.250,00`), could be read two ways, and a wrong reading is a price
- * a customer is quoted — so it is refused. Sentence punctuation after the
- * figure is not part of it.
- *
- * The warmth run, phase 9 (V1-334) — a comma before exactly two digits and
- * nothing else (`24,50`) reads ONE way: no thousands group is two digits long
- * (the rupee's lakhs end in a group of three, "1,50,000"). It is how French and
- * Spanish write a price, and it is read as 24.50; the review flags the row for
- * its own tick (`decimal_comma`), so the owner sees the figure it became.
- */
+/** a figure as written, read one way or refused. */
 function readAmount(raw: string): Decimal | 'ambiguous' {
   // A1 (the owner, 2026-10-22) — the ONE reader of a written figure (commerce/amount.ts): one reading, or refused.
   // No meaning from the separator or the currency: "Rp 150.000" and "1,250" are ambiguous here as in a box.
@@ -101,23 +71,13 @@ function readAmount(raw: string): Decimal | 'ambiguous' {
   return r === null ? 'ambiguous' : r;
 }
 
-/**
- * Phase 9 (V1-334) — does this line carry a price written with a decimal comma
- * ("24,50"), in a currency whose own lists write a decimal point? The review
- * flags such a row, so the owner checks the figure it was read as.
- */
+/** Phase 9 (V1-334) — does this line carry a price written with a decimal comma ("24,50"), in a currency whose own
+ * lists write a decimal point? The review flags such a row, so the owner checks the figure it was read as. */
 export function readWithDecimalComma(line: string, currency: Currency): boolean {
   return !DOT_THOUSANDS.has(currency) && /(?<![\d.,])\d+,\d{2}(?![\d]|[.,]\d)/.test(line);
 }
 
-/**
- * CUR — the marks each currency is written with. `before` and `after` are the
- * workspace's OWN (a figure beside them is its price); `tells` names that
- * currency so unmistakably that a line carrying it, in another workspace, is in
- * someone else's money. "$" is the dollar's and the peso's own, and no one's
- * tell: in a dirham workspace a bare "$" is still another currency, by the
- * rule below.
- */
+/** CUR — the marks each currency is written with. */
 const L = '(?<![A-Za-z])';
 const E = '(?![A-Za-z])';
 const MARKS: Readonly<Record<Currency, { readonly before: string; readonly after: string; readonly tells: string }>> = {
@@ -190,12 +150,7 @@ export function barePrice(line: string): RegExpMatchArray | null {
   return line.includes('\t') ? null : line.match(BARE_PRICE);
 }
 
-/**
- * K1 — how many prices in the workspace's own currency a line carries. The
- * parser takes the first; a second is a struck price, a "was/now", or one price
- * per size ("Hoodie S-M $40 / L-XL $45"), and the review flags it. A figure
- * written with a sign on both sides ("$12 USD") is one price, not two.
- */
+/** how many prices in the workspace's own currency a line carries. */
 export function ownPriceCount(line: string, currency: Currency): number {
   const r = readingFor(currency);
   const starts = new Set<number>();
@@ -226,17 +181,8 @@ const ARTICLE_NO = /^([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+|[A-Za-z]{1,6}\d{2,}
 /** The hyphenated article number alone: the shape no price is ever written in. */
 const CODE_FIRST = /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\s+/;
 
-/**
- * Deterministic parser for the shapes owners actually paste:
- *   帆布袋 1.05美元 500个起
- *   ZX-200 Thermos 500ml  $2.60  MOQ 1000
- *   保温杯\t2.6\t1000        (Excel tab row)
- * One product per line; unparseable lines are skipped, never fatal.
- *
- * M22 (F-02): a leading article number is kept AS the sku rather than glued
- * into the name. This is the shape the doc line above always showed and the
- * import always threw away.
- */
+/** Deterministic parser for the shapes owners actually paste: 帆布袋 1.05美元 500个起 ZX-200 Thermos 500ml $2.60 MOQ 1000
+ * 保温杯\t2.6\t1000 (Excel tab row) One product per line; unparseable lines are skipped, never fatal. */
 export function parsePriceLines(text: string, currency: Currency): readonly ExtractedProduct[] {
   const reading = readingFor(currency);
   const out: ExtractedProduct[] = [];
@@ -298,10 +244,8 @@ function readLine(line: string, whole: string, reading: Reading, currency: Curre
     else price = a;
   }
 
-  // A spreadsheet row: the price is the one number after the name, or the
-  // first of two when the second is a whole minimum ("保温杯\t2.6\t1000").
-  // More numbers than that, and nothing marks the price: refused, not priced
-  // from whichever came first.
+  // A spreadsheet row: the price is the one number after the name, or the first of two when the second is a whole
+  // minimum ("保温杯\t2.6\t1000").
   let rowMoq: string | null = null;
   if (!problem && price === null && line.includes('\t')) {
     const nums = line.split('\t').map((c) => c.trim()).filter(Boolean).slice(1).filter((c) => NUMBER_CELL.test(c));
@@ -315,9 +259,8 @@ function readLine(line: string, whole: string, reading: Reading, currency: Curre
     }
   }
 
-  // Phase 9 (V1-334) — no sign anywhere, and the line ends in a price: that is
-  // its price. Half of a line that holds two products ends in its figure by
-  // the shape that split it, so a whole figure there is its price too.
+  // Phase 9 (V1-334) — no sign anywhere, and the line ends in a price: that is its price. Half of a line that
+  // holds two products ends in its figure by the shape that split it, so a whole figure there is its price too.
   const bare = !problem && price === null && written === null
     ? (half ? line.match(/(?:^|\s)(\d+(?:[.,]\d{1,2})?)\s*[.;]?\s*$/) : barePrice(line)) : null;
   if (bare) {
@@ -375,11 +318,9 @@ export type ValidatedImport = {
   readonly rejected: readonly { readonly product: ExtractedProduct; readonly reason: RejectReason; readonly reasonZh: string }[];
 };
 
-/**
- * CUR — a price past this is taken for a misread (a sku or a phone number read
- * as the price), in each currency's own figures: 100,000 was the one line, and
- * a phone in rupiah costs more than that. Round figures, never a conversion.
- */
+/** CUR — a price past this is taken for a misread (a sku or a phone number read as the price), in each currency's
+ * own figures: 100,000 was the one line, and a phone in rupiah costs more than that. Round figures, never a
+ * conversion. */
 const PRICE_CEILING: Readonly<Record<Currency, number>> = {
   USD: 100_000, CNY: 700_000, AED: 400_000, SAR: 400_000, BRL: 500_000, MXN: 2_000_000, INR: 8_000_000, IDR: 1_500_000_000,
   MAD: 1_000_000, EUR: 100_000, GBP: 80_000,
@@ -390,8 +331,7 @@ export function validateExtracted(products: readonly ExtractedProduct[]): Valida
   const rejected: ValidatedImport['rejected'][number][] = [];
   const seen = new Set<string>();
   for (const p of products) {
-    // M22 (F-02): the owner's article number identifies the product; the name
-    // only does when she gave no number.
+    // M22 (F-02): the owner's article number identifies the product; the name only does when she gave no number.
     const key = (p.sku ?? p.name).toLowerCase();
     if (p.problem) {
       // T4 — a price the parser would not guess at: said, and not brought in.

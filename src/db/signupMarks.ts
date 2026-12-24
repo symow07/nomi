@@ -79,10 +79,8 @@ export async function signupCheckSince(db: Db, since: Date): Promise<SignupCheck
   };
 }
 
-/**
- * A workspace was made: its marks, and the tier its subscription follows (0148: medium needs a card and has no
- * free trial). A sign-up the operator vouched for (an invitation) is recorded as low, whatever it scored.
- */
+/** A workspace was made: its marks, and the tier its subscription follows (0148: medium needs a card and has no
+ * free trial). */
 export async function markSignupWorkspace(db: Db, businessId: string, check: SignupCheck, vouched: boolean): Promise<boolean> {
   const { digests: d, score } = check;
   const tier = vouched || score.tier === 'low' ? 'low' : 'medium';

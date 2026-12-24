@@ -1,15 +1,7 @@
 import type { Locale } from './i18n/locale.js';
 import { t, type MessageKey } from './i18n/messages.js';
 
-/**
- * Block 6.1 — "Still stuck? Write to us": WHAT IS SENT, in one list. The owner's notice before sending
- * (`help.write.sends.*`, drawn by helpPanel.ts) and the operator's mail (`helpMail`, sent by notify.ts) are both built
- * from `HELP_MAIL_FIELDS`, so neither can say more or less than the other (tests/parity/help-panel.test.ts).
- *
- * Exactly four things: the words as typed, the page, the workspace's id, and who asked — the owner or a team member.
- * Not the business's name (the operator looks it up by the id), not the person's id, no address of theirs, nothing
- * about a customer.
- */
+/** Block 6.1 — "Still stuck? */
 export const HELP_MAIL_FIELDS = ['words', 'page', 'workspace', 'role'] as const;
 export type HelpMailField = (typeof HELP_MAIL_FIELDS)[number];
 

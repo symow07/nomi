@@ -3,10 +3,8 @@ import type { Db } from './client.js';
 import { healthOfModel, servingOf, type ModelCheckRow, type ModelRole, type ModelState, type ModelView, type Serving } from '../core/ops/modelHealth.js';
 import { providerRefusing } from './providerState.js';
 
-/**
- * 0165 — `model_checks`: what the last real call to each provider said. No
- * workspace's data and no row security: the installation's own record.
- */
+/** 0165 — `model_checks`: what the last real call to each provider said. No workspace's data and no row security:
+ * the installation's own record. */
 
 export type ModelCheckWrite = {
   readonly role: ModelRole;
@@ -48,10 +46,8 @@ export async function readModelChecks(db: Db): Promise<ReadonlyMap<ModelRole, Mo
   }]));
 }
 
-/**
- * What `/health` and the heartbeat say of the model — one reading, so the two cannot disagree. The billing refusal
- * on record (0128) wins; otherwise the newest real call or check, `unknown` when it is stale (`healthOfModel`).
- */
+/** What `/health` and the heartbeat say of the model — one reading, so the two cannot disagree. The billing refusal
+ * on record (0128) wins; otherwise the newest real call or check, `unknown` when it is stale (`healthOfModel`). */
 export type ModelHealthView = {
   readonly model: ModelView;
   readonly ms: number | null;

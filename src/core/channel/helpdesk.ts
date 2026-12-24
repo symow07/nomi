@@ -59,10 +59,7 @@ export function readHelpdeskRef(subject: string, sign: (conversationId: string) 
 /** The first line of the mail out: a helpdesk keeps the reply above it, and everything from it down is cut off. */
 export const REPLY_ABOVE = '-- Reply above this line: your reply is shown to the customer in the website chat. --';
 
-/**
- * The reply's own words: what stands above the quoted mail. Cut at our marker, a quoted line, "On … wrote:", an
- * "Original Message" rule, or a helpdesk's own "type your reply above" line. Trimmed; '' when nothing was written.
- */
+/** The reply's own words: what stands above the quoted mail. */
 export function helpdeskReplyText(text: string): string {
   const out: string[] = [];
   for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {

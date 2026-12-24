@@ -32,11 +32,8 @@ function hkdf(salt: Buffer, ikm: Buffer, info: Buffer, length: number): Buffer {
 /** The record size written in the header; one record always fits a push message. */
 const RECORD_SIZE = 4096;
 
-/**
- * RFC 8291 §3 — `plaintext` encrypted to the browser's `p256dh` (65-byte
- * uncompressed P-256 point) and `auth` (16 bytes). `senderPrivate` and `salt`
- * are for the RFC's own test vector; a real send makes both fresh.
- */
+/** RFC 8291 §3 — `plaintext` encrypted to the browser's `p256dh` (65-byte uncompressed P-256 point) and `auth` (16
+ * bytes). */
 export function encryptPushPayload(input: {
   readonly plaintext: Buffer; readonly p256dh: Buffer; readonly auth: Buffer;
   readonly senderPrivate?: Buffer; readonly salt?: Buffer;

@@ -86,11 +86,8 @@ export const THIRD_PARTY_HOSTS: readonly ThirdPartyHost[] = [
 const matches = (entry: string, host: string): boolean =>
   entry.startsWith('*.') ? host.endsWith(entry.slice(1)) : host === entry;
 
-/**
- * May a page at `path` make the browser load `url`? Nomi's own addresses
- * (a path from the root, never `//`) always; another host only where the
- * allow-list names it for that path. Anything else is no.
- */
+/** May a page at `path` make the browser load `url`? Nomi's own addresses (a path from the root, never `//`)
+ * always; another host only where the allow-list names it for that path. Anything else is no. */
 export function mayLoad(url: string, path: string): boolean {
   if (/^\/(?![/\\])/.test(url)) return true;
   let host: string;

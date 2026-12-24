@@ -93,9 +93,8 @@ export function productionImageDeps(args: {
           catalog.pricingPolicy(productId),
           catalog.negotiationRules(),
         ]);
-        // M29 — no pricing policy means the owner has not stated her rules for
-        // this product. Absence is "not answered", never a default, so there is
-        // nothing to quote from and the photo match stands on its own.
+        // M29 — no pricing policy means the owner has not stated her rules for this product. Absence is "not
+        // answered", never a default, so there is nothing to quote from and the photo match stands on its own.
         if (!policy) return null;
         return { product, tiers, policy, rules };
       }),
@@ -125,18 +124,15 @@ export function decideImageIntake(
   }
 }
 
-/**
- * Fetch, look, decide. Outside the tenant transaction by design — a download
- * and a vision call are seconds of network, and holding a conversation lock
- * across them would serialise every other buyer behind one slow provider.
- */
+/** Fetch, look, decide. Outside the tenant transaction by design — a download and a vision call are seconds
+ * of network, and holding a conversation lock across them would serialise every other buyer behind one slow
+ * provider. */
 export async function seeImage(
   deps: { readonly image?: ImageTurnDeps | undefined },
   input: { readonly mediaId: string | null | undefined; readonly caption: string | null },
 ): Promise<ImageIntakeOutcome> {
-  // No vision configured, or a photo with no media id: she cannot see it, and
-  // saying nothing about that is the defect. Same posture as `not_configured`
-  // for voice notes.
+  // No vision configured, or a photo with no media id: she cannot see it, and saying nothing about that is the
+  // defect.
   if (!deps.image || !input.mediaId) {
     return { kind: 'refused', reason: 'media_failed', retryable: false };
   }
@@ -144,11 +140,7 @@ export async function seeImage(
   return { ...decideImageIntake(result, input.caption), usage: result.usage };
 }
 
-/**
- * The inbound row for a photo. Written either way — a photo she could not read
- * is still a thing the buyer sent, and a row that only exists on success makes
- * "she could not see it" indistinguishable from "he sent nothing".
- */
+/** The inbound row for a photo. */
 export async function recordImageMessage(
   tx: Tx,
   conversationId: string,

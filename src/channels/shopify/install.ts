@@ -61,10 +61,8 @@ export function shopifyAuthorizeUrl(app: ShopifyApp, o: { readonly shop: string;
   return `https://${hostOf(o.shop)}/admin/oauth/authorize?${q.toString()}`;
 }
 
-/**
- * Shopify signed this query with the app's secret (the callback, and the app's own address when a store opens it).
- * Only string values count; a repeated parameter is refused outright, since Shopify never sends one.
- */
+/** Shopify signed this query with the app's secret (the callback, and the app's own address when a store opens it).
+ * Only string values count; a repeated parameter is refused outright, since Shopify never sends one. */
 export function shopifyQuerySigned(query: Readonly<Record<string, unknown>>, secret: string): boolean {
   const given = query['hmac'];
   if (typeof given !== 'string' || !/^[0-9a-f]{64}$/i.test(given)) return false;

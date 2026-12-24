@@ -9,13 +9,7 @@ import { customerValues, SPEND_STATUSES, REGULAR_ORDERS } from './customerValue.
 import { faceVersions } from './faces.js';
 import { PRICE_GIVEN } from './quotesGiven.js';
 
-/**
- * Surface one follow-up per customer, excluding deletion requests and anyone
- * who needs this reader now. Prefer an unanswered quote, then an unanswered
- * outbound question (3–30 days), then an overdue regular customer.
- * Share the quote rule with Today and the regular-customer rule with profiles.
- * An unanswered inbound message belongs in Needs you, regardless of punctuation.
- */
+/** Surface one follow-up per customer, excluding deletion requests and anyone who needs this reader now. */
 
 export type AttentionKind = 'quote' | 'reply' | 'asked' | 'regular';
 
@@ -120,12 +114,8 @@ export async function readAttention(tx: Tx, now: Date, viewerId?: string): Promi
     || b.since.getTime() - a.since.getTime() || (a.clientId < b.clientId ? -1 : 1));
 }
 
-/**
- * Today's "went quiet after a price" (phase 9, w4-customers-02): the band's
- * first customer of the QUOTE kind, in the band's own order — read by the
- * band's own function, so the two cannot name different people. Null when
- * the band holds none.
- */
+/** Today's "went quiet after a price" (phase 9, w4-customers-02): the band's first customer of the QUOTE kind, in
+ * the band's own order — read by the band's own function, so the two cannot name different people. */
 export async function quietAfterPrice(tx: Tx, now: Date, viewerId?: string): Promise<AttentionItem | null> {
   return (await readAttention(tx, now, viewerId)).find((a) => a.kind === 'quote') ?? null;
 }

@@ -5,12 +5,8 @@ import type { Db } from '../db/client.js';
 import type { NotifyJob } from '../queue/boss.js';
 import { signupCheckSince } from '../db/signupMarks.js';
 
-/**
- * G1 — the operator's daily list of who signed up: every workspace made by
- * sign-up in the last 24 hours, by name, kind and country (`signups_since()`,
- * 0099, a definer function on the plain connection — there is no tenant to
- * bind). Nothing to say, nothing sent.
- */
+/** the operator's daily list of who signed up: every workspace made by sign-up in the last 24 hours, by name, kind
+ * and country (`signups_since()`, 0099, a definer function on the plain connection — there is no tenant to bind). */
 export const SIGNUP_DIGEST_HOURS = 24;
 
 /** force_draft is one row per capability: the digest says it once per workspace. */

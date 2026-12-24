@@ -96,9 +96,7 @@ export function documentStoresFrom(env: Record<string, string | undefined>, cred
       if (spec.kind === 'database') {
         await sql`insert into document_blobs (document_id, business_id, sealed) values (${id}::uuid, ${input.businessId}::uuid, ${sealed})`.execute(tx);
       } else {
-        // Written inside the transaction: a failed write rolls the row back with it. A row rolled back after the
-        // write leaves a sealed file no row names: unreadable without its row and its key. Sweeping such files is
-        // open (PHASE-5.md A4).
+        // Written inside the transaction: a failed write rolls the row back with it.
         await mkdir(join(spec.path, input.businessId), { recursive: true });
         await writeFile(fileOf(spec.path, input.businessId, id), sealed, { flag: 'wx' });
       }

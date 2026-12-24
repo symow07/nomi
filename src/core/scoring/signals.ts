@@ -207,12 +207,9 @@ export type Signal =
 
 export type SignalKind = Signal['kind'];
 
-/**
- * The PROBLEM kinds, once. G2c — the inbox and Today each kept their own copy
- * of this list, and Today's had never learned 'audio_unheard': an unheard
- * voice note gated the close and was invisible on the owner's summary of why
- * she was needed. Both now read this.
- */
+/** The PROBLEM kinds, once. G2c — the inbox and Today each kept their own copy of this list, and Today's had never
+ * learned 'audio_unheard': an unheard voice note gated the close and was invisible on the owner's summary of why
+ * she was needed. Both now read this. */
 export const PROBLEM_SIGNAL_KINDS = [
   'human_requested',
   'complaint',
@@ -273,12 +270,7 @@ export const PROBLEM_SIGNAL_KINDS = [
 
 const PROBLEM_KINDS = new Set<SignalKind>(PROBLEM_SIGNAL_KINDS);
 
-/**
- * One representative Signal per kind, so tests can cover the union without
- * transcribing a list that drifts. Typed as a full map, so adding a kind to
- * `Signal` without adding a sample here fails the compiler rather than
- * silently shrinking every test that iterates it.
- */
+/** One representative Signal per kind, so tests can cover the union without transcribing a list that drifts. */
 export const SIGNAL_SAMPLES: { readonly [K in SignalKind]: Extract<Signal, { kind: K }> } = {
   human_requested: { kind: 'human_requested' },
   complaint: { kind: 'complaint' },
@@ -442,13 +434,7 @@ export function toTriggerReason(s: Signal): TriggerReason {
 
 const clamp = (n: number): number => Math.max(0, Math.min(100, n));
 
-/**
- * CUR — what counts as a large order, written in each currency's own figures.
- * NOT a conversion: no price is ever worked out from these, and they move no
- * customer's money; they only say when an order is big enough to mark (3,000
- * dollars was the one line, and every order in rupiah would have crossed it).
- * Round figures of the same order of size, in the money a shop there counts in.
- */
+/** CUR — what counts as a large order, written in each currency's own figures. */
 export const HIGH_VALUE: Readonly<Record<Currency, { readonly large: number; readonly veryLarge: number }>> = {
   USD: { large: 3_000, veryLarge: 10_000 },
   CNY: { large: 20_000, veryLarge: 70_000 },
@@ -463,12 +449,7 @@ export const HIGH_VALUE: Readonly<Record<Currency, { readonly large: number; rea
   GBP: { large: 2_500, veryLarge: 8_000 },
 };
 
-/**
- * Pure, total, and the ONLY place scores are produced.
- *
- * Note what does NOT appear here: any notion of "previous score". The score is a
- * function of the signals currently believed true, and nothing else.
- */
+/** Pure, total, and the ONLY place scores are produced. */
 export function computeScores(signals: readonly Signal[]): Scores {
   let problem = 0;
   let lead = 0;

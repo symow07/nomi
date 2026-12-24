@@ -8,11 +8,8 @@ import { esc } from './layout.js';
 import * as show from './values.js';
 import { pageHead, setSection, setRow, setNotice, rowAction, searchList, listRow } from './settingsPage.js';
 
-/**
- * D7 (Phase 5, item 9) — THE OWNER'S CUSTOM FIELDS ON THE PAGE: the list (the accountant sees it), a new one, a
- * field retired and used again — the owner's. And the pieces the forms share: one input per field, and the values
- * shown where they are.
- */
+/** D7 (Phase 5, item 9) — THE OWNER'S CUSTOM FIELDS ON THE PAGE: the list (the accountant sees it), a new one, a
+ * field retired and used again — the owner's. */
 type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const owner = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const word = (locale: Locale, k: string) => t(locale, k as MessageKey);

@@ -256,10 +256,8 @@ export const linesOut = (e: LedgerEntryOut) => voucherLines({ key: e.key, label:
   lines: e.lines.map((l) => ({ account: l.account, party: l.party, taxCode: l.taxCode, label: l.label, debit: l.bookDebit, credit: l.bookCredit,
     ...(l.custom ? { custom: l.custom } : {}) })) });
 
-/**
- * Nomi's posted entries saved in the shop's Kingdee as vouchers (记), left for its accountant to audit. The book's
- * currency must be the books' own (else every entry is a conflict: nothing is converted twice).
- */
+/** Nomi's posted entries saved in the shop's Kingdee as vouchers (记), left for its accountant to audit. The book's
+ * currency must be the books' own (else every entry is a conflict: nothing is converted twice). */
 export async function sendEntriesToKingdee(post: PublicPost, s: KingdeeSource, booksCurrency: string, entries: readonly LedgerEntryOut[], now: () => number = Date.now):
   Promise<{ readonly written: readonly LedgerSent[]; readonly conflicts: readonly LedgerWriteConflict[] } | ConnectRefusal> {
   const there = await readKingdee(post, s, now);

@@ -1,8 +1,4 @@
-/**
- * Jury fixes, A2 — where the six approved new patterns sit (patterns.ts; docs/architecture/UI-PATTERNS.md). Shell values only:
- * the colours, spaces, radii and lift the other sheets already use. The chart uses Copilot's picture styles
- * (askPictureStyle.ts) as they are; a row's state is a pill as it is.
- */
+/** Jury fixes, A2 — where the six approved new patterns sit (patterns.ts; docs/architecture/UI-PATTERNS.md). */
 const LIFT = '0 0 0 1px var(--color-border), 0 6px 20px -10px var(--color-rail-shadow)';
 
 export const PATTERNS_CSS = `

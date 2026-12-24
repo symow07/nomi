@@ -1,18 +1,7 @@
-/**
- * A2 — what KIND of business this is, in the words sign-up uses.
- *
- * Nomi was built for one factory and said "factory" everywhere. It is for any
- * business that talks to buyers on social channels, so sign-up asks which kind,
- * and the copy says "business". These lists are the single source for the form,
- * the validation and the database check (migration 0056 repeats the values; a
- * test holds the two together).
- */
+/** what KIND of business this is, in the words sign-up uses. */
 
-/**
- * The positioning rewrite (2026-09-30, 0093): the kinds Nomi is for come first
- * — brands, online shops, shops, agencies, services, startups — then makers,
- * exporters and wholesalers. The form offers them in this order.
- */
+/** The positioning rewrite (2026-09-30, 0093): the kinds Nomi is for come first — brands, online shops, shops,
+ * agencies, services, startups — then makers, exporters and wholesalers. The form offers them in this order. */
 export const BUSINESS_KINDS = ['brand', 'online_shop', 'retail', 'agency', 'services', 'startup', 'manufacturer', 'trading', 'wholesale', 'other'] as const;
 export type BusinessKind = (typeof BUSINESS_KINDS)[number];
 
@@ -27,10 +16,8 @@ export const isBusinessKind = (v: string): v is BusinessKind => (BUSINESS_KINDS 
 export const isTeamSize = (v: string): v is TeamSize => (TEAM_SIZES as readonly string[]).includes(v);
 export const isChannelUsed = (v: string): v is ChannelUsed => (CHANNELS_USED as readonly string[]).includes(v);
 
-/**
- * Region codes the platform knows a name for that are NOT places a business is
- * registered: groupings, reserved codes, and countries that no longer exist.
- */
+/** Region codes the platform knows a name for that are NOT places a business is registered: groupings, reserved
+ * codes, and countries that no longer exist. */
 const NOT_COUNTRIES = new Set([
   'AC', 'AN', 'BU', 'CP', 'CQ', 'CS', 'DD', 'DG', 'EA', 'EU', 'EZ', 'FX', 'IC', 'NT',
   'QO', 'SU', 'TA', 'TP', 'UN', 'XA', 'XB', 'YD', 'YU', 'ZR', 'ZZ',
@@ -58,11 +45,7 @@ const SUPERSEDED: Readonly<Record<string, string>> = {
   VD: 'VN', // North Vietnam → Vietnam
 };
 
-/**
- * The code in force today for whatever is stored. A superseded code reads back
- * as its successor; anything else is returned untouched, including a code this
- * build does not know — deciding that is `isCountryCode`'s job, not this one's.
- */
+/** The code in force today for whatever is stored. */
 export const canonicalCountry = (code: string): string => SUPERSEDED[code] ?? code;
 
 export function countryVariants(code: string): string[] {
@@ -84,24 +67,14 @@ export function countryCodes(): readonly string[] {
   return out;
 }
 
-/**
- * Is this a country this product can store? A superseded code is — it is
- * already in the database — so a workspace that answered before this change
- * can still save its profile without being made to pick its country again.
- */
+/** Is this a country this product can store? */
 export const isCountryCode = (v: string): boolean => countryCodes().includes(canonicalCountry(v));
 
-/**
- * Phase 9 (V1-054) — places where nobody lives to register a business: offered
- * nowhere, still READ as a country (a stored one keeps validating).
- */
+/** Phase 9 (V1-054) — places where nobody lives to register a business: offered nowhere, still READ as a country (a
+ * stored one keeps validating). */
 const UNINHABITED: ReadonlySet<string> = new Set(['AQ', 'BV', 'GS', 'HM', 'IO', 'TF', 'UM']);
 
-/**
- * The list for a `<select>`, named and sorted in the reader's own language.
- * Nothing is chosen for her: the country sets the time zone and the currency,
- * and a guess left unread would set both wrong.
- */
+/** The list for a `<select>`, named and sorted in the reader's own language. */
 export function countryOptions(locale: string): readonly { readonly code: string; readonly name: string }[] {
   const names = new Intl.DisplayNames([locale === 'zh' ? 'zh-Hans' : locale], { type: 'region' });
   const collator = new Intl.Collator(locale === 'zh' ? 'zh-Hans' : locale);

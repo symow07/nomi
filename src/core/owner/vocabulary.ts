@@ -31,10 +31,7 @@ export const TERM = {
   handled: '已处理',
 } as const;
 
-/**
- * Status language — the five canonical states (spec M1). Everything an owner
- * sees about work-in-flight maps to exactly one of these.
- */
+/** Status language — the five canonical states (spec M1). */
 export const STATUS = {
   handled: '已处理',
   waitingForYou: '等你审批',
@@ -44,10 +41,7 @@ export const STATUS = {
 } as const;
 export type OwnerStatus = keyof typeof STATUS;
 
-/**
- * Banned on every owner-facing surface (spec permanent rule 3 + M1).
- * Tests render every surface and assert none of these appear.
- */
+/** Banned on every owner-facing surface (spec permanent rule 3 + M1). */
 export const BANNED_OWNER_TERMS: readonly string[] = [
   // technical vocabulary
   'model', 'token', 'prompt', 'API', 'webhook', 'LLM', 'AI', 'latency',

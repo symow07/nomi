@@ -1,10 +1,3 @@
-/**
- * BILLING RESILIENCE (2026-10-04) — when the operator hears about the model
- * provider's account, and what each word means. Pure, so every step is tested
- * without a database or a provider (tests/parity/provider-watch.test.ts); the
- * sweeps in src/pipeline/providerWatch.ts ask these and send what they say.
- */
-
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -44,11 +37,7 @@ export type BalanceLine = {
 
 export type BalanceReading = { readonly available: boolean; readonly lines: readonly BalanceLine[] };
 
-/**
- * The line that pays. DeepSeek lists every currency an account can hold (the
- * production account, read 2026-10-04: CNY 7.21 topped up, USD 0.00); the one
- * with money in it is the account's. None funded: the first line, at zero.
- */
+/** The line that pays. */
 export function payingLine(r: BalanceReading): BalanceLine | null {
   if (r.lines.length === 0) return null;
   return [...r.lines].sort((a, b) => b.total - a.total)[0]!;
@@ -158,11 +147,7 @@ export function mostUrgent(steps: readonly BalanceStep[]): BalanceStep | null {
   return null;
 }
 
-/**
- * DeepSeek's balance answer, read defensively: `is_available` and the
- * `balance_infos` strings ("110.00"). Null when it is not that shape.
- * (api-docs.deepseek.com/api/get-user-balance)
- */
+/** DeepSeek's balance answer, read defensively: `is_available` and the `balance_infos` strings ("110.00"). */
 export function parseDeepSeekBalance(body: unknown): BalanceReading | null {
   if (typeof body !== 'object' || body === null) return null;
   const b = body as { is_available?: unknown; balance_infos?: unknown };

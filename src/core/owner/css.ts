@@ -47,7 +47,6 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
   const { font, color, colorRole, spacingPx, radiusPx, shadow, motionMs, motionEase, motionEaseIn, motionSpring, motionTravelPx, motionScale, measure, faceTint, teamTint, teamAssistant, controlPx } = tokens;
 
   // Typed, not cast: a job that names no colour of the palette does not compile.
-  // A job that names no colour of its palette is refused by `design-system.test.ts` (the walk is typed loosely so two palettes can pass through it).
   const roles: Readonly<Record<string, string>> = colorRole;
   const lines: string[] = [
     // One scheme: form controls, scrollbars and the caret stay light even on
@@ -73,8 +72,7 @@ export function cssVariables(tokens: TokenSet = DESIGN_TOKENS): string {
     // grows, where `--space-5` would silently shift under everything using it.
     ...spacingPx.map((v) => decl(`space-${v}`, `${v}px`)),
     ...Object.entries(radiusPx).map(([k, v]) => decl(`radius-${kebab(k)}`, `${v}px`)),
-    // M49 — one column, one prose measure, one form measure. Every width in
-    // the product derives from these three; nothing declares its own.
+    // one column, one prose measure, one form measure.
     ...Object.entries(measure).map(([k, v]) => decl(`measure-${kebab(k)}`, v)),
     // The controls pass — one height per shared control (controlsStyle.ts reads them).
     ...Object.entries(controlPx ?? {}).map(([k, v]) => decl(`control-${kebab(k)}`, `${v}px`)),

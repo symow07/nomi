@@ -85,13 +85,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     writeCookie,
   } = kit;
 
-    /**
-   * M40.1 — the domain her mail leaves as.
-   *
-   * OWNER ONLY, on the same list as turning writing-first on: a wrong record
-   * here damages the address she has used with buyers for years, and the damage
-   * is silent. Setting it CLEARS any previous check — see `setSendingDomain`.
-   */
+    /** the domain her mail leaves as. */
   app.post('/app/channels/domain', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', channelScreenHref('email'));
     if (!sess) return reply;
@@ -130,13 +124,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return flashTo(reply, channelScreenHref('email'), 'domain.flash.checked');
   });
 
-  /**
-   * M42 — letting her write to someone who never wrote first.
-   *
-   * OWNER ONLY, alongside `messaging_activation`. On WhatsApp this decision
-   * risks the number permanently, and that is not a thing a staff code should
-   * be able to do on her behalf.
-   */
+  /** letting her write to someone who never wrote first. */
   app.post('/app/channels/outreach', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', CHANNELS_HOME);
     if (!sess) return reply;
@@ -544,11 +532,8 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return r.outcome === 'choose' ? channelsFlash(reply, 'connect.flash.rejected', undefined, channelScreenHref('whatsapp')) : waFlash(reply, r);
   });
 
-  /**
-   * WA-S — the reopening template: asked of Meta in the languages this
-   * business serves (English always), and asked again where it stands. Owner
-   * only, like the number itself: it is a message sent in the business's name.
-   */
+  /** WA-S — the reopening template: asked of Meta in the languages this business serves (English always), and asked
+   * again where it stands. */
   const waTemplateContext = async (s: { businessId: string }) => {
     const wc = waReady();
     const bid = parseBusinessId(s.businessId);
@@ -599,11 +584,10 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return channelsFlash(reply, done ? 'connect.wa.flash.disconnected' : 'connect.flash.rejected', undefined, channelScreenHref('whatsapp'));
   });
 
-  /**
-   * 0215 — a business connects its OWN TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A): owner only, under the same
-   * decision as activating messaging, behind the operator's stop and the first-connection approval. TikTok's own page
-   * asks for the permissions; the state cookie ties the callback to the person who pressed Connect.
-   */
+  /** 0215 — a business connects its OWN TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A): owner
+   * only, under the same decision as activating messaging, behind the operator's stop and the
+   * first-connection approval. TikTok's own page asks for the permissions; the state cookie ties the
+   * callback to the person who pressed Connect. */
   const TIKTOK_COOKIE = 'yf_tiktok';
   const tiktokRedirectUri = () => `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/app/connect/tiktok/callback`;
   app.get('/app/connect/tiktok/start', async (req, reply) => {

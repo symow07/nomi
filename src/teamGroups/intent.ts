@@ -35,10 +35,7 @@ const YES = one(['yes', 'y', 'ok', 'okay', 'yes please', 'confirm', 'oui', 'sí'
 const NO = one(['no', 'n', 'cancel', 'non', 'annuler', 'cancelar', '不', '不要', '取消', 'لا', 'إلغاء']);
 const HELP = one(['help', 'aide', 'ayuda', '帮助', 'مساعدة', '?', '？']);
 
-/**
- * A write is asked in a write's own words: put something on the calendar, remind the group, or tell a customer. Only
- * then is the model asked what it is; any other message is a question (the advisor answers it, or says what it can).
- */
+/** A write is asked in a write's own words: put something on the calendar, remind the group, or tell a customer. */
 const WRITE = /\b(add|put|schedule|book|create|remind|reminder|tell|send|message|write to|let .{1,40} know|ajoute|ajouter|rappelle|rappel|dis à|écris à|envoie|añade|agrega|programa|recuérda|recuerda|dile|escribe a|envía)\b|添加|加到|安排|提醒|告诉|发给|أضف|ذكر|ذكّر|أخبر|أرسل/iu;
 
 export function intentOf(m: Pick<GroupMessage, 'command' | 'body'>): Intent {

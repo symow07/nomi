@@ -27,11 +27,8 @@ import { SCRIPTS, STOPWORDS } from './understand.js';
 /** BCP 47's "undetermined". Every reply to it waits for the owner. */
 export const UNDETERMINED = 'und';
 
-/**
- * The languages Nomi's fixed sentences are written in (LG's packs; es, fr and
- * pt with their packs, 2026-10-01). Written is not released: a reply goes
- * alone only where the language's disclosure was signed off.
- */
+/** The languages Nomi's fixed sentences are written in (LG's packs; es, fr and pt with their packs, 2026-10-01).
+ * Written is not released: a reply goes alone only where the language's disclosure was signed off. */
 export const FIXED_LANGUAGES = ['en', 'zh', 'ar', 'es', 'fr', 'pt'] as const;
 export type FixedLanguage = (typeof FIXED_LANGUAGES)[number];
 
@@ -79,11 +76,8 @@ export const ROMANISED: Readonly<Record<'arabizi' | 'hinglish' | 'taglish' | 'ma
 const ROMANISED_WORDS = new Set(Object.values(ROMANISED).flat());
 const ARABIZI_WORDS: ReadonlySet<string> = new Set(ROMANISED.arabizi);
 
-/**
- * ARABIZI'S DIGITS: Arabic sounds Latin has no letter for, written as figures
- * inside a word — 3 (ع), 7 (ح), 2 (ء), 5 (خ), 6 (ط), 9 (ق/ص), 8 (غ). "a7la",
- * "ma3a", "3ndkom", "7abibi". Not a size or a count ("3pcs", "2nd", "b2b").
- */
+/** ARABIZI'S DIGITS: Arabic sounds Latin has no letter for, written as figures inside a word — 3 (ع), 7 (ح), 2 (ء),
+ * 5 (خ), 6 (ط), 9 (ق/ص), 8 (غ). "a7la", "ma3a", "3ndkom", "7abibi". */
 const NOT_ARABIZI = new Set(['b2b', 'b2c', 'c2c', 'p2p', 'h2o', 'y2k', 'e2e']);
 const COUNT_SUFFIX = /^(pcs?|pieces?|units?|items?|sets?|packs?|pairs?|boxes|cartons?|rd|th|nd|st|kg|g|ml|l|cm|mm|m|ft|oz|lbs?|gb|mb|tb|xl|xxl|xxxl|hrs?|days?|weeks?|months?|colou?rs?|sizes?)$/;
 function arabiziDigits(token: string): boolean {
@@ -152,18 +146,11 @@ function arabicScript(text: string): string {
   return words.some((w) => PERSIAN_WORDS.has(w)) ? 'fa' : 'ar';
 }
 
-/**
- * What ONE message says about its language: a language, `und`, or null when
- * it says nothing (no letters, or Latin letters with no word of any list).
- * `analysed` is the analysis's reading of the customer (two letters or null).
- * `pattern` is the language of a first-line pattern that caught this message
- * before any model read it (a request for a person): for Latin text, it
- * decides where the analysis does not contradict it.
- */
+/** What ONE message says about its language: a language, `und`, or null when it says nothing (no letters, or Latin
+ * letters with no word of any list). */
 export function languageEvidence(text: string, analysed: string | null | undefined, pattern: string | null = null): string | null {
   const t = (text ?? '').normalize('NFKC');
-  // Counted in words: each Han character is one, every other run of letters
-  // is one. Counted in letters, "删除logo" read as Latin (2 of 6).
+  // Counted in words: each Han character is one, every other run of letters is one.
   const han = t.match(HAN)?.length ?? 0;
   const rest = t.replace(HAN, ' ').match(/[\p{L}\p{M}]+/gu) ?? [];
   const units = han + rest.length;
@@ -181,19 +168,16 @@ export function languageEvidence(text: string, analysed: string | null | undefin
   const words = lower.match(/\p{L}+/gu) ?? [];
   const top = Math.max(0, ...Object.values(WORDS).map((list) => words.filter((w) => list.has(w)).length));
   if (top === 0) return null;
-  // The analysis's language must be among the list's best — a word two
-  // languages share ("de", "la") ties them, and the analysis may pick between
-  // them; one the list ranks lower, or a tie the analysis is not in, is
-  // nobody's to say.
+  // The analysis's language must be among the list's best — a word two languages share ("de", "la") ties them, and
+  // the analysis may pick between them; one the list ranks lower, or a tie the analysis is not in, is nobody's to
+  // say.
   const mine = head ? words.filter((w) => WORDS[head]?.has(w)).length : 0;
   if (head && mine === top) return head;
   return UNDETERMINED;
 }
 
-/**
- * The gate's language for a turn: the first message, newest first, that says
- * anything — this turn's text, then the customer's earlier ones. Never null.
- */
+/** The gate's language for a turn: the first message, newest first, that says anything — this turn's text, then the
+ * customer's earlier ones. Never null. */
 export function gateLanguage(texts: readonly string[], analysed: string | null | undefined): string {
   // Earlier messages were read by their own turns; no pattern speaks for them here.
   for (const text of texts) {

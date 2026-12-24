@@ -1,9 +1,3 @@
-/**
- * Rule 191 (the owner, 2026-12-14/15): Nomi installs on a phone or a computer from the browser, with no app store.
- * The page that says how (`/app/install`, installPage.ts), the card on Today that offers it on a phone, the profile
- * pop-up's row, and the page a phone shows when it opens Nomi with no connection (`/offline`). Every line here is
- * queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
- */
 export const INSTALL_APP_EN = {
   'install.title': 'Install Nomi',
   'install.menu': 'Install Nomi',

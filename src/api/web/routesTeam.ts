@@ -21,12 +21,7 @@ import { renderDesk, renderTalk, DESK_PAGE, TALK_PAGE, talkWith } from './teamTa
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Rule 172 — Team and each person's seat (teamSeats.ts). Anyone on the sales side opens Team; an accountant is kept to
- * the books by the shell's guard (`ACCOUNTANT_ALSO` does not list these). The owner and a team lead see every
- * person's figures; anyone else sees their own, and of a teammate the profile only. Everyone writes their own
- * profile, and only their own.
- */
+/** Team and each person's seat (teamSeats.ts). */
 export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: WebKit): void {
   const { authed, bidOf, flashTo, personOf, seesTeamNow, sessionOf, takeFlash } = kit;
   /** The signed-in person's own row: their id, or for a sign-in that predates people rows, the owner's. */
@@ -60,10 +55,8 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     };
   }));
 
-  /**
-   * "Take the oldest one": the customer who has waited longest for anyone on the team becomes the signed-in
-   * person's, through the one take-over path (takeover.ts), and their conversation opens.
-   */
+  /** "Take the oldest one": the customer who has waited longest for anyone on the team becomes the signed-in
+   * person's, through the one take-over path (takeover.ts), and their conversation opens. */
   app.post(`${TEAM_PAGE}/take`, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -79,10 +72,8 @@ export function registerTeamRoutes(app: FastifyInstance, deps: WebDeps, kit: Web
     return r.outcome === 'taken_over' ? flashTo(reply, conversationUrl(conv), 'seat.take.flash.taken') : flashTo(reply, back, 'seat.take.flash.failed');
   });
 
-  /**
-   * "Hand them to …": the customers waiting on someone who is not here go to someone who is, one hand-over each
-   * (`handTo`, the Inbox's own), so each says who handed it on. The owner and team leads only.
-   */
+  /** "Hand them to …": the customers waiting on someone who is not here go to someone who is, one hand-over each
+   * (`handTo`, the Inbox's own), so each says who handed it on. */
   app.post(`${TEAM_PAGE}/move`, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();

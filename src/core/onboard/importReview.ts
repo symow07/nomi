@@ -6,29 +6,6 @@ import { readWrittenFigure } from '../commerce/amount.js';
 import { type ExtractedProduct, type RejectReason, ownPriceCount, readWithDecimalComma, validateExtracted, validatePage } from './catalogImport.js';
 import { parseCustomerNames, MAX_ALIAS_LENGTH } from './aliases.js';
 
-/**
- * K1 — THE IMPORT REVIEW, KEPT (the onboarding plan, Stage 2, 2026-10-01).
- *
- * An import used to live in the review page's hidden field: the lines went back
- * and forth and the confirm read them again. So nothing the owner did on the
- * review could last — not removing one wrong row, not fixing a name, not saying
- * what a price is per — and a photo was read and thrown away.
- *
- * Now an import is a list of ROWS, kept until it is confirmed. Every line the
- * reader or the paste produced is a row, the refused ones too (so the count is
- * the count of lines); the owner edits them, removes them, ticks them; the
- * confirm writes exactly the rows as they stand. Pure: the routes store and load
- * them (src/db/catalogImports.ts).
- *
- * WHAT THE OWNER CONFIRMS LINE BY LINE (the plan's rule: anything the numeral
- * guard will treat as sourced gets its own confirm):
- *   · on a PHOTO, every price — digits are misread, a struck price comes through
- *     as two plain numbers, and "Read from" shows the reader's text, not the
- *     paper;
- *   · on a paste or a store's own list, every FLAGGED row; the rest as a block;
- *   · once a challenge row was typed differently (K7), EVERY row.
- */
-
 /** Why a row wants the owner's eye. Each is a sentence on the review. */
 export type ImportFlag =
   | 'two_prices'          // more than one price on the line: struck, was/now, one per size
@@ -110,11 +87,9 @@ export type ReviewContext = {
 /** Countries whose own money is the US dollar: a bare "$" there is a dollar. */
 const DOLLAR_COUNTRIES = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'EC', 'SV', 'PA', 'TL', 'FM', 'MH', 'PW', 'BQ', 'TC', 'VG', 'IO']);
 
-/**
- * Words that say the figure beside them may not be the price: a starting price,
- * a price with or without tax, a former price. In the languages owners write
- * their lists in; a new one goes here with its reason, never into the parser.
- */
+/** Words that say the figure beside them may not be the price: a starting price, a price with or without tax, a
+ * former price. In the languages owners write their lists in; a new one goes here with its reason, never into the
+ * parser. */
 const FROM_OR_VAT = new RegExp([
   String.raw`(?<![A-Za-z])(?:from|starting(?:\s+at|\s+from)?|starts?\s+at|incl\.?|including|excl\.?|excluding|plus|\+\s*VAT|VAT|GST|tax|compare\s+at|was|now|RRP|MSRP)(?![A-Za-z])`,
   '起|含税|不含税|未税|原价|现价|划线价',
@@ -177,11 +152,8 @@ export function needsTick(row: ImportRow, all: readonly ImportRow[], ctx: Review
   return flagsOf(row, all, ctx).length > 0;
 }
 
-/**
- * EXT — a row the extractor may read more closely: one the parser refused, or
- * one it read without a price although the line holds a figure. Never one the
- * extractor already read, never one she removed.
- */
+/** EXT — a row the extractor may read more closely: one the parser refused, or one it read without a price although
+ * the line holds a figure. Never one the extractor already read, never one she removed. */
 export const extractCandidate = (r: ImportRow): boolean =>
   !r.removed && !r.confidence && (r.refused !== null || (r.price === null && figuresOn(r.line).length > 0));
 
@@ -194,12 +166,7 @@ export function reviewOrder(rows: readonly ImportRow[], ctx: ReviewContext, chec
 /** Rows that become (or change) products: not refused, not removed. */
 export const liveRows = (rows: readonly ImportRow[]): readonly ImportRow[] => rows.filter((r) => r.refused === null && !r.removed);
 
-/**
- * Rows from what the parser read. Each accepted line is a row; each refused one
- * too, with its reason, so "we read N lines" counts every line the list had.
- * `validate` is the paste rule or the page rule (a photo's line with no price is
- * a heading, not a product to price later).
- */
+/** Rows from what the parser read. */
 export function rowsFromParsed(
   parsed: readonly ExtractedProduct[], opts: { photo: number | null; startAt: number; defaultUnit: string; page: boolean },
 ): ImportRow[] {
@@ -318,12 +285,8 @@ export function editRow(row: ImportRow, e: RowEdit): { readonly row: ImportRow; 
 
 /** ── K7: the challenge rows ────────────────────────────────────────────────── */
 
-/**
- * Three rows whose price the owner types from the paper before confirming, the
- * value read staying hidden: the LAST priced row (a skipped row shifts every
- * price after it, so the last one is wrong) and two others at random. `pick` is
- * the caller's randomness — core has none: given n, it returns an index below n.
- */
+/** Three rows whose price the owner types from the paper before confirming, the value read staying hidden: the LAST
+ * priced row (a skipped row shifts every price after it, so the last one is wrong) and two others at random. */
 export function pickChallenge(rows: readonly ImportRow[], pick: (n: number) => number): readonly string[] {
   const priced = liveRows(rows).filter((r) => r.price !== null);
   if (priced.length === 0) return [];
@@ -340,11 +303,8 @@ export function pickChallenge(rows: readonly ImportRow[], pick: (n: number) => n
 /** Two figures are the same price when they agree to the cent. */
 const samePrice = (a: Decimal, b: Decimal): boolean => compareDecimal(roundDecimal(a, 2), roundDecimal(b, 2)) === 0;
 
-/**
- * The owner typed what the paper says. A row typed differently from what was
- * read is a mismatch: it and its neighbours on the same photo are opened again,
- * every tick is cleared, and the import becomes "check every row".
- */
+/** The owner typed what the paper says. A row typed differently from what was read is a mismatch: it and its
+ * neighbours on the same photo are opened again, every tick is cleared, and the import becomes "check every row". */
 export function applyChallenge(
   rows: readonly ImportRow[], typed: ReadonlyMap<string, string>,
 ): { readonly rows: ImportRow[]; readonly mismatch: boolean; readonly missing: readonly string[] } {
@@ -377,12 +337,9 @@ export function applyChallenge(
 
 /** ── K2: the discount question ─────────────────────────────────────────────── */
 
-/**
- * The lowest price a discount leaves: list × (1 − discount), rounded UP to the
- * cent, so the floor never allows more off than the owner said. A derived floor
- * cannot catch a price misread too low — the plan says so, and the owner is
- * told on the floors page.
- */
+/** The lowest price a discount leaves: list × (1 − discount), rounded UP to the cent, so the floor never allows
+ * more off than the owner said. A derived floor cannot catch a price misread too low — the plan says so, and the
+ * owner is told on the floors page. */
 export function derivedFloor(list: Decimal, discountPct: number): Decimal {
   // A1 — exact: list × (100 − discount) is the floor in cents; up to the next whole cent.
   return ceilDecimal(divDecimal(mulDecimal(list, subDecimal(decimal('100'), percentDecimal(discountPct))), decimal('100'), 12), 2);

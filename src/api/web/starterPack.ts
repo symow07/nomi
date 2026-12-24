@@ -7,15 +7,7 @@ import { profileOf } from '../../core/owner/sellingStyle.js';
 import { t } from './say.js';
 import { esc, deeper } from './layout.js';
 
-/**
- * Jury fix D7b (STRAT-M9) — STARTER PACKS BY KIND. A beauty brand, a clothing shop and a service business each get the
- * questions their customers usually ask, on Knowledge's "Needs an answer": each opens the teach form with the question
- * already written, and goes from the list once a fact with that question is taught. A beauty brand and a clothing shop
- * are also pointed at the claims true of what they sell (rule 68's list: vegan, cruelty-free, halal…; 100% cotton…).
- *
- * The pack is read from what the owner said: the product category (How you sell, rule 68) for a shop, the kind of
- * business for a service business. Anyone else gets none: no pack is better than the wrong one.
- */
+/** Jury fix D7b (STRAT-M9) — STARTER PACKS BY KIND. */
 export type StarterPack = 'beauty' | 'clothing' | 'services';
 
 export const STARTER_QUESTIONS: Readonly<Record<StarterPack, readonly string[]>> = {

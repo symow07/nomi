@@ -5,11 +5,8 @@ import { refused, type ConnectRefusal } from '../core/books/connector.js';
 import { xeroAccess, type XeroDeps } from './connectors/xero.js';
 import { qboAccess, type QboAccess, type QboDeps } from './connectors/quickbooks.js';
 
-/**
- * Audit batch 3 (B12) — Xero's and QuickBooks' access, got under the connection's lock (`refreshUnderLock`): the
- * newest grant read, refreshed, and the next one kept, before the next caller may do the same. Every piece of work
- * that refreshes either of them gets its access here.
- */
+/** Audit batch 3 (B12) — Xero's and QuickBooks' access, got under the connection's lock (`refreshUnderLock`): the
+ * newest grant read, refreshed, and the next one kept, before the next caller may do the same. */
 type Where = { readonly db: Db; readonly credentialKey: Buffer; readonly businessId: BusinessId; readonly by: string };
 
 /** Xero refreshes on every use, and the refresh token it returns replaces the one spent. */

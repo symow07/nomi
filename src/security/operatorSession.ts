@@ -1,9 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
-/**
- * Rule 195 — the operator console's secrets: a session token (only its hash reaches the database) and the six-digit
- * code mailed before a session opens (hashed with the installation's secret).
- */
+/** the operator console's secrets: a session token (only its hash reaches the database) and the six-digit code
+ * mailed before a session opens (hashed with the installation's secret). */
 
 /** A new console session: the token goes in the cookie, only its hash to the database. */
 export function newOperatorToken(): { readonly token: string; readonly hash: string } {

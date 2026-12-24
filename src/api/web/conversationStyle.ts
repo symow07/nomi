@@ -1,7 +1,6 @@
 /** A phone's conversation: the screen's column, the tab bar's set height, and the band's parts (see the sheet's own note). */
 const PAGE = '.owner-shell .layout:has(.conversation-workspace)';
-/* Jury fix F1 (DESIGN-2, DESIGN-M9, DESK-31): a phone's conversation is full screen. The tab bar is not drawn (the page's
-   "‹ Inbox" is the way back), so the band rests on the screen's own edge and the thread has that room too. */
+// Jury fix F1 (DESIGN-2, DESIGN-M9, DESK-31): a phone's conversation is full screen.
 const BAR = 'env(safe-area-inset-bottom)';
 /** The screen's column while the named band is on it: the conversation shown (no tool pane over it) and that band drawn. */
 const shown = (band: string, more = ''): string =>
@@ -24,8 +23,7 @@ const ORDER_FACTS = `${ACTS}[data-band="order"] .order-facts`;
 /** The band's heights on a phone (2026-12-04, the owner's open item "the approve card covers the page on a phone"): about a
  *  third of the screen at most, so the conversation keeps the larger part; the box inside scrolls what it cannot show. */
 const APPROVAL_HEIGHT = { phone: 'clamp(232px, 32dvh, 300px)', kept: 'clamp(288px, 38dvh, 356px)', wide: 'clamp(168px, 32dvh, 260px)', wideKept: 'clamp(224px, 38dvh, 316px)' };
-/** The shortest screen that has a band. Below it — a phone on its side, or a desk page zoomed to 200 % (640 × 400, 720 × 450)
- *  — a band would leave the conversation a strip, so everything stays in the one scroll region, in the page's order. */
+/** The shortest screen that has a band. */
 const TALL = '(min-height:520px)';
 const BAND = [APPROVE, REPLY, ORDER, TAKE];
 const ANSWERS = [`${APPROVE} .acts .btn`, QUIET, `${REPLY} > .btn`, `${ORDER} .btn`, `${TAKE} .btn`];

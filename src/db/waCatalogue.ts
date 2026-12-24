@@ -82,8 +82,7 @@ export function catalogueOperation(p: CatalogueRow): CatalogueMethod | null {
 export const CATALOGUE_AVAILABILITY = ['in stock','out of stock','available for order','discontinued'] as const;
 export const CATALOGUE_CONDITION = ['new','refurbished','used'] as const;
 export type CatalogueShared = { brand: string; availability: string; condition: string };
-/** Jury fix G6 (DESIGN-12) — the fields most products share, filled once for the ticked ones. An empty field keeps what
- * each product has; every other detail of each product is kept as it is. Returns how many products changed, or why not. */
+/** Jury fix G6 (DESIGN-12) — the fields most products share, filled once for the ticked ones. */
 export async function saveCatalogueShared(tx: Tx, business: BusinessId, ids: readonly string[], s: CatalogueShared): Promise<{ok:true;n:number}|Refusal> {
   if (!ids.length) return refusal('none');
   if (!s.brand && !s.availability && !s.condition) return refusal('empty');

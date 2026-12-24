@@ -23,10 +23,8 @@ const TEXT: Readonly<Record<SurveyLocale, string>> = {
   fr: 'Merci pour votre commande chez {business}. Votre avis nous intéresse : répondez par un chiffre de 1 (mauvais) à 5 (excellent).',
 };
 
-/**
- * The sentences a reader signed, by language: the exact text and who signed it. Written here only in the commit that
- * names the reader; never by an assistant.
- */
+/** The sentences a reader signed, by language: the exact text and who signed it. Written here only in the commit
+ * that names the reader; never by an assistant. */
 const SIGNED: Readonly<Partial<Record<SurveyLocale, { readonly text: string; readonly by: string }>>> = {
   en: { text: TEXT.en, by: 'symow, the owner, 2026-11-06 — read and signed as the finishing roadmap, Block 1 #4, orders (English only; the other languages wait for their readers)' },
 };
@@ -39,10 +37,7 @@ export const SURVEY_SIGNED: SurveySigned = Object.freeze(Object.fromEntries(
 /** The sentence as written, for a reader to sign (and for the tests). */
 export const surveyText = (l: SurveyLocale): string => TEXT[l];
 
-/**
- * The business's name in a sentence. A name that ends in a full stop ("Westlake Canvas Co.") is not followed by the
- * sentence's own: "…with Westlake Canvas Co.. How did we do?" read as a typing mistake (the text audit, 2026-11-26).
- */
+/** The business's name in a sentence. */
 export const withBusiness = (text: string, name: string): string =>
   text.split('{business}').map((part, i) => (i > 0 && name.endsWith('.') && part.startsWith('.') ? part.slice(1) : part)).join(name);
 
@@ -82,11 +77,7 @@ const DIGITS: Readonly<Record<string, number>> = {
 /** What may follow the number and still be only the number: "/5", "分", "stars", "étoiles", «نجوم»… */
 const AFTER = /^(?:\/\s*5|分|星|颗星|stars?|étoiles?|estrellas?|نجوم|نجمة|نجمات)?[\s.!。！]*$/u;
 
-/**
- * Is this message ONLY a score from 1 to 5? A number alone (Western, Arabic-Indic, Persian, full-width, Chinese),
- * with at most "/5", "分" or the word for stars after it, or one to five stars and nothing else. Anything more is a
- * message, and goes to the assistant as any other: "5 more pieces please" is an order, not a score.
- */
+/** Is this message ONLY a score from 1 to 5? */
 export function surveyScore(text: string): 1 | 2 | 3 | 4 | 5 | null {
   const t = text.normalize('NFKC').trim().toLowerCase();
   if (!t) return null;
@@ -127,11 +118,8 @@ export const surveyThanksText = (l: SurveyLocale): string => THANKS[l];
 export const surveyThanksFor = (language: string | null | undefined, business: string, signed: SurveySigned = SURVEY_THANKS_SIGNED) =>
   surveyFor(language, business, signed);
 
-/**
- * Jury fix K4 (0260) — the question after a conversation is CLOSED: no order, so it asks about the help, not the
- * purchase. Held exactly as the order's question: sent in a language only once a reader signed THIS sentence here.
- * None is signed yet (2026-12-07): the switch can be on and nobody is asked until the owner signs the wording.
- */
+/** Jury fix K4 (0260) — the question after a conversation is CLOSED: no order, so it asks about the help, not the
+ * purchase. */
 const CLOSED_TEXT: Readonly<Record<SurveyLocale, string>> = {
   en: 'Thank you for writing to {business}. How did we do? Reply with a number from 1 (poor) to 5 (excellent).',
   zh: '感谢您联系{business}。您对这次的服务满意吗？请回复 1（很差）到 5（很好）之间的数字。',

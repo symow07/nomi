@@ -44,24 +44,15 @@ export type SequenceDeps = {
   readonly templateState: TemplateState;
   /** The bare outbound re-drive tick, fired after commit for each queued step. */
   readonly kickDrive: (businessId: string, conversationId: string) => Promise<void>;
-  /**
-   * Whether a buyer's reply reaches this product (see `StepInput`). REQUIRED:
-   * the composition root says false for mail sent through her own mailbox, and
-   * a follow-up then waits for a person instead of going blind.
-   */
+  /** Whether a buyer's reply reaches this product (see `StepInput`). REQUIRED: the composition root says false for
+   * mail sent through her own mailbox, and a follow-up then waits for a person instead of going blind. */
   readonly repliesObservable: boolean;
 };
 
 export type EnrollOutcome =
   | 'enrolled' | 'already' | 'not_approved' | IdentityError | OutreachRefusal;
 
-/**
- * He starts receiving it — if he may be written to NOW.
- *
- * The gate is asked here as well as at every step and at send time, so she is
- * told at the moment she chooses him rather than finding a stopped enrolment
- * tomorrow. Counted with today's queued mail, like every precheck.
- */
+/** He starts receiving it — if he may be written to NOW. */
 export async function enroll(
   deps: SequenceDeps,
   input: { readonly businessId: BusinessId; readonly sequenceId: string; readonly identity: string; readonly by: string },
@@ -74,9 +65,8 @@ export async function enroll(
     const facts = await outreachFacts(tx, input.businessId, {
       channel: 'email', identity: identity.value, templateState: deps.templateState, now: deps.now(),
     });
-    // The cap is today's, and a first step with a delay is not today's mail:
-    // only a refusal about HIM, or about whether e-mail can go at all, stops the
-    // choice here. Her quota is the scheduler's question on the day it falls due.
+    // The cap is today's, and a first step with a delay is not today's mail: only a refusal about HIM, or about
+    // whether e-mail can go at all, stops the choice here.
     const may = gateOutreach({ ...facts, ceilingReached: false });
     if (!may.ok) return may.error;
     return insertEnrollment(tx, input.businessId, input.sequenceId, {
@@ -102,11 +92,8 @@ export const SWEEP_BATCH = 100;
 
 type Done = { readonly decision: StepDecision | null; readonly kick: string | null };
 
-/**
- * One enrolment, under its row lock, in its own transaction: read the facts,
- * ask `decideStep`, carry the answer out. Returns what was decided and the
- * conversation to re-drive once the transaction has committed.
- */
+/** One enrolment, under its row lock, in its own transaction: read the facts, ask `decideStep`, carry the
+ * answer out. Returns what was decided and the conversation to re-drive once the transaction has committed. */
 async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId: string, now: Date): Promise<Done> {
   try {
     return await withTenantTx(deps.db, businessId, async (tx): Promise<Done> => {
@@ -156,10 +143,9 @@ async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId:
       // SEND — claim the step's key first, so it can be queued at most once.
       const step = f.steps.find((s) => s.position === decision.position)!;
       if (!(await claimSend(tx, businessId, enrollmentId, step.position))) {
-        // The key exists but the enrolment never advanced past it. Queuing and
-        // advancing share one transaction, so this should be unreachable; if it
-        // is reached, the step is NOT queued again, and the enrolment is looked
-        // at in an hour rather than every minute.
+        // The key exists but the enrolment never advanced past it. Queuing and advancing share one
+        // transaction, so this should be unreachable; if it is reached, the step is NOT queued again, and
+        // the enrolment is looked at in an hour rather than every minute.
         console.error('[sequences] send key already held', enrollmentId, step.position);
         await deferEnrollment(tx, enrollmentId, new Date(now.getTime() + 3600_000));
         return { decision: null, kick: null };
@@ -171,10 +157,9 @@ async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId:
       const outboundId = await enqueueOutboundRow(
         tx, businessId, conversationId, step.body, 'outreach', { subject: step.subject },
       );
-      // Nothing here can reach the address — another factory holds it (C4.a's
-      // `no_channel`). Thrown, so the client, the thread and the send key made
-      // for him above roll back instead of surviving as an empty conversation;
-      // the stop is recorded in a transaction of its own below.
+      // Nothing here can reach the address — another factory holds it (C4.a's `no_channel`). Thrown, so the
+      // client, the thread and the send key made for him above roll back instead of surviving as an empty
+      // conversation; the stop is recorded in a transaction of its own below.
       if (outboundId === null) throw new Unreachable();
       await recordSend(tx, enrollmentId, step.position, outboundId);
       const next = f.steps.find((s) => s.position === step.position + 1);
@@ -196,11 +181,8 @@ async function stepOne(deps: SequenceDeps, businessId: BusinessId, enrollmentId:
   }
 }
 
-/**
- * One pass over what is due. Each enrolment in its OWN transaction, so one that
- * throws — a constraint, a lost connection — is retried on the next minute and
- * cannot take the rest of the batch down with it.
- */
+/** One pass over what is due. Each enrolment in its OWN transaction, so one that throws — a constraint, a lost
+ * connection — is retried on the next minute and cannot take the rest of the batch down with it. */
 export async function runDueSteps(deps: SequenceDeps, businessId: BusinessId): Promise<SweepResult> {
   const now = deps.now();
   // THE OPS KILL SWITCH HOLDS EVERY FOLLOW-UP. Nothing is looked at, so nothing

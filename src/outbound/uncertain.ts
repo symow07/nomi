@@ -60,9 +60,8 @@ export async function decideUncertainSend(
     `.execute(tx)).rows[0];
     if (!r) return none;
 
-    // The audit row is shaped the way `transition()` shapes one: from where, to
-    // where, and in whose words. Her name is in the detail because this is the
-    // one send decision no rule made.
+    // The audit row is shaped the way `transition()` shapes one: from where, to where, and in whose words. Her
+    // name is in the detail because this is the one send decision no rule made.
     await sql`insert into outbound_transitions (business_id, outbound_id, from_status, to_status, detail)
               values (${bid.value}::uuid, ${outboundId}::uuid, 'uncertain', ${to}, ${detail})`.execute(tx);
     return { done: true, conversationId: r.conversation_id };

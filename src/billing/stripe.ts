@@ -48,15 +48,8 @@ export function stripeForm(params: Params): string {
 const API = 'https://api.stripe.com/v1';
 export const STRIPE_TIMEOUT_MS = 15_000;
 
-/**
- * Stripe's own page, as Nomi sets it up — never the account's default, which the dashboard can change
- * (see the refund terms). A cancellation takes effect at the end of the period already paid
- * for, with nothing prorated or refunded by Stripe; the card and the invoices can be changed and read; the plan is
- * not changed there. The page opens with this configuration or does not open: no fallback to the default.
- *
- * Found again by its `metadata.nomi_portal` and checked feature by feature, so a configuration someone edited in the
- * dashboard is not trusted: a new one is made. Bump the version whenever the features change.
- */
+/** Stripe's own page, as Nomi sets it up — never the account's default, which the dashboard can change (see the
+ * refund terms). */
 export const PORTAL_CONFIG_VERSION = 'cancel-at-period-end-1';
 export const PORTAL_FEATURES = {
   subscription_cancel: { enabled: true, mode: 'at_period_end', proration_behavior: 'none' },
@@ -88,24 +81,17 @@ export type StripeClient = {
   setupIntentPaymentMethod(setupIntentId: string): Promise<StripeOutcome<{ paymentMethod: string }>>;
   setDefaultPaymentMethod(customerId: string, paymentMethod: string): Promise<StripeOutcome<null>>;
   /** The subscription, its trial ending at `trialEnd` (unix seconds) or none. */
-  /**
-   * The subscription, its trial ending at `trialEnd` (unix seconds) or none. `extraPriceId` (0246): the plan's
-   * metered price for each further customer, as a second item — nothing is charged on it until usage is reported.
-   */
+  /** The subscription, its trial ending at `trialEnd` (unix seconds) or none. */
   createSubscription(input: { readonly customerId: string; readonly priceId: string; readonly businessId: string; readonly trialEnd: number | null; readonly extraPriceId?: string | null }): Promise<StripeOutcome<{ id: string; status: string; currentPeriodEnd: number | null; trialEnd: number | null }>>;
-  /**
-   * A price as Stripe holds it: what a plan charges, read rather than typed. `metered` with its `meter` is a price
-   * charged by reported usage (the further customers); otherwise a flat one.
-   */
+  /** A price as Stripe holds it: what a plan charges, read rather than typed. `metered` with its `meter` is a price
+   * charged by reported usage (the further customers); otherwise a flat one. */
   price(priceId: string): Promise<StripeOutcome<StripePrice>>;
   /** 0246 — a meter as Stripe holds it: the event name usage is reported under, and whether it sums one value per customer. */
   meter(meterId: string): Promise<StripeOutcome<{ id: string; eventName: string; usable: boolean }>>;
   /** 0246 — the further-customer price added to a subscription made before its plan had one. Nothing is prorated. */
   addSubscriptionItem(input: { readonly subscriptionId: string; readonly priceId: string }): Promise<StripeOutcome<{ id: string }>>;
-  /**
-   * 0246 — one further customer, told to the meter. `ref` is opaque and makes a retry the same event; `at` is when
-   * the customer was first answered (Stripe takes no event older than 35 days).
-   */
+  /** 0246 — one further customer, told to the meter. `ref` is opaque and makes a retry the same event; `at`
+   * is when the customer was first answered (Stripe takes no event older than 35 days). */
   meterEvent(input: { readonly eventName: string; readonly customerId: string; readonly ref: string; readonly at: Date }): Promise<StripeOutcome<null>>;
   /** Stripe's own page for the card, the invoices and cancelling — always with Nomi's configuration (`PORTAL_FEATURES`). */
   portal(input: { readonly customerId: string; readonly returnUrl: string; readonly locale: string }): Promise<StripeOutcome<{ url: string }>>;

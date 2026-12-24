@@ -1,18 +1,9 @@
 import { sql, type RawBuilder } from 'kysely';
 import type { Db, Tx } from './client.js';
 
-/**
- * Block P (0244) — THE SAME PERSON, LINKED.
- *
- * A person is a group of customer rows (`clients.person_id` names the group's main row). Nothing moves when rows are
- * linked: every conversation, order, label and note stays on the row it was written on, and each channel keeps its
- * own thread. The writes are the database's functions (`person_link`, `person_unlink`, `person_set_main`,
- * `person_dismiss`), each taking the workspace from the transaction and naming who did it; the app role reads the
- * history (`person_events`) and the suggestions (`person_suggestions`) and writes neither.
- *
- * Proof, in the owner's words (2026-11-29): an exact phone or e-mail links automatically, with Undo (the sweep,
- * `persons_auto_link_due`); everything else is a suggestion a person decides.
- */
+/** Linking groups customer rows without moving threads, orders or notes. Keep each channel identity for
+ * replies. Use workspace-scoped database functions for audited changes. Only exact phone or email matches
+ * qualify for automatic linking. */
 
 /** The sweep's own summary: rows looked at, links made, rows a refusal skipped. */
 export type SweepResult = { readonly rows: number; readonly linked: number; readonly failed: number };
@@ -121,18 +112,13 @@ export async function dismissPair(tx: Tx, a: string, b: string, by: string): Pro
   await sql`select person_dismiss(${a}::uuid, ${b}::uuid, ${by})`.execute(tx);
 }
 
-/**
- * Every customer row of the person this row belongs to, as a subquery: what the customer's card, panel and value read
- * instead of the one row, so a person linked across channels is read whole. An unlinked row is its own person, so
- * for it this is exactly the row itself.
- */
+/** Every customer row of the person this row belongs to, as a subquery: what the customer's card, panel and value
+ * read instead of the one row, so a person linked across channels is read whole. */
 export const personRowsOf = (clientId: string): RawBuilder<unknown> =>
   sql`(select pr.id from clients pr where pr.person_id = (select ps.person_id from clients ps where ps.id = ${clientId}::uuid))`;
 
-/**
- * P3 — the link code: a person on the team makes one on the customer's page and gives it to the customer, who sends it
- * from their other account. One per customer at a time, seven days. Nothing is sent by making it.
- */
+/** the link code: a person on the team makes one on the customer's page and gives it to the customer, who sends it
+ * from their other account. */
 export async function makeLinkCode(tx: Tx, clientId: string, by: string): Promise<string> {
   return (await sql<{ code: string }>`select person_code_make(${clientId}::uuid, ${by}) as code`.execute(tx)).rows[0]!.code;
 }
@@ -147,10 +133,8 @@ export async function linkCodeOf(tx: Tx, clientId: string): Promise<{ readonly c
 /** What a code looks like inside a message: read before asking the database, so most messages ask nothing. */
 export const MAY_CARRY_CODE = /(^|[^a-z0-9])p-[a-z0-9]{8}($|[^a-z0-9])/i;
 
-/**
- * A message arrived in this conversation: if it carries a code this workspace made for another customer, the two are
- * one person (Verified). Never fails the message: the database's function swallows its own refusals.
- */
+/** A message arrived in this conversation: if it carries a code this workspace made for another customer, the two
+ * are one person (Verified). Never fails the message: the database's function swallows its own refusals. */
 export async function useLinkCode(tx: Tx, conversationId: string, text: string): Promise<string | null> {
   if (!MAY_CARRY_CODE.test(text)) return null;
   return (await sql<{ other: string | null }>`

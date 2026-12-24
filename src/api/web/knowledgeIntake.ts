@@ -14,20 +14,7 @@ import { flashBanner, type Flash } from './flash.js';
 import { pageAddress, startPageFacts, type PageFactsRefusal, type RereadCharge } from './pageFacts.js';
 import { allowanceOf, allowanceUsed } from '../../db/allowance.js';
 
-/**
- * Jury fix D11 (AGENT-12, AGENT-M1) — MORE WAYS IN FOR WHAT THE ASSISTANT KNOWS.
- *
- *   · THE WHOLE SITE. She gives her shop's address; its home page is fetched (free: no model is asked) and the pages
- *     it links to on the same site are listed, the shipping, delivery, returns and refund pages first and ticked.
- *     She chooses; each chosen page is then read exactly as one page always was (`startPageFacts`): a paid reading
- *     inside the day's allowance, whose lines wait for her ticks. A page read before shows its reading, with "Read the
- *     page again" there (0220). Coming back to the site later lists it afresh: that is reading the site again.
- *   · A DOCUMENT. A PDF, a Word document (.docx), a spreadsheet (.xlsx, .csv) or a text file becomes text, and that
- *     text is read as pasted text is, under the document's name. Word and spreadsheet files are opened here (free);
- *     a PDF is transcribed by the page reader first, one more paid call, and only where the provider reads PDFs.
- *
- * Nothing is learned until she ticks lines, as before. What a reading uses of the allowance is said before she reads.
- */
+/** Jury fix D11 (AGENT-12, AGENT-M1) — MORE WAYS IN FOR WHAT THE ASSISTANT KNOWS. · THE WHOLE SITE. */
 
 /** At most this many pages are listed for one site, and read with one press. */
 export const SITE_PAGES_AT_MOST = 12;
@@ -279,10 +266,8 @@ export function documentText(bytes: Buffer, kind: Exclude<DocumentKind, 'pdf'>):
   return text === null ? null : text.slice(0, TEXT_AT_MOST);
 }
 
-/**
- * A document, read as knowledge: its text found (free for Word and spreadsheets; one paid transcription for a PDF,
- * within the allowance), then read as pasted text under the document's name. Its lines wait for her ticks.
- */
+/** A document, read as knowledge: its text found (free for Word and spreadsheets; one paid transcription for a PDF,
+ * within the allowance), then read as pasted text under the document's name. */
 export async function readDocument(
   db: Db, businessIdRaw: string, actor: string,
   deps: ReadDeps & { readonly transcriber?: PageTranscriber | undefined; readonly pdfReadable: boolean;

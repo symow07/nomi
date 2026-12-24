@@ -53,20 +53,8 @@ const sameHash = (a: string, b: string): boolean => {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 };
 
-/**
- * G9a — a code she has just issued, on its way to the one page that shows it.
- *
- * It used to travel in the redirect's query string, and a URL is the one
- * place a secret is certain to be written down: the production request log,
- * the browser history, any proxy in between. Now it rides a short-lived,
- * HttpOnly cookie scoped to the people page, read once and cleared.
- *
- * SIGNED WITH ITS OWN PURPOSE, NOT THE SESSION CODEC. The session codec signs
- * any payload and reads a session without a person as the OWNER — so a code
- * token minted by it would verify as an owner's session, and a session would
- * verify here. The `staffcode:` prefix (as `unsubscribe:` in
- * outbound/unsubscribe.ts) makes each token useless as the other.
- */
+/** Keep newly issued codes out of URLs and logs. Clear the short-lived HttpOnly cookie after reading it. Sign
+ * with the staffcode: prefix so it cannot be replayed as an owner session. */
 export const ISSUED_COOKIE = 'yf_issued';
 export const ISSUED_PATH = '/app/settings/team';
 /** Long enough to land on the page; short enough that a forgotten tab forgets it. */
@@ -79,10 +67,9 @@ export const TEAM_LINK_ACTION = '/app/settings/people/link';
 const issuedMac = (secret: string, payload: string): string =>
   createHmac('sha256', secret).update(`staffcode:${payload}`).digest('base64url');
 
-/**
- * Jury fix J2 (0257) — what the cookie carries now: the invited person's name, their one-time link to choose a password
- * (a secret, as the code was), and the address it was e-mailed to (null: it could not be, so the owner shares it).
- */
+/** Jury fix J2 (0257) — what the cookie carries now: the invited person's name, their one-time link to choose a
+ * password (a secret, as the code was), and the address it was e-mailed to (null: it could not be, so the owner
+ * shares it). */
 export type IssuedInvite = { readonly name: string; readonly link: string; readonly mailedTo: string | null };
 
 export function mintIssuedCode(secret: string, issued: IssuedInvite, now: number): string {
@@ -138,12 +125,7 @@ export type PeopleView = {
   readonly teamSees?: TeamSees;
 };
 
-/**
- * THE DESIGN PASS (UI-PASS 5) — a person called by the business's name. A
- * workspace made before logins had its owner named after the business (0035),
- * so "Hand to" offered "Westlake Canvas Co." as a person. Compared as words:
- * case, width and spacing aside.
- */
+/** THE DESIGN PASS (UI-PASS 5) — a person called by the business's name. */
 const asWords = (s: string): string => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 export const namedLikeBusiness = (person: string, business: string | null | undefined): boolean =>
   !!business && asWords(business) !== '' && asWords(person) === asWords(business);
@@ -182,11 +164,8 @@ export async function loadPeople(db: Db, businessIdRaw: string): Promise<readonl
   });
 }
 
-/**
- * Who is this code? The owner's code is NOT checked here — that comparison
- * lives where it always did, against the environment, so a staff table can
- * never become a way to impersonate her.
- */
+/** Who is this code? The owner's code is NOT checked here — that comparison lives where it always did, against the
+ * environment, so a staff table can never become a way to impersonate her. */
 export async function personForCode(
   db: Db, businessIdRaw: string, secret: string, code: string,
 ): Promise<Person | null> {
@@ -257,13 +236,7 @@ export async function addPerson(
   });
 }
 
-/**
- * Archive, never erase — and never the owner.
- *
- * A conversation she held last March still names her, and the page reads that
- * as "someone who has left" rather than as nobody. Removing the owner is not
- * offered: it would leave a business with no one who can grant a capability.
- */
+/** Archive, never erase — and never the owner. */
 export async function removePerson(
   db: Db, businessIdRaw: string, id: string,
 ): Promise<{ code: 'removed' | 'failed' }> {
@@ -279,10 +252,8 @@ export async function removePerson(
   });
 }
 
-/**
- * J7 (0265, rule 138) — the owner changes a member of the team into a team lead, or back. Never the owner, never an
- * accountant (the trigger refuses those too); someone removed is not found. 'same' when nothing changes.
- */
+/** J7 (0265, rule 138) — the owner changes a member of the team into a team lead, or back. Never the owner, never
+ * an accountant (the trigger refuses those too); someone removed is not found. 'same' when nothing changes. */
 export async function setPersonRole(
   db: Db, businessIdRaw: string, id: string, kind: 'team' | 'lead',
 ): Promise<'changed' | 'same' | 'failed'> {

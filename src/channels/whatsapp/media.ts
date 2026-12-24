@@ -1,12 +1,6 @@
 import { PROVIDER_TIMEOUT_MS, type FetchLike } from './client.js';
 
-/**
- * M4 — WhatsApp media download (buyer photos). Cloud API via 360dialog:
- * GET /{media_id} returns a short-lived URL + mime; a second GET fetches
- * bytes. The sandbox proxies both under the same host with D360-API-KEY.
- * Failures are classified like sends: 429/5xx/network retryable, 4xx not
- * (expired media ids are gone forever — ask the buyer to resend).
- */
+/** WhatsApp media download (buyer photos). */
 
 export type MediaResult =
   | { readonly ok: true; readonly base64: string; readonly mediaType: 'image/jpeg' | 'image/png' | 'image/webp' }
@@ -90,17 +84,7 @@ export function whatsappMediaFetcher(cfg: {
   };
 }
 
-/**
- * M34 — voice notes, over the identical two-GET path.
- *
- * Deliberately a second function rather than a flag on the first: the failure
- * classification is the same, but the accepted MIME set and the size ceiling
- * are different facts about different media, and a boolean parameter would let
- * a caller ask for "audio" and receive an image-sized budget.
- *
- * An expired media id is NOT retryable — WhatsApp media ids die, and retrying a
- * dead one costs the buyer another wait before the same refusal.
- */
+/** voice notes, over the identical two-GET path. */
 export function whatsappAudioFetcher(cfg: {
   baseUrl: string;
   apiKey: string;

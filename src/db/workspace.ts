@@ -6,13 +6,8 @@ import { mainAssistant } from './assistants.js';
 import { setupProgress, type SetupProgress } from './setup.js';
 import { billingHoldReason, type BillingHold } from './billing.js';
 
-/**
- * D — the facts about a workspace that EVERY page needs before it draws
- * anything: who answers (A5.2), whether the outreach area is shown at all, and
- * how far setup has come. One look-up per request, cached for a minute by the
- * web layer and forgotten the moment any of it changes (see `facts.evict` in
- * app.ts), so a page costs no extra round-trip for any of the three.
- */
+/** D — the facts about a workspace that EVERY page needs before it draws anything: who answers (A5.2), whether the
+ * outreach area is shown at all, and how far setup has come. */
 export type WorkspaceFacts = {
   /** The main assistant's name, once the owner chose it; else null. */
   readonly name: string | null;

@@ -36,11 +36,7 @@ import { type Result, ok, err } from '../types/result.js';
  * Pure per ADR-0002.
  */
 
-/**
- * The channels this product can reach. WeChat is absent until M48: a channel
- * with no adapter behind it would be a row promising something no code can do,
- * which is the exact failure this registry exists to prevent.
- */
+/** The channels this product can reach. */
 export const OUTREACH_CHANNELS = ['email', 'whatsapp', 'instagram', 'messenger', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop'] as const;
 export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
 
@@ -53,24 +49,14 @@ export type ColdInitiate =
   /** Instagram, Messenger. Not "discouraged" — the API cannot express it. */
   | 'never';
 
-/**
- * Things that must be true before a `conditional` channel may initiate.
- * Named here, answered elsewhere — see the header.
- */
+/** Things that must be true before a `conditional` channel may initiate. */
 export const REQUIREMENTS = [
   'approved_template', 'business_verification', 'privacy_policy_url',
   'verified_sending_domain',   // M40.1
 ] as const;
 export type Requirement = (typeof REQUIREMENTS)[number];
 
-/**
- * What genuinely works instead, on a channel that cannot be initiated.
- *
- * A refusal that names no alternative is where an owner goes looking for a tool
- * that will say yes — and the alternatives here are not consolation prizes.
- * Both are inbound-triggered, which is what this product is already built for:
- * the buyer comments or taps, and the conversation starts inside the window.
- */
+/** What genuinely works instead, on a channel that cannot be initiated. */
 // T5 (2026-09-29) — 'comment_to_dm' left the list: nothing answers a comment privately, so no page may say it does.
 export const INSTEAD = ['click_to_whatsapp', 'buyer_writes_first'] as const;
 export type Instead = (typeof INSTEAD)[number];
@@ -122,13 +108,10 @@ export type ChannelCapability = {
 
 export const CHANNEL_REGISTRY: Readonly<Record<OutreachChannel, ChannelCapability>> = {
   email: {
-    // C4.a — true because `src/channels/email/` exists, which is what the
-    // parity test checks. The adapter landed with a send path that can carry
-    // an e-mail, so the switch it turns on does something.
+    // C4.a — true because `src/channels/email/` exists, which is what the parity test checks.
     availableHere: true, channel: 'email', coldInitiate: 'open',
-    // M40.1 — mail leaves as HER domain, so a missing SPF/DKIM/DMARC record
-    // damages the address she has used with buyers for years. The damage is
-    // silent and gradual, which is exactly why it is a requirement here rather
+    // M40.1 — mail leaves as HER domain, so a missing SPF/DKIM/DMARC record damages the address she has used with
+    // buyers for years. The damage is silent and gradual, which is exactly why it is a requirement here rather
     // than a warning somewhere.
     requires: ['verified_sending_domain'],
     replyWindowHours: null, instead: [],
@@ -144,8 +127,7 @@ export const CHANNEL_REGISTRY: Readonly<Record<OutreachChannel, ChannelCapabilit
     reopenWithTemplate: true,
   },
   instagram: {
-    // C9 — the adapter exists, so she can ANSWER here. Writing first is still
-    // impossible, which is what `coldInitiate` says and the gate enforces.
+    // the adapter exists, so she can ANSWER here.
     availableHere: true, channel: 'instagram', coldInitiate: 'never', requires: [],
     // The API replies only within 24h of a user-initiated message. Message tags
     // are non-promotional only, and one-time notifications do not exist here.
@@ -154,14 +136,11 @@ export const CHANNEL_REGISTRY: Readonly<Record<OutreachChannel, ChannelCapabilit
   },
   messenger: {
     availableHere: true, channel: 'messenger', coldInitiate: 'never', requires: [],
-    // The human-agent tag extends replies to 7 days. Still not cold: it extends
-    // a conversation the buyer started, which is a different thing entirely.
+    // The human-agent tag extends replies to 7 days.
     replyWindowHours: 24,
     instead: ['click_to_whatsapp', 'buyer_writes_first'],
   },
-  // S7 (Phase 5, item 22) — the business's own chat page on Nomi. The buyer comes to it; nothing is ever written to
-  // someone who has not. No window (a visitor reads the page when they come back), no price, and no receipt beyond
-  // the page itself: waiting for one would only delay the answer.
+  // S7 (Phase 5, item 22) — the business's own chat page on Nomi.
   web_chat: {
     availableHere: true, channel: 'web_chat', coldInitiate: 'never', requires: [],
     replyWindowHours: null, instead: ['click_to_whatsapp', 'buyer_writes_first'],

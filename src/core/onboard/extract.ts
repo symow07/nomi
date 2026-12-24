@@ -45,10 +45,8 @@ export type ContainedLine = {
 
 const squash = (s: string): string => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/**
- * A number as written, with either decimal mark ("1,200.50", "1.200,50", "24,5", "24.50"); null when it is not one.
- * A1 — exact: the decimal the line wrote, never a floating-point reading of it.
- */
+/** A number as written, with either decimal mark ("1,200.50", "1.200,50", "24,5", "24.50"); null when it is not
+ * one. A1 — exact: the decimal the line wrote, never a floating-point reading of it. */
 export function readFigure(raw: string): Decimal | null {
   const s = raw.normalize('NFKC').replace(/[^\d.,]/g, '');
   if (!/\d/.test(s)) return null;
@@ -103,11 +101,8 @@ export function lessSure(c: FieldConfidence, row: { readonly price: string | num
     c[f] < LOW_CONFIDENCE && !(f === 'price' && row.price === null) && !(f === 'moq' && row.moq === null));
 }
 
-/**
- * The extractor's answer, read defensively: JSON `{ "products": [...] }`
- * anywhere in the text; a field of the wrong shape makes that item nothing,
- * never a guess. Containment still follows.
- */
+/** The extractor's answer, read defensively: JSON `{ "products": [...] }` anywhere in the text; a field of the
+ * wrong shape makes that item nothing, never a guess. */
 export function parseExtractorAnswer(raw: string): ExtractedLine[] {
   const start = raw.indexOf('{'); const end = raw.lastIndexOf('}');
   if (start < 0 || end <= start) return [];

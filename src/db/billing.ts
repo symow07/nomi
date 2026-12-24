@@ -48,10 +48,8 @@ export type Plan = {
   readonly ownKey?: boolean;
 };
 
-/**
- * Rule 192 — the plans a workspace is offered: with its own key, the own-key plans (when the operator set any); without
- * one, the others. A workspace's own plan is shown whatever it is (`ownPlan`).
- */
+/** the plans a workspace is offered: with its own key, the own-key plans (when the operator set any); without one,
+ * the others. */
 export const plansFor = (plans: readonly Plan[], hasOwnKey: boolean): Plan[] => {
   const own = plans.filter((p) => p.ownKey);
   return hasOwnKey && own.length > 0 ? own : plans.filter((p) => !p.ownKey);
@@ -75,10 +73,7 @@ export async function billingState(tx: Tx): Promise<BillingState> {
   };
 }
 
-/**
- * The plans a workspace may choose: those on offer that the refund terms describe (core/billing/refunds.ts). The
- * database already refuses any other (0134); this keeps the page's promise if that ever changes first.
- */
+/** The plans a workspace may choose: those on offer that the refund terms describe (core/billing/refunds.ts). */
 /** J3 (0263) — the owner's ceiling on the month's further customers; null clears it. False: not a billed workspace. */
 export async function setExtraCeiling(tx: Tx, ceiling: number | null, by: string): Promise<boolean> {
   return (await sql<{ ok: boolean }>`select billing_set_extra_ceiling(${ceiling}::int, ${by}) as ok`.execute(tx)).rows[0]?.ok === true;
@@ -115,10 +110,8 @@ export async function selfServeTrialDays(db: Db): Promise<number | null> {
   return typeof d === 'number' && d > 0 ? d : null;
 }
 
-/**
- * The hold (never a pilot): the payment lapsed, or (0240) the trial is over with no card saved while one is needed.
- * One question for everything D4 freezes.
- */
+/** The hold (never a pilot): the payment lapsed, or (0240) the trial is over with no card saved while one is
+ * needed. */
 export async function billingHeld(tx: Tx): Promise<boolean> {
   return (await sql<{ h: boolean }>`select billing_held() as h`.execute(tx)).rows[0]?.h === true;
 }

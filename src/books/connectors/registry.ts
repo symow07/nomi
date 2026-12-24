@@ -8,12 +8,7 @@ import { qboConnector, type QboDeps } from './quickbooks.js';
 import { yonyouConnector, type YonyouDeps } from './yonyou.js';
 import { kingdeeConnector } from './kingdee.js';
 
-/**
- * B1 (Phase 5, item 12) — EVERY BOOKS CONNECTOR, BEHIND ONE REGISTRY. A page, the read-in and (C4) the write-back ask
- * here for a system by name; none of them names a connector's file. Each one here passes
- * tests/books-connectors/conformance.ts. A system whose installation lacks what it needs (Sheets without the Google
- * client) is not made: the page says it is not set up.
- */
+/** B1 (Phase 5, item 12) — EVERY BOOKS CONNECTOR, BEHIND ONE REGISTRY. */
 export type ConnectorContext = {
   /** The currency the books are kept in (A3, `books_currency()`): a foreign entry balances in it after conversion. */
   readonly bookCurrency: string;

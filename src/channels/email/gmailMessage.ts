@@ -92,11 +92,7 @@ function firstPart(p: GmailPart | undefined, mime: string): GmailPart | null {
 /** The HTML read of one message. What is kept is MAX_MAIL_CHARS; a page of markup round it needs no more than this. */
 const MAX_HTML_CHARS = 1_000_000;
 
-/**
- * An HTML body as text. A stranger writes it, so every step is linear in its length: the parts are cut by `split`, a
- * tag ends at the next `<` or `>`, and runs of space are made one before anything looks for a line's end. The patterns
- * it had took the square of the length, and 80,000 spaces held the process for seconds (tests/parity/hostile-text.test.ts).
- */
+/** An HTML body as text. */
 export function stripHtml(html: string): string {
   return withoutElement(withoutElement(html.slice(0, MAX_HTML_CHARS), 'style'), 'script')
     .replace(/<br\s{0,9}\/?>|<\/p>|<\/div>|<\/li>|<\/tr>/gi, '\n')
@@ -125,8 +121,7 @@ function withoutElement(html: string, name: 'style' | 'script'): string {
 /** "Ahmed <ahmed@x.com>" → the address, lower-cased, and the name if any. */
 export function parseAddress(raw: string | null): { readonly address: string; readonly name: string | null } | null {
   if (!raw) return null;
-  // A stranger writes this header. The address is what stands between the last `<` and a `>` at the end; the name is
-  // what stands before it. One pattern for both took the cube of its length: 5,000 spaces held the process a minute.
+  // A stranger writes this header.
   const line = raw.slice(0, 1_000).trim();
   const open = line.endsWith('>') ? line.lastIndexOf('<') : -1;
   if (open > 0 && line.slice(0, open).includes('<')) return null;   // two addresses: which one wrote cannot be told

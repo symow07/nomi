@@ -31,9 +31,7 @@ import { quantityWasHeardNotTyped, type TextProvenance } from '../safety/heardNu
  */
 
 export const HOLD_REASONS = [
-  // 0080 — the customer said yes to an order and the owner has not decided it.
-  // Whatever the assistant writes while the order waits could read as the
-  // answer to it ("great, it's confirmed"), so nothing it writes goes alone.
+  // the customer said yes to an order and the owner has not decided it.
   'order_waits_for_owner',
   'quantity_heard_not_typed', 'contradicts_history', 'discount_needs_owner',
   // B3 (jury fix, AGENT-11) — a taught answer names a price that is not on the price list today (taughtFigures.ts).
@@ -62,11 +60,8 @@ export function holdReasonOf(input: {
   readonly turnText: string;
   /** G8 — both generated attempts failed a guard, so the reply is a stand-in. */
   readonly guardsFailedTwice?: boolean;
-  /**
-   * Which identity failure stopped her, if that is what did. Only meaningful
-   * alongside `guardsFailedTwice`: the guard firing once and the retry
-   * succeeding is not a hold, it is the retry loop working.
-   */
+  /** Which identity failure stopped her, if that is what did. Only meaningful alongside `guardsFailedTwice`:
+   * the guard firing once and the retry succeeding is not a hold, it is the retry loop working. */
   readonly identity?: 'denied_being_ai' | 'identity_question_unanswered' | null;
   /** 0080 — an order this customer said yes to waits for the owner's tap. */
   readonly orderWaiting?: boolean;
@@ -78,9 +73,7 @@ export function holdReasonOf(input: {
   // First: while the owner decides the order, every reply is theirs to see.
   if (input.orderWaiting) return 'order_waits_for_owner';
   if (quantityWasHeardNotTyped(input)) return 'quantity_heard_not_typed';
-  // G7b — above what he was already told. Before her discount line: a price
-  // that contradicts a buyer's history is the one she most needs to see, and
-  // the card shows both prices whichever reason is named.
+  // above what he was already told.
   if (input.quote?.contradicts) return 'contradicts_history';
   if (input.quote?.requiresHuman) return 'discount_needs_owner';
   // B3 — a price she typed once, that her list no longer holds: hers to check before it goes.

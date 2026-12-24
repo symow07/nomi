@@ -51,10 +51,8 @@ export function sealAdvisor(keys: AdvisorKeys, plain: string): { readonly cipher
   };
 }
 
-/**
- * Opened with the key that sealed it, or null: no such key here, or it does not open. `stale` when the key
- * was the previous one — then the caller seals it again with the current key.
- */
+/** Opened with the key that sealed it, or null: no such key here, or it does not open. `stale` when the key
+ * was the previous one — then the caller seals it again with the current key. */
 export function openAdvisor(keys: AdvisorKeys, ciphertext: string, sealedWith: string): { readonly plain: string; readonly stale: boolean } | null {
   const k = keys.current?.id === sealedWith ? keys.current : keys.previous.find((p) => p.id === sealedWith);
   if (!k) return null;

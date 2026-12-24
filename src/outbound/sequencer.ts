@@ -1,14 +1,6 @@
 import { CHANNEL_REGISTRY, type ChannelCapability } from '../core/channel/registry.js';
 
-/**
- * Delivery-ordering state machine (ADR-0012 C).
- *
- * WhatsApp does not guarantee outbound order. If we fire greeting + quote
- * back-to-back, the buyer can receive the quote FIRST — an incoherent
- * employee. Rule: an order-dependent message may send only when every prior
- * order-dependent message in its conversation has reached 'delivered' (or a
- * terminal state). Pure decision over the conversation's outbound rows.
- */
+/** Delivery-ordering state machine (ADR-0012 C). */
 
 export type OutboundStatus =
   | 'queued' | 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | 'canceled'
@@ -28,28 +20,15 @@ export type OutboundRow = {
   readonly channel?: string;
 };
 
-/**
- * C4.c — does a 'sent' row on this channel still have a receipt to wait for?
- * Asked of the registry, and an unknown channel is assumed to have one: waiting
- * is the conservative answer.
- */
+/** C4.c — does a 'sent' row on this channel still have a receipt to wait for? */
 const awaitsReceipt = (channel: string | undefined): boolean =>
   (CHANNEL_REGISTRY as Readonly<Record<string, ChannelCapability | undefined>>)[channel ?? 'whatsapp']
     ?.deliveryReceipts !== false;
 
-/**
- * delivered/read = confirmed at handset; failed/canceled = will never block.
- *
- * 0052 — and 'uncertain' does not block either. It is out of the pipeline until
- * a person decides, which may be hours: holding the rest of the conversation
- * behind it would turn one unanswerable question into a silent buyer. Ordering
- * is a courtesy about two messages arriving the wrong way round; leaving a man
- * with no answer at all is worse, and she can still see both.
- */
+/** delivered/read = confirmed at handset; failed/canceled = will never block. */
 const TERMINAL = new Set<OutboundStatus>(['delivered', 'read', 'failed', 'canceled', 'uncertain']);
 
-/** 'sent' but unconfirmed for this long → stop blocking successors (buyer may
- * have receipts off / flaky network). Coherence yields to responsiveness. */
+/** 'sent' but unconfirmed for this long → stop blocking successors (buyer may have receipts off / flaky network). */
 export const DELIVERY_WAIT_CAP_MS = 90_000;
 
 export type SequencerDecision =
@@ -65,8 +44,7 @@ export function nextToSend(
 
   const candidate = bySeq.find((r) => r.status === 'queued');
   if (!candidate) return { action: 'idle' };
-  // Refused for now: it waits, and what was written after it waits behind it. Left out of the rows instead, the next
-  // message overtook it, and with none behind it nobody came back (2026-12-16).
+  // Refused for now: it waits, and what was written after it waits behind it.
   const backoff = candidate.retryAt ? candidate.retryAt.getTime() - now.getTime() : 0;
   if (backoff > 0) return { action: 'wait', blockedOn: candidate.id, recheckInMs: backoff };
 

@@ -1,15 +1,5 @@
 import { pdfAmount } from './invoicePdf.js';
 
-/**
- * 0226 — THE FEW FIXED SENTENCES THAT TRAVEL WITH AN INVOICE. English only, as every new customer-facing sentence is
- * until a native reader signs its translation (the owner, 2026-11-06: no gate is lifted for another language). The
- * figures are the invoice's own — its number and what it is for, read from the row the database checked — and no
- * sentence here promises anything: the reminder says the invoice is open and thanks a customer who already paid; what
- * the seller does next is nothing this product knows.
- *
- * `promisesWhatNothingKeeps` (rule 90) is run over them in `tests/parity/invoice-words.test.ts`.
- */
-
 export type InvoiceWords = {
   /** F-2026-0001 */
   readonly key: string;
@@ -22,14 +12,7 @@ export type InvoiceWords = {
 /** "MAD 1,440.60" */
 export const invoiceAmount = (currency: string, decimal: string): string => `${currency} ${pdfAmount(decimal)}`;
 
-/**
- * Jury fix I3 (BOOKS-7, BOOKS-20; rule 142) — THE CUSTOMER'S LANGUAGE. The sentences and the PDF's few words exist in
- * English, French, Spanish, Portuguese, Arabic and Chinese, for an invoice the OWNER sends (a person pressed Send: the
- * 2026-11-06 rule — no autonomous sentence in another language until a native reader signs it — is about what goes
- * unpressed). A reminder the sweep would send alone still goes alone only in English; in any other language it waits
- * for the owner as a draft, now already in the customer's language (outbound/invoiceReminders.ts). Translations are
- * Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
- */
+/** Jury fix I3 (BOOKS-7, BOOKS-20; rule 142) — THE CUSTOMER'S LANGUAGE. */
 export const INVOICE_LANGUAGES = ['en', 'fr', 'es', 'pt', 'ar', 'zh'] as const;
 export type InvoiceLanguage = (typeof INVOICE_LANGUAGES)[number];
 export const invoiceLanguageOf = (raw: string | null | undefined): InvoiceLanguage => {
@@ -104,25 +87,17 @@ export const invoiceMailText = (w: InvoiceWords, lang?: InvoiceLanguage): string
 /** The message on a channel that carries no file: the figures, and the proforma link where the details are. */
 export const invoiceLinkText = (w: InvoiceWords, url: string, lang?: InvoiceLanguage): string => say(lang).linkText(w, url);
 
-/**
- * The reminder, in the assistant's voice and promising nothing: the invoice is open; a customer who has paid is
- * thanked and asked for nothing. "the books will catch up" was considered and left out — it promises a reconciliation
- * nothing here performs.
- */
+/** The reminder, in the assistant's voice and promising nothing: the invoice is open; a customer who has paid is
+ * thanked and asked for nothing. "the books will catch up" was considered and left out — it promises a
+ * reconciliation nothing here performs. */
 export const invoiceReminderText = (w: InvoiceWords, lang?: InvoiceLanguage): string => say(lang).reminderText(w);
 export const invoiceReminderSubject = (w: InvoiceWords, lang?: InvoiceLanguage): string => say(lang).reminderSubject(w);
 
-/**
- * Which reminder, in the owner's card. Jury fix I3 (BOOKS-20, 0267): keyed to the DUE DATE — the first the day after
- * it, the second a week after that; an invoice with no due date keeps 3 and 10 days after it went.
- */
+/** Which reminder, in the owner's card. */
 export const REMINDER_DAYS: Readonly<Record<1 | 2, number>> = { 1: 3, 2: 10 };
 export const REMINDER_AFTER_DUE: Readonly<Record<1 | 2, number>> = { 1: 1, 2: 8 };
 
-/**
- * THE PDF'S OWN WORDS, by language. Only the languages the PDF's font draws (Latin: English, French, Spanish,
- * Portuguese); an Arabic or Chinese customer's PDF is in English, and the e-mail around it in their language.
- */
+/** THE PDF'S OWN WORDS, by language. */
 export type PdfWords = {
   readonly invoice: string; readonly draft: string; readonly issued: string; readonly due: string; readonly reference: string; readonly po: string;
   readonly billTo: string; readonly description: string; readonly qty: string; readonly unitPrice: string; readonly tax: string; readonly net: string;

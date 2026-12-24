@@ -59,10 +59,9 @@ export async function makePapersArchive(db: Db, businessIdRaw: string, actor: st
   });
 }
 
-/**
- * What the owner's data page says about their papers: how many, whether the owner's own copy holds them all, and how
- * many are imported files kept as history (E3), whose retention runs from their newest entry — said there in words.
- */
+/** What the owner's data page says about their papers: how many, whether the owner's own copy holds them all, and
+ * how many are imported files kept as history (E3), whose retention runs from their newest entry — said there in
+ * words. */
 export type PapersHolding = { readonly papers: number; readonly lastCopyAt: Date | null; readonly copyCoversAll: boolean; readonly history: number };
 
 export async function papersHoldingTx(tx: Tx, businessId: BusinessId): Promise<PapersHolding> {

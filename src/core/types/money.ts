@@ -75,12 +75,8 @@ export const moneyOf = (amount: string, currency: Currency): Money => ({ amount:
 
 export const CURRENCIES: readonly Currency[] = ['USD', 'CNY', 'AED', 'SAR', 'BRL', 'MXN', 'INR', 'IDR', 'MAD', 'EUR', 'GBP'];
 
-/**
- * A1 — each currency's minor unit, from ISO 4217 (the List One table, "Minor unit"): the number of decimals an
- * amount in it is rounded to. Two for every currency here — the rupiah included: ISO lists IDR with 2, though its
- * coins are long gone, and a price list may still write "Rp 15.000,00". A currency with 0 (JPY) or 3 (KWD) gets its
- * own figure the day it joins, and every rounding follows.
- */
+/** each currency's minor unit, from ISO 4217 (the List One table, "Minor unit"): the number of decimals an amount
+ * in it is rounded to. */
 export const MINOR_UNITS: Readonly<Record<Currency, number>> = {
   USD: 2, CNY: 2, AED: 2, SAR: 2, BRL: 2, MXN: 2, INR: 2, IDR: 2, MAD: 2, EUR: 2, GBP: 2,
 };
@@ -134,11 +130,8 @@ function sameCurrency(a: Money, b: Money): Currency {
   return a.currency;
 }
 
-/**
- * `addMoney` was written here once and deleted while nothing added two prices together (a total is a price SCALED by
- * a quantity). Jury fix B8 is the first thing that does: several products priced as one order, whose total is the sum
- * of its lines (src/core/commerce/basket.ts). Same currency or it throws, as subtraction does.
- */
+/** `addMoney` was written here once and deleted while nothing added two prices together (a total is a price SCALED
+ * by a quantity). */
 export const addMoney = (a: Money, b: Money): Money =>
   ({ amount: addDecimal(a.amount, b.amount), currency: sameCurrency(a, b) });
 
@@ -152,10 +145,7 @@ export const scaleMoney = (m: Money, factor: Decimal): Money =>
 /** Money times a whole quantity. Exact; not rounded. */
 export const timesQuantity = (m: Money, quantity: number): Money => scaleMoney(m, fromInteger(quantity));
 
-/**
- * Money less a percentage (12.5 means 12.5%), exact. The percentage is a stored `numeric(5,2)`: at most two decimals,
- * read back exactly from its shortest text; anything finer is refused rather than guessed.
- */
+/** Money less a percentage (12.5 means 12.5%), exact. */
 export function lessPercent(m: Money, percent: number): Money {
   const pct = percentDecimal(percent);
   return scaleMoney(m, subDecimal(decimal('1'), divDecimal(pct, decimal('100'), 4)));
@@ -181,10 +171,9 @@ export const isPositive = (m: Money): boolean => signOf(m.amount) > 0;
 /** Is the amount exactly zero (a sample given at no charge, say)? */
 export const isZero = (m: Money): boolean => signOf(m.amount) === 0;
 
-/**
- * The amount as a plain number, ONLY to match a figure written in text — the numeral guard compares the numbers a
- * reply contains with the ones it may contain. Never for arithmetic: that is what every other function here is for.
- */
+/** The amount as a plain number, ONLY to match a figure written in text — the numeral guard compares the numbers a
+ * reply contains with the ones it may contain. Never for arithmetic: that is what every other function here is
+ * for. */
 export const numeralOf = (m: Money): number => numeralOfDecimal(m.amount);
 
 /** Do two amounts differ by more than `tolerance` (same currency)? */
@@ -213,11 +202,9 @@ const SYMBOL: Record<Currency, string> = {
 };
 export const currencySymbol = (c: Currency): string => SYMBOL[c];
 
-/**
- * A sign written before its figure, and a minus before both: "-$1,200.00", never "$-1,200.00". A figure Intl drew
+/** A sign written before its figure, and a minus before both: "-$1,200.00", never "$-1,200.00". A figure Intl drew
  * for a language that puts the sign after it ("-1.200,00 $") never comes here; the reader's minus is kept as drawn
- * (ASCII "-" or U+2212).
- */
+ * (ASCII "-" or U+2212). */
 export const signBeforeFigure = (sign: string, figure: string): string => {
   const minus = /^[-\u2212]/.exec(figure)?.[0];
   return minus ? `${minus}${sign}${figure.slice(minus.length)}` : `${sign}${figure}`;
@@ -226,13 +213,6 @@ export const signBeforeFigure = (sign: string, figure: string): string => {
 /** Is the symbol the code itself ("AED ")? Then a sentence need not repeat the code after the figure. */
 export const symbolIsCode = (c: Currency): boolean => SYMBOL[c].trim() === c;
 
-/**
- * CUR — how the currency's own people write a figure: Brazil and Indonesia
- * group thousands with a dot and mark decimals with a comma ("R$ 1.250,50",
- * "Rp 150.000"); the others as in English. A1 (2026-10-22) — this is now read
- * ONLY by the reply guard, to accept a right figure written their way in a reply.
- * Nothing the owner types or imports takes its meaning from a separator
- * (commerce/amount.ts). Nothing is converted — this only
- * says how the SAME figure may be written.
- */
+/** CUR — how the currency's own people write a figure: Brazil and Indonesia group thousands with a dot and mark
+ * decimals with a comma ("R$ 1.250,50", "Rp 150.000"); the others as in English. */
 export const DOT_THOUSANDS: ReadonlySet<Currency> = new Set<Currency>(['BRL', 'IDR']);

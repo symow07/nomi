@@ -26,10 +26,8 @@ export type SplitSales = {
   readonly price: { readonly count: number; readonly value: Money | null; readonly otherCurrency: number };
   readonly sample: { readonly count: number; readonly open: number };
   readonly order: { readonly count: number; readonly value: Money | null; readonly otherCurrency: number };
-  /**
-   * Rule 166 — orders that stand from the first of last month to the same moment of last month, in the workspace
-   * currency: what this month's figure is compared with. Null when last month had none to compare.
-   */
+  /** orders that stand from the first of last month to the same moment of last month, in the workspace currency:
+   * what this month's figure is compared with. */
   readonly orderBefore?: Money | null;
   /** Rule 166 — orders that stand, day by day from the first of the month to today, in the workspace currency. */
   readonly daily?: readonly number[];
@@ -309,11 +307,7 @@ export async function loadSplitBooks(tx: Tx, businessId: string, today: string):
 
 // ── The day ──────────────────────────────────────────────────────────────────
 
-/**
- * THE DAY, HOUR BY HOUR (rule 147). Conversations in which a reply the assistant wrote first went out in each hour of
- * the workspace's day (`readHandled`'s own reading of "handled", the owner's test conversations left out), today and
- * yesterday; the hours of today in which a conversation was handed to a person; and how many customers wrote today.
- */
+/** THE DAY, HOUR BY HOUR (rule 147). */
 export type DayLine = {
   /** The workspace's hour now, 0 to 23. */
   readonly hour: number;
@@ -401,12 +395,6 @@ export type ActivityItem = {
   readonly value: Money | null;
 };
 
-/**
- * Rule 166 — WHAT HAPPENED LATELY. The latest event of each conversation in the last seven days, newest first: an order
- * that stands, a price given, a hand-over to a person, a reply of the assistant's that went out, a customer writing for
- * the first time. Each by the definition the other pages read (`SPEND_STATUSES`, `PRICE_GIVEN`, "handled"); the
- * owner's own test conversations are left out. One line a conversation, so one busy customer does not fill the list.
- */
 export async function loadActivity(tx: Tx, B: BusinessId, now: Date, limit = 6): Promise<readonly ActivityItem[]> {
   const since = new Date(now.getTime() - 7 * 86_400_000);
   const rows = (await sql<{ kind: ActivityItem['kind']; conversation_id: string; at: Date; name: string | null; channel: string | null; total: string | null; currency: string | null }>`

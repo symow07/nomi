@@ -38,19 +38,12 @@ const HEADERS = {
     'Currency', 'Debit', 'Credit', 'Line label'],
 } as const;
 type Tab = keyof typeof HEADERS;
-/**
- * 0216 — a column a workbook from before it has not: written always, read where it is there. The company registry
- * number (R3), after "Tax number"; checked by R3's rules for the party's country, a refused one a problem on its row.
- */
+/** a column a workbook from before it has not: written always, read where it is there. */
 const REGISTRY = 'Registry number';
 /** 0216 (c) — likewise, after "Line label": "yes" on an entry that settles across currencies (a payment in another one). */
 const ACROSS = 'Across currencies';
-/**
- * D7 — the custom fields, on the "Nomi" sheet below this header row (a tab of their own would be a sheet older
- * workbooks lack, and Google Sheets refuses to read a tab that is not there). Their values are columns named by the
- * field: "party.segment" on Parties, "entry.project" and "line.weight_kg" on Journal — an entry's on each of its lines,
- * the same on every one, as an entry's other columns are.
- */
+/** the custom fields, on the "Nomi" sheet below this header row (a tab of their own would be a sheet older
+ * workbooks lack, and Google Sheets refuses to read a tab that is not there). */
 const FIELD_HEADERS = ['Applies to', 'Key', 'Label', 'Kind', 'Choices', 'Required', 'In use'] as const;
 const FIELDS_TITLE = 'Custom fields';
 
@@ -74,12 +67,7 @@ const realDay = (s: string): boolean => {
 
 export type ExcelSource = { readonly bytes: Buffer };
 
-/**
- * A number cell, at the precision the spreadsheet itself has. Excel keeps a number as a binary double and writes it
- * back with up to 17 digits: 33.34, typed by a person, is saved as "33.340000000000003" (found by saving the workbook
- * in Excel, 2026-10-22). Excel shows and computes to 15 significant digits, so that is what a number cell says: the
- * text is rounded there, as text — no float ever holds the amount. An exponent ("1.2E-5") is written out first.
- */
+/** A number cell, at the precision the spreadsheet itself has. */
 export function excelNumber(raw: string): Decimal | null {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d{1,3}))?$/.exec(raw);
   if (!m) return null;
@@ -108,10 +96,8 @@ export function workbookToBooks(raw: Buffer, bookCurrency: string): { data: Book
   return sheetsToBooks(xlsxSheets(raw), bookCurrency);
 }
 
-/**
- * The Nomi workbook's sheets, wherever they came from — an .xlsx file (B2), or Google Sheets' values (B3): the same
- * sheets, the same columns, the same reading, so a spreadsheet is read one way whichever road it arrived by.
- */
+/** The Nomi workbook's sheets, wherever they came from — an .xlsx file (B2), or Google Sheets' values (B3): the
+ * same sheets, the same columns, the same reading, so a spreadsheet is read one way whichever road it arrived by. */
 export function sheetsToBooks(
   book: { readonly sheets: readonly XlsxSheet[]; readonly date1904: boolean } | null, bookCurrency: string,
 ): { data: BooksData; problems: BooksProblem[]; where: Located } {
@@ -383,11 +369,10 @@ export function workbookSheets(d: BooksData): { readonly name: string; readonly 
 /** Does this read as the Nomi workbook, of a version this reads? For a source other than a file (B3). */
 export const isTheNomiWorkbook = (sheets: readonly XlsxSheet[]): boolean => isNomiWorkbook({ sheets });
 
-/**
- * The connector (B1's shape): nothing to sign in to — the owner's file IS the source. Connecting opens it and refuses
- * anything that is not the Nomi workbook; there is no grant to refresh or revoke; and a file has no history, so
- * "changed since" hands in all of it, and the read-in (B5) decides what is new record by record.
- */
+/** The connector (B1's shape): nothing to sign in to — the owner's file IS the source. Connecting opens it
+ * and refuses anything that is not the Nomi workbook; there is no grant to refresh or revoke; and a file has
+ * no history, so "changed since" hands in all of it, and the read-in (B5) decides what is new record by
+ * record. */
 export function excelConnector(bookCurrency: string): BooksConnector<ExcelSource, Buffer> {
   return {
     config: { system: 'excel', fields: [{ name: 'workbook', kind: 'file', required: true }], signIn: 'none' },

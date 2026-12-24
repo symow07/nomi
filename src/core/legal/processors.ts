@@ -27,26 +27,16 @@ import type { Locale } from '../owner/i18n/locale.js';
 export type Processor = {
   /** The company, as it calls itself. */
   readonly name: string;
-  /**
-   * Where that company processes the text, as an ISO country code — never a
-   * word, because the page it lands on is read in three languages and
-   * "DeepSeek (China)" inside a Chinese sentence is the product speaking two
-   * languages at once. `null` when this build does not know the host: the page
-   * then names the company and claims no country, which is the only honest
-   * thing left to say.
-   */
+  /** Where that company processes the text, as an ISO country code — never a word, because the page it lands on is
+   * read in three languages and "DeepSeek (China)" inside a Chinese sentence is the product speaking two languages
+   * at once. */
   readonly country: string | null;
 };
 
 /** Where this installation runs. An operator fact, stated once. */
 export const HOSTING: Processor = { name: 'Railway', country: 'US' };
 
-/**
- * The hosts this build can name, by the address its API is called at. A host
- * that is not here is named by its own domain and given no country, and the
- * boot log says so — better a page that says less than a page that guesses
- * which country a buyer's words crossed into.
- */
+/** The hosts this build can name, by the address its API is called at. */
 const KNOWN: Readonly<Record<string, Processor>> = {
   'api.anthropic.com': { name: 'Anthropic', country: 'US' },
   'api.deepseek.com': { name: 'DeepSeek', country: 'CN' },
@@ -56,10 +46,7 @@ const KNOWN: Readonly<Record<string, Processor>> = {
 /** Anthropic is what the product calls when no other provider is configured. */
 export const DEFAULT_PROCESSOR: Processor = KNOWN['api.anthropic.com']!;
 
-/**
- * The company whose language service drafts the replies, from the base URL the
- * model client was pointed at. `null` (no override) is Anthropic's own API.
- */
+/** The company whose language service drafts the replies, from the base URL the model client was pointed at. */
 export function aiProcessor(baseURL: string | null): Processor {
   if (!baseURL) return DEFAULT_PROCESSOR;
   let host: string;
@@ -81,18 +68,6 @@ export function transcriberProcessor(env: Readonly<Record<string, string | undef
   return aiProcessor(key.baseUrl || 'https://api.openai.com/v1');
 }
 
-/**
- * THE ADVISOR'S HISTORY (§9.3 of docs/architecture/ADVISOR-MEMORY.md) — what a provider
- * itself keeps of a question it was sent, in one line, for the providers this
- * build can describe: checked on 2026-10-07 against DeepSeek's Open Platform
- * terms (effective 2026-04-29) and privacy policy (2026-02-10), and OpenAI's
- * "Your data" page for its API. Anthropic's checked on 2026-11-05 against its
- * privacy center ("How long do you store my organization's data?", dated
- * 2026-07-01; "Is my data used for model training?", dated 2026-08-18) and its
- * commercial terms (effective 2025-06-17). Any other provider has no line, and
- * the page then names the provider and says nothing about what it keeps rather
- * than guess.
- */
 const PROVIDER_LINES: Readonly<Record<string, MessageKey>> = {
   DeepSeek: 'legal.privacy.provider.deepseek',
   OpenAI: 'legal.privacy.provider.openai',
@@ -102,12 +77,8 @@ const PROVIDER_LINES: Readonly<Record<string, MessageKey>> = {
 /** The line that says what this provider keeps; null when this build cannot say. */
 export const providerLineKey = (p: Processor): MessageKey | null => PROVIDER_LINES[p.name] ?? null;
 
-/**
- * "DeepSeek（中国）" in Chinese, "DeepSeek (China)" in English and Arabic, and
- * plain "DeepSeek" when the country is not known. The brackets are the
- * language's own: half-width ones around a Chinese country name read as an
- * English fragment dropped into a Chinese line.
- */
+/** "DeepSeek（中国）" in Chinese, "DeepSeek (China)" in English and Arabic, and plain "DeepSeek" when the country is
+ * not known. */
 export function processorLabel(p: Processor, locale: Locale): string {
   const where = countryName(locale, p.country);
   if (where === null) return p.name;

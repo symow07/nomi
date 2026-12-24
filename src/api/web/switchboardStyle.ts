@@ -1,13 +1,7 @@
 
-/**
- * THE SWITCHBOARD's sheet (switchboard.ts). Wide: three columns, the places customers write, the seal with its
- * lines, the tools; each place a row of one fixed height, so the drawing's lines leave from the middle of each row.
- * Narrow: a spine, the seal on top and every mark on one line under it.
- */
+/** THE SWITCHBOARD's sheet (switchboard.ts). */
 /** A row's height on the wide board, in px, and the most rows it is tall (seven places a side): the drawing's lines
- * are placed from the same two numbers (switchboard.ts). Kept here, the module that imports nothing. Jury fix S4: a
- * row holds the name, the status word and up to two lines of reason; the board is as tall as its longer side
- * (`.sb.r-N`, at least three rows), so a board of two places is not drawn seven rows tall. */
+ * are placed from the same two numbers (switchboard.ts). */
 export const BOARD_ROW = 80;
 export const BOARD_ROWS = 7;
 export const BOARD_MIN_ROWS = 3;

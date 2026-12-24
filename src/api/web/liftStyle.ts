@@ -1,9 +1,3 @@
-/**
- * The lift (the owner, 2026-12-09, on the page-by-page critique: "I wanted to make it 100 times better", and no more
- * fold-outs that "drop a bunch of boring texts"). One layer over the split sheet, loaded last: titles with weight,
- * lists and figures on white cards with a soft depth, ONE state mark, softer fields, a tint of each person's colour
- * on their face, and the main pages laid out as boards instead of ruled lists. Rule 151.
- */
 export const LIFT_CSS = `
 /* ── type: a page says its name once, with weight ── */
 .owner-shell main h1.page, .owner-shell main .ca-heading h1 { font-size:var(--font-size-hero); font-weight:650; letter-spacing:-0.022em; line-height:1.15; }

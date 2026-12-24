@@ -14,15 +14,6 @@ import { channelName } from './inbox.js';
 import { conversationUrl } from './layout.js';
 import * as show from './values.js';
 
-/**
- * JURY FIX E7 (2026-12-07) — THE PLACE FOR THE ALERTS LIST, at the foot of the rail (`/app/alerts`). Thread C (C4,
- * 0249) made three things leave Nomi as batched alerts — replies waiting for the owner's OK, customers whose
- * channel's 24-hour window closes within three hours, messages that did not reach their customers today — and asked
- * that the rail's list show the same items. This page is that list, read now,
- * with the same conditions as `claim_desk_alerts()` (migrations/0249) minus the parts that only decide when to SEND
- * (quiet hours, "told once", the ten minutes' grace): what is true now is shown now. Each line opens the Inbox view
- * the alert itself opens (`DESK_ALERT_PAGE`).
- */
 export type AlertsNow = { readonly replies: number; readonly window: number; readonly failed: number };
 
 export async function readAlertsNow(tx: Tx): Promise<AlertsNow> {
@@ -47,12 +38,6 @@ export async function readAlertsNow(tx: Tx): Promise<AlertsNow> {
   return { replies: Number(r?.replies ?? 0), window: Number(r?.closing ?? 0), failed: Number(r?.failed ?? 0) };
 }
 
-/**
- * Rule 168 (the owner, 2026-12-11: "alerts should be alerts. Here there is nothing") — the counts stay as the strip
- * at the top (each opens the Inbox view its batched alert opens), and under them every alert is its own card: who,
- * why, since when, their last words (or the draft that waits), how long the channel still lets you answer, and the one
- * act that settles it. With nothing waiting, one calm "All clear".
- */
 export function renderAlerts(locale: Locale, a: AlertsNow, o: { readonly queues?: { readonly personal?: number; readonly drafts: number; readonly expired: number }; readonly settings: boolean; readonly items?: readonly AlertItem[]; readonly now?: Date }): string {
   // Rule 168: each state says itself with the app's own shapes (● waits for you, ✕ did not go, ○ held).
   const mark = (tone: string): string => tone === 'is-failed' ? signalMark('failed') : tone === 'is-held' ? todoMark() : signalMark('waiting');

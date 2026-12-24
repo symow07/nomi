@@ -11,12 +11,8 @@ export type TemplateReadiness = {
   readonly state: TemplateState;
   /** Can a conversation be re-opened after the 24-hour window closes? */
   readonly canReopenWindow: boolean;
-  /**
-   * True while the ONLY thing standing between the product and re-engagement is
-   * an approval nobody in this repository can grant. Being explicit about this
-   * is the point: it is not a bug, not a missing feature, and not something a
-   * deploy fixes.
-   */
+  /** True while the ONLY thing standing between the product and re-engagement is an approval nobody in this
+   * repository can grant. */
   readonly awaitingExternalApproval: boolean;
 };
 

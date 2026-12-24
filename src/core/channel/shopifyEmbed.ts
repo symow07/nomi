@@ -1,11 +1,4 @@
-/**
- * Rule 182 — the website chat as a Shopify theme app embed (integrations/shopify-theme/blocks/website-chat.liquid).
- *
- * Where this installation has a Shopify app carrying the embed (`SHOPIFY_EMBED_APP`, its client ID) and the shop's
- * store is connected, the Shopify steps open the store's theme editor with the embed already switched on; the owner
- * pastes the chat's address into its one field and saves. No code is pasted into the theme. Without either, the steps
- * stay the line pasted by hand.
- */
+/** the website chat as a Shopify theme app embed (integrations/shopify-theme/blocks/website-chat.liquid). */
 export const SHOPIFY_EMBED_HANDLE = 'website-chat';
 
 const SHOP = /^https:\/\/[a-z0-9][a-z0-9-]{0,61}\.myshopify\.com$/;

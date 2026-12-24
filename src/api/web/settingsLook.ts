@@ -1,5 +1,4 @@
-/** The settings window shares its scale, colours and controls with the owner shell.
- * Keep the destination list in normal flow, even on narrow screens and without script. */
+/** The settings window shares its scale, colours and controls with the owner shell. */
 export const SETTINGS_LOOK = `
 .owner-shell .sa-jump {
   display:flex; align-items:center; min-inline-size:0; gap:var(--space-12);

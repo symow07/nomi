@@ -1,8 +1,6 @@
 import { dateFormat } from '../owner/intl.js';
-/**
- * 0238 — ad spend, the pure parts: Meta's amount as a decimal string, the usage headers, the placements' names
- * and a month's days. No I/O.
- */
+/** ad spend, the pure parts: Meta's amount as a decimal string, the usage headers, the placements' names and a
+ * month's days. */
 
 // ── The daily read's schedule ─────────────────────────────────────────────────────────────────────────────────
 
@@ -10,10 +8,8 @@ import { dateFormat } from '../owner/intl.js';
 export const AD_SPEND_READ_UTC = { hour: 4, minute: 50 } as const;
 export const AD_SPEND_CRON = `${AD_SPEND_READ_UTC.minute} ${AD_SPEND_READ_UTC.hour} * * *`;
 
-/**
- * When the next read is due after a read that started at `started` and has not finished: a connection is read once a
- * UTC day (its row is written before Meta is asked), so the first scheduled run after `now` on a later UTC day.
- */
+/** When the next read is due after a read that started at `started` and has not finished: a connection is read once
+ * a UTC day (its row is written before Meta is asked), so the first scheduled run after `now` on a later UTC day. */
 export function nextReadDue(started: Date, now: Date): Date {
   const runOn = (t: number) => {
     const d = new Date(t);
@@ -79,19 +75,13 @@ export function readUsage(header: (name: string) => string | null): Usage {
 
 // ── Placements and channels ──────────────────────────────────────────────────────────────────────────────────
 
-/**
- * The placements with a name on the page (O3: Meta's list is not in the saved pages). Any other value is kept
- * exactly as sent and shown under "Other placements", each on its own line — never folded into one of these.
- */
+/** The placements with a name on the page (O3: Meta's list is not in the saved pages). Any other value is kept
+ * exactly as sent and shown under "Other placements", each on its own line — never folded into one of these. */
 export const NAMED_PLATFORMS = ['instagram', 'facebook', 'messenger'] as const;
 export type NamedPlatform = (typeof NAMED_PLATFORMS)[number];
 export const isNamedPlatform = (p: string): p is NamedPlatform => (NAMED_PLATFORMS as readonly string[]).includes(p);
 
-/**
- * Which conversations' orders stand beside a placement's spend. Instagram ads beside Instagram conversations,
- * Messenger ads beside Messenger conversations. Facebook placements have no conversation channel of their own
- * (their messages arrive on Messenger), so they are shown with spend only and no order is ever counted twice.
- */
+/** Which conversations' orders stand beside a placement's spend. */
 export const CHANNEL_OF: Readonly<Record<NamedPlatform, 'instagram' | 'messenger' | null>> = {
   instagram: 'instagram', messenger: 'messenger', facebook: null,
 };
@@ -121,10 +111,8 @@ export function addDays(day: string, n: number): string {
 /** Meta's data does not change after 28 days of being reported: the re-read covers that window. */
 export const REREAD_DAYS = 28;
 
-/**
- * What a read asks for: on the first, from the first day of the previous month (so the last full month is
- * there); afterwards the last 28 days. Both end today, in the account's zone.
- */
+/** What a read asks for: on the first, from the first day of the previous month (so the last full month is there);
+ * afterwards the last 28 days. */
 export function readSpan(today: string, firstRead: boolean): { readonly since: string; readonly until: string } {
   if (!firstRead) return { since: addDays(today, -(REREAD_DAYS - 1)), until: today };
   const [y, m] = today.split('-').map(Number);

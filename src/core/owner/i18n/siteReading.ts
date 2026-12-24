@@ -1,9 +1,3 @@
-/**
- * Rule 175 (website support, block 2; the owner, 2026-12-14) — the business's own site as its knowledge sees it, on
- * Settings › Channels › Your website: the pages read from it, the weekly look, and where the site disagrees with what
- * the owner taught (what the owner taught wins). Translations are Nomi's own, queued for a native read in
- * docs/product/NATIVE-REVIEW-UI.md.
- */
 export const SITE_READING_EN = {
   'site.h': 'What your chat knows from your site',
   'site.help': 'Your chat answers from the pages of your site you approved. Each week they are looked at again: a page that changed is read again, and what it now says waits for your ticks.',

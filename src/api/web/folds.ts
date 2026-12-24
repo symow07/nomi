@@ -1,9 +1,5 @@
-/**
- * Jury fix E13 — near-empty pages fold into their parent page: Labels and "Possible same person" into Customers,
- * sample requests into Orders, the reply checks into the Assistant overview. They leave the sidebar; the parent page
- * keeps one line of doors to them, each with its count when it holds something. A door whose page holds nothing and
- * offers nothing to start is not drawn (`keep` false).
- */
+/** Jury fix E13 — near-empty pages fold into their parent page: Labels and "Possible same person" into Customers,
+ * sample requests into Orders, the reply checks into the Assistant overview. */
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 import { esc } from './layout.js';

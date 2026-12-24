@@ -91,10 +91,7 @@ export function clauseOf(text: string, phrase: string): string | null {
   return (c ? body.slice(c.start, c.end) : body).trim();
 }
 
-/**
- * Take the phrase's clause out of the draft. Null: the phrase is not in it. When the clause carries a figure or a
- * price beyond the phrase, only the phrase goes, and the cut is not clean.
- */
+/** Take the phrase's clause out of the draft. */
 export function cutPhrase(text: string, phrase: string): Cut | null {
   const f = find(text, phrase);
   if (!f) return null;
@@ -135,10 +132,8 @@ export function openClaims(text: string, allowed: readonly string[]): DetectedCl
   });
 }
 
-/**
- * "Remove 'CE certified' and send" — every open claim taken out, one after another. Null when one of them cannot be
- * taken out cleanly, or nothing would be left: then nothing is sent, and the owner edits the reply.
- */
+/** "Remove 'CE certified' and send" — every open claim taken out, one after another. Null when one of them cannot
+ * be taken out cleanly, or nothing would be left: then nothing is sent, and the owner edits the reply. */
 export function cutClaims(text: string, claims: readonly DetectedClaim[]): string | null {
   let out = text;
   for (const c of claims) {

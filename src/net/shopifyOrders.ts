@@ -124,10 +124,8 @@ export async function readStoreGrant(shop: string, credential: ShopifyCredential
 
 export type LookupRead = { readonly reading: OrderReading; readonly version: string | null | undefined };
 
-/**
- * One lookup: the token, the pacing wait, ONE query. `version` is what Shopify said it served (undefined when no
- * answer came back at all). Never throws for anything Shopify does.
- */
+/** One lookup: the token, the pacing wait, ONE query. `version` is what Shopify said it served (undefined when no
+ * answer came back at all). Never throws for anything Shopify does. */
 export async function lookUpShopifyOrder(input: {
   readonly shop: string; readonly credential: ShopifyCredential; readonly scopes: readonly string[];
   readonly orderName: string; readonly email: string; readonly zone: string;

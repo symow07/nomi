@@ -14,11 +14,8 @@ export const FEC_FIELDS = [
   'Date_Lettrage', 'Date_Validation', 'Montant_Devise', 'Id_devise',
 ] as const;
 
-/**
- * E2 (0206) — THE BUSINESS'S OWN IDENTIFIERS, after the eighteen, on every line: its ICE, its IF, its RC and the
- * court that holds it. The Avis lists the fields a FEC holds « au minimum » and names none for the business itself;
- * these names are Nomi's, in this one place, until the DGI publishes its own. Empty where the owner has not given one.
- */
+/** E2 (0206) — THE BUSINESS'S OWN IDENTIFIERS, after the eighteen, on every line: its ICE, its IF, its RC and the
+ * court that holds it. */
 export const FEC_IDENTITY_FIELDS = ['ICE', 'Identifiant_Fiscal', 'Num_RC', 'Tribunal_RC'] as const;
 export type FecIdentity = { readonly ice: string | null; readonly taxId: string | null; readonly rc: string | null; readonly rcCourt: string | null };
 
@@ -75,11 +72,8 @@ export function fecFile(lines: readonly FecLine[], identity: FecIdentity): strin
   return [[...FEC_FIELDS, ...FEC_IDENTITY_FIELDS].join(e.separator), ...rows].join(e.lineEnd) + e.lineEnd;
 }
 
-/**
- * Avis 24, annex 2.2 b — the CHECK PROGRAM: in each journal of a fiscal year, the posted entries' numbers are 1 … n,
- * no gap, no repeat. `numbers` per journal; what is wrong, said per journal (the database's own rules make it
- * impossible — this is the check the Avis asks a system to be able to run, and to show).
- */
+/** Avis 24, annex 2.2 b — the CHECK PROGRAM: in each journal of a fiscal year, the posted entries' numbers are 1 …
+ * n, no gap, no repeat. */
 export function numberingProblems(numbers: ReadonlyMap<string, readonly number[]>): { readonly journal: string; readonly missing: number[]; readonly repeated: number[] }[] {
   const out: { journal: string; missing: number[]; repeated: number[] }[] = [];
   for (const [journal, ns] of [...numbers].sort(([a], [b]) => (a < b ? -1 : 1))) {

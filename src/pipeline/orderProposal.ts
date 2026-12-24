@@ -79,10 +79,9 @@ export async function confirmOrderProposal(
     if (!p) return { outcome: 'not_found', sendText: null };
     if (p.state !== 'pending') return { outcome: 'already_decided', sendText: null };
 
-    // The confirmation is Nomi's sentence, sent in the assistant's place: while
-    // the assistant is stopped (0070) or ops has paused sending (0071), the
-    // send gate would refuse it after the order was made and the conversation
-    // closed. Refused here instead, before anything changes; it stays waiting.
+    // The confirmation is Nomi's sentence, sent in the assistant's place: while the assistant is stopped (0070) or
+    // ops has paused sending (0071), the send gate would refuse it after the order was made and the conversation
+    // closed.
     const hold = await assistantHold(tx, input.businessId);
     if (hold) return { outcome: HOLD_OUTCOME[hold], sendText: null };
 
@@ -136,12 +135,9 @@ export async function confirmOrderProposal(
     ...(r.invoiceError === undefined ? {} : { invoiceError: r.invoiceError }) };
 }
 
-/**
- * The other answer to a proposal: the owner steps into the conversation. The
- * proposal is set aside in the same transaction as it is read, then the
- * conversation is taken over by the same service as the take-over button. If
- * the owner already holds it, it stays theirs.
- */
+/** The other answer to a proposal: the owner steps into the conversation. The proposal is set aside in the
+ * same transaction as it is read, then the conversation is taken over by the same service as the take-over
+ * button. If the owner already holds it, it stays theirs. */
 export async function stepIntoOrder(
   deps: Pick<ProposalDeps, 'db' | 'now'>,
   input: { businessId: BusinessId; conversationId: string; proposalId: string; decidedBy: string },

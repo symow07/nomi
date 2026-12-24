@@ -1,10 +1,4 @@
 import { dateFormat } from './intl.js';
-/**
- * Jury fix S4 (2026-12-04) — working hours as a week, day by day. The hours are still ONE line of text
- * (`businesses.working_hours`, what the assistant reads), written in a fixed shape so the page can draw it back as
- * seven rows: "Mon 09:00–18:00, Tue 09:00–18:00, …, Sun closed". A line in any other shape (typed before the week
- * existed) is not read as a week: the page shows it as it was, and the first Save of the week replaces it.
- */
 export const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type WeekDay = typeof WEEK_DAYS[number];
 export type DayHours = { readonly open: boolean; readonly from: string; readonly to: string };

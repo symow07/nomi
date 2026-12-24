@@ -41,61 +41,18 @@ const TEXT: Readonly<Record<DisclosureLocale, string>> = {
   en: "Hi, I'm {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.",
   // Signed off by the owner, 2026-09-28: 人工服务 is the term a Chinese buyer expects, and the register is right.
   zh: '您好，我是{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。',
-  // The owner changed one phrase, 2026-09-28: «مساعد آلي» (an automated
-  // assistant) for «المساعد الذكي» ("the smart assistant"), which named a
-  // quality rather than a kind. The second clause was rewritten the same day
-  // (#118) so the buyer is addressed in no gender (rule 6) — «فأخبرني» was a
-  // masculine imperative. THAT version was confirmed by a native speaker on
-  // 2026-10-11 ("right and natural", the owner); rule 154 took out «{name}،».
   ar: 'مرحبًا، أنا مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.',
-  // 2026-09-29 — Spanish and French, for the customers the EU AI Act already
-  // covers, who were told in English. Translated to carry the English
-  // sentence's meaning; NOT yet read by a native speaker (the gate below).
-  // Neither genders the assistant: no article before «asistente de IA», and
-  // «l'IA» elides it. The customer is addressed as the English does — plainly,
-  // and in no gender.
   es: 'Hola, soy asistente de IA de {business}. Si prefieres hablar con una persona de nuestro equipo, solo tienes que decirlo y te responderá en cuanto pueda.',
   fr: "Bonjour, je suis l'IA de {business}. Pour parler à une personne de notre équipe, il suffit de le demander : on vous répondra dès que possible.",
-  // 2026-10-01 — Portuguese (the pt pack), as Brazil writes it («equipe»).
-  // NOT yet read by a native speaker (the gate below). «assistente de IA»
-  // without an article genders nobody; the customer is addressed through the
-  // verb («preferir», «pedir»), in no gender.
+  // 2026-10-01 — Portuguese (the pt pack), as Brazil writes it («equipe»). NOT yet read by a native speaker (the
+  // gate below). «assistente de IA» without an article genders nobody; the customer is addressed through the verb
+  // («preferir», «pedir»), in no gender.
   pt: 'Olá, sou assistente de IA de {business}. Se preferir falar com uma pessoa da nossa equipe, é só pedir e responderemos assim que possível.',
 };
 
 const isDisclosureLocale = (v: string): v is DisclosureLocale =>
   (DISCLOSURE_LOCALES as readonly string[]).includes(v);
 
-/**
- * WHICH OF THESE HAS BEEN READ BY SOMEONE WHO SPEAKS IT.
- *
- * The English sentence was written by the owner. The Chinese and Arabic ones
- * were translated to carry the same meaning, and nobody who speaks them has
- * signed them off yet. This is the ONE sentence in the product whose job is to
- * tell a buyer the truth about what is answering him: a translation that is
- * merely close is not good enough for it, and "we will check later" is how a
- * placeholder ships.
- *
- * So it is a gate, not a note — and, since 2026-09-30, a gate PER LANGUAGE
- * (the owner: "a language becomes auto-capable only when a native reader has
- * signed its disclosure off"). A reply goes out alone only to a customer whose
- * language has a signed-off sentence here; in any other language — one of
- * these still unread, or one with no sentence at all — every reply waits for
- * the owner, and the draft says why (`autonomyReleasedFor`). The same for
- * every workspace: the text does not become correct for one business and
- * wrong for another.
- *
- * Until 2026-09-30 it was ONE answer for the whole product: adding es and fr
- * unread (#124) stopped every workspace sending alone, Westlake's included,
- * which nobody had decided.
- *
- * LIFTED for zh 2026-09-28: the owner read the `zh` string above. Arabic was
- * lifted the same day, set back on 2026-10-10 (its second clause had been
- * rewritten after the sign-off, #118), and signed again on 2026-10-11 against
- * the sentence now sent, confirmed by a native speaker. A locale added to
- * DISCLOSURE_LOCALES later starts false: nobody has signed it, so its customers
- * get drafts.
- */
 /**
  * WHAT EACH READER SIGNED, WORD FOR WORD (the owner, 2026-10-11: "If signed
  * text and live text ever diverge again, flip back to ar: false
@@ -150,34 +107,20 @@ export function disclosureStanding(detected: string | null | undefined): Disclos
 export const autonomyReleasedFor = (detected: string | null | undefined): boolean =>
   disclosureStanding(detected) === 'reviewed';
 
-/**
- * May a capability be SET to auto at all? While any language's sentence is
- * signed off (English always is): what it may then do is decided per reply,
- * by the customer's language, above.
- */
+/** May a capability be SET to auto at all? */
 export const autonomyReleased = (): boolean => DISCLOSURE_LOCALES.some((l) => DISCLOSURE_NATIVE_REVIEW[l]);
 
 /** The languages whose customers get replies sent alone, in order. */
 export const disclosureReviewed = (): readonly DisclosureLocale[] =>
   DISCLOSURE_LOCALES.filter((l) => DISCLOSURE_NATIVE_REVIEW[l]);
 
-/**
- * The buyer's language, from the conversation's detected language, falling
- * back to English. Only the first two letters are read: "zh-Hans" and "ar-EG"
- * are the same sentence as "zh" and "ar".
- */
+/** The buyer's language, from the conversation's detected language, falling back to English. */
 export function disclosureLocale(detected: string | null | undefined): DisclosureLocale {
   const head = (detected ?? '').slice(0, 2).toLowerCase();
   return isDisclosureLocale(head) ? head : 'en';
 }
 
-/**
- * The sentence itself.
- *
- * Rule 154 (2026-12-09) — it names the business and no assistant: `name` is read by no wording any more and is kept
- * only so callers need not change. With no business name there is nothing honest to say, so the caller gets null and
- * sends nothing rather than a sentence with a hole in it.
- */
+/** The sentence itself. */
 export function disclosureFor(input: {
   readonly detected: string | null | undefined;
   readonly name?: string | null;
@@ -188,10 +131,8 @@ export function disclosureFor(input: {
   return TEXT[disclosureLocale(input.detected)].replace('{business}', business);
 }
 
-/**
- * Wordings the sentence had before, recognised but never said again: a message
- * queued before a wording changed still tells the buyer what it tells him.
- */
+/** Wordings the sentence had before, recognised but never said again: a message queued before a wording changed
+ * still tells the buyer what it tells him. */
 const EARLIER: readonly string[] = [
   // Every wording until rule 154 (2026-12-09), when the sentence named the assistant.
   "Hi, I'm {name}, {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.",
@@ -208,11 +149,8 @@ const EARLIER: readonly string[] = [
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * Each wording as a pattern: the words as written, any name and business in
- * the holes — up to 300 characters each, past the profile's 200 for a business
- * name and the assistant's 40.
- */
+/** Each wording as a pattern: the words as written, any name and business in the holes — up to 300 characters each,
+ * past the profile's 200 for a business name and the assistant's 40. */
 const SHAPES: readonly RegExp[] = [...DISCLOSURE_LOCALES.map((l) => TEXT[l]), ...EARLIER].map((w) =>
   new RegExp(w.split(/\{name\}|\{business\}/)
     .map((part) => escapeRe(part).replace(/\s+/g, '\\s+'))
@@ -242,13 +180,7 @@ export const afterDisclosure = (text: string): string => {
   return text;
 };
 
-/**
- * The disclosure in front of what she was going to say anyway.
- *
- * A blank line between them: it is a separate statement, not a clause of the
- * answer, and a buyer skimming on a phone should be able to tell where one
- * stops and the other starts.
- */
+/** The disclosure in front of what she was going to say anyway. */
 export const withDisclosure = (disclosure: string, reply: string): string =>
   `${disclosure}\n\n${reply}`;
 

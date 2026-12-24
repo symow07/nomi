@@ -1,11 +1,3 @@
-/**
- * Rule 187 (the owner, 2026-12-14: "a lot of alignment mistakes… especially in the phone version"): on a phone every
- * row lines up. A row of filters, tabs or periods stays one line and slides sideways instead of breaking into a
- * ragged block; the page's title starts on the same edge as the page; a mark, a box or a button sits level with the
- * words it belongs to. Most of it applies at 720 px and narrower; a few fixes were wrong at every width.
- * Loaded near the end of the split sheet, just before the rule 170 sheet, so it wins over the area sheets.
- */
-
 /** The rows that slide sideways on a phone: filters, tabs and period choices. */
 const ROWS = [
   '.il-filter .si-fils',

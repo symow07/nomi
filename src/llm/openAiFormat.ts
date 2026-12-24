@@ -1,23 +1,3 @@
-/**
- * THE OPENAI FORMAT, under the one client (2026-11-04).
- *
- * Every model call in Nomi is written in Anthropic's message format, and `src/llm/provider.ts` points that one client
- * at whichever company the installation pays. A provider that speaks only the OpenAI chat format gets this: the same
- * client, the same calls and the same guards after them, with the request and the answer translated at the fetch.
- * Nothing above this file knows.
- *
- * WHAT IT TRANSLATES. A request: system prompt, text, base64 images, `max_tokens`, `temperature`, a forced JSON schema
- * (`output_config.format`), thinking switched off. An answer: the words, why it stopped, and the tokens. A PDF has no
- * block here and throws — except a PDF, which is the chat format's `file` part (Block 1 #3, 2026-11-06), so `pdfReadable`
- * offers one at this address too (src/main.ts).
- *
- * TOKENS. `prompt_tokens` includes what was read from the cache, Anthropic's `input_tokens` does not, so the cached
- * part is moved aside: `usageOf` (src/llm/anthropic.ts) adds it back and prices it apart.
- *
- * A REFUSAL by the provider passes through untouched, status and body, so the SDK raises it as itself and
- * `classifyProviderFailure` reads the provider's own words.
- */
-
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 type Obj = Record<string, unknown>;
 
@@ -107,11 +87,7 @@ export function isAnthropicsOwn(baseURL: string | null): boolean {
   try { return new URL(baseURL).hostname.toLowerCase() === 'api.anthropic.com'; } catch { return false; }
 }
 
-/**
- * ANTHROPIC'S OWN ADDRESS, as the fallback: the forced schema stays. No sampling parameter: its current Haiku answers
- * any with a 400, and a 400 does not fail over (`failureCounts`), so every call that reached it would be lost. Low effort,
- * the setting it was measured at. And the model runs in the United States, where the privacy page says the text goes.
- */
+/** ANTHROPIC'S OWN ADDRESS, as the fallback: the forced schema stays. */
 export function anthropicsOwnFetch(base: FetchLike = fetch): FetchLike {
   return (input, init) => {
     if (typeof init?.body !== 'string') return base(input, init);

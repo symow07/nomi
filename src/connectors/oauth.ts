@@ -61,9 +61,8 @@ export const PROVIDER = {
     tokenUrl: 'https://oauth2.googleapis.com/token',
     scopes: ['openid', 'email', 'https://www.googleapis.com/auth/gmail.send'],
     sendScope: 'https://www.googleapis.com/auth/gmail.send',
-    // E1 — asked for ONLY when the owner ticks "let her read". Google classes it
-    // as restricted: an Internal app may use it freely; an external app must
-    // pass Google's review first.
+    // E1 — asked for ONLY when the owner ticks "let her read". Google classes it as restricted: an Internal app
+    // may use it freely; an external app must pass Google's review first.
     readScope: 'https://www.googleapis.com/auth/gmail.readonly',
     issuer: (iss: string) => iss === 'https://accounts.google.com' || iss === 'accounts.google.com',
     /** The SPF mechanism her domain must publish for Google to send as it. */
@@ -93,11 +92,8 @@ export function endpointFor(provider: OAuthProvider, client: OAuthClient, kind: 
   return provider === 'microsoft' && client.tenant ? url.replace('/common/', `/${client.tenant}/`) : url;
 }
 
-/**
- * The installation's apps, from the environment. Both halves or nothing: an id
- * with no secret would send her to a consent screen whose code can never be
- * exchanged, and a warning at boot costs less than that afternoon.
- */
+/** The installation's apps, from the environment. Both halves or nothing: an id with no secret would send her to a
+ * consent screen whose code can never be exchanged, and a warning at boot costs less than that afternoon. */
 export function oauthClientsFrom(env: Record<string, string | undefined>): OAuthClients {
   const pair = (id: string, secret: string, name: string): OAuthClient | undefined => {
     const clientId = env[id]?.trim(); const clientSecret = env[secret]?.trim();
@@ -158,11 +154,8 @@ export type OAuthState = {
   readonly exp: number;
 };
 
-/**
- * A key for THIS purpose, derived from the installation's secret — the
- * unsubscribe and staff-code precedent: a leak of one signed thing is not a
- * forgery of another.
- */
+/** A key for THIS purpose, derived from the installation's secret — the unsubscribe and staff-code precedent: a
+ * leak of one signed thing is not a forgery of another. */
 const stateKey = (secret: string): Buffer => createHmac('sha256', secret).update('yf-oauth-state-v1').digest();
 
 export function mintOAuthState(secret: string, s: Omit<OAuthState, 'exp'>, now: number): string {
@@ -326,8 +319,7 @@ export async function refreshAccessToken(
     ...(provider === 'microsoft' ? { scope: PROVIDER.microsoft.scopes.join(' ') } : {}),
   });
   if (!r || r.status >= 500 || r.status === 429) return { ok: false, reason: 'unavailable' };
-  // Her token may be fine; the installation's secret is not. Marking her
-  // mailbox dead would send her to reconnect, which fails the same way.
+  // Her token may be fine; the installation's secret is not.
   if (appRefused(r)) return { ok: false, reason: 'app_refused' };
   // `invalid_grant` is the providers' word for a token that will never work
   // again: a changed password, a revoked app, an expired grant.

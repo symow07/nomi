@@ -21,25 +21,14 @@ export type InboundMessageEvent = {
   readonly phoneNumberId: string;        // merchant number id → resolves tenant
   readonly occurredAt: Date;
   readonly messageType: 'text' | 'image' | 'audio' | 'unsupported';
-  /**
-   * G2c — the provider's own type, lower-cased ('document', 'sticker',
-   * 'reaction', 'location'…). `messageType` says which pipeline can READ it;
-   * this says what it WAS, so an unreadable message is handed to a person with
-   * a name ("he sent a document") instead of running a turn on empty text.
-   */
+  /** the provider's own type, lower-cased ('document', 'sticker', 'reaction', 'location'…). */
   readonly received: string;
   readonly text: string | null;          // body, or a photo / document / video caption
   readonly mediaId: string | null;
-  /**
-   * CH7a — what it points at, when the provider says: the shared post's or
-   * the story's own link. Kept so the owner can open it; nothing fetches it.
-   */
+  /** CH7a — what it points at, when the provider says: the shared post's or the story's own link. */
   readonly ref?: string | null;
-  /**
-   * CH7 — the shop's own post, reel or story the message is about, by Meta's
-   * media id, when the provider says: read (its caption) by the worker with the
-   * Page's own token, and matched to a product.
-   */
+  /** CH7 — the shop's own post, reel or story the message is about, by Meta's media id, when the provider says:
+   * read (its caption) by the worker with the Page's own token, and matched to a product. */
   readonly postId?: string | null;
   /** 5.4 — the message this one answers, by the provider's id (Meta's `reply_to.mid`), when it says. */
   readonly replyToMid?: string;
@@ -50,12 +39,9 @@ export type InboundMessageEvent = {
 export type StatusEvent = {
   readonly kind: 'status';
   readonly eventId: string;              // wamid the status refers to
-  /**
-   * Statuses share the message's wamid, so 'delivered' and 'read' for the
-   * same message would collide under wamid-only dedup (the 'read' would be
-   * dropped as a replay — found by the local end-to-end run). Key is
-   * wamid#status: distinct statuses process, true retries still dedup.
-   */
+  /** Statuses share the message's wamid, so 'delivered' and 'read' for the same message would collide under
+   * wamid-only dedup (the 'read' would be dropped as a replay — found by the local end-to-end run). Key is
+   * wamid#status: distinct statuses process, true retries still dedup. */
   readonly dedupKey: string;
   readonly status: 'sent' | 'delivered' | 'read' | 'failed';
   readonly occurredAt: Date;
@@ -135,9 +121,8 @@ export function parseWebhook(payload: unknown): ChannelEvent[] {
             : type === 'audio' || type === 'voice' ? 'audio'
             : 'unsupported',
           received: type.toLowerCase(),
-          // G2c — a document or video caption is the buyer's own words about
-          // the file ("RFQ attached"). It is kept so the owner reads it beside
-          // the note that a file arrived; it never becomes a turn's text.
+          // G2c — a document or video caption is the buyer's own words about the file ("RFQ attached"). It is kept
+          // so the owner reads it beside the note that a file arrived; it never becomes a turn's text.
           text:
             str(((m['text'] ?? {}) as J)['body']) ??
             str(image['caption']) ??

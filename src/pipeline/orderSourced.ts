@@ -67,10 +67,7 @@ export function orderSourcedFigures(order: OrderContext, replyText: string): Kin
   return out;
 }
 
-/**
- * The record as the card reads it back: anything malformed is no record. A record written before the kinds holds
- * bare numbers; they are kept as numbers and read as they were then.
- */
+/** The record as the card reads it back: anything malformed is no record. */
 export type OrderSourced = { readonly order: string; readonly figures: readonly OrderFigure[] };
 const KINDS: readonly OrderFigureKind[] = ['amount', 'quantity', 'date', 'identifier'];
 function figureOf(f: unknown): OrderFigure | null {
@@ -91,10 +88,8 @@ export function orderSourcedOf(v: unknown): OrderSourced | null {
   return read.every((f) => f !== null) ? { order, figures: read as OrderFigure[] } : null;
 }
 
-/**
- * A lookup port that remembers the order it verified for this one turn, so the worker can write the record after the
- * turn commits. Nothing leaves this object but through `recordOrderSourced`, and it lives as long as the turn's job.
- */
+/** A lookup port that remembers the order it verified for this one turn, so the worker can write the record after
+ * the turn commits. */
 export function rememberingOrderLookup(inner: OrderLookup): { readonly port: OrderLookup; readonly verified: () => OrderContext | null } {
   let verified: OrderContext | null = null;
   return {
@@ -110,10 +105,7 @@ export function rememberingOrderLookup(inner: OrderLookup): { readonly port: Ord
   };
 }
 
-/**
- * Writes the record for `draftId` when that draft is still pending and its `draft_pending` says `order_facts`.
- * Its own transaction. Returns whether a record was written; throws only what the database threw.
- */
+/** Writes the record for `draftId` when that draft is still pending and its `draft_pending` says `order_facts`. */
 export async function recordOrderSourced(db: Db, businessId: BusinessId, input: {
   readonly conversationId: string; readonly draftId: string; readonly order: OrderContext;
 }): Promise<boolean> {

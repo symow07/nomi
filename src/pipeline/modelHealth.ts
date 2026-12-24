@@ -7,27 +7,6 @@ import {
   type CallOutcome, type ModelRole, type ModelState,
 } from '../core/ops/modelHealth.js';
 
-/**
- * 0165 — THE MODEL'S HEALTH, FROM REAL CALLS (the owner, 2026-10-15: "/health
- * reported 'answering' while every single call failed… FIX THE HEALTH CHECK
- * FIRST").
- *
- * Two sources, one record (`model_checks`):
- *
- *   · THE CHECK (`check`), every five minutes and once at boot: the smallest
- *     real call to each configured provider — eight tokens — timed. Answering,
- *     slow (past `PROBE_SLOW_MS`), or not answering, with why. Its tokens are
- *     counted on the row and on no workspace's ledger: 288 calls a day would
- *     eat the operator's workspace's daily allowance.
- *   · EVERY REAL CALL (`callsOf`), from the timing every model client carries
- *     (`timedClient`, src/llm/provider.ts): a turn that timed out says so the
- *     moment it does, not five minutes later. Written when the state changes,
- *     else at most once a minute — a busy hour is not a write per call.
- *
- * `/health` reads the record (src/core/ops/modelHealth.ts `healthOfModel`);
- * the heartbeat pings `/fail` when nothing can write a reply.
- */
-
 /** One configured provider, as the check sees it. `ask` is the smallest call there is; null: never asked (a test). */
 export type CheckedProvider = {
   readonly role: ModelRole;

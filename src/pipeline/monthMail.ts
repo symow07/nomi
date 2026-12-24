@@ -35,10 +35,8 @@ export type MonthMailDeps = {
   readonly publicBaseUrl: string | null;
 };
 
-/**
- * One month's e-mail for one workspace, as it would leave now: the report, the e-mail built from it, and the owner's
- * sign-in address (null when the owner has none). The job sends it; tools/month-report.mjs previews it.
- */
+/** One month's e-mail for one workspace, as it would leave now: the report, the e-mail built from it, and the
+ * owner's sign-in address (null when the owner has none). */
 export async function monthMailFor(db: Db, businessId: BusinessId, month: string, now: Date, publicBaseUrl: string):
   Promise<{ readonly report: MonthReport; readonly mail: MonthMail; readonly to: string | null }> {
   const read = await withTenantTx(db, businessId, async (tx) => ({

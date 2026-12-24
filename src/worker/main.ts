@@ -57,24 +57,16 @@ import { asWorkspace, emptyBook, isOwnKeyHeld, keyBook, ownKeyClient, ownKeyTran
 import { loadKeyBook, reportKeyAnswered, reportKeyFailed } from '../db/modelKeys.js';
 import { decryptSecret, deriveKey } from '../security/credentials.js';
 
-/**
- * Process one inbound job inside its tenant transaction.
- *
- * One inbound job = one turn:
- *   lock conversation → computeTurn → commitTurn → enqueue effects.
- * Everything inside one tenant transaction: state, messages, audit, and the
- * outbound/notify jobs commit together or not at all (transactional enqueue).
- */
+/** Process one inbound job inside its tenant transaction.  One inbound job = one turn: lock conversation →
+ * computeTurn → commitTurn → enqueue effects. Everything inside one tenant transaction: state, messages,
+ * audit, and the outbound/notify jobs commit together or not at all (transactional enqueue). */
 
 export async function startWorker(
   env: {
     DATABASE_URL: string; ANTHROPIC_API_KEY: string;
     /** G11 — the address a proof link is built on. Absent: no link is attached. */
     PUBLIC_BASE_URL?: string;
-    /**
-     * CC-10 — the workspace whose owner is the OPERATOR: an error alert goes to
-     * its sign-in address. Absent: errors are recorded, and nobody is told.
-     */
+    /** CC-10 — the workspace whose owner is the OPERATOR: an error alert goes to its sign-in address. */
     PILOT_BUSINESS_ID?: string;
     /** THE SPLIT (2026-12-11) — `web` takes no jobs (src/queue/boss.ts). Absent: `all`. */
     ROLE?: ProcessRole;
@@ -93,37 +85,24 @@ export async function startWorker(
    * refuses rather than being answered from its caption.
    */
   media: MediaPorts = {},
-  /**
-   * G2b — the model ports, for tests only. Production passes nothing and gets
-   * the Anthropic-backed ports below. A test that drives a real voice note or
-   * photo through this worker needs a turn to COMPLETE, and a fake key would
-   * make every turn a network failure against the real API.
-   */
+  /** the model ports, for tests only. */
   models: {
     analyzer?: Analyzer; replyWriter?: ReplyWriter; vision?: VisionDescriber;
-    /**
-     * 0128 — the provider watch's two outside calls, for tests only: the small
-     * call that asks whether the provider answers again, and its balance. A
-     * test that scripts any model port and not these gets neither — it never
-     * reaches a real provider (#48).
-     */
+    /** 0128 — the provider watch's two outside calls, for tests only: the small call that asks whether the provider
+     * answers again, and its balance. A test that scripts any model port and not these gets neither — it never
+     * reaches a real provider (#48). */
     probe?: () => Promise<void>;
     balance?: () => Promise<BalanceReading | null>;
-    /**
-     * 0165 — the model's health check: the smallest call, its tokens. Tests only, like `probe`: a test that scripts a
-     * model port and not this is never checked — and never reaches a real provider.
-     */
+    /** 0165 — the model's health check: the smallest call, its tokens. Tests only, like `probe`: a test that
+     * scripts a model port and not this is never checked — and never reaches a real provider. */
     ask?: () => Promise<{ readonly tokens: number }>;
     /** 0166 — the same for the fallback. */
     askFallback?: () => Promise<{ readonly tokens: number }>;
     /** Rule 192 — tests: the book of workspaces' own keys. Production reads `model_keys_book()` every minute. */
     ownKeys?: KeyBook;
   } = {},
-  /**
-   * The pre-pilot walkthrough only: behave as if the AI disclosure had passed
-   * native review, so it can prove what she does once autonomy is allowed.
-   * Production passes nothing and reads DISCLOSURE_NATIVE_REVIEW.
-   */
+  /** The pre-pilot walkthrough only: behave as if the AI disclosure had passed native review, so it can prove what
+   * she does once autonomy is allowed. */
   rehearsal: {
     autonomyReleased?: () => boolean;
     /** S6 — tests only: the survey's thank-you as if its reader had signed it (production reads survey.ts). */
@@ -132,13 +111,10 @@ export async function startWorker(
 ) {
   const db = createDb(env.DATABASE_URL);
   const boss = await startBoss(env.DATABASE_URL, env.ROLE ?? 'all');
-  /**
-   * CC-10 — errors are written down (`app_errors`) and the operator is told.
-   * Built here, beside the pool and the queue it writes through, and handed
-   * back to main.ts for the web handler and the process. `boss.work` is wrapped
-   * BEFORE any handler is registered, so every job that fails — here or in
-   * main.ts — is recorded before pg-boss retries it.
-   */
+  /** CC-10 — errors are written down (`app_errors`) and the operator is told. Built here, beside the pool and
+   * the queue it writes through, and handed back to main.ts for the web handler and the process. `boss.work`
+   * is wrapped BEFORE any handler is registered, so every job that fails — here or in main.ts — is recorded
+   * before pg-boss retries it. */
   const errors = makeErrorReporter({
     db,
     enqueue: env.PILOT_BUSINESS_ID ? appErrorAlertsTo(boss, env.PILOT_BUSINESS_ID) : null,
@@ -151,15 +127,11 @@ export async function startWorker(
   let watchOf: ProviderWatch | null = null;
   const extras = requestExtrasFor(llm);
   const scripted = Object.keys(models).length > 0;
-  /**
-   * 0165 — the model's health, from real calls (src/pipeline/modelHealth.ts): every five minutes the smallest call,
-   * timed, on a client of its own (so it is not counted twice), and every real call this client makes.
-   */
+  /** the model's health, from real calls (src/pipeline/modelHealth.ts): every five minutes the smallest call,
+   * timed, on a client of its own (so it is not counted twice), and every real call this client makes. */
   const checkClient = llmClient(llm, { observe: (a) => watchOf?.observe(a) });
-  /**
-   * 0166 — the fallback (src/llm/provider.ts `llmFallbackFrom`): checked whenever it is configured, so it is known to
-   * work before it is needed; answering only while `LLM_FALLBACK=on`. One breaker for the process.
-   */
+  /** the fallback (src/llm/provider.ts `llmFallbackFrom`): checked whenever it is configured, so it is known to
+   * work before it is needed; answering only while `LLM_FALLBACK=on`. */
   const fallbackLlm = llmFallbackFrom(process.env);
   const fallbackOn = fallbackSwitchedOn(process.env, fallbackLlm);
   const failover = breaker();
@@ -184,10 +156,8 @@ export async function startWorker(
       if (state === 'not_answering') failover.open(); else failover.close();
     },
   });
-  /**
-   * Rule 192 (0285) — the book of workspaces' own keys, read every minute (src/llm/ownKey.ts). A test that scripts a
-   * model port is given none unless it passes one, and never reads it.
-   */
+  /** Rule 192 (0285) — the book of workspaces' own keys, read every minute (src/llm/ownKey.ts). A test that scripts
+   * a model port is given none unless it passes one, and never reads it. */
   const credentialKey = env.CREDENTIAL_KEY ? deriveKey(env.CREDENTIAL_KEY) : null;
   const ownKeys: KeyBook = models.ownKeys ?? (scripted ? emptyBook : keyBook({
     load: () => loadKeyBook(db),
@@ -218,12 +188,7 @@ export async function startWorker(
   // has no ear of its own. A scripted run with no ear and no book keeps "no transcriber configured", as before.
   const transcriber = media.transcriber || !scripted || models.ownKeys
     ? ownKeyTranscriber({ nomi: media.transcriber, book: ownKeys }) : undefined;
-  /**
-   * 0128 — BILLING RESILIENCE: the provider's account, watched
-   * (src/pipeline/providerWatch.ts). Its two outside calls — the probe while
-   * refusing, and DeepSeek's balance — are production's own only: a test that
-   * scripts a model port and not these gets neither.
-   */
+  /** BILLING RESILIENCE: the provider's account, watched (src/pipeline/providerWatch.ts). */
   const balanceAt = balanceEndpointFor(llm.baseURL);
   const watch = providerWatch({
     db,
@@ -272,10 +237,8 @@ export async function startWorker(
     seen: Awaited<ReturnType<typeof seeImage>> | null;
     fragmentIds: readonly string[];
     started: number;
-    /**
-     * G13 — a person asked for this message to be answered (their transcript of a voice note): a turn already
-     * recorded for it does not stop this one.
-     */
+    /** a person asked for this message to be answered (their transcript of a voice note): a turn already recorded
+     * for it does not stop this one. */
     again?: boolean;
   }): Promise<void> => {
     const businessId = { value: input.businessId };
@@ -298,9 +261,8 @@ export async function startWorker(
       // message a turn already answers, runs nothing — no model, no reply, no second draft.
       if (input.fragmentIds.length > 0 ? !(await stillWaiting(tx, input.fragmentIds))
         : !input.again && (await turnRecorded(tx, input.messageId))) return null;
-      // P5 — a practice copy's turn is the workspace's cost, on its own ledger
-      // and allowance: known before any model is paid, so a turn that fails
-      // after paying is charged there too.
+      // a practice copy's turn is the workspace's cost, on its own ledger and allowance: known before any model is
+      // paid, so a turn that fails after paying is charged there too.
       const practisedFor = await practiceOf(tx, businessId.value);
       if (practisedFor) payer = practisedFor;
       const base = tenantRepos(tx, businessId.value);
@@ -383,14 +345,11 @@ export async function startWorker(
       const req = {
         conversationId: conversationId.value,
         messageId: input.messageId,
-        // The transcript IS the message from here on — same pipeline, same
-        // gate, same price rules. Only its provenance differs. A photo becomes
-        // words the same way: his caption as his, the description as a
+        // The transcript IS the message from here on — same pipeline, same gate, same price rules. Only its
+        // provenance differs. A photo becomes words the same way: his caption as his, the description as a
         // description, never as something he said.
         text: input.text,
-        // M34.5 — a figure inside a transcript is the machine's reading of a
-        // number that moves a price. If it drove the quote, the reply waits for
-        // the owner however her autonomy is set.
+        // a figure inside a transcript is the machine's reading of a number that moves a price.
         provenance: input.provenance,
         // Q1 — the batch's own messages are the question, not its history.
         answering: input.fragmentIds,
@@ -400,8 +359,7 @@ export async function startWorker(
       const during = await turnHold(tx, businessId.value, conversationId.value, { beforeCommit: true });
       if (during) { heldAfterPaying = true; return heldTurn(during, result.usage); }
       const fx = await commitTurn(ports, req, result, started);
-      // P3 — a practice turn (0086) is checked by the golden set's own
-      // checkers, and the page shows what held. Only on a copy.
+      // a practice turn (0086) is checked by the golden set's own checkers, and the page shows what held.
       if (practisedFor) await notePracticeChecks(tx, tenant, businessId.value, conversationId.value, result, fx, new Date());
       // M51.1 — the fragments this turn answered stop being pending, in the
       // SAME transaction as the answer. A rollback leaves them pending and the
@@ -484,13 +442,10 @@ export async function startWorker(
       .catch((e: unknown) => console.warn(`[turn] a hand-off was not queued for the helpdesk: ${loggableMessage((e as Error).message)}`));
   };
 
-  /**
-   * The alert a hand-off earns, sent after its transaction commits: a deletion
-   * request's own (0076), or the ordinary one. The key enforces nothing (no
-   * window — src/queue/boss.ts): each call queues an alert. A job retried after
-   * its transaction committed can call it again, and a second alert is
-   * tolerated; nothing in the queue prevents it.
-   */
+  /** The alert a hand-off earns, sent after its transaction commits: a deletion request's own (0076), or the
+   * ordinary one. The key enforces nothing (no window — src/queue/boss.ts): each call queues an alert. A job
+   * retried after its transaction committed can call it again, and a second alert is tolerated; nothing in
+   * the queue prevents it. */
   const alertHandoff = async (
     businessId: BusinessId, conversationId: ConversationId,
     effects: Parameters<typeof alertKindFor>[0] | null,
@@ -503,12 +458,8 @@ export async function startWorker(
     } satisfies NotifyJob, { singletonKey: `${businessId}:${kind}:${conversationId}` });
   };
 
-  /**
-   * His typed lines that are still waiting, answered FIRST and in order —
-   * before a photo, a voice note, or something she cannot read. Answering the
-   * photo while three unanswered lines sit in the queue, and replying to those
-   * six seconds later, reads as confusion to the owner watching.
-   */
+  /** His typed lines that are still waiting, answered FIRST and in order — before a photo, a voice note, or
+   * something she cannot read. */
   const flushPendingText = async (
     businessId: BusinessId, conversationId: ConversationId, started: number,
   ): Promise<void> => {
@@ -648,16 +599,6 @@ export async function startWorker(
               [...waiting.map((f) => f.text), ...(job.data.text ? [job.data.text] : [])],
               { released: rehearsal.autonomyReleased ? () => rehearsal.autonomyReleased!() : autonomyReleasedFor, now: new Date() })
           : null;
-        /*
-         * THE HOLD IS A TURN (the owner, 2026-09-30). The lines still waiting
-         * in his batch are marked processed IN a turn — `processed_in`
-         * references `turns` — and the hold wrote none, so Stop pressed while
-         * his lines were being grouped failed here: the job retried, died, and
-         * he reached "Needs you" as "not answered" minutes later instead of as
-         * what happened. The record says it now: held, and why; nothing read,
-         * nothing written, no model asked — the silent path, as the plan's HF
-         * has it. Today's "handled" leaves a held turn out.
-         */
         await repos.audit.recordTurn({
           messageId: job.data.messageId, conversationId: conversationId.value,
           stateBefore: (await repos.conversations.loadState(conversationId.value)) ?? {},
@@ -680,9 +621,8 @@ export async function startWorker(
         // Rule 176 — the quiet after a polite close: held in silence too, unless the words need a person.
         const needs = hold === 'quiet' ? quietButAsks(said) : null;
         if (hold === 'quiet' && needs === null) return null;
-        // 0076 — his words, and the lines still waiting in his batch: a
-        // deletion request among them is written down now, not filed under
-        // "stopped" for the owner to notice.
+        // his words, and the lines still waiting in his batch: a deletion request among them is written down now,
+        // not filed under "stopped" for the owner to notice.
         const handed = await handToPerson(repos, conversationId.value,
           hold === 'quiet' ? needs! : { kind: HOLD_REASON[hold as Exclude<TurnHold, 'quiet' | 'not_customer'>] }, said);
         const queued = line !== null && (await enqueueOutboundRow(tx, businessId.value, conversationId.value, line, 'employee')) !== null;
@@ -711,15 +651,8 @@ export async function startWorker(
       return;
     }
 
-    /**
-     * ── G10c · A NUMBER SHE MAY NOT WRITE TO ───────────────────────────────
-     *
-     * Live in pilot mode, and this buyer is not on the owner's list. The send
-     * gate would refuse any reply, so she writes none: before hearing, seeing
-     * or a model call, the message is recorded as what it was and a person is
-     * told. The owner decided this (2026-09-10): she can reply herself, or add
-     * the number and hand the conversation back.
-     */
+    /** ── G10c · A NUMBER SHE MAY NOT WRITE TO ─────────────────────────────── Live in pilot mode, and this buyer
+     * is not on the owner's list. */
     const unlisted = await withTenantTx(db, businessId.value, async (tx) =>
       unlistedDuringPilot(await pilotFactsFor(tx, businessId.value, conversationId.value)));
     if (unlisted) {
@@ -842,21 +775,13 @@ export async function startWorker(
     }
     const named = post?.match.kind === 'matched' ? post.match : null;
 
-    /**
-     * ── G2c · SOMETHING SHE CANNOT ANSWER FROM TEXT ─────────────────────
-     *
-     * A reaction, a sticker, a document, a video, a location. Each used to
-     * reach the turn as an EMPTY STRING and get a reply: an answer to an emoji,
-     * or a confident answer to a PDF nobody opened. `inboundDisposition`
-     * decides, before any turn: ignore it, or hand it to a person with a name
-     * for what arrived. Text, photos and voice notes carry on as before.
-     */
+    /** ── G2c · SOMETHING SHE CANNOT ANSWER FROM TEXT ───────────────────── A reaction, a sticker, a document, a
+     * video, a location. */
     const disposition = inboundDisposition(job.data.messageType ?? 'text', job.data.received);
     if (disposition.kind === 'owner' && named
         && (disposition.received === 'shared_post' || disposition.received === 'story_reply')) {
-      // CH7 — what he did, named: on the timeline as what arrived (and which
-      // product of hers it was), and to the turn as a marked line, never as
-      // words of his. Text he sent first goes first.
+      // CH7 — what he did, named: on the timeline as what arrived (and which product of hers it was), and to the
+      // turn as a marked line, never as words of his.
       await flushPendingText(businessId.value, conversationId.value, started);
       await withTenantTx(db, businessId.value, (tx) => recordReceivedMessage(tx, conversationId.value, job.data.messageId,
         job.data.text || null, disposition.received, named.name));
@@ -918,15 +843,12 @@ export async function startWorker(
         // G10a — and on the timeline, as he sent it, whatever batching does next.
         await recordTypedMessage(tx, conversationId.value, job.data.messageId, job.data.text);
         const pending = await pendingFragments(tx, conversationId.value);
-        // Another wake already merged and answered these. Not an error — and
-        // NOT a reason to schedule another wake, which is how a debounce turns
-        // into a loop that never empties.
+        // Another wake already merged and answered these. Not an error — and NOT a reason to schedule another
+        // wake, which is how a debounce turns into a loop that never empties.
         if (pending.length === 0) return null;
-        // FAIR — several workers take the queue, and when two of one
-        // workspace's jobs are fetched at once the one kept is not always the
-        // older: this wake can run before the message sent right after the
-        // first has even been recorded. A message of THIS conversation still
-        // waiting in the queue, not yet a fragment, belongs in this batch.
+        // FAIR — several workers take the queue, and when two of one workspace's jobs are fetched at once the one
+        // kept is not always the older: this wake can run before the message sent right after the first has even
+        // been recorded.
         const unrecorded = (await sql<{ n: number }>`
           select count(*)::int as n from pgboss.job j
            -- 'active' too: fetched in the same poll by another worker, and
@@ -952,9 +874,7 @@ export async function startWorker(
         batch = { action: 'wait', checkAgainAt: new Date(Math.min(now.getTime() + 1_000, firstAt + decision.config.maxWindowMs)) };
       }
       if (batch.action === 'wait') {
-        // He is still typing. Come back when the quiet would have elapsed, or
-        // when the hard window closes — `decideBatch` decides which, and this
-        // only carries its answer to the queue.
+        // He is still typing.
         await boss.send(QUEUES.inbound, job.data, {
           singletonKey: conversationId.value,
           startAfter: batch.checkAgainAt,
@@ -964,8 +884,7 @@ export async function startWorker(
         return;
       }
 
-      // His whole thought, in the order he had it. The turn is attributed to
-      // the fragment that CLOSED the batch: that is the message being answered.
+      // His whole thought, in the order he had it.
       const closing = batch.fragmentIds[batch.fragmentIds.length - 1] as string;
       await runTurn({
         businessId: businessId.value, conversationId: conversationId.value,
@@ -976,14 +895,7 @@ export async function startWorker(
       return;
     }
 
-    /**
-     * A voice note or a photo is NOT merged into a text batch. Provenance is
-     * the difference between a figure she typed and a figure a machine read
-     * out of audio, and M34.5 treats those differently on purpose.
-     *
-     * It does FLUSH one, though: the text goes first, in the order he sent
-     * it, and the media turn follows (`flushPendingText`).
-     */
+    /** A voice note or a photo is NOT merged into a text batch. */
     await flushPendingText(businessId.value, conversationId.value, started);
 
     await runTurn({
@@ -1009,9 +921,8 @@ export async function startWorker(
       console.error(`[DEAD LETTER] ${name}`, JSON.stringify({ job: job.id ?? null,
         businessId: typeof ids?.businessId === 'string' ? ids.businessId : null,
         conversationId: typeof ids?.conversationId === 'string' ? ids.conversationId : null }));
-      // CC-10 — written down as its own kind of error, one per queue: the job
-      // gave up. Never its data (a buyer's words ride in an inbound job), and
-      // never an error alert that could not be delivered — that is the loop.
+      // CC-10 — written down as its own kind of error, one per queue: the job gave up. Never its data (a buyer's
+      // words ride in an inbound job), and never an error alert that could not be delivered — that is the loop.
       if (!isAppErrorAlertJob(name, [job])) {
         const bid = (job.data as { businessId?: unknown } | null)?.businessId;
         void errors.report(deadLetter(name, job.id ?? '?'), `worker:${name}`,
@@ -1058,10 +969,8 @@ if (isMain) {
     console.error('DATABASE_URL and ANTHROPIC_API_KEY are required');
     process.exit(1);
   }
-  // A development entrypoint; production runs `dist/main.js`, which validates
-  // the environment before building these. This reads the same variables
-  // without that validation, so a malformed value here fails at the first
-  // media job rather than at boot.
+  // A development entrypoint; production runs `dist/main.js`, which validates the environment before building
+  // these.
   const env = process.env;
   const provider = env['WHATSAPP_PROVIDER'];
   await startWorker({

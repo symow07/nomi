@@ -60,18 +60,12 @@ export type ProofView = {
   readonly tier: { readonly minQty: number; readonly maxQty: number | null } | null;
   /** 0081 — null: the product has no minimum, and the page says so. */
   readonly moq: number | null;
-  /**
-   * RT — the seller's kind. A shop's page states a minimum only where one is
-   * set, and no price band for a single price. Absent: bulk, as before.
-   */
+  /** RT — the seller's kind. */
   readonly sellerKind?: string | null;
   /** G5 — the lead time the QUOTE stated, never the product's. */
   readonly leadTimeDays: number | null;
-  /**
-   * G5 — her closure, when it is why the quote stated no date. The buyer is
-   * told why, in her own words for it; never the date a lead time would have
-   * promised. Optional so a view built before G5 still types.
-   */
+  /** G5 — her closure, when it is why the quote stated no date. The buyer is told why, in her own words for it;
+   * never the date a lead time would have promised. Optional so a view built before G5 still types. */
   readonly leadTimeWithheld?: { readonly label: string; readonly from: string; readonly to: string } | null;
   /** Certifications the owner explicitly authorised — never inferred. */
   readonly certifications: readonly string[];
@@ -80,20 +74,14 @@ export type ProofView = {
   readonly issuedAt: Date;
   /** The BUYER's language, from their own messages — not the owner's setting. */
   readonly locale: Locale;
-  /**
-   * A5.2 — who the page says checked these facts: the assistant of the
-   * conversation the quote was made in, else the main one. Absent (a fixture,
-   * a business with no row yet) it is the product's constant, as it always was.
-   */
+  /** who the page says checked these facts: the assistant of the conversation the quote was made in, else the main
+   * one. */
   readonly assistantName?: string | null;
 };
 
-/**
- * Issue (or re-issue) the link for a quote, in a transaction of this route's
- * own. G11 — the minting itself moved to `db/proofs.ts` so the TURN can do it
- * in the transaction that writes the quote; this is the owner's way in, and
- * both reach the same writer.
- */
+/** Issue (or re-issue) the link for a quote, in a transaction of this route's own. G11 — the minting itself
+ * moved to `db/proofs.ts` so the TURN can do it in the transaction that writes the quote; this is the
+ * owner's way in, and both reach the same writer. */
 export async function issueProofLink(
   db: Db, businessIdRaw: string, quoteId: string,
 ): Promise<{ token: string } | null> {
@@ -102,11 +90,8 @@ export async function issueProofLink(
   return withTenantTx(db, bid.value, (tx) => issueProofLinkTx(tx, bid.value, quoteId));
 }
 
-/**
- * Revoke a link. The row stays — archive-never-erase — and the resolver stops
- * returning it, so the page becomes indistinguishable from one that never
- * existed.
- */
+/** Revoke a link. The row stays — archive-never-erase — and the resolver stops returning it, so the page becomes
+ * indistinguishable from one that never existed. */
 export async function revokeProofLink(
   db: Db, businessIdRaw: string, token: string,
 ): Promise<{ revoked: boolean }> {
@@ -121,18 +106,13 @@ export async function revokeProofLink(
   });
 }
 
-/**
- * Resolve a token and build the buyer's view, or null.
- *
- * NULL IS THE ONLY FAILURE. Unknown token, revoked token, deleted quote — every
- * one returns null and the route answers 404. A 403 would confirm the quote
- * exists, which is an oracle: it tells whoever is guessing that they guessed
- * correctly and were merely unauthorised.
- */
+/** Resolve a token and build the buyer's view, or null.  NULL IS THE ONLY FAILURE. Unknown token, revoked
+ * token, deleted quote — every one returns null and the route answers 404. A 403 would confirm the quote
+ * exists, which is an oracle: it tells whoever is guessing that they guessed correctly and were merely
+ * unauthorised. */
 export async function loadProof(db: Db, token: string): Promise<ProofView | null> {
-  // Public: no session, so no tenant context yet. One SECURITY DEFINER function
-  // resolves the token to its tenant and returns no quote data — the same
-  // bootstrap the inbound webhook uses. Everything after runs under RLS.
+  // Public: no session, so no tenant context yet. One SECURITY DEFINER function resolves the token to its tenant
+  // and returns no quote data — the same bootstrap the inbound webhook uses. Everything after runs under RLS.
   const resolved = await sql<{ business_id: string; quote_id: string; conversation_id: string | null }>`
     select business_id, quote_id, conversation_id from resolve_quote_proof(${token})
   `.execute(db);
@@ -144,12 +124,6 @@ export async function loadProof(db: Db, token: string): Promise<ProofView | null
 
   return withTenantTx(db, bid.value, async (tx): Promise<ProofView | null> => {
     // NOTE the columns: no `inputs`, so the policy snapshot never loads.
-    //
-    // G5 — the lead time is the QUOTE's (`q.`), not the product's (`p.`). The
-    // product's lead time is exactly the number M44 refused to state during
-    // one of her closures; reading it here printed that refused date on the
-    // buyer's own page, attributed to her catalogue. And the money is in the
-    // quote's own currency: every price here used to be shown as dollars.
     const q = (await sql<{
       quantity: number; unit_price_usd: string; total_usd: string; currency: string; created_at: Date;
       product_id: string; name: string; name_zh: string | null; sku: string;
@@ -180,8 +154,7 @@ export async function loadProof(db: Db, token: string): Promise<ProofView | null
        order by min_qty desc limit 1
     `.execute(tx)).rows[0];
 
-    // Certifications the owner AUTHORISED. `allowed` is the whole point: the
-    // claims guard is default-deny, and this page shows only what passed it.
+    // Certifications the owner AUTHORISED.
     const certs = (await sql<{ claim_key: string }>`
       select claim_key from claims_policy
        where business_id = ${bid.value}::uuid and kind = 'certification' and allowed
@@ -249,17 +222,11 @@ export async function loadProof(db: Db, token: string): Promise<ProofView | null
   });
 }
 
-/**
- * The BUYER's language, from the language detected on their own messages —
- * not the owner's interface setting. A page the buyer forwards to their boss
- * should be in the language the buyer wrote in.
- */
+/** The BUYER's language, from the language detected on their own messages — not the owner's interface setting. */
 export async function buyerLocale(tx: Tx, conversationId: string | null): Promise<Locale> {
   if (!conversationId) return DEFAULT_LOCALE;
-  // G11 — what the turn remembered about HIM first (clients.preferred_language,
-  // written from the analyser), then the language stamped on a message. Before
-  // this, only voice notes and photos carried a detected language, so a buyer
-  // who typed in Arabic got an English page about his own quote.
+  // what the turn remembered about HIM first (clients.preferred_language, written from the analyser), then the
+  // language stamped on a message.
   const row = (await sql<{ lang: string | null }>`
     select coalesce(
              (select cl.preferred_language from conversations c
@@ -289,10 +256,7 @@ export function renderProof(v: ProofView): string {
   const sourceLabel = (s: FactSource): string =>
     t(l, `proof.source.${s}` as MessageKey, { name });
 
-  // <bdi> isolates each value from the surrounding paragraph direction. Without
-  // it an Arabic page renders "pcs 20,000" with the unit on the wrong side, and
-  // an English sentence inside it loses its full stop to the left margin. Caught
-  // by looking at the RTL screenshot, not by any test.
+  // <bdi> isolates each value from the surrounding paragraph direction.
   const fact = (label: string, value: string): string =>
     `<div class="fact">
       <div class="f-l">${esc(label)}</div>
@@ -309,10 +273,8 @@ export function renderProof(v: ProofView): string {
             max: v.tier.maxQty.toLocaleString('en-US'), unit: v.unit }))
     : null;
 
-  // Every fact in this group has the same source, so the attribution is stated
-  // ONCE for the group rather than repeated under all six rows. Repetition was
-  // honest and unreadable — six identical lines is noise, and noise is what the
-  // owner's surfaces spent this month removing.
+  // Every fact in this group has the same source, so the attribution is stated ONCE for the group rather than
+  // repeated under all six rows.
   const facts = [
     fact(t(l, 'proof.fact.quantity'), qty),
     fact(t(l, 'proof.fact.unitPrice'), show.money(l, v.unitPrice)),
@@ -418,10 +380,7 @@ const PROOF_CSS = `
   .proof-foot p { margin:0 0 var(--space-4); }
 `;
 
-/**
- * M35.1 — what the OWNER needs to see beside a quote: is there a live link, and
- * which quote would one be issued for. Read-only.
- */
+/** what the OWNER needs to see beside a quote: is there a live link, and which quote would one be issued for. */
 export type ProofLinkState = {
   readonly quoteId: string | null;
   readonly token: string | null;
@@ -438,11 +397,8 @@ export async function loadProofLinkState(tx: Tx, conversationId: string): Promis
   return { quoteId: q.id, token: link?.token ?? null };
 }
 
-/**
- * The 404 body. Says nothing: not whether the link ever existed, not whether it
- * was revoked, not which factory it belonged to. A helpful message here would
- * be the oracle the 404 exists to remove.
- */
+/** The 404 body. Says nothing: not whether the link ever existed, not whether it was revoked, not which factory it
+ * belonged to. A helpful message here would be the oracle the 404 exists to remove. */
 export function notFoundPage(locale: Locale = DEFAULT_LOCALE, kind: 'proof' | 'proforma' | 'unsubscribe' = 'proof'): string {
   // Phase 9 (V1-081–084) — in the reader's language, with the product's name
   // and the ways out every visitor may have (the policies; for an unsubscribe

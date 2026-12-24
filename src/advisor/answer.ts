@@ -49,18 +49,13 @@ export type AskContext = {
   readonly viewerId: string;
   readonly locale: Locale;
   readonly now: Date;
-  /**
-   * Block G (0255) — a staff group: only these catalogue entries may be asked (its level now, src/teamGroups/access.ts);
-   * the model is offered no other, and a pick outside them is "unknown". Absent: the whole catalogue (Ask Nomi).
-   */
+  /** Block G (0255) — a staff group: only these catalogue entries may be asked (its level now,
+   * src/teamGroups/access.ts); the model is offered no other, and a pick outside them is "unknown". */
   readonly entries?: readonly string[];
   /** Block G — no amount in any line (a group without money on). */
   readonly withoutMoney?: boolean;
-  /**
-   * Rule 189 — the page Copilot was opened over (src/advisor/here.ts); `focus`: the one record on it, once read
-   * (`hereFocus`). The model is told the kind of page only; the record fills what an entry about one customer, one
-   * product or one order leaves unnamed ("this customer", "how much is it?").
-   */
+  /** the page Copilot was opened over (src/advisor/here.ts); `focus`: the one record on it, once read
+   * (`hereFocus`). */
   readonly here?: Here | null;
   readonly focus?: Focus;
 };
@@ -76,10 +71,7 @@ export type Answered = {
   readonly params: Params;
   /** The customers its facts name, by id (every read says so: `Sheet.subjects`). */
   readonly subjects: readonly string[];
-  /**
-   * A4 — what the question used of the model: every call that answered, whatever it said. This module writes
-   * nothing (the wall); the route records it on the ledger (src/api/web/advisor.ts, `io.spent`).
-   */
+  /** what the question used of the model: every call that answered, whatever it said. */
   readonly spent: AdvisorSpent;
 };
 
@@ -120,11 +112,9 @@ export async function answerFollowUp(a: AskContext, question: string, earlier: r
   return answerPicked(at, question, asked, counted, done);
 }
 
-/**
- * H1 (jury fix) — what follows the recognition, for a pick made elsewhere (Copilot beside a conversation asks the
+/** H1 (jury fix) — what follows the recognition, for a pick made elsewhere (Copilot beside a conversation asks the
  * model once over its own three asks and this catalogue together). `counted` adds a call to the question's spend;
- * `done` closes the answer with it.
- */
+ * `done` closes the answer with it. */
 export async function answerPicked(a: AskContext, question: string, asked: Awaited<ReturnType<AdvisorModel['recognise']>>['pick'],
   counted: (u: AdvisorCallUsage) => void, done: (answer: AdvisorAnswer, entry?: string, params?: Params, subjects?: readonly string[]) => Answered): Promise<Answered> {
   const say = (key: MessageKey, p: Record<string, string> = {}): string => t(a.locale, key, p);
@@ -180,13 +170,6 @@ export async function answerPicked(a: AskContext, question: string, asked: Await
     ...(sheet.picture ? { picture: sheet.picture } : {}), ...(sheet.sources?.length ? { sources: sheet.sources } : {}) }, entry.id, params, sheet.subjects);
 }
 
-/**
- * H2 (jury fix, DESK-36) — THE QUESTIONS THE RECORDS ANSWER ALONE. The starting questions ("Who is waiting for me?",
- * "How much did we sell this month?", "Who has gone quiet?", …) are what the Inbox and Reports already show: they are
- * answered from that read, with its page, and the model is not asked — no cost, no allowance, and an answer even when
- * no model answers at all. A question typed in the very words of one of them, in any of the five languages, is the
- * same question.
- */
 export type Known = { readonly entry: string; readonly period: Params['period'] };
 export const KNOWN_QUESTIONS: Readonly<Record<string, Known>> = {
   'advisor.example.1': { entry: 'B1', period: null },

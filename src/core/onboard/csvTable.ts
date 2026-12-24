@@ -147,12 +147,7 @@ export function checkMapping(t: Table, m: Mapping, currency: string): MappingPro
   return null;
 }
 
-/**
- * The table as items. Rows sharing the group column are one item's variants;
- * an item's name is the first name in the group (a Shopify variant row has
- * none of its own). An option column's header names it, Shopify's "Option1
- * Value" by its paired "Option1 Name".
- */
+/** The table as items. */
 export function tableToItems(t: Table, m: Mapping): StoreItem[] {
   /** The column that names option column `i`, when the export pairs them. */
   const nameColumn = (i: number): number => {

@@ -825,8 +825,7 @@ const GUIDE: readonly KnowHowEntry[] = [
   },
 ];
 
-/**
- * THE VAULT, in the order it is searched: `salam` before `greeting` (an Arabic greeting has its own answer), and the
- * moments that need no fact before the guidance, in the order a reply prefers them ("hi, thanks!" is a thank-you).
- */
+/** THE VAULT, in the order it is searched: `salam` before `greeting` (an Arabic greeting has its own answer), and
+ * the moments that need no fact before the guidance, in the order a reply prefers them ("hi, thanks!" is a
+ * thank-you). */
 export const KNOW_HOW_VAULT: readonly KnowHowEntry[] = [SALAM, ...SAYABLE, ...GUIDE];

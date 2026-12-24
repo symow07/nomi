@@ -39,10 +39,8 @@ export async function liveTikTokAccount(tx: Tx, businessId: BusinessId): Promise
   return r ? ofRow(r) : null;
 }
 
-/**
- * A new connection archives the live one in the same transaction: one account per business. `account_taken` is the
- * other index speaking — another business holds that account, invisible under row security.
- */
+/** A new connection archives the live one in the same transaction: one account per business. `account_taken` is the
+ * other index speaking — another business holds that account, invisible under row security. */
 export async function connectTikTokAccount(
   tx: Tx, businessId: BusinessId,
   input: { readonly openId: string; readonly username: string; readonly ciphertext: string; readonly fingerprint: string; readonly scopes: string; readonly by: string },

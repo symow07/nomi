@@ -177,11 +177,8 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return productArea(renderProductDetail(d, locale, takeFlash(req, reply), {}, {}, personOf(s), new Date(),
       {...(productQueryFrom(req) === undefined ? {} : {returnHref:productQueryFrom(req)!})}), locale, 'all', personOf(s));
   }));
-  /**
-   * K1 — a pasted list becomes an import that is KEPT (0094): the owner lands on
-   * its review, and every visit shows it as she left it. An empty paste goes
-   * back to the add page; nothing is kept for it.
-   */
+  /** a pasted list becomes an import that is KEPT (0094): the owner lands on its review, and every visit shows it
+   * as she left it. */
   app.post('/app/products/add/review', async (req, reply) => {
     // Phase 4 — prices are the owner's (CC-07): a catalogue import sets them.
     const s = await ownerOnly(req, reply, 'price_rules', '/app/products');
@@ -198,11 +195,8 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     // Phase 9 (V1-321) — a paste with no line that could be a product says so; it reloaded and said nothing.
     return id ? reply.redirect(`/app/products/import/${id}`, 303) : flashTo(reply, '/app/products/add', 'product.add.nothingRead');
   });
-  /**
-   * Phase 6 — a form on the add page that came to nothing: the add page again,
-   * with the reason under that form and the address as typed. It was a page of
-   * its own that lost what she typed (the audit's two separate refusal pages).
-   */
+  /** a form on the add page that came to nothing: the add page again, with the reason under that form and the
+   * address as typed. */
   const addAgain = async (req: FastifyRequest, reply: FastifyReply, s: OwnerSession,
     refused: { readonly photo: string; readonly hand?: string | null } | { readonly store: StoreFormRefusal } | { readonly shopify: ShopifyFormProps }) => {
     const locale = localeOf(req);
@@ -302,19 +296,10 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     if (!out.ok) return refuse();
     return reply.redirect(`/app/products/import/${out.id}/columns`, 303);
   });
-  /**
-   * M37 + K1 — she photographs the printed list instead of typing it: up to
-   * ten photos, one per page, and one question first — printed or handwritten.
-   * Each photo is read to TEXT; the same parser makes the rows; the photos are
-   * kept beside them on the review (K3: a product added from one points at it).
-   *
-   * MULTIPART LIMITS: this route raises the file count to MAX_PHOTOS; the size
-   * of each stays the registration's 8 MB.
-   */
-  /**
-   * Phase 2d (0152) — the product's photo, which the owner can then send in a chat: kept on the product's page,
-   * owner only (the catalogue is the owner's, Phase 4). One file, read whole; what it is comes from its own bytes.
-   */
+  /** M37 + K1 — she photographs the printed list instead of typing it: up to ten photos, one per page, and one
+   * question first — printed or handwritten. */
+  /** Phase 2d (0152) — the product's photo, which the owner can then send in a chat: kept on the product's page,
+   * owner only (the catalogue is the owner's, Phase 4). One file, read whole; what it is comes from its own bytes. */
   app.post('/app/products/:id/photo', async (req, reply) => {
     const id = (req.params as { id: string }).id;
     let back = productBack(id, productFrom(req));
@@ -436,11 +421,8 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       bodyHtml: productArea(renderColumns(locale, m.imp.id, table, m.imp.currency, out.problem, mappingFrom(b, table)), locale, 'add', personOf(s)),
     }));
   });
-  /**
-   * EXT — the lines that were not products, read again by the model extractor
-   * at the owner's asking. What she had ticked or changed is saved first, so
-   * the closer reading never costs her the review she was in.
-   */
+  /** EXT — the lines that were not products, read again by the model extractor at the owner's asking. What she had
+   * ticked or changed is saved first, so the closer reading never costs her the review she was in. */
   app.post('/app/products/import/:importId/extract', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', '/app/products');
     if (!s) return reply;
@@ -585,9 +567,6 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     facts.evict(s.businessId);   // D — a first price is a setup step done
     // The warmth run, phase 9 (V1-305) — the larger orders' prices, one box each ("tier:2000").
-    // F26 (Block 4) — the page edits a product in groups, each its own form: a group's form changes only
-    // the fields it drew (`group=details|pricing`), and every field it did not draw stays as it is — an
-    // absent box is "not on this form", not "off". A post with no group (an older page) is read as before.
     const group = productEditGroup(b['group']);
     const drew = (f: ProductEditField): boolean => group === null || (PRODUCT_EDIT_GROUPS[group] as readonly ProductEditField[]).includes(f);
     const tiers = !drew('tiers') ? {} : Object.fromEntries(Object.entries(b).filter(([k]) => /^tier:\d+$/.test(k)).map(([k, v]) => [k.slice('tier:'.length), String(v ?? '')]));
@@ -629,9 +608,8 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       r.changed.length ? 'product.edit.flash.saved' : 'product.edit.flash.unchanged');
   });
 
-  // ── HS (0096) How you sell: one question a page, every line ticked ────────
-  // Money and going live are the owner's (rule 11): every route is `price_rules`.
-  // Phase 9 — the tab says "How you sell", like its heading and its questions' pages.
+  // ── HS (0096) How you sell: one question a page, every line ticked ──────── Money and going live are the
+  // owner's (rule 11): every route is `price_rules`.
   app.get('/app/assistant/selling', async (req, reply) => {
     const s = sessionOf(req);if(!s)return reply.redirect('/login');
     const locale = localeOf(req);
@@ -642,11 +620,7 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       title: t(locale, 'hs.title'), active: 'factory', bodyHtml: await sellingBody(s, locale, takeFlash(req, reply)),
     }));
   });
-  /**
-   * Rule 104 — the one Save of the terms and the sample policy (the owner's: price rules). Both answers are validated
-   * first, as their own saves validate them; then each that says something new is stated with its own save
-   * (`saveTerms`, `saveSamplePolicy`: both INSERT). A refusal returns the page with everything typed kept.
-   */
+  /** the one Save of the terms and the sample policy (the owner's: price rules). */
   app.post(SELLING_PAGE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', SELLING_PAGE);
     if (!s) return reply;
@@ -730,10 +704,8 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, r.next ? `${HS_BASE}/${r.next}` : HS_BASE, 'hs.flash.skipped');
   });
 
-  // ── M29 Price limits: the three questions, reached from My factory ────────
-  // G9a — OWNER ONLY as a page: her floor is what a buyer must never learn,
-  // and a sales assistant has no need to know it to negotiate inside it.
-  // Jury fix D13 (E2) — the one Prices page, in the Assistant area; the old address is a permanent move.
+  // ── M29 Price limits: the three questions, reached from My factory ──────── G9a — OWNER ONLY as a page: her
+  // floor is what a buyer must never learn, and a sales assistant has no need to know it to negotiate inside it.
   const pricesPage = (req: FastifyRequest, locale: Locale, bodyHtml: string) =>
     page(req, { title: t(locale, 'prices.d13.title'), active: 'assistant', bodyHtml });
   app.get(PRICES_PATH, async (req, reply) => {
@@ -850,11 +822,7 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       : reply.redirect(priceLimitsBack(req, true));
   });
 
-  /**
-   * The review form before K1 posted its lines here to be added at once. An
-   * open tab that still posts it lands on a kept review of those lines —
-   * nothing is added without the review's own ticks.
-   */
+  /** The review form before K1 posted its lines here to be added at once. */
   app.post('/app/products/add/confirm', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', '/app/products');
     if (!s) return reply;

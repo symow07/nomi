@@ -45,28 +45,18 @@ export type MediaPorts = {
   readonly transcriber?: Transcriber | undefined;
   readonly audio?: AudioFetcher | undefined;
   readonly image?: MediaFetcher | undefined;
-  /**
-   * CH7 — the caption of the shop's own post, reel or story a message is
-   * about, read with the workspace's own Page token. Never throws; null when
-   * there is none to read. Absent: no post is read, exactly as before CH7.
-   */
+  /** CH7 — the caption of the shop's own post, reel or story a message is about, read with the workspace's own Page
+   * token. Never throws; null when there is none to read. Absent: no post is read, exactly as before CH7. */
   readonly postCaption?: PostCaptionReader | undefined;
-  /**
-   * WA (0120) — a business that connected its OWN WhatsApp number: its photos
-   * and voice notes are fetched with its own token. Null when it has none (or
-   * the token needs attention): the installation's fetchers serve, as before.
-   */
+  /** WA (0120) — a business that connected its OWN WhatsApp number: its photos and voice notes are fetched
+   * with its own token. Null when it has none (or the token needs attention): the installation's fetchers
+   * serve, as before. */
   readonly ownMedia?: OwnMediaReader | undefined;
-  /**
-   * Rule 167 — Telegram's, Instagram's and Messenger's photos and voice notes, by the handle their webhook carried
-   * (`tg:…`, `mcdn:…`; `channels/channelMedia.ts`). Read before a business's own WhatsApp fetchers and the
-   * installation's, which know nothing of these handles.
-   */
+  /** Telegram's, Instagram's and Messenger's photos and voice notes, by the handle their webhook carried (`tg:…`,
+   * `mcdn:…`; `channels/channelMedia.ts`). */
   readonly channel?: { readonly audio: AudioFetcher; readonly image: MediaFetcher } | undefined;
-  /**
-   * 5.5 — the Shopify order lookup for one workspace's turns (src/pipeline/orderLookup.ts). It asks Shopify nothing
-   * unless that workspace connected a store and switched answering on. Absent: no order is ever looked up.
-   */
+  /** 5.5 — the Shopify order lookup for one workspace's turns (src/pipeline/orderLookup.ts). It asks Shopify
+   * nothing unless that workspace connected a store and switched answering on. Absent: no order is ever looked up. */
   readonly orderLookups?: ((input: {
     readonly db: import('../db/client.js').Db;
     readonly businessId: import('../core/types/ids.js').BusinessId;

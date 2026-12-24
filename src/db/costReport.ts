@@ -2,11 +2,8 @@ import { sql } from 'kysely';
 import type { Db } from './client.js';
 import { buildCostReport, type CostReport } from '../core/owner/costReport.js';
 
-/**
- * Jury fix B11 (0262) — the operator's cost report for one UTC month, every workspace: two definer reads
- * (`cost_calls_month`, `cost_workspaces_month`), counts only. The page that calls this is the installation's own
- * workspace's owner's alone (src/api/web/app.ts, as the technical details).
- */
+/** Jury fix B11 (0262) — the operator's cost report for one UTC month, every workspace: two definer reads
+ * (`cost_calls_month`, `cost_workspaces_month`), counts only. */
 export async function loadCostReport(db: Db, monthStart: string): Promise<CostReport> {
   const calls = (await sql<{ business_id: string; kind: string; model: string; calls: string; input_tokens: string;
     cached_input_tokens: string; output_tokens: string }>`

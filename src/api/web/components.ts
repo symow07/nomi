@@ -12,18 +12,7 @@ import { usd } from '../../core/types/money.js';
 import { lineChart, viewingMark, sidePanel, fullOnPhone, searchWithResults, rowStatus, plainRows } from './patterns.js';
 import { pageHead, setRow, setSection, setNotice, saveForm, saveActs, rowAction, rowSwitch, dangerZone, searchList, listRow, pickList, pickField } from './settingsPage.js';
 
-/**
- * V1 step two — every component the shell defines, in every state it can be
- * in, on one page. For looking at: by eye on a phone, and by the screenshot
- * tool at three widths in three languages, before and after each V1 step.
- *
- * It carries no stylesheet of its own. Everything here is a class the shell
- * already draws, so if this page looks wrong the shell is wrong, and the fix
- * lands everywhere at once. Hover and focus are shown through the shell's
- * `.is-hover` / `.is-focus` twins of the pseudo-classes; disabled is the
- * attribute. tests/parity/v1-one-stylesheet.test.ts holds that every family
- * is on this page and that no stylesheet is.
- */
+/** V1 step two — every component the shell defines, in every state it can be in, on one page. */
 export function renderComponents(locale: Locale): string {
   const s = (k: string): string => esc(t(locale, `components.${k}` as MessageKey));
   const section = (key: string, inner: string): string => `<div class="block"><h2>${s(key)}</h2>${inner}</div>`;
@@ -67,7 +56,6 @@ export function renderComponents(locale: Locale): string {
     </form>`;
 
   // The notice is drawn in ONE place (flash.ts); a page never paints its own.
-  // Phase 9 of the warmth run (V1-487) — the product's own words, not one placeholder in every role.
   const notices = flashBanner({ text: t(locale, 'closures.flash.removed'), bad: false })
     + flashBanner({ text: t(locale, 'business.kind.bad.country'), bad: true });
   const empty = `<div class="empty">${esc(t(locale, 'data.buyers.none'))}</div><div class="ok-line">${shape('ok')} ${esc(t(locale, 'alerts.flash.tested'))}</div>`;

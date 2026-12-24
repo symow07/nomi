@@ -69,11 +69,8 @@ type Row = {
 const COLUMNS = sql.raw(`fingerprint, "where", name, message, frame, route, count::text as count,
   first_seen, last_seen, last_alerted_at, alert_held_at`);
 
-/**
- * A recording waits a few seconds at most for any lock — a row's or the alert
- * lock: an error the recorder could not write is logged, which is better than
- * a request or a job held up behind it.
- */
+/** A recording waits a few seconds at most for any lock — a row's or the alert lock: an error the recorder could
+ * not write is logged, which is better than a request or a job held up behind it. */
 async function boundLockWaits(tx: Tx): Promise<void> {
   await sql`set local lock_timeout = '5s'`.execute(tx);
 }
@@ -83,11 +80,8 @@ async function lockAlerts(tx: Tx): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended('nomi.app_errors', 0))`.execute(tx);
 }
 
-/**
- * Record one occurrence. Returns the alert when one was owed and queued (by
- * `onAlert`, in this transaction), else null — already alerted, held, or no
- * sink to queue it on.
- */
+/** Record one occurrence. Returns the alert when one was owed and queued (by `onAlert`, in this transaction),
+ * else null — already alerted, held, or no sink to queue it on. */
 export async function recordAppError(
   db: Db, e: AppErrorEntry, now: Date, onAlert: OnAppErrorAlert | null = null,
 ): Promise<AppErrorAlert | null> {
@@ -114,10 +108,8 @@ export async function recordAppError(
   });
 }
 
-/**
- * The five-minute sweep: when the hour has room again, the OLDEST held error
- * gets the alert it was owed, counting the other held ones in its last line.
- */
+/** The five-minute sweep: when the hour has room again, the OLDEST held error gets the alert it was owed, counting
+ * the other held ones in its last line. */
 export async function releaseHeldAppErrorAlert(
   db: Db, now: Date, onAlert: OnAppErrorAlert,
 ): Promise<AppErrorAlert | null> {

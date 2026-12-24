@@ -26,18 +26,7 @@ import * as show from './values.js';
 import { icon } from './icons.js';
 import { readOrderLines, isPaymentState, PAYMENT_STATES, type OrderLine, type PaymentState } from '../../db/orderLines.js';
 
-/**
- * M46 — one order, everything she knows about it, and the one thing she can do.
- *
- * The trail stopped at confirmation: `confirmable.ts` produced an order and
- * `invoice.ts` could render a proforma for it, and neither was reachable from
- * any screen. Three weeks later "where is my order?" had no answer, and for a
- * Yiwu supplier that is the half that produces repeat business.
- *
- * This page is the answer, and it is deliberately small: what she recorded,
- * when, the reference she pasted, the proforma she can copy — and a form that
- * records the next thing. No courier, no carrier lookup, no estimated arrival.
- */
+/** one order, everything she knows about it, and the one thing she can do. */
 
 export type OrderView = {
   readonly orderId: string;
@@ -64,12 +53,7 @@ export type OrderView = {
   /** Audit B14 — the seller's kind of business: a shop is never told what its proforma lacks (`tradesForExport`). */
   readonly sellerKind?: string | null;
   readonly confirmedAt: Date | null;
-  /**
-   * M45/G15 — the sample he already paid for, coming off THIS order because
-   * she said it would. Null when nothing is owed; `mismatch` when the sample
-   * was priced in one currency and the order in another, which is hers to
-   * settle rather than ours to convert.
-   */
+  /** M45/G15 — the sample he already paid for, coming off THIS order because she said it would. */
   readonly sampleCredit?: { readonly kind: 'credit'; readonly amount: Money }
     | { readonly kind: 'mismatch'; readonly amount: Money } | null;
   /** Newest first. Append-only: this is what she said, not what was computed. */
@@ -109,18 +93,7 @@ export async function loadOrder(db: Db, businessIdRaw: string, orderId: string):
        limit 1`.execute(tx)).rows[0];
     if (!o) return null;
 
-    /**
-     * M45/G15 — is a sample credit owed on this order?
-     *
-     * Derived, with no new storage, from three rows that already exist:
-     *   · his FIRST order — counted by `orders.client_id`, the same key M46
-     *     looks orders up by, so a second order gets no second credit;
-     *   · that he ASKED for a sample — `sample_requests` reaches the client
-     *     through its conversation;
-     *   · the policy IN FORCE WHEN HE ASKED — `sample_policy` is insert-only
-     *     with the newest row in force, so the promise he was given is the one
-     *     that was current that day, not whatever she has said since.
-     */
+    /** M45/G15 — is a sample credit owed on this order? */
     const credit = (await sql<{ amount: string; currency: string; credited: boolean }>`
       -- The order's own timestamp stays IN the database. Sending it back as a
       -- parameter loses it: pg stores microseconds and a JavaScript Date holds
@@ -171,9 +144,8 @@ export async function loadOrder(db: Db, businessIdRaw: string, orderId: string):
       currency: o.currency,
       email: o.client_email, paymentTerms: o.payment_terms, incoterm: o.incoterm,
       sellerName: o.seller, sellerKind: o.seller_kind, confirmedAt: o.confirmed_at,
-      // Currencies that do not match are NOT converted here: her rate (M43b)
-      // is a decision she states, and applying one silently to a document a
-      // buyer pays against is the arithmetic this product refuses to invent.
+      // Currencies that do not match are NOT converted here: her rate (M43b) is a decision she states, and
+      // applying one silently to a document a buyer pays against is the arithmetic this product refuses to invent.
       sampleCredit: creditMoney === null ? null
         : creditMoney.currency === o.currency
           ? { kind: 'credit' as const, amount: creditMoney }
@@ -207,9 +179,8 @@ export async function recordOrderUpdate(
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { code: 'failed' };
   const state = input.state;
-  // The narrowing survives into the closure: `writeOrderState` takes an
-  // OrderState, never a string, so a state that is not one of the four cannot
-  // reach the insert even if this check were moved.
+  // The narrowing survives into the closure: `writeOrderState` takes an OrderState, never a string, so a state
+  // that is not one of the four cannot reach the insert even if this check were moved.
   if (!isOrderState(state)) return { code: 'unknown_state' };
   const note = (input.note ?? '').trim() || null;
   const tracking = (input.trackingReference ?? '').trim() || null;
@@ -228,18 +199,6 @@ export async function recordOrderUpdate(
   });
 }
 
-/**
- * M46 — the proforma, from the row. Its numbers are the order's own; this does
- * no arithmetic, which is why it can be shown verbatim — and, since phase 9
- * (V1-188), downloaded as the same text (`/app/orders/:id/proforma.txt`).
- *
- * G6 — and its TERMS are hers, or there is no proforma. Every order used to
- * carry "30% deposit, 70% before shipment" and every proforma said FOB;
- * neither came from her. Null without her terms, or without a price.
- *
- * CC-31 — the proforma goes to the buyer: it names her own article number,
- * and leaves off one the import made up ("Canvas bag (NEW-mfp2k3x4-0)").
- */
 export function proformaText(v: OrderView): string | null {
   const total = v.totalAmount === null ? null : moneyFromRow(v.totalAmount, v.currency);
   const unitPrice = v.unitPriceAmount === null ? null : moneyFromRow(v.unitPriceAmount, v.currency);
@@ -261,8 +220,7 @@ export function proformaText(v: OrderView): string | null {
     paymentTermsZh: v.paymentTerms,
     paymentTermsEn: v.paymentTerms,
     conversationRef: v.conversationId,
-    // M45/G15 — the deduction she promised, on the document she promised
-    // it on. Only when the two currencies agree; see the note on the page.
+    // M45/G15 — the deduction she promised, on the document she promised it on.
     sampleCredit: v.sampleCredit?.kind === 'credit' ? v.sampleCredit.amount : null,
     now: v.confirmedAt ?? v.history[v.history.length - 1]?.at ?? new Date(0),
   }), piNumber: v.reference });
@@ -289,17 +247,15 @@ export function renderOrder(v: OrderView, locale: Locale, flash: Flash | null,
   const total = v.totalAmount === null ? null : moneyFromRow(v.totalAmount, v.currency);
   const unitPrice = v.unitPriceAmount === null ? null : moneyFromRow(v.unitPriceAmount, v.currency);
   const stateName = (s: ReportedOrderState) => t(locale, `order.state.${s}` as MessageKey);
-  // Phase 9 (V1-189) — the confirmation is where an order's story starts. With
-  // nothing recorded since, the page said "Nothing recorded yet" under a menu
-  // reading "Confirmed" and a summary saying when it was confirmed.
+  // Phase 9 (V1-189) — the confirmation is where an order's story starts. With nothing recorded since, the page
+  // said "Nothing recorded yet" under a menu reading "Confirmed" and a summary saying when it was confirmed.
   const confirmedInHistory = v.history.some((u) => u.state === 'confirmed');
   const confirmation = v.confirmedAt && !confirmedInHistory ? { state: 'confirmed' as const, at: v.confirmedAt } : null;
   const latest: { readonly state: ReportedOrderState; readonly at: Date | null } | null = v.history[0]
     ?? (v.recordedState ? { state: v.recordedState, at: v.recordedState === 'confirmed' ? v.confirmedAt : null } : confirmation);
 
-  // Phase 9 of the warmth run (w4-customers-11) — the confirmation is said
-  // once by the line at the top (with its year) and kept in the history; a
-  // third "Confirmed on" row is drawn only once something has happened since.
+  // Phase 9 of the warmth run (w4-customers-11) — the confirmation is said once by the line at the top (with its
+  // year) and kept in the history; a third "Confirmed on" row is drawn only once something has happened since.
   const confirmedNow = latest !== null && latest.state === 'confirmed';
   const facts = [
     // Phase 9 of the warmth run (V1-184) — the reference is a fact of the order, not its name: the heading names the customer.

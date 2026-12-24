@@ -48,11 +48,7 @@ export function withEmailAsk(handoff: string, l: FixedLanguage, o: { readonly ch
   return o.channel === 'web_chat' && !o.hasEmail && o.canMail ? `${handoff} ${EMAIL_ASK[l]}` : handoff;
 }
 
-/**
- * Rule 179 — the e-mail that carries replies a website-chat customer did not see before leaving. Sent from the shop's
- * own mailbox (the owner, 2026-12-14), in the customer's language, in the shop's name: the replies as they were
- * written, then the way back to the same conversation. Nothing says who made the chat.
- */
+/** the e-mail that carries replies a website-chat customer did not see before leaving. */
 const MAIL_WORDS: Readonly<Record<FixedLanguage, { readonly subject: (shop: string) => string; readonly lead: (shop: string) => string; readonly back: string }>> = {
   en: { subject: (s) => `${s} replied to your message`, lead: (s) => `${s} replied after you left the chat:`, back: 'Continue the conversation:' },
   zh: { subject: (s) => `${s} 回复了您的消息`, lead: (s) => `您离开聊天后，${s} 回复了：`, back: '继续对话：' },

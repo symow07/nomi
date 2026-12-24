@@ -6,12 +6,6 @@ import * as show from './values.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 
-/**
- * Rule 81 (the owner, 2026-12-16: "Replace everything else with these 8") — GETTING STARTED WITH NOMI. Eight short
- * lessons recorded on the real pages of a demo shop (`tools/record-help.mjs`, `tools/help-lessons.mjs`), played on the
- * Help home and nowhere else. They are the only recordings: no page draws any other video. The lessons are spoken in
- * English for now; a page in another language says so beside each one, and the written guides stay under them.
- */
 export const LESSON_IDS = ['welcome', 'profile', 'products', 'channels', 'first-reply', 'teach', 'books', 'team'] as const;
 export type LessonId = typeof LESSON_IDS[number];
 export const lessonTitle = (id: LessonId): MessageKey => `lesson.${id}`;

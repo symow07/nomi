@@ -30,11 +30,8 @@ export type ContactRow = {
   readonly archivedAt: Date | null;
   readonly consent: Consent | null;
   readonly suppression: Suppression | null;
-  /**
-   * The warmth run (w4-settings-b-outreach-14) — the customer this address
-   * belongs to, when one wrote from it: their face opens their card. Null for
-   * someone who has never written (a card from a fair, a search result).
-   */
+  /** The warmth run (w4-settings-b-outreach-14) — the customer this address belongs to, when one wrote from it:
+   * their face opens their card. Null for someone who has never written (a card from a fair, a search result). */
   readonly clientId?: string | null;
 };
 
@@ -102,13 +99,7 @@ const readState = (r: StateRow): Pick<ContactRow, 'consent' | 'suppression'> => 
     : null,
 });
 
-/**
- * The two rows `mayContact` needs, for one identity.
- *
- * Stored consent and derived consent are coalesced with the STORED one first:
- * an attestation she signed names a person, and a derivation names nobody. When
- * both exist they agree about the answer anyway.
- */
+/** The two rows `mayContact` needs, for one identity. */
 export async function contactability(
   tx: Tx, businessId: BusinessId, channel: ContactChannel, identity: string,
 ): Promise<{ consent: Consent | null; suppression: Suppression | null }> {
@@ -138,8 +129,7 @@ export async function contactability(
       ) s on true`.execute(tx)).rows[0];
 
   if (!row) return { consent: null, suppression: null };
-  // A derived hit with no stored row is `inbound_message` — his message is the
-  // evidence, and nobody recorded it.
+  // A derived hit with no stored row is `inbound_message` — his message is the evidence, and nobody recorded it.
   const state = readState(row);
   if (!state.consent && row.consent_at) {
     return {
@@ -254,13 +244,9 @@ export async function recordConsent(tx: Tx, businessId: BusinessId, input: {
             ${input.note}, ${input.recordedBy})`.execute(tx);
 }
 
-/**
- * NEVER AGAIN.
- *
- * `do nothing` on conflict rather than an update: the FIRST time an identity was
- * suppressed is the fact worth keeping, and a later bounce must not quietly
- * restate an earlier complaint. The app role could not update it anyway.
- */
+/** NEVER AGAIN. `do nothing` on conflict rather than an update: the FIRST time an identity was suppressed is the
+ * fact worth keeping, and a later bounce must not quietly restate an earlier complaint. The app role could not
+ * update it anyway. */
 export async function suppress(tx: Tx, businessId: BusinessId, input: {
   readonly channel: ContactChannel; readonly identity: string;
   readonly reason: SuppressionReason; readonly detail: string | null;

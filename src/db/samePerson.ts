@@ -1,17 +1,8 @@
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 
-/**
- * D3 (the data-protection audit, 2026-10-12; 0139) — THE SAME PERSON.
- *
- * A person who writes on two channels can be two customer rows: a WhatsApp
- * number and an e-mail address, say. The database's one definition
- * (`same_person_clients`) reaches every row of the business that shares a
- * normalised phone number, e-mail address or channel account with this one,
- * and onward. A customer's erasure takes them all; the buyer page names them
- * before the owner deletes. Read through `customer_same_person`, which takes
- * the workspace from the transaction.
- */
+/** Use customer_same_person in the workspace transaction to preview every row affected by erasure. Shared
+ * normalized phone, email and channel identities can connect rows transitively. */
 export type SamePersonRecord = { readonly clientId: string; readonly name: string | null; readonly channel: string | null };
 
 export async function samePersonOf(tx: Tx, clientId: string): Promise<readonly SamePersonRecord[]> {

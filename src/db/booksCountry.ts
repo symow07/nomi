@@ -114,10 +114,7 @@ export async function saveCountryIdentifier(tx: Tx, businessId: string, field: '
     values (${businessId}::uuid, null, 'update_profile', ${actor}, ${JSON.stringify({ fields: [field] })}::jsonb)`.execute(tx);
 }
 
-/**
- * Jury fix I1 (0266) — when tax is due, the owner's choice; audited by name. Saving the country's default clears the
- * choice (null), so the page always reads "the default" until the owner picks the other.
- */
+/** Jury fix I1 (0266) — when tax is due, the owner's choice; audited by name. */
 export async function saveTaxBasis(tx: Tx, businessId: string, basis: TaxBasis, actor: string): Promise<void> {
   const country = (await sql<{ c: string | null }>`select country as c from businesses where id = ${businessId}::uuid`.execute(tx)).rows[0]?.c ?? null;
   const stored = basis === defaultTaxBasis(country) ? null : basis;
@@ -141,10 +138,8 @@ export async function addStateTax(tx: Tx, businessId: string, state: string, rat
   return Number(r.numAffectedRows ?? 0) > 0 ? 'added' : 'exists';
 }
 
-/**
- * Jury fix I1 (BOOKS-3) — a local rate (county, city, district): one more code on the sales-tax account, named by the
- * owner, `LT_<state><n>`. Its label carries the place, as the owner wrote it.
- */
+/** Jury fix I1 (BOOKS-3) — a local rate (county, city, district): one more code on the sales-tax account, named by
+ * the owner, `LT_<state><n>`. Its label carries the place, as the owner wrote it. */
 export async function addLocalTax(tx: Tx, businessId: string, state: string, place: string, rate: string, day: string): Promise<'added' | 'no_account' | 'full'> {
   const acc = await salesTaxAccountId(tx, businessId);
   if (!acc) return 'no_account';
@@ -231,10 +226,7 @@ export async function moneyAccountChoices(tx: Tx, businessId: string):
   return rows.map((a) => ({ id: a.id, code: a.code, name: a.name, marked: a.holds_money, byRule: holdsMoney(a.code, a.name) }));
 }
 
-/**
- * The owner's ticks: the ticked accounts hold money, the rest of the choices do not. Only the accounts the rule does not
- * already recognise are moved (those are drawn ticked and fixed, and keep the marker the chart gave them).
- */
+/** The owner's ticks: the ticked accounts hold money, the rest of the choices do not. */
 export async function setMoneyAccounts(tx: Tx, businessId: string, ticked: readonly string[]): Promise<void> {
   const choices = (await moneyAccountChoices(tx, businessId)).filter((a) => !a.byRule).map((a) => a.id);
   const yes = choices.filter((id) => ticked.includes(id));

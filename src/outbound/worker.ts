@@ -32,27 +32,20 @@ export type OutboundWorkRow = OutboundRow & {
   readonly to: string;
   /** Text, or the caption when `kind` is 'image'. */
   readonly body: string;
-  /**
-   * C4.a — 'outreach' is the third kind of authorship: a message that STARTS a
-   * conversation, as against her employee answering a buyer ('employee') and
-   * the owner typing herself ('owner'). Only this one faces the outreach gate,
-   * and only this one counts against her daily outreach cap.
-   */
+  /** C4.a — 'outreach' is the third kind of authorship: a message that STARTS a conversation, as against her
+   * employee answering a buyer ('employee') and the owner typing herself ('owner'). */
   readonly origin: 'employee' | 'owner' | 'outreach';
-  /** C4.a — which transport carries this row. Defaulted for every row written
-   *  before e-mail existed, so the WhatsApp path reads exactly as it did. */
+  /** C4.a — which transport carries this row. */
   readonly channel?: string;
-  /** C4.a — what her buyer sees before he opens it. Null on WhatsApp, where
-   *  the concept does not exist; required for a mail, which is why a row
-   *  without one is refused rather than sent with something invented. */
+  /** C4.a — what her buyer sees before he opens it. Null on WhatsApp, where the concept does not exist; required
+   * for a mail, which is why a row without one is refused rather than sent with something invented. */
   readonly subject?: string | null;
   /** C4.b — a schedule released this row, not a person (see `GateInput.automated`). */
   readonly automated?: boolean;
   readonly sendingSince: Date | null;
   /** M26 — 'text' (default), 'quote_card', or 'image'; 0226 — 'document' (a file Nomi serves, `mediaUrl` where); 0247 — 'audio' (a voice message, the same). */
   readonly kind?: string;
-  /** M26 — where the picture is, for kind='image'. One of the owner's own
-   *  product_images.url rows. Null for every text row. */
+  /** where the picture is, for kind='image'. */
   readonly mediaUrl?: string | null;
   /** 0080 — the question this message asks the customer, if any. */
   readonly asks?: PendingQuestion | null;
@@ -80,17 +73,12 @@ export type ConversationSendContext = {
   readonly dailyCeilingReached?: boolean;
   /** M20.1 — the owner turned messaging on. Absent = not activated. */
   readonly activated?: boolean;
-  /**
-   * M34.6 — an ops `global_silence` flag is live (ops_flags, migration 0014).
-   * REQUIRED, like the gate field it feeds: the whole defect this closes was a
-   * kill switch nothing resolved, so no store gets to leave it unanswered.
-   */
+  /** M34.6 — an ops `global_silence` flag is live (ops_flags, migration 0014). REQUIRED, like the gate field it
+   * feeds: the whole defect this closes was a kill switch nothing resolved, so no store gets to leave it
+   * unanswered. */
   readonly silenced: boolean;
-  /**
-   * 2026-09-27 — the owner stopped the assistant on every channel (0070).
-   * REQUIRED for the same reason as `silenced`: a stop switch nothing resolved
-   * is the defect, so no store gets to leave it unanswered.
-   */
+  /** 2026-09-27 — the owner stopped the assistant on every channel (0070). REQUIRED for the same reason as
+   * `silenced`: a stop switch nothing resolved is the defect, so no store gets to leave it unanswered. */
   readonly stopped: boolean;
   /** D4 (2026-10-12) — the subscription lapsed: the workspace is frozen, and nothing is sent. REQUIRED, like the stops. */
   readonly frozen: boolean;
@@ -104,49 +92,27 @@ export type ConversationSendContext = {
    * does not get to skip it.
    */
   readonly outreach?: OutreachInput;
-  /**
-   * C4.a — the BUYER's language, for the one thing in a mail he reads that is
-   * not her words: the unsubscribe page behind the RFC 8058 headers. Absent
-   * means unknown, and the caller names its own fallback rather than having one
-   * assumed for him here.
-   */
+  /** C4.a — the BUYER's language, for the one thing in a mail he reads that is not her words: the unsubscribe page
+   * behind the RFC 8058 headers. */
   readonly buyerLocale?: Locale;
-  /**
-   * C4.c — the Message-ID of his latest e-mail in this conversation, so a mail
-   * sent into it (her answer to his reply) threads under his in his inbox
-   * instead of arriving as a stranger's new message. Absent where he has not
-   * written, which is every first mail.
-   */
+  /** C4.c — the Message-ID of his latest e-mail in this conversation, so a mail sent into it (her answer to his
+   * reply) threads under his in his inbox instead of arriving as a stranger's new message. */
   readonly inReplyTo?: string;
-  /**
-   * WA-S — the business's APPROVED reopening template, chosen for this
-   * customer. Present only on a WhatsApp conversation of a business whose own
-   * number is live and has one approved; absent, a closed window stays closed.
-   */
+  /** WA-S — the business's APPROVED reopening template, chosen for this customer. */
   readonly reopen?: { readonly name: string; readonly language: string; readonly params: readonly string[]; readonly text: string };
-  /**
-   * 0133 — who sends a first e-mail or follow-up, for its footer: the business's name,
-   * its postal address (null until the profile has one), and the language it writes in. Present only when such a
-   * mail is in this conversation's queue; a reply costs no extra query.
-   */
+  /** who sends a first e-mail or follow-up, for its footer: the business's name, its postal address (null until the
+   * profile has one), and the language it writes in. */
   readonly sender?: { readonly businessName: string; readonly postalAddress: string | null; readonly locale: Locale };
-  /**
-   * 0135 — this buyer asked, on this channel, to stop being messaged: when
-   * they last said it. The gate compares it with `lastInboundAt`. Absent or
-   * null: they have not.
-   */
+  /** this buyer asked, on this channel, to stop being messaged: when they last said it. */
   readonly optOut?: { readonly lastAskedAt: Date } | null;
-  /**
-   * 0153 — the language on record for this buyer (`clients.preferred_language`), read as the send gate needs it:
-   * signed off by a native reader, or not. Absent: none on record.
-   */
+  /** the language on record for this buyer (`clients.preferred_language`), read as the send gate needs it: signed
+   * off by a native reader, or not. */
   readonly buyerLanguage?: 'reviewed' | 'unreviewed';
   /** 0215 — a TikTok conversation's own counts (tiktokLimits.ts); absent on any other channel. */
   readonly tiktok?: TikTokHistory;
 };
 
-/** The store port — DB-backed in production, in-memory in tests. Every
- * status change goes through transition() so the audit trail is structural. */
+/** The store port — DB-backed in production, in-memory in tests. */
 export type OutboundStore = {
   load(conversationId: string): Promise<{
     rows: readonly OutboundWorkRow[];
@@ -158,28 +124,15 @@ export type OutboundStore = {
   claimCommentPrivateReply?(id: string, now: Date): Promise<string | null>;
   scheduleRetry(id: string, delayMs: number, error: string): Promise<void>;
   deadLetter(id: string, error: string): Promise<void>;
-  /** M22 — record a refused send so the owner can see it, with the reason it
-   *  was actually refused for. Optional so in-memory test stores need not
-   *  implement it. */
+  /** record a refused send so the owner can see it, with the reason it was actually refused for. */
   recordRefusal?(outboundId: string, to: string, reason: RefusalReason): Promise<void>;
-  /**
-   * 0079 — the provider accepted a message carrying the disclosure: this
-   * conversation's buyer has been told what is answering him. Written once
-   * (the first time stays). Optional so in-memory test stores need not
-   * implement it; the database store does (tests/integration/disclosure-delivered).
-   */
+  /** the provider accepted a message carrying the disclosure: this conversation's buyer has been told what is
+   * answering him. */
   markDisclosureDelivered?(conversationId: string, at: Date): Promise<void>;
-  /**
-   * 0080 — a message left: the conversation's pending question becomes the
-   * one it asks, or none. Optional so in-memory test stores need not implement
-   * it; the database store does (db/pendingQuestion.ts).
-   */
+  /** a message left: the conversation's pending question becomes the one it asks, or none. */
   markQuestionAsked?(conversationId: string, asks: PendingQuestion | null): Promise<void>;
-  /**
-   * WA-S — the row went as the reopening template: it records what the
-   * customer actually received, and the words it carried wait in the owner's
-   * reply box (CC-24) for the customer's answer. Optional: only WhatsApp.
-   */
+  /** WA-S — the row went as the reopening template: it records what the customer actually received, and the words
+   * it carried wait in the owner's reply box (CC-24) for the customer's answer. */
   reopenedWith?(id: string, conversationId: string, sentText: string, keptWords: string): Promise<void>;
 };
 
@@ -225,9 +178,8 @@ export const REFUSAL_REASONS: readonly RefusalReason[] = [
   // From OUTSIDE the gate — both are ways a message the gate ALLOWED still did
   // not reach the buyer, reported by the send path rather than decided by it.
   'window_needs_owner', 'media_unsupported',
-  // C4.a — and the four a first message can hit: no adapter for its channel, no
-  // subject, no way out for a buyer who never wrote first, or no way to tell
-  // whether he may be written to at all.
+  // C4.a — and the four a first message can hit: no adapter for its channel, no subject, no way out for a buyer
+  // who never wrote first, or no way to tell whether he may be written to at all.
   'channel_unavailable', 'subject_missing', 'no_unsubscribe', 'outreach_unchecked',
   // 0133 — and a marketing e-mail with no postal address to carry.
   'no_postal_address',
@@ -235,11 +187,9 @@ export const REFUSAL_REASONS: readonly RefusalReason[] = [
   'product_changed',
 ];
 
-/**
- * Audit batch 1 (A1) — A SEND, PREPARED: the row is already 'sending', and `call` is the one thing left that
- * leaves the building. The production drive commits the 'sending' mark, makes the call with no transaction or
- * lock held, and records the answer in a second transaction (`finishConversationOutbound`).
- */
+/** Audit batch 1 (A1) — A SEND, PREPARED: the row is already 'sending', and `call` is the one thing left that
+ * leaves the building. The production drive commits the 'sending' mark, makes the call with no transaction
+ * or lock held, and records the answer in a second transaction (`finishConversationOutbound`). */
 export type PendingSend = {
   readonly row: OutboundWorkRow;
   readonly conversationId: string;
@@ -260,16 +210,7 @@ export type DriveEffect =
   | { readonly kind: 'waiting'; readonly blockedOn: string; readonly recheckInMs: number }
   | { readonly kind: 'idle' };
 
-/**
- * M22 — the ONE way a queued message stops here. Two writes, always both:
- * the row is canceled with the reason in `last_error` (which is what the
- * owner's surfaces read), and an audit row names the reason (which is what an
- * operator reads). Every refusal went through the first of these already; only
- * two of the six went through the second, so four of them left no trace an
- * owner could ever be shown.
- *
- * It decides nothing. `gateOutbound` has already decided; this records it.
- */
+/** the ONE way a queued message stops here. */
 async function refuse(
   deps: { store: OutboundStore }, row: OutboundWorkRow, reason: RefusalReason,
 ): Promise<void> {
@@ -290,14 +231,10 @@ async function refuse(
  */
 export type AdapterFor = (channel: string) => ChannelAdapter | undefined;
 
-/**
- * C4.a — the headers that give her buyer a way out, minted per message.
- *
- * A function rather than a column: the token is signed, and the signing key is
- * derived from the installation's secret, which belongs neither in core nor in
- * the store. The composition root has it (`src/main.ts`) and hands this down,
- * the same way it hands down the adapter.
- */
+/** C4.a — the headers that give her buyer a way out, minted per message.  A function rather than a column:
+ * the token is signed, and the signing key is derived from the installation's secret, which belongs neither
+ * in core nor in the store. The composition root has it (`src/main.ts`) and hands this down, the same way it
+ * hands down the adapter. */
 export type MailEnvelope = {
   /** The RFC 8058 pair, when there is a public address to send him to. */
   readonly headers: Readonly<Record<string, string>>;
@@ -316,8 +253,7 @@ const adapterFor = (deps: { adapter?: ChannelAdapter; adapters?: AdapterFor }, c
   : ChannelAdapter | undefined => {
   const wanted = channel ?? 'whatsapp';
   if (deps.adapters) return deps.adapters(wanted);
-  // One adapter and no map: it serves its own kind, and nothing else. No
-  // adapter at all serves nothing — the row is refused, below, not dropped.
+  // One adapter and no map: it serves its own kind, and nothing else.
   return deps.adapter?.kind === wanted ? deps.adapter : undefined;
 };
 
@@ -343,11 +279,8 @@ export function servedByNomi(url: string, origin: string | null): boolean {
   }
 }
 
-/**
- * 0133 — the footer of a first e-mail or follow-up: the signature line, the business's name and postal address, and
- * the link that stops more of them, in the reader's language. Plain text, as every mail here is. No "-- " line above
- * it (rule 180): a blank line sets the footer apart, and no dash reaches a customer.
- */
+/** the footer of a first e-mail or follow-up: the signature line, the business's name and postal address, and the
+ * link that stops more of them, in the reader's language. */
 export function marketingFooter(
   sender: { readonly businessName: string; readonly postalAddress: string | null }, unsubscribeUrl: string, locale: Locale,
 ): string {
@@ -360,15 +293,10 @@ export async function prepareConversationOutbound(
     /** WhatsApp, when the installation has it; the map answers for the rest. */
     store: OutboundStore; adapter?: ChannelAdapter; adapters?: AdapterFor;
     mailHeaders?: MailHeadersFor; now: () => Date;
-    /**
-     * F1 — the one origin a picture may be sent from: Nomi's own public address
-     * (PUBLIC_BASE_URL). Absent, no picture is sent.
-     */
+    /** the one origin a picture may be sent from: Nomi's own public address (PUBLIC_BASE_URL). */
     mediaOrigin?: string | null;
-    /**
-     * 0226 — the bytes of a document row for a channel that attaches rather than fetches (e-mail): rendered on demand
-     * from the address the row carries, inside the send's own call. Absent, a document to an e-mail address is refused.
-     */
+    /** the bytes of a document row for a channel that attaches rather than fetches (e-mail): rendered on demand
+     * from the address the row carries, inside the send's own call. */
     documentBytes?: (url: string) => Promise<MailAttachment | null>;
   },
   conversationId: string,
@@ -408,11 +336,7 @@ export async function prepareConversationOutbound(
   const suppressReason = ctx.frozen ? 'frozen' as const : humanOwns ? 'handed_off' as const : ctx.paused ? 'paused' as const : null;
   let active = live;
   if (suppressReason) {
-    // M34.10 — WHICH rows are cancelable is `cancelableOnTakeover`'s decision,
-    // not this loop's. The predicate was written twice — once there, once
-    // inline here — and only this copy ran, so the tested one could have
-    // drifted from the shipped one without a single failure. One rule, one
-    // definition; this function decides what to DO about it.
+    // WHICH rows are cancelable is `cancelableOnTakeover`'s decision, not this loop's.
     const doomed = new Set(cancelableOnTakeover(live, ownershipOf(ctx.assignedTo)));
     active = [];
     for (const r of live) {
@@ -472,14 +396,12 @@ export async function prepareConversationOutbound(
     assignedTo: ctx.assignedTo,
     paused: ctx.paused,
     windowPlan: plan,
-    // M18.2/M18.5 — pilot allowlist + daily ceiling. Both default to the SAFE
-    // interpretation inside the gate when a store does not supply them.
+    // M18.2/M18.5 — pilot allowlist + daily ceiling.
     ...(ctx.pilotMode !== undefined ? { pilotMode: ctx.pilotMode } : {}),
     ...(ctx.recipientAllowed !== undefined ? { recipientAllowed: ctx.recipientAllowed } : {}),
     ...(ctx.dailyCeilingReached !== undefined ? { dailyCeilingReached: ctx.dailyCeilingReached } : {}),
     ...(tiktokRefused ? { channelLimitReached: true } : {}),
-    // M20.1 — same fail-closed convention: a store that does not resolve
-    // activation gets the safe answer.
+    // same fail-closed convention: a store that does not resolve activation gets the safe answer.
     ...(ctx.activated !== undefined ? { activated: ctx.activated } : {}),
     // M34.6 — no conditional spread: the ops kill switch is required all the
     // way down, so there is no path on which it goes unresolved.
@@ -512,9 +434,8 @@ export async function prepareConversationOutbound(
      * quietly dropped.
      */
     const tAdapter = adapterFor(deps, candidate.channel);
-    // 0136 — "a reply someone approved" is now what the row says, not what
-    // its origin suggests: an automatic reply that waited past the 24 hours
-    // went as the template too, and nobody had approved it.
+    // "a reply someone approved" is now what the row says, not what its origin suggests: an automatic reply that
+    // waited past the 24 hours went as the template too, and nobody had approved it.
     if (ctx.reopen && tAdapter?.sendTemplate && candidate.automated !== true
         && candidate.origin !== 'outreach' && candidate.kind !== 'image' && candidate.kind !== 'document'
         && candidate.kind !== 'product'
@@ -587,9 +508,8 @@ export async function prepareConversationOutbound(
       return done([...effects, { kind: 'canceled', id: candidate.id, reason: 'media_unsupported' }]);
     }
   }
-  // C4.a — the adapter this row's channel needs, and the refusals that follow
-  // from not having one. Both are refusals rather than throws: a queued row
-  // that cannot be carried is something the owner must be able to see.
+  // C4.a — the adapter this row's channel needs, and the refusals that follow from not having one. Both are
+  // refusals rather than throws: a queued row that cannot be carried is something the owner must be able to see.
   const adapter = adapterFor(deps, candidate.channel);
   if (!adapter) {
     await refuse(deps, candidate, 'channel_unavailable');
@@ -622,9 +542,8 @@ export async function prepareConversationOutbound(
     await refuse(deps, candidate, 'subject_missing');
     return done([...effects, { kind: 'canceled', id: candidate.id, reason: 'subject_missing' }]);
   }
-  // 'en' is the fallback for a buyer whose language nothing has observed yet —
-  // named here, at the one place that needs one, rather than assumed in the
-  // store where a null would quietly become a claim about him.
+  // 'en' is the fallback for a buyer whose language nothing has observed yet — named here, at the one place that
+  // needs one, rather than assumed in the store where a null would quietly become a claim about him.
   const envelope: MailEnvelope = asMail && deps.mailHeaders
     ? deps.mailHeaders(candidate, { locale: ctx.buyerLocale ?? 'en' })
     : { headers: {}, tag: null };
@@ -633,13 +552,7 @@ export async function prepareConversationOutbound(
     ...(asMail && ctx.inReplyTo
       ? { 'In-Reply-To': `<${ctx.inReplyTo}>`, References: `<${ctx.inReplyTo}>` } : {}),
   };
-  // A message to someone who never wrote to her MUST carry a way out. RFC 8058
-  // is the buyer's, not ours to weigh: an outreach mail without it does not go,
-  // and she is told why rather than discovering it from a complaint.
-  //
-  // C4.c — asked of the unsubscribe header BY NAME. It was "no headers at all",
-  // which a threading header would have satisfied: a mail with In-Reply-To and
-  // no way out would have gone.
+  // A message to someone who never wrote to her MUST carry a way out.
   if (asMail && candidate.origin === 'outreach' && !('List-Unsubscribe' in envelope.headers)) {
     await refuse(deps, candidate, 'no_unsubscribe');
     return done([...effects, { kind: 'canceled', id: candidate.id, reason: 'no_unsubscribe' }]);
@@ -696,11 +609,9 @@ export async function prepareConversationOutbound(
   return { effects, send: { row: candidate, conversationId, call } };
 }
 
-/**
- * Audit batch 1 (A1) — the provider's answer, recorded. The production drive calls this in a transaction of its
- * own, AFTER the call; the row may have moved meanwhile (a concurrent drive called it uncertain, an erasure took
- * it), and that is read first.
- */
+/** Audit batch 1 (A1) — the provider's answer, recorded. The production drive calls this in a transaction of
+ * its own, AFTER the call; the row may have moved meanwhile (a concurrent drive called it uncertain, an
+ * erasure took it), and that is read first. */
 export async function finishConversationOutbound(
   deps: { store: OutboundStore; now: () => Date }, send: PendingSend, result: SendResult,
 ): Promise<readonly DriveEffect[]> {
@@ -717,13 +628,10 @@ export async function finishConversationOutbound(
       // The template asks nothing Nomi can read.
       await deps.store.markQuestionAsked?.(conversationId, null);
     } else {
-      // 0079 — the buyer has been TOLD: a message carrying the disclosure left,
-      // whoever wrote it and whichever mode sent it. Here and nowhere else — a
-      // queued, refused or failed one told him nothing.
+      // the buyer has been TOLD: a message carrying the disclosure left, whoever wrote it and whichever mode sent
+      // it.
       if (carriesDisclosure(candidate.body)) await deps.store.markDisclosureDelivered?.(conversationId, deps.now());
-      // 0080 — and what it ASKED is now what the customer was asked: a "yes"
-      // that follows answers this. The owner's own words ask nothing Nomi can
-      // read, so they clear it.
+      // and what it ASKED is now what the customer was asked: a "yes" that follows answers this.
       await deps.store.markQuestionAsked?.(conversationId, candidate.origin === 'employee' ? candidate.asks ?? null : null);
     }
     return [{ kind: 'sent', id: candidate.id, providerMessageId: result.providerMessageId }];
@@ -742,10 +650,8 @@ export async function callProvider(send: PendingSend): Promise<SendResult> {
   }
 }
 
-/**
- * The whole tick in one go — for a caller that owns ONE store (the tests, and anything in-memory). The production
- * drive (`src/main.ts`) runs the same three steps with the provider call outside any transaction.
- */
+/** The whole tick in one go — for a caller that owns ONE store (the tests, and anything in-memory). The
+ * production drive (`src/main.ts`) runs the same three steps with the provider call outside any transaction. */
 export async function driveConversationOutbound(
   deps: Parameters<typeof prepareConversationOutbound>[0], conversationId: string,
 ): Promise<readonly DriveEffect[]> {

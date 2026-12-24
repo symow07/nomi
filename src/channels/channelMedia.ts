@@ -132,10 +132,8 @@ export function channelMediaFetchers(cfg: {
   };
 }
 
-/**
- * A fetcher that reads a channel's handle with the channel's own fetcher and anything else with the one it wraps:
- * so a business with its own WhatsApp number still reads a Telegram note.
- */
+/** A fetcher that reads a channel's handle with the channel's own fetcher and anything else with the one it wraps:
+ * so a business with its own WhatsApp number still reads a Telegram note. */
 export function routeChannelMedia<F extends AudioFetcher | MediaFetcher>(channel: F | undefined, other: F | undefined): F | undefined {
   if (!channel) return other;
   return (async (mediaId: string) => {

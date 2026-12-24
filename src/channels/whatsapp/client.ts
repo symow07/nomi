@@ -12,9 +12,7 @@ import { acceptedWithoutId, thrownSend } from '../sendFailure.js';
 
 export type WhatsAppSendResult = SendResult;
 
-/** Bounded provider timeout (audit M1): a hung socket must not stall a
- * worker slot. B5 (2026-10-30) — an abort is NOT retried: the message may have
- * been accepted, so the row becomes 'uncertain' and the owner decides. */
+/** Bounded provider timeout (audit M1): a hung socket must not stall a worker slot. */
 export const PROVIDER_TIMEOUT_MS = 15_000;
 
 export type FetchLike = (url: string, init: {
@@ -92,10 +90,8 @@ export function whatsappClient(cfg: {
         image: caption.trim() === '' ? { link: url } : { link: url, caption },
       });
     },
-    /**
-     * 0226 — a document by link, as the image: Meta fetches the address; `filename` is what the customer's WhatsApp
-     * shows. Same `post`, same rules.
-     */
+    /** a document by link, as the image: Meta fetches the address; `filename` is what the customer's WhatsApp
+     * shows. */
     sendDocument(to: string, url: string, filename: string, caption: string): Promise<WhatsAppSendResult> {
       return post({
         messaging_product: 'whatsapp',
@@ -105,10 +101,7 @@ export function whatsappClient(cfg: {
         document: caption.trim() === '' ? { link: url, filename } : { link: url, filename, caption },
       });
     },
-    /**
-     * 0247 — a voice message by link, as the image: Meta fetches the address. Audio carries no caption. Same `post`,
-     * same rules.
-     */
+    /** a voice message by link, as the image: Meta fetches the address. */
     sendAudio(to: string, url: string): Promise<WhatsAppSendResult> {
       return post({
         messaging_product: 'whatsapp',
@@ -118,10 +111,8 @@ export function whatsappClient(cfg: {
         audio: { link: url },
       });
     },
-    /**
-     * Part B (5.3) — a single-product message from the business's linked catalogue: interactive `product`, no
-     * header, no body or footer (both optional in Meta's reference). Same `post`, same rules.
-     */
+    /** Part B (5.3) — a single-product message from the business's linked catalogue: interactive `product`, no
+     * header, no body or footer (both optional in Meta's reference). */
     sendProduct(to: string, p: { readonly catalogId: string; readonly retailerId: string }): Promise<WhatsAppSendResult> {
       return post({
         messaging_product: 'whatsapp',
@@ -131,11 +122,8 @@ export function whatsappClient(cfg: {
         interactive: { type: 'product', action: { catalog_id: p.catalogId, product_retailer_id: p.retailerId } },
       });
     },
-    /**
-     * WA-S — an approved message template, the one way to write after the
-     * customer's 24 hours have passed. Its body's parameters fill {{1}}, {{2}}…
-     * in order; same `post`, same retry rules.
-     */
+    /** WA-S — an approved message template, the one way to write after the customer's 24 hours have passed.
+     * Its body's parameters fill {{1}}, {{2}}… in order; same `post`, same retry rules. */
     sendTemplate(to: string, t: { readonly name: string; readonly language: string; readonly params: readonly string[] }): Promise<WhatsAppSendResult> {
       return post({
         messaging_product: 'whatsapp',

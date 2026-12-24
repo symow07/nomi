@@ -1,7 +1,5 @@
 /** The settings overhaul (rule 104), the BOOKS pages: Country and tax, Starting balances, Accounts, Invoices,
- * Accounting connections, Custom fields. The words those pages add (a line shortened for the page, a search field's
- * help, a row's action), in all five languages. The help guides `help.g.books*` carry the LONG form of what a page
- * now says in one line, word for word as the page said it, in every language it was written in. */
+ * Accounting connections, Custom fields. */
 export const SETTINGS_BOOKS_EN = {
   'setBooks.acc.lede': 'The accounts Nomi posts to when it drafts an entry for you.',
   'setBooks.acc.posting': 'Posting accounts',

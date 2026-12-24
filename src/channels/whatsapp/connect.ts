@@ -33,10 +33,7 @@ export type WaConnectDeps = {
   readonly login: WaLogin | null;
   readonly fetchImpl: MetaFetch;
   readonly graphVersion: string;
-  /**
-   * The installation's own WhatsApp account (META_WHATSAPP_BUSINESS_ACCOUNT_ID). A number the operator attached from it
-   * (tools/attach-number.mjs) is disconnected WITHOUT unsubscribing the account: other workspaces' numbers live there.
-   */
+  /** The installation's own WhatsApp account (META_WHATSAPP_BUSINESS_ACCOUNT_ID). */
   readonly installationWabaId?: string | null;
 };
 

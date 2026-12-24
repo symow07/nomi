@@ -24,11 +24,8 @@ export type Allowance = {
   readonly verdict: BudgetVerdict;
   /** 0–100 (or past it): the larger of calls and tokens used, as `checkBudget` reckons; null without a cap. */
   readonly pctUsed: number | null;
-  /**
-   * KS5 (0113) — the installation is past its day's ceiling and this is a beta
-   * workspace (it signed itself up): it waits as if its own allowance were
-   * used. A pilot never does. Absent: not held.
-   */
+  /** KS5 (0113) — the installation is past its day's ceiling and this is a beta workspace (it signed itself up): it
+   * waits as if its own allowance were used. A pilot never does. Absent: not held. */
   readonly breaker?: boolean;
 };
 
@@ -64,22 +61,14 @@ export const allowanceRenewsAt = (now: Date): Date =>
 /** True when the day's allowance is used and the cap holds — or the installation's breaker holds (KS5): no model is asked. */
 export const allowanceUsed = (a: Allowance): boolean => a.verdict.kind === 'pause' || a.breaker === true;
 
-/**
- * A4 — the same question for a caller that holds a pool, not a transaction (the advisor's route, through its
- * port): is today's allowance used? A workspace id that does not parse is answered as used — nothing is asked.
- */
+/** the same question for a caller that holds a pool, not a transaction (the advisor's route, through its port): is
+ * today's allowance used? */
 export async function allowanceUsedFor(db: Db, businessId: string): Promise<boolean> {
   const bid = parseBusinessId(businessId);
   if (!bid.ok) return true;
   return allowanceUsed(await withTenantTx(db, bid.value, (tx) => allowanceOf(tx)));
 }
 
-/**
- * H3 (jury fix, 0258) — COPILOT'S OWN ALLOWANCE. What Copilot asks of the model for the workspace's people is counted
- * apart from what the assistant needs to answer customers: the assistant's allowance (`allowanceOf`) leaves it out, and
- * Copilot stops at its own cap, the same for every workspace. A Copilot question is one or two calls; 200 calls is about
- * a hundred questions a day. The installation's ceiling (KS5) still holds both: Copilot waits too while it holds.
- */
 export const COPILOT_CALLS_A_DAY = 200;
 export const COPILOT_TOKENS_A_DAY = 400_000;
 

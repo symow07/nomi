@@ -28,11 +28,7 @@ import { UI_FINISH_EN } from './uiFinish.js';
 import { NAVIGATION_EN } from './navigation.js';
 import { SAME_PERSON_EN } from './samePerson.js';
 
-/**
- * The approved redesign is English-only. New words still pass through t(),
- * with an explicit English fallback until translations are commissioned.
- * Existing translated keys remain in their original catalogues.
- */
+/** The approved redesign is English-only. */
 export const REDESIGN_EN = {
   ...PAYMENT_LINKS_EN,
   ...INSTAGRAM_COMMENTS_EN,

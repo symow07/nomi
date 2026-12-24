@@ -37,17 +37,12 @@ export type Spent = {
 /** The ledger's day, for the writer and every reader alike: UTC. */
 export const LEDGER_DAY = sql`(now() at time zone 'UTC')::date`;
 
-/**
- * `photoReads` (G3, 0101) — catalogue photos read by this spend, for the
- * limit of 20 a day; a refused read counts, it was paid for.
- */
+/** `photoReads` (G3, 0101) — catalogue photos read by this spend, for the limit of 20 a day; a refused read counts,
+ * it was paid for. */
 export type SpendOpts = {
   readonly turn: boolean; readonly photoReads?: number;
-  /**
-   * H3 (jury fix, 0258) — Copilot's spend: a call made for the workspace's people, never for a customer (a Copilot
-   * question, "Suggest a reply", a hand-off's summary, a translation, a rewrite in the reply box). It is still in the
-   * day's totals; it is ALSO recorded as Copilot's part, which the assistant's allowance leaves out and Copilot's own counts.
-   */
+  /** H3 (jury fix, 0258) — Copilot's spend: a call made for the workspace's people, never for a customer (a Copilot
+   * question, "Suggest a reply", a hand-off's summary, a translation, a rewrite in the reply box). */
   readonly copilot?: boolean;
 };
 
@@ -80,11 +75,8 @@ export async function recordSpend(tx: Tx, businessId: string, spent: Spent, opts
   }
 }
 
-/**
- * In a transaction of its own: a call that was paid for is on the ledger
- * whether or not the work it served was kept. Writing it can never fail the
- * work — a failure is logged, not thrown.
- */
+/** In a transaction of its own: a call that was paid for is on the ledger whether or not the work it served was
+ * kept. Writing it can never fail the work — a failure is logged, not thrown. */
 export async function recordSpendAlone(db: Db, businessId: string, spent: Spent, opts: SpendOpts): Promise<void> {
   const bid = parseBusinessId(businessId);
   if (!bid.ok) return;

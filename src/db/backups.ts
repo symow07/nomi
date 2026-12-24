@@ -2,11 +2,8 @@ import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * What the scheduled backup left behind (migration 0069). Not tenant data —
- * the installation has one backup and every workspace is in it — so this is
- * read on the plain connection, not inside a tenant transaction.
- */
+/** What the scheduled backup left behind (migration 0069). Not tenant data — the installation has one backup
+ * and every workspace is in it — so this is read on the plain connection, not inside a tenant transaction. */
 export type BackupRun = {
   readonly name: string;
   readonly takenAt: Date;
@@ -24,11 +21,7 @@ export async function latestBackupRun(db: Db): Promise<BackupRun | null> {
   return r ? { name: r.name, takenAt: r.taken_at, uploadedAt: r.uploaded_at, dumpBytes: Number(r.dump_bytes), schemaVersion: r.schema_version } : null;
 }
 
-/**
- * Where an installation alert reaches the owner when no channel is live: the
- * e-mail the owner signs in with (A1). Null before there is a login — a
- * workspace provisioned by the operator tool, or the demo.
- */
+/** Where an installation alert reaches the owner when no channel is live: the e-mail the owner signs in with (A1). */
 export async function ownerLoginEmail(tx: Tx, businessId: BusinessId): Promise<string | null> {
   const r = (await sql<{ email: string }>`
     select l.email from logins l

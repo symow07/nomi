@@ -1,10 +1,3 @@
-/**
- * Intl formatters, made once per locale and options (2026-12-11).
- *
- * `new Intl.DateTimeFormat(...)` builds its tables from scratch on every call: about a tenth of a page's server time
- * went into making the same formatter again for every row of a list. Formatters hold no state, so one per locale
- * and options serves every call, and what each call returns is unchanged.
- */
 const DATES = new Map<string, Intl.DateTimeFormat>();
 const NUMBERS = new Map<string, Intl.NumberFormat>();
 

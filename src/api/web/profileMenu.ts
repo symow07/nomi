@@ -5,13 +5,6 @@ import { solarSvg } from './icons.js';
 import { t, businessName, viewerRole } from './say.js';
 import { pageFrom } from './helpTopics.js';
 
-/**
- * THE PROFILE BUBBLE (the owner, 2026-11-30: "when you click the profile picture you get redirected to settings instead
- * of a profile bubble showing"). The face at the rail's foot is a button; it opens a small card beside the rail — who
- * is signed in and in which workspace, their own two settings pages, and Log out. It is a native popover: it closes on a
- * click outside it or on Escape, and needs no script. A browser without popovers still reaches the same pages through
- * Settings.
- */
 export function profileMenu(locale: Locale, person: { readonly id: string; readonly name: string }, path: string | null = null): string {
   const business = businessName();
   const alerts = viewerRole() !== 'accountant';

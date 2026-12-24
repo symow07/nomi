@@ -1,18 +1,6 @@
 import { esc, back, deeper } from './layout.js';
 import { icon } from './icons.js';
 
-/**
- * THE PATTERNS (jury fixes, thread A, item A1; `docs/architecture/UI-PATTERNS.md`). The ONE place a page takes its parts from.
- *
- * The parts that had no helper of their own until the jury fixes. Each draws exactly what its reference page drew
- * before this file existed (the reference is named in `docs/architecture/UI-PATTERNS.md`), and that page now calls it: nothing
- * about the look changed when it was written. The parts that already had one helper keep it where it was (the
- * settings page template in settingsPage.ts, the state block, the notice in flash.ts, the sidebar in sections.ts);
- * the document names each. `tests/parity/ui-patterns.test.ts` holds every helper to its reference markup.
- *
- * New pages take their parts from these helpers. A page that draws a part by hand is drift (A5 brings it back).
- */
-
 // ── Buttons ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -26,11 +14,9 @@ const BUTTON_CLASS: Readonly<Record<ButtonKind, string>> = {
   primary: 'btn send', needs: 'btn send needs', secondary: 'btn', ghost: 'btn ghost', danger: 'btn danger',
 };
 
-/**
- * A button. `label` is plain words (escaped here); `attrs` is any attribute already escaped, written after `type`
- * (a name and value, an aria-label, the ask-first pair).
- * Reference: Settings › Name and identity, its Save and Cancel (`saveActs`).
- */
+/** A button. `label` is plain words (escaped here); `attrs` is any attribute already escaped, written after `type`
+ * (a name and value, an aria-label, the ask-first pair). Reference: Settings › Name and identity, its Save and
+ * Cancel (`saveActs`). */
 export const button = (o: {
   readonly kind: ButtonKind; readonly label: string;
   readonly type?: 'submit' | 'button' | 'reset'; readonly attrs?: string;
@@ -39,11 +25,8 @@ export const button = (o: {
 
 // ── A plain list of rows ────────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * A plain list: each item one row, its words on the start side and anything after them (a mark, a figure, an act) on
- * the end side. `items` are already drawn. `muted` rows are the quiet line under the one before.
- * Reference: Settings › Billing, "What you use this month".
- */
+/** A plain list: each item one row, its words on the start side and anything after them (a mark, a figure, an act)
+ * on the end side. */
 export const plainRows = (items: readonly (string | { readonly html: string; readonly muted?: boolean })[], o: { readonly status?: boolean } = {}): string =>
   `<ul class="rows"${o.status ? ' role="status"' : ''}>${items.map((i) => typeof i === 'string'
     ? `<li class="row">${i}</li>` : `<li class="row${i.muted ? ' muted' : ''}">${i.html}</li>`).join('')}</ul>`;
@@ -58,21 +41,16 @@ export const plainRows = (items: readonly (string | { readonly html: string; rea
 export const metric = (label: string, valueHtml: string, o: MetricOptions = {}): string =>
   `<div class="result-row${o.rowClass ? ` ${o.rowClass}` : ''}"><dt>${o.labelHtml ? label : esc(label)}</dt>`
   + `<dd${o.valueClass ? ` class="${o.valueClass}"` : ''}>${valueHtml}</dd>${o.afterHtml ?? ''}</div>`;
-/**
- * Jury K1 — what Reports needs of the same row: a label already drawn (isolated, or a definition that opens), a value
- * cell with its own class (a figure beside the span before it), a sub-row, and a line under the value.
- */
+/** Jury K1 — what Reports needs of the same row: a label already drawn (isolated, or a definition that opens), a
+ * value cell with its own class (a figure beside the span before it), a sub-row, and a line under the value. */
 export type MetricOptions = { readonly labelHtml?: boolean; readonly valueClass?: string; readonly rowClass?: string; readonly afterHtml?: string };
 /** The list the metrics sit in. */
 export const metrics = (rows: readonly string[]): string => `<dl class="result-rows">${rows.join('')}</dl>`;
 
 // ── A status, said in a word ────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * A state in a word, on its tone: `ok` (done, clear), `warn` (waits for someone), `bad` (failed), `owner` (the
- * owner's own), `muted` (off, not started). The word always says the state; the tone only repeats it.
- * Reference: Books › Close the year, the checklist ("Clear" / "3 waiting") and the years ("Open" / "Closed").
- */
+/** A state in a word, on its tone: `ok` (done, clear), `warn` (waits for someone), `bad` (failed), `owner` (the
+ * owner's own), `muted` (off, not started). */
 export type StatusTone = 'ok' | 'warn' | 'bad' | 'owner' | 'muted';
 export const statusPill = (tone: StatusTone, word: string): string => `<span class="pill ${tone}">${esc(word)}</span>`;
 
@@ -134,34 +112,23 @@ export const lineChart = (c: LineChart): string => {
     <p class="ap-axis" dir="ltr"><span>${bdi(c.from)}</span><span>${bdi(c.to)}</span></p></div>`;
 };
 
-/**
- * 2 · Who is looking: another person of the team on the same page, by face and name, in words. `faceHtml` is drawn by
- * faces.ts (`face`, size `xs`); `words` is "{name} is looking at this" (`patterns.viewing`).
- */
+/** Who is looking: another person of the team on the same page, by face and name, in words. */
 export const viewingMark = (faceHtml: string, words: string): string =>
   `<p class="p-viewing" role="status">${faceHtml}<span>${esc(words)}</span></p>`;
 
-/**
- * 3 · A side panel: help or Copilot beside the page, never over what it explains. Its heading names it; its close is
- * a door back to the page without it (no script needed). `body` is already drawn.
- */
+/** A side panel: help or Copilot beside the page, never over what it explains. */
 export const sidePanel = (o: { readonly id: string; readonly title: string; readonly body: string; readonly closeHref: string; readonly closeLabel: string }): string =>
   `<aside class="p-side" id="${esc(o.id)}" aria-labelledby="${esc(o.id)}-h"><header class="p-side-head"><h2 id="${esc(o.id)}-h">${esc(o.title)}</h2>`
   + `<a class="p-side-close" href="${esc(o.closeHref)}" aria-label="${esc(o.closeLabel)}">${icon('close', 'xi')}</a></header>`
   + `<div class="p-side-body">${o.body}</div></aside>`;
 
-/**
- * 4 · A conversation on a phone: at 720 px and narrower the conversation takes the whole screen (its head, its
- * messages, its reply box), with its own way back; wider, it is drawn where the page puts it. `inner` is the
- * conversation as the page draws it.
- */
+/** A conversation on a phone: at 720 px and narrower the conversation takes the whole screen (its head, its
+ * messages, its reply box), with its own way back; wider, it is drawn where the page puts it. */
 export const fullOnPhone = (inner: string, o: { readonly backHref: string; readonly backLabel: string }): string =>
   `<div class="p-full">${back(o.backHref, o.backLabel, 'data-p-full-back')}${inner}</div>`;
 
-/**
- * 5 · A search field with its results: a plain GET form (it works with no script), and under it each result as a
- * door with its kind beside it, or the state block's "nothing matches".
- */
+/** A search field with its results: a plain GET form (it works with no script), and under it each result as a door
+ * with its kind beside it, or the state block's "nothing matches". */
 export const searchWithResults = (o: {
   readonly action: string; readonly name: string; readonly label: string; readonly value: string;
   readonly results: readonly { readonly href: string; readonly label: string; readonly kind: string }[] | null;

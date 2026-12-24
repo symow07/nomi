@@ -48,10 +48,8 @@ export type FaceFound =
   | { readonly state: 'none' }
   | { readonly state: 'failed' };
 
-/**
- * Writes what a look found. A failure never takes away a photo already kept:
- * the old one stays shown, and the look is tried again later.
- */
+/** Writes what a look found. A failure never takes away a photo already kept: the old one stays shown, and the look
+ * is tried again later. */
 export async function recordFace(tx: Tx, businessId: string, clientId: string, found: FaceFound): Promise<void> {
   if (found.state === 'kept') {
     const version = createHash('sha256').update(found.bytes).digest('hex').slice(0, 12);

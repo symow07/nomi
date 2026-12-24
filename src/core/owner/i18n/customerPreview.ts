@@ -1,7 +1,5 @@
-/**
- * The customer preview (rule 148; 2026-12-09) — the card a face opens. A business's customer is a customer; nobody is
- * gendered. Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
- */
+/** The customer preview (rule 148; 2026-12-09) — the card a face opens. A business's customer is a customer; nobody
+ * is gendered. Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md. */
 export const CUSTOMER_PREVIEW_EN = {
   'preview.owed': 'Owed',
   'preview.invoices': '{n} invoices',

@@ -1,5 +1,4 @@
-/** Optional settings controls, loaded by the shell only inside the Settings window.
- * Without this module the directory, all seven time ranges, Save and Cancel remain native. */
+/** Optional settings controls, loaded by the shell only inside the Settings window. */
 export const SETTINGS_SCRIPT = `
   const doc = document;
   // Let Tab follow the visual order in the settings sidebar, including the search field.

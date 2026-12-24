@@ -46,10 +46,8 @@ function receivedOf(m: TgMessage): string {
 
 type TgFile = { readonly file_id?: unknown; readonly mime_type?: unknown; readonly file_size?: unknown };
 
-/**
- * Rule 167 — what can be read, and the handle to read it by: a voice note, a sound file (sent as audio, or as a file
- * whose type is a sound), and a photo (its largest size). Anything else: nothing to fetch.
- */
+/** what can be read, and the handle to read it by: a voice note, a sound file (sent as audio, or as a file whose
+ * type is a sound), and a photo (its largest size). */
 function readableOf(m: TgMessage): { readonly type: 'audio' | 'image'; readonly mediaId: string; readonly received: string } | null {
   const voice = m.voice as TgFile | undefined, audio = m.audio as TgFile | undefined, doc = m.document as TgFile | undefined;
   for (const [f, received] of [[voice, 'voice'], [audio, 'audio']] as const) {
@@ -154,9 +152,7 @@ export function telegramAdapter(cfg: {
     sendMedia: async (to, media: OutboundMedia) => call('sendPhoto', { chat_id: to, photo: media.url, ...(media.caption ? { caption: media.caption.slice(0, 1024) } : {}) }, to),
     // 0226 — an invoice as a PDF: Telegram fetches the address and names the file after its last path segment.
     sendDocument: async (to, doc: OutboundDocument) => call('sendDocument', { chat_id: to, document: doc.url, ...(doc.caption ? { caption: doc.caption.slice(0, 1024) } : {}) }, to),
-    // 0247 — a voice message a person recorded: Telegram fetches the address. `sendVoice`, not `sendAudio`: Telegram's
-    // audio method is its music player's (MP3, M4A), and the voice method is the one that takes Ogg Opus — what a
-    // Chrome recording becomes here (oggOpus.ts) — and shows a voice message as one.
+    // a voice message a person recorded: Telegram fetches the address.
     sendAudio: async (to, audio) => call('sendVoice', { chat_id: to, voice: audio.url }, to),
   };
 }

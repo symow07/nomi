@@ -3,11 +3,7 @@ import { parseWebhook } from './parse.js';
 import { whatsappClient, type FetchLike } from './client.js';
 import { verifySignature } from './signature.js';
 
-/**
- * The one real channel: WhatsApp via 360dialog, wired into the contract.
- * Everything provider-specific (base URLs, header names, payload shapes)
- * ends at this file.
- */
+/** The one real channel: WhatsApp via 360dialog, wired into the contract. */
 
 export function whatsappAdapter(cfg: {
   baseUrl: string;                 // sandbox or production

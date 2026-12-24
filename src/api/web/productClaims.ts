@@ -85,10 +85,8 @@ export function renderProductClaims(v: ProductClaimsView | undefined, productId:
     ${viewer.isOwner && own.length ? `<p class="muted">${esc(t(locale, 'd7c.help', { name }))}</p>` : ''}${body}${everywhereLine}</section>`;
 }
 
-/**
- * The owner's ticks, saved: only claims this product is asked about are read; one ticked is kept (or added), one not
- * ticked is turned off. A claim on for every product is not this page's to change.
- */
+/** The owner's ticks, saved: only claims this product is asked about are read; one ticked is kept (or added), one
+ * not ticked is turned off. */
 export async function saveProductClaims(db: Db, businessIdRaw: string, productId: string, ticked: readonly string[]): Promise<'saved' | 'gone'> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok || !/^[0-9a-f-]{36}$/i.test(productId)) return 'gone';

@@ -42,12 +42,6 @@ export type CalendarKind =
   | 'own'
   | 'promise_follow_up' | 'promise_price_end' | 'promise_delivery';
 
-/**
- * WHERE A DATE CAME FROM, shown by its EDGE (the design pass, 2026-09-29):
- * solid when it came from a conversation — it opens there; dashed when the
- * owner put it there — their own dates, their closures, a follow-up they
- * scheduled for someone who has not written. Colour is left for state.
- */
 export const edgeOf = (e: Pick<CalendarEntry, 'conversationId' | 'orderId' | 'kind'>): 'solid' | 'dashed' =>
   e.kind === 'own' || e.kind === 'closure' || (e.conversationId === null && e.orderId === null) ? 'dashed' : 'solid';
 
@@ -94,20 +88,15 @@ export type CalendarEntry = {
     readonly title?: string;
     readonly endsAt?: Date;
     readonly entryId?: string;
-    /**
-     * Phase 9 (w4-customers-13) — where a price stands: given to them, its
-     * reply waiting for the owner's OK, or never sent (`quotesGiven.ts`).
-     * Only a price given is done; one in review is still owed.
-     */
+    /** Phase 9 (w4-customers-13) — where a price stands: given to them, its reply waiting for the owner's OK, or
+     * never sent (`quotesGiven.ts`). Only a price given is done; one in review is still owed. */
     readonly priceState?: 'given' | 'review' | 'unsent';
     /** 0083 — a promise: the sentence as sent, who said it, and whether it is kept. */
     readonly said?: string;
     readonly byAssistant?: boolean;
     readonly kept?: boolean;
-    /**
-     * Jury fix G8 (DESK-44: "nobody owns a reminder") — who does a follow-up: the assistant, when it is set to write it
-     * and nobody holds the conversation; the person holding it, by name; otherwise the team (`null`).
-     */
+    /** Jury fix G8 (DESK-44: "nobody owns a reminder") — who does a follow-up: the assistant, when it is set to
+     * write it and nobody holds the conversation; the person holding it, by name; otherwise the team (`null`). */
     readonly doneBy?: { readonly assistant: true } | { readonly assistant: false; readonly name: string | null };
   };
   readonly source: CalendarSource;
@@ -203,9 +192,7 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
       detail: { orderReference: r.order_reference, orderState: r.state, trackingReference: r.tracking_reference },
       source: { table: 'order_updates', id: r.id, column: 'at' } });
   }
-  // An order confirmed before its log existed, or whose log was never
-  // written: `orders.confirmed_at` stands in. Where the log HAS a confirmed
-  // entry, that entry is the one shown — the same fact is not listed twice.
+  // An order confirmed before its log existed, or whose log was never written: `orders.confirmed_at` stands in.
   const confirmed = (await sql<BuyerCols & { id: string; order_reference: string; confirmed_at: Date; conv: string }>`
     select o.id::text as id, o.order_reference, o.confirmed_at, o.conversation_id::text as conv,
            cl.id::text as client_id, cl.display_name as buyer, cl.country
@@ -222,10 +209,6 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
   }
 
   // ── Negotiation: a price worked out, and a reply a person owes.
-  // A quote is recorded on every turn that priced something, so a buyer who
-  // asks the same thing four times in an afternoon makes four identical rows.
-  // One line per distinct figure per conversation per day — the latest row,
-  // which is the one named as the source.
   const quotes = (await sql<BuyerCols & {
     id: string; conv: string; created_at: Date; quantity: number; unit_price_usd: string; currency: string;
     given: boolean; review: boolean;
@@ -320,8 +303,7 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
     }
   }
 
-  // ── Closures: the whole business, all day. Listed once, on the first day of
-  // it that falls in the window, with its full span in the line.
+  // ── Closures: the whole business, all day.
   const closures = (await sql<{ id: string; label: string; starts_on: unknown; ends_on: unknown }>`
     select f.id::text as id, f.label, f.starts_on, f.ends_on
       from factory_closures f
@@ -393,9 +375,8 @@ async function read(tx: Tx, bid: BusinessId, q: CalendarQuery, now: Date): Promi
   for (const e of out) if (e.buyer && !buyers.has(e.buyer.id)) buyers.set(e.buyer.id, e.buyer);
   let buyer: CalendarBuyer | null = q.buyer ? buyers.get(q.buyer) ?? null : null;
   if (q.buyer && !buyer) {
-    // A buyer with nothing in THIS window is still a buyer: the filter holds
-    // while she pages. Read through RLS, so another tenant's id finds nothing
-    // and the filter simply falls away.
+    // A buyer with nothing in THIS window is still a buyer: the filter holds while she pages. Read through
+    // RLS, so another tenant's id finds nothing and the filter simply falls away.
     const r = (await sql<{ id: string; buyer: string | null; country: string | null }>`
       select cl.id::text as id, cl.display_name as buyer, cl.country
         from clients cl where cl.business_id = ${bid} and cl.id = ${q.buyer}::uuid`.execute(tx)).rows[0];

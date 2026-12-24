@@ -227,8 +227,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const s = await ownerOnly(req, reply, 'messaging_activation', GO_LIVE_PATH);
     if (!s) return reply;
     const which = String((req.body as { which?: string } | undefined)?.which ?? '') as AttestKey;
-    // Phase 9 — backup_tested and secrets_rotated are the operator's
-    // (tools/installation-checks.mjs), never an owner's tick.
+    // backup_tested and secrets_rotated are the operator's (tools/installation-checks.mjs), never an owner's tick.
     if (!(which in ({ owner_ready: 1, claims_reviewed: 1 } as Record<string, number>))) {
       return reply.redirect(GO_LIVE_PATH, 302);   // nothing was confirmed, so nothing says so
     }
@@ -246,11 +245,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
 
   // ── M11.1 Business Profile & Owner Settings (owner-authenticated only) ─────
-  /**
-   * THE WARMTH RUN (2026-10-03), phase 1 — Settings: a short menu of two rows,
-   * My business and Setup, each with where it stands, and Log out at its foot.
-   * Log out left the rail; this is where it lives now.
-   */
+  /** THE WARMTH RUN (2026-10-03), phase 1 — Settings: a short menu of two rows, My business and Setup, each with
+   * where it stands, and Log out at its foot. Log out left the rail; this is where it lives now. */
   // THE ADVISOR (the advisor batch, 2026-10-06; docs/architecture/ADVISOR-GROUNDING.md). Its routes are given these five
   // things and nothing more: who asks, their language, the shell, the advisor's read-only pool and the model
   // that words its facts. No sender, queue or setting is within their reach (advisor.ts;
@@ -261,9 +257,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     page: (req, o) => page(req, o),
     db: deps.advisorDb ?? null,
     model: deps.advisorModel ?? null,
-    // A4 — its metering: the day's allowance, asked before a question reaches the model, and what the question used,
-    // written on the workspace's ledger. Two narrow ports on the app's pool: an answer, and one write of usage.
-    // H3 (jury fix, 0258) — Copilot's OWN allowance, apart from the one the assistant needs to answer customers.
+    // its metering: the day's allowance, asked before a question reaches the model, and what the question used,
+    // written on the workspace's ledger.
     allowanceUsed: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => a.used),
     allowance: (businessId) => copilotAllowanceFor(deps.db, businessId).then((a) => ({ left: a.left, cap: a.cap }), () => null),
     spent: (businessId, u) => recordSpendAlone(deps.db, businessId, u, { turn: false, copilot: true }),
@@ -312,10 +307,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     takeFlash: (req, reply) => takeFlash(req, reply),
     dialect: (locale) => show.csvDialectFor(locale),
   });
-  /**
-   * Jury fixes, S1 — the facts behind the Settings menu's marks, read fresh for this person. A failed read draws the
-   * menu without marks rather than with wrong ones.
-   */
+  /** Jury fixes, S1 — the facts behind the Settings menu's marks, read fresh for this person. */
   const settingsMenuFacts = async (s: OwnerSession): Promise<SettingsMenuFacts | null> => {
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok) return null;
@@ -343,9 +335,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const locale = localeOf(req);
     return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'nav.settings'),active:'settings',bodyHtml:await settingsIndexBody(s,req,reply,locale)}));
   });
-  // Jury fix E8: one page for everything that is not a channel. A team member and the accountant are sent away, as
-  // from any other owner-only Settings page.
-  // Rule 203 — the ad account, set up in Settings (Apps and connections opens it); the figures stay in Reports.
+  // Jury fix E8: one page for everything that is not a channel.
   app.get(AD_SPEND_PAGE, authed('settings', async (s, req, locale, reply) => {
     const body = await adSpendSettings(s, locale);
     if (body === null) return { title: t(locale, 'adSpend.title'), bodyHtml: `${pageHead(t(locale, 'adSpend.title'))}<p class="muted">${esc(t(locale, 'adSpend.flash.notConfigured'))}</p>` };
@@ -354,8 +344,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.get(APPS_PAGE, authed('settings', async (_s, _req, locale) => ({ title: t(locale, 'side.apps'), bodyHtml: renderAppsPage(locale) })));
   // Rule 104: the older group addresses show the one Settings menu page.
   app.get('/app/settings/personal', authed('settings',async (s,req,locale,reply)=>({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
-  // Rule 104 — the language is ONE select on You › Account (`#language`), saved with that page's Save. The older
-  // address answers with it; `/locale?set=` still switches for anything that learned it as a link.
+  // the language is ONE select on You › Account (`#language`), saved with that page's Save.
   app.get('/app/settings/personal/language', movedPage('/app/settings/personal/account#language'));
   // The design pass (UI-PASS 7) — the business profile, on its own page.
   // ── G5b Alerts on your phone: anyone signed in turns them on for their own phone ──
@@ -389,13 +378,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.get(NOTIFICATIONS_SAVE, authed('settings', async (s, req, locale, reply) => ({
     title: t(locale, 'alerts.title'), bodyHtml: await notificationsBody(s, req, reply, locale),
   })));
-  /**
-   * Rule 104 — Notifications' ONE Save: the way, the morning summary with its quiet hours, and the notification
-   * number. Everything sent is checked first; a refusal sends the page back with what was typed and the reason under
-   * its field, and nothing is saved. Then the existing saves, each only for what was on the form and changed: the
-   * way a person did not change is not written (so the owner's default stays "the default"), and the number is the
-   * owner's alone, as its own route holds it.
-   */
+  /** Notifications' ONE Save: the way, the morning summary with its quiet hours, and the notification number. */
   app.post(NOTIFICATIONS_SAVE, async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
@@ -443,10 +426,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, alertsFrom(b['from']) === 'channels' ? '/app/settings/alerts?from=channels' : '/app/settings/alerts',
       way ? 'alerts.flash.way' : 'alerts.flash.wayBad');
   });
-  /**
-   * Phase 2a (0150) — the owner's morning summary: on or off, and the quiet hours (both or neither, never the same
-   * hour twice). The owner's own: a colleague's form is never drawn, and a colleague's post changes nothing.
-   */
+  /** Phase 2a (0150) — the owner's morning summary: on or off, and the quiet hours (both or neither, never the same
+   * hour twice). The owner's own: a colleague's form is never drawn, and a colleague's post changes nothing. */
   app.post('/app/settings/alerts/morning', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const b = (req.body ?? {}) as Record<string, string | undefined>;
@@ -486,12 +467,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     title: t(locale, 'profile.contact'),
     bodyHtml: await profileBody(s, locale, takeFlash(req, reply), {}, 'contact'),
   })));
-  /**
-   * Rule 104 — the page's ONE Save: the profile, the legal identifiers (the owner's, where they are asked) and the
-   * kind, country and website, in one submission. Everything is validated first; then the save functions that were
-   * always there are called, each keeping its own rule. A refusal returns the page with everything typed kept and
-   * the refusal under its field. Working hours are not on this page (Hours and closures): they are left as stored.
-   */
+  /** the page's ONE Save: the profile, the legal identifiers (the owner's, where they are asked) and the kind,
+   * country and website, in one submission. */
   app.post(PROFILE_PAGE, async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -549,9 +526,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     facts.evict(s.businessId);   // D — a complete profile is a setup step done; the country decides how an amount is written
     return flashTo(reply, setup && saved.code === 'saved' ? GO_LIVE_PATH + '#step-profile' : PROFILE_PART_PAGE[part], saved.code === 'saved' ? 'settings.flash.profileSaved' : 'settings.flash.profileFix');
   });
-  // ── A2 · what kind of business this is ────────────────────────────────────
-  // Sign-up asks once; this is where she changes it, and where a workspace made
-  // before sign-up asked gives the answer for the first time.
+  // ── A2 · what kind of business this is ──────────────────────────────────── Sign-up asks once; this is where
+  // she changes it, and where a workspace made before sign-up asked gives the answer for the first time.
   app.get('/app/settings/business', authed('settings', async (s,req,locale,reply) => ({title:t(locale,'nav.settings'),bodyHtml:await settingsIndexBody(s,req,reply,locale)})));
   app.post('/app/settings/business', async (req, reply) => {
     const s = sessionOf(req);
@@ -572,11 +548,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, PROFILE_DETAILS_PAGE, r === 'saved' ? 'business.kind.saved' : 'business.kind.invalid');
   });
 
-  // ── M37.5 · the words she may never say ───────────────────────────────────
-  // Reached from settings. Without this surface the guard would be M35 again:
-  // something buyers are subject to that no owner can configure.
-  // The settings overhaul (rule 104) — a section of Settings › Assistant › Promises and words (`WORDS`); the page's
-  // older address is sent there (SETTINGS_MOVES).
+  // ── M37.5 · the words she may never say ─────────────────────────────────── Reached from settings.
   app.post('/app/settings/forbidden', async (req, reply) => {
     const sess = sessionOf(req);
     if (!sess) return reply.redirect('/login');
@@ -594,11 +566,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     renderCurrency(await loadRates(deps.db, s.businessId), await loadCurrencyChoice(deps.db, s.businessId), locale, flash, personOf(s), kept);
   app.get(CURRENCY_PAGE, authed('settings', async (sess, req, locale, reply) => ({
     title: t(locale, 'settingsArea.currency'), bodyHtml: await currencyBody(sess, locale, takeFlash(req, reply)) })));
-  /**
-   * Rule 104 — the page's ONE Save: the currency (the owner's, only until the first price: `saveCurrency` decides)
-   * and the rate (`setRate`, which validates and INSERTS). A rate typed in the same Save that changes the currency
-   * was typed for the old pair: the currency is saved, the rate is not, and the notice says so.
-   */
+  /** the page's ONE Save: the currency (the owner's, only until the first price: `saveCurrency` decides) and the
+   * rate (`setRate`, which validates and INSERTS). */
   app.post(CURRENCY_PAGE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'price_rules', CURRENCY_PAGE);
     if (!s) return reply;
@@ -645,11 +614,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   // Jury fix S5 (2026-12-04): "Add a holiday", a page of its own.
   app.get(HOLIDAY_PAGE, authed('settings', async (sess, req, locale, reply) => ({
     title: t(locale, 'hours.holiday.add'), bodyHtml: await hoursBody(sess, locale, takeFlash(req, reply), null, null, 'holiday') })));
-  /**
-   * Rule 104 — the page's ONE Save: the working hours and the time zone, which have their one home here. Both are
-   * checked first; then the working hours are saved with the profile's own save (the rest of the profile as it is
-   * stored, the postal address untouched) and the zone with its own.
-   */
+  /** the page's ONE Save: the working hours and the time zone, which have their one home here. */
   app.post(HOURS_PAGE, async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -733,8 +698,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, '/app/settings/closures', r.code === 'restored' ? 'closures.flash.restored' : 'closures.flash.failed');
   });
 
-  // M46 — one order: what she recorded, the proforma, and the form that
-  // records the next thing. Reached from the conversation it came out of.
+  // one order: what she recorded, the proforma, and the form that records the next thing.
   /**
    * THE WARMTH RUN (2026-10-03), phase 3 — a customer's profile card, as a
    * page. Every face in the product links here; the page's script lifts the
@@ -746,11 +710,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
    * this site's own conversation page) is told to the card: its door does
    * not lead back to it, and the page's back link does.
    */
-  /**
-   * Block P (0244) — THE SAME PERSON. Customers → Possible same person lists each open pair; the customer's page links,
-   * unlinks, makes a record main and makes a link code. Owner and team; the accountant's guard turns them away, and
-   * the database refuses them too. Every write is the database's function, naming who did it; nothing moves.
-   */
+  /** Block P (0244) — THE SAME PERSON. */
   app.get('/app/customers/same-person', authed('customers', async (s, req, locale, reply) => {
     const bid = parseBusinessId(s.businessId);
     const pairs = bid.ok ? await withTenantTx(deps.db, bid.value, (tx) => suggestedPairs(tx, 50)) : [];
@@ -1009,10 +969,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.get(TEAM_ROLES_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (_sess, req, reply, locale) =>
     renderPeople({ people: [], justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'roles')));
 
-  /**
-   * Block G (0255) — Settings → Team groups: the team's own Telegram groups, the owner's (`people`, as Team is). A code
-   * made here is drawn on the page this POST answers with: never in an address, kept only as its hash.
-   */
+  /** Block G (0255) — Settings → Team groups: the team's own Telegram groups, the owner's (`people`, as Team is). A
+   * code made here is drawn on the page this POST answers with: never in an address, kept only as its hash. */
   const isUuid = (x: string): boolean => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
   const teamGroupsPage = async (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale,
     code: { purpose: 'group' | 'member'; code: string; who?: string } | null) => {
@@ -1125,10 +1083,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return flashTo(reply, '/app/settings/people#turn', done ? 'turn.flash.saved' : 'turn.flash.notSaved');
   });
 
-  /**
-   * Rule 104 — "In turn" is a switch in a person's row: it acts at once, and leaves the day they are away until as
-   * it is (the older route above sets both, for a form that carries both).
-   */
+  /** "In turn" is a switch in a person's row: it acts at once, and leaves the day they are away until as it is (the
+   * older route above sets both, for a form that carries both). */
   /** J7 (rule 138) — the owner makes a member of the team a team lead, or a lead a member of the team again. */
   app.post('/app/settings/people/:id/role', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', `${TEAM_PAGE}#people`);
@@ -1151,11 +1107,8 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     });
     return flashTo(reply, `${TEAM_PAGE}#people`, done ? 'turn.flash.saved' : 'turn.flash.notSaved');
   });
-  /**
-   * Rule 104 — Team's ONE Save: every person's "Away until" (a date is a field), and a name asked of someone called
-   * by the business's name. The names are checked first; then only what was changed is saved, each with the save it
-   * always had (`setPersonTurn`, which keeps the person in turn or not as they are; `renamePerson`).
-   */
+  /** Team's ONE Save: every person's "Away until" (a date is a field), and a name asked of someone called by the
+   * business's name. */
   app.post(TEAM_PAGE, async (req, reply) => {
     const s = await ownerOnly(req, reply, 'people', TEAM_PAGE);
     if (!s) return reply;

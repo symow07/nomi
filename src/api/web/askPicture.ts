@@ -4,17 +4,6 @@ import { t } from './say.js';
 import { esc, ASK_PICTURE_JS } from './layout.js';
 import { lineChart } from './patterns.js';
 
-/**
- * THE PICTURE OF AN ANSWER, DRAWN (the owner, 2026-11-26; src/advisor/picture.ts says what a picture is). The page
- * draws it from the read's own data: boxes, days and lines are plain marks with their words in them, so the picture
- * reads without any script and to a screen reader as it stands. The picture's own file (askPictureScript.ts, named
- * here as `data-ap-src` and asked for by the one script on a page that has a picture) only joins the boxes with
- * ribbons and moves things; without it the boxes stand in the same places, unjoined and still.
- *
- * Two radios, in the page's own markup, choose Picture or Words: the stylesheet shows one or the other, so the
- * choice works with no script as well. "Words" is the answer's own lines, as they were before there was a picture.
- */
-
 const bdi = (s: string): string => `<bdi>${esc(s)}</bdi>`;
 /** The links the script joins, as `from>to` pairs; `!` marks the one that ends in something waiting. */
 const linksAttr = (links: readonly { readonly from: string; readonly to: string; readonly tone?: 'waits' }[]): string =>
@@ -53,10 +42,8 @@ function trend(locale: Locale, p: TrendPicture): string {
 
 const DRAW = { flow, people, week, trend } as const;
 
-/**
- * An answer's picture with its words: the two radios, the picture, and `wordsHtml` (the answer's own lines).
- * `kind` names the picture for whoever cannot see it.
- */
+/** An answer's picture with its words: the two radios, the picture, and `wordsHtml` (the answer's own lines).
+ * `kind` names the picture for whoever cannot see it. */
 export function pictureHtml(locale: Locale, p: Picture, wordsHtml: string): string {
   const drawn = (DRAW[p.kind] as (l: Locale, x: Picture) => string)(locale, p);
   return `<div class="ask-pic" data-ask-pic="${p.kind}" data-ap-src="${ASK_PICTURE_JS}">

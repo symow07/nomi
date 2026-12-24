@@ -1,9 +1,6 @@
-/**
- * M8 — Performance budgets, as data. The PWA enforces the interactive ones
- * on-device; the compute ones are enforced by tests here. "Instant" quotes
- * are honest because the quote path is SQL + arithmetic — zero LLM calls,
- * which the pipeline tests already pin.
- */
+/** M8 — Performance budgets, as data. The PWA enforces the interactive ones on-device; the compute ones are
+ * enforced by tests here. "Instant" quotes are honest because the quote path is SQL + arithmetic — zero LLM calls,
+ * which the pipeline tests already pin. */
 
 export const PERF_BUDGETS = {
   approvalCardOpenMs: 1000,     // spec: <1s on mobile

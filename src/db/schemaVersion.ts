@@ -1,12 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from './client.js';
 
-/**
- * Bump this when the app depends on a new migration. A connectivity check
- * can pass on an outdated schema, so check the version at startup and
- * activation. Keep the version out of public health responses.
- * Earlier changes are listed in docs/schema-version-history.md.
- */
+/** Bump this when the app depends on a new migration. */
 export const REQUIRED_SCHEMA_VERSION = 292;
 
 export type SchemaState = {
@@ -16,8 +11,7 @@ export type SchemaState = {
   readonly stale: boolean;          // actual < required — the dangerous case
 };
 
-/** Read the applied migration version. Never throws; an unreadable table is
- *  reported as null and treated as NOT ok. */
+/** Read the applied migration version. Never throws; an unreadable table is reported as null and treated as NOT ok. */
 export async function readSchemaState(db: Db): Promise<SchemaState> {
   let actual: number | null = null;
   try {

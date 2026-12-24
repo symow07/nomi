@@ -95,10 +95,7 @@ export async function readMainChain(
   }
 }
 
-/**
- * How long this process has not seen main, and whether it has said so. Kept in the process (one replica): a restart
- * while still blind starts the hour again, so a blind installation is told at most once per process.
- */
+/** How long this process has not seen main, and whether it has said so. */
 export type UnseenClock = { since: Date | null; told: boolean };
 export const unseenClock = (): UnseenClock => ({ since: null, told: false });
 

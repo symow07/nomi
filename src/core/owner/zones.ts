@@ -2,22 +2,6 @@ import { canonicalCountry } from './business.js';
 import type { Locale } from './i18n/locale.js';
 import { dateFormat } from './intl.js';
 
-/**
- * TZ (the owner's decision, 2026-09-30) — ONE TIME ZONE PER WORKSPACE, chosen
- * at sign-up. Shanghai time for everyone was a leftover of the export
- * positioning: a shop in London saw a message sent at 15:40 as 22:40.
- *
- * The zones each country uses, from the tz database's `zone.tab` (public
- * domain), keyed by ISO 3166-1 alpha-2 — the shape `businesses.country`
- * stores. A country with one zone gets it without being asked; a country with
- * several is asked which (sign-up returns with the question, like any missing
- * answer). The owner changes it on the profile page. A country this table does
- * not know offers the full list.
- *
- * Pure: no I/O. `tests/parity/workspace-zone.test.ts` holds that every zone
- * here is one this build's Intl knows, and that every country the sign-up
- * form offers has at least one.
- */
 const ZONES: Readonly<Record<string, readonly string[]>> = {
   AD: ['Europe/Andorra'],
   AE: ['Asia/Dubai'],
@@ -296,20 +280,13 @@ export function isZone(zone: string | null | undefined): zone is string {
 /** Every zone a country table names, for a country it does not know. */
 export const ALL_ZONES: readonly string[] = [...new Set(Object.values(ZONES).flat())].sort();
 
-/**
- * The zones an owner in this country chooses from: the country's own, or every
- * zone when the table has none for it (Bouvet Island) — never an empty list,
- * so no country is asked a question it cannot answer. None before a country is
- * given.
- */
+/** The zones an owner in this country chooses from: the country's own, or every zone when the table has none for it
+ * (Bouvet Island) — never an empty list, so no country is asked a question it cannot answer. */
 export const zoneChoices = (country: string | null | undefined): readonly string[] =>
   !country?.trim() ? [] : zonesOf(country).length ? zonesOf(country) : ALL_ZONES;
 
-/**
- * The zone a sign-up gives a workspace: the country's only one, or the one the
- * owner picked from the country's list; null when the owner must still be
- * asked (several zones, none picked, or one not in the country's list).
- */
+/** The zone a sign-up gives a workspace: the country's only one, or the one the owner picked from the country's
+ * list; null when the owner must still be asked (several zones, none picked, or one not in the country's list). */
 export function zoneForSignup(country: string, picked: string | null | undefined): string | null {
   const only = onlyZoneOf(country);
   if (only) return only;
@@ -318,12 +295,8 @@ export function zoneForSignup(country: string, picked: string | null | undefined
 
 const INTL_TAG: Record<Locale, string> = { en: 'en-US', zh: 'zh-CN', ar: 'ar', es: 'es', fr: 'fr' };
 
-/**
- * A zone as an owner reads it: the place, then the time it keeps in the
- * owner's language — "New York — Eastern Time", "纽约 — 北美东部时间" (the
- * place stays as the tz database names it). Two zones of one country can keep
- * the same time; the place tells them apart.
- */
+/** A zone as an owner reads it: the place, then the time it keeps in the owner's language — "New York — Eastern
+ * Time", "纽约 — 北美东部时间" (the place stays as the tz database names it). */
 export function zoneLabel(locale: Locale, zone: string): string {
   const place = zoneCity(locale, zone) ?? zonePlace(zone);
   const kept = zoneKept(locale, zone);
@@ -334,14 +307,7 @@ export function zoneLabel(locale: Locale, zone: string): string {
 export const zonePlace = (zone: string): string =>
   zone.split('/').slice(1).reverse().join(', ').replace(/_/g, ' ') || zone;
 
-/**
- * THE WARMTH RUN, phase 9 (w4-settings-b-outreach-09, -10) — a zone is named
- * by the time it keeps NOW. It was named at 1970-01-01, the epoch: Lord Howe
- * then kept Sydney's time and Galápagos Ecuador's, so both carried a name
- * that is no longer theirs, and a zone that has a name today but had none
- * then fell back to the bare "heure : Soudan". A fixed day of this year keeps
- * every render alike; the names are generic, so the season does not matter.
- */
+/** THE WARMTH RUN, phase 9 (w4-settings-b-outreach-09, -10) — a zone is named by the time it keeps NOW. */
 const NAMED_AT = new Date(Date.UTC(2026, 0, 15, 12));
 
 const nameOf = (locale: Locale, zone: string, style: 'longGeneric' | 'shortGeneric'): string => {
@@ -359,11 +325,8 @@ const nameOf = (locale: Locale, zone: string, style: 'longGeneric' | 'shortGener
 /** A list of every zone names each a few hundred times a render; the names never change within a build. */
 const KEPT = new Map<string, string>();
 
-/**
- * The time a zone keeps, in the owner's language ("北美东部时间"); '' when this
- * build cannot name it — or names it only by its place ("乌鲁木齐时间",
- * "heure : Maroc"), which says nothing the place beside it does not.
- */
+/** The time a zone keeps, in the owner's language ("北美东部时间"); '' when this build cannot name it — or names it only
+ * by its place ("乌鲁木齐时间", "heure : Maroc"), which says nothing the place beside it does not. */
 export function zoneKept(locale: Locale, zone: string): string {
   const name = nameOf(locale, zone, 'longGeneric');
   return name && !(name === nameOf(locale, zone, 'shortGeneric') && BY_PLACE[locale].test(name)) ? name : '';
@@ -474,12 +437,7 @@ export const regionOf = (zone: string): ZoneRegion | null =>
   REGIONS.find((r) => zone.startsWith(`${r}/`)) ?? null;
 export const SHOP_ZONES: readonly string[] = ALL_ZONES.filter((z) => !STATIONS.test(z) && regionOf(z) !== null);
 
-/**
- * The groups the full list is shown in. A continent is named by the owner's
- * language itself (`Intl.DisplayNames`, its UN M.49 code: Oceania holds
- * Australia and the Pacific); the two oceans' islands, which no continent
- * holds, by the catalogue (`settings.zone.region.<key>`).
- */
+/** The groups the full list is shown in. */
 export const ZONE_GROUPS: readonly { readonly regions: readonly ZoneRegion[]; readonly m49?: string; readonly key?: 'Atlantic' | 'Indian' }[] = [
   { regions: ['Africa'], m49: '002' }, { regions: ['America'], m49: '019' }, { regions: ['Asia'], m49: '142' },
   { regions: ['Atlantic'], key: 'Atlantic' }, { regions: ['Europe'], m49: '150' }, { regions: ['Indian'], key: 'Indian' },

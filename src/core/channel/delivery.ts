@@ -13,10 +13,7 @@ import type { OutboundStatus } from '../../outbound/sequencer.js';
 
 const RANK: Record<OutboundStatus, number> = {
   queued: 0, sending: 1, sent: 2, delivered: 3, read: 4, failed: 5, canceled: 5,
-  // 0052 — ranked with 'sending', which is what it is: a send whose answer was
-  // lost. NOT terminal, so if a provider ever does report on it — a status
-  // webhook that finds its row — the receipt is believed and she is spared the
-  // question.
+  // ranked with 'sending', which is what it is: a send whose answer was lost.
   uncertain: 1,
 };
 
@@ -52,8 +49,7 @@ export const RETRY_BASE_MS = 2_000;
 export const RETRY_MAX_MS = 4 * 60_000;
 export const MAX_SEND_ATTEMPTS = 6;
 
-/** attempt is 1-indexed (the attempt that just failed). Deterministic — the
- * worker may add jitter; the core does not roll dice. */
+/** attempt is 1-indexed (the attempt that just failed). */
 export function retryDelayMs(attempt: number): number {
   const n = Math.max(1, Math.floor(attempt));
   return Math.min(RETRY_BASE_MS * 2 ** (n - 1), RETRY_MAX_MS);
@@ -96,10 +92,7 @@ export function onSendFailure(failure: SendFailure, attempts: number): FailureDe
  */
 export const SENDING_RECLAIM_MS = 2 * 60_000;
 
-/**
- * Whether a send that never reported back has waited long enough to be called
- * unknown. Pure; the caller supplies the clock.
- */
+/** Whether a send that never reported back has waited long enough to be called unknown. */
 export function isUncertainSend(sendingSince: Date | null, now: Date): boolean {
   if (!sendingSince) return false;
   return now.getTime() - sendingSince.getTime() >= SENDING_RECLAIM_MS;

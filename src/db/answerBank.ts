@@ -1,9 +1,3 @@
-/**
- * Rule 153 (0272) — the answer bank's queries: find a kept answer, keep a reply (whatever became of it), count a use,
- * and learn the owner's own replies. The rules of what may be said again and what counts as the same question are in
- * src/core/conversation/answerBank.ts; the one reading of "close enough" is `answer_bank_find`
- * (migrations/0272_answer_bank.sql).
- */
 import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { AnswerBankRepo } from './ports.js';
@@ -142,10 +136,9 @@ export function answerBankRepo(tx: Tx, businessId: BusinessId): AnswerBankRepo {
   };
 }
 
-/**
- * The owner decided a draft (src/pipeline/approve.ts): its kept reply counts from now, as sent or in the owner's own
- * words, and an older answer to the same question gives way to it; a draft not sent stays kept and is never said.
- */
+/** The owner decided a draft (src/pipeline/approve.ts): its kept reply counts from now, as sent or in the owner's
+ * own words, and an older answer to the same question gives way to it; a draft not sent stays kept and is never
+ * said. */
 export async function decideBanked(tx: Tx, businessId: string, draftId: string, decision: 'approved' | 'edited' | 'rejected', words: string | null): Promise<void> {
   const row = (await sql<{ id: string; conversation_id: string; why_not: string[] }>`
     select id, conversation_id::text as conversation_id, why_not from answer_bank

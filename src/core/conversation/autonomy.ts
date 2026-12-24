@@ -1,11 +1,8 @@
 import type { TurnDecision } from './decide.js';
 import { dateFormat } from '../owner/intl.js';
 
-/**
- * Autonomy resolution: given what the engine decided, which CAPABILITY is
- * being exercised, and is it currently granted auto — including the
- * night-shift window (值夜班)? Everything else stays a draft.
- */
+/** Autonomy resolution: given what the engine decided, which CAPABILITY is being exercised, and is it currently
+ * granted auto — including the night-shift window (值夜班)? */
 
 /**
  * The capability vocabulary, as data. The type DERIVES from this list, so the
@@ -19,8 +16,7 @@ import { dateFormat } from '../owner/intl.js';
 export const CAPABILITIES = [
   'greet', 'qualify', 'recommend', 'quote',
   'negotiate', 'confirm_order', 'follow_up',
-  // B12 (0256) — "where is my order?" answered from the order's own row. Its own kind, switched on its own: no
-  // level (waits / talks / sells) moves it (`LEVEL_CAPABILITIES` in autonomyLevel.ts).
+  // B12 (0256) — "where is my order?" answered from the order's own row.
   'order_status',
 ] as const;
 
@@ -33,8 +29,7 @@ export type AutonomyGrant = {
   readonly timeWindow: string | null;
 };
 
-/** Which capability does this turn exercise? Deterministic, worst-case wins:
- * a reply that contains a quote IS quoting, whatever else it does. */
+/** Which capability does this turn exercise? */
 export function capabilityOf(d: TurnDecision, hasQuote: boolean): Capability {
   if (d.action.kind === 'confirm_order') return 'confirm_order';
   if (hasQuote) return 'quote';
@@ -65,11 +60,7 @@ export function withinWindow(now: Date, timeZone: string, window: string): boole
 
 export type Mode = 'auto' | 'draft';
 
-/**
- * The routing rule. Defaults matter more than logic here:
- * unknown capability → draft. No grant row → draft. Malformed window → draft.
- * confirm_order → ALWAYS draft (the final tap is permanently the owner's).
- */
+/** The routing rule. */
 export function resolveMode(input: {
   capability: Capability;
   grants: readonly AutonomyGrant[];
