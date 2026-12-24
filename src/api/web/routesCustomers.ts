@@ -118,8 +118,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return reply.code(400).type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'juryG.customer.add.title'), active: 'customers', bodyHtml: customerArea(renderCustomerAdd(locale, d, out.error), locale, 'all') }));
   });
-  // Jury fix G4 (DESK-37) — the list as a file, with the filters and order the owner is looking at. Owner only: it is
-  // every customer's contact details at once. Read 100 at a time through the list's own query, up to EXPORT_MAX.
+  // Jury fix G4 (DESK-37) — the list as a file, with the filters and order the owner is looking at.
   app.get('/app/customers/export.csv', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'data_rights', '/app/customers');
     if (!s) return reply;
@@ -358,10 +357,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return typed.minutes === null ? flashTo(reply, back, 'monthMail.flash.minutesCleared')
       : flashTo(reply, back, 'monthMail.flash.minutesSaved', { minutes: typed.minutes });
   });
-  /**
-   * The monthly e-mail on or off (the design spec §3.3), the owner's. `mail` is `on` or `off`; anything else can only be
-   * a hand-made request: a 400, nothing changed, no notice.
-   */
+  /** The monthly e-mail on or off (the design spec §3.3), the owner's. */
   app.post('/app/results/month/mail', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -376,11 +372,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return flashTo(reply, back, mail === 'on' ? 'monthMail.flash.mailOn' : 'monthMail.flash.mailOff');
   });
 
-  // ── V2 · the calendar: a read-only list of dates already on record ─────────
-  // Reached from Buyers. No writes, no job, no table: a view over the columns
-  // that already hold a date. Follow-ups show only where the outreach area is on.
-  // The owner's correction (2026-10-04) — one screen, the month and the list together. The old views'
-  // addresses (?view=, ?at=, ?from=) answer with the same place on this screen, the day they meant chosen.
+  // ── V2 · the calendar: a read-only list of dates already on record ───────── Reached from Buyers.
   const calendarPage = authed('calendar', async (s, req, locale, reply) => {
     const now = new Date();
     // The design pass — the week starts on the business's country's first day.
@@ -397,11 +389,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return calendarPage(req, reply);
   });
 
-  /**
-   * 0082 — the owner's own dates: put one on the calendar, or take it off
-   * (archived, never deleted). Staff may too, as they may set closures (rule
-   * 11): a date on the calendar is neither a price nor a go-live condition.
-   */
+  /** the owner's own dates: put one on the calendar, or take it off (archived, never deleted). */
   app.post('/app/calendar/entries', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = parseBusinessId(s.businessId);

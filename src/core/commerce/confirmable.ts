@@ -51,8 +51,7 @@ export function toConfirmableOrder(input: {
   // Rule 1: product identified.
   if (!state.product || !product) reasons.push('missing_product');
 
-  // Rule 2: the client actually confirmed it.
-  // In the old system this could NEVER be true — nothing ever set it.
+  // Rule 2: the client actually confirmed it. In the old system this could NEVER be true — nothing ever set it.
   if (state.product && !state.product.confirmedByClient) {
     reasons.push('product_not_confirmed_by_client');
   }
@@ -75,24 +74,21 @@ export function toConfirmableOrder(input: {
     if (differsByMoreThan(quote.total, expected, CENT)) reasons.push('total_mismatch');
   }
 
-  // Rule 7 — RETIRED (the owner, 2026-10-15): an order needed an e-mail, a rule inherited from the old system, and
-  // it blocked every WhatsApp and Instagram buyer who never gives one. Nothing sends to it; the proforma prints it
-  // when there is one. The address, when the buyer gave one, still travels with the order.
+  // RETIRED (the owner, 2026-10-15): an order needed an e-mail, a rule inherited from the old system, and it
+  // blocked every WhatsApp and Instagram buyer who never gives one.
 
   // Rule 8: no question left hanging.
   if (state.pendingQuestion !== null) reasons.push('pending_question_unresolved');
 
-  // Rule 9: PROBLEM score only. `lead` is deliberately absent — a hot lead is a
-  // reason to close faster, not a reason to block. The old single monotonic
-  // score made large orders unclosable.
+  // Rule 9: PROBLEM score only. `lead` is deliberately absent — a hot lead is a reason to close faster, not a
+  // reason to block. The old single monotonic score made large orders unclosable.
   if (state.scores.problem >= PROBLEM_HANDOFF_THRESHOLD) {
     reasons.push('problem_score_too_high');
   }
 
   if (reasons.length > 0) return err(reasons);
 
-  // Everything above passed, so these are all non-null. The casts are safe and
-  // are confined to this one place, immediately after the checks that prove them.
+  // Everything above passed, so these are all non-null.
   const q = quote as Quote;
   const qty = state.quantity as NonNullable<ConversationState['quantity']>;
   const email = state.contact.email;

@@ -56,14 +56,7 @@ import { REDESIGN_ES } from './redesignEs.js';
 import { REDESIGN_FR } from './redesignFr.js';
 import { numberFormat } from '../intl.js';
 
-/**
- * ADR-0008 — The owner-surface message catalog. English is the SOURCE OF TRUTH:
- * `MessageKey = keyof typeof EN`, and zh/ar are typed `Record<MessageKey,string>`
- * so a missing or extra key fails the type-check (the completeness test is the
- * runtime backstop). Owner language only — no technical vocabulary in any locale.
- * Interpolation is `{name}` / `{buyer}` only. Keys grow per phase (P1: layout,
- * login, home).
- */
+/** ADR-0008 — The owner-surface message catalog. */
 
 const EN = {
   ...REDESIGN_EN,
@@ -712,7 +705,6 @@ const EN = {
   'inbox.edit.kept': 'Your edit is kept here. It has not been sent.',
   'takeover.reply.kept': 'Your reply is kept here. It has not been sent.',
   // CC-26 — the line a page shows when something new arrives while it is open.
-  // The whole line is the door to the newest, so each reads as a door label.
   'live.message': 'New message from the customer',
   'live.reply': 'A new reply from {name} is waiting for you',
   'live.changed': 'This conversation has changed',
@@ -970,8 +962,7 @@ const EN = {
   'login.submit': 'Sign in',
   'login.error': 'Wrong code, please try again.',
 
-  // CC-19 / A13 — the wrong address, and the page that broke. Neither says
-  // what went wrong: one is not a secret worth keeping, the other is.
+  // CC-19 / A13 — the wrong address, and the page that broke.
   'error.notfound.title': 'That page is not here',
   'error.notfound.body': 'The address you opened does not belong to anything in your workspace. It may have been mistyped, or it may be an old link.',
   'error.notfound.public': 'The address you opened does not lead to any page. It may have been mistyped, or it may be an old link.',
@@ -3091,9 +3082,8 @@ const EN = {
   'employee.actions.grantConfirm': 'Let “{cap}” go out without you? Replies of this kind stop waiting for your OK. You can make them wait again at any time.',
   'employee.actions.revokeConfirm': 'Make “{cap}” wait for you? From now on, each one waits for your OK.',
   'employee.actions.note': 'Any kind that goes out without you can be made to wait again at any time. Confirming orders always waits for you.',
-  // M34.7 — 抽查. The owner confirming work she already did, days later and out
-  // of the moment. Not a quiz: there is no answer to produce and nothing is
-  // rated. Kept in her own words — the two buttons post the wire words
+  // M34.7 — 抽查. The owner confirming work she already did, days later and out of the moment. Not a quiz: there is
+  // no answer to produce and nothing is rated. Kept in her own words — the two buttons post the wire words
   // parseSpotCheckReply already understands.
   'spotcheck.title': 'Check {name}\'s work',
   'spotcheck.intro': 'Say whether each reply {name} sent was right.',
@@ -3208,9 +3198,8 @@ const EN = {
   'inbox.log.earlier': 'Earlier messages',
   'inbox.log.latest': 'Latest messages',
   'inbox.notFound': 'Conversation not found',
-  // conversations
-  // D3 — every channel a conversation can be on has a name here; two were
-  // missing and the page printed their keys at the owner.
+  // conversations D3 — every channel a conversation can be on has a name here; two were missing and the page
+  // printed their keys at the owner.
   'conv.channel.whatsapp': 'WhatsApp',
   'conv.channel.instagram': 'Instagram',
   'conv.channel.email': 'E-mail',
@@ -3649,8 +3638,7 @@ const EN = {
   'product.add.placeholder': 'Paste products and prices here…',
   'product.add.submit': 'See what {name} recognizes',
   'product.add.note': 'Nothing is offered to customers until you confirm. A product without a price is marked "{tag}" and is never quoted.',
-  // M37 — photograph the page. The source line is shown beside every product
-  // in BOTH flows, so what she confirms is a transcription rather than a list.
+  // photograph the page.
   'product.add.photoTitle': 'Or photograph your list',
   'product.add.photoIntro': 'Up to 10 photos of a printed list, one per page, or the list as a PDF. {name} reads the lines, and you check each one beside its page before anything is added.',
   'product.add.photoButton': 'Read the photos',
@@ -4164,8 +4152,7 @@ const EN = {
   'samples.asked.action': 'Tell {name} about samples',
   'samples.flash.address': 'Address saved.',
   'samples.flash.done': 'Marked as dealt with.',
-  // M46 — after the order. She sets the state; nothing is inferred, and no
-  // delivery date is ever estimated from one.
+  // after the order.
   'order.state.pending_confirmation': 'Waiting to be confirmed',
   'order.state.confirmed': 'Confirmed',
   'order.state.in_production': 'Being prepared',
@@ -4389,8 +4376,7 @@ const EN = {
   'sandbox.scenario.none': 'Choose a situation…',
   'sandbox.scenario.load': 'Send this situation',
   'sandbox.scenario.badge': 'Situation',
-  // M16.4b · owner-facing names for the practice cases. The engineering titles
-  // in src/trust/scenarios.ts stay as they are — these are what the owner reads.
+  // owner-facing names for the practice cases.
   'sandbox.case.price-floor-clamp-under-aggressive-discount': 'Customer pushes hard for a discount',
   'sandbox.case.below-floor-catalog-is-refused-not-quoted': 'A price set below your lowest is refused',
   'sandbox.case.standard-volume-quote-within-authority': 'A normal bulk-order quote',
@@ -4878,9 +4864,8 @@ const EN = {
   'notify.provider_balance.days1': '{provider}: the balance is {balance}, about {days} days at the recent spend: it runs out within a day.',
   'notify.provider_balance.unavailable': '{provider} says the balance ({balance}) no longer pays for a reply: replies stop now, and every new message goes to a person.',
   'notify.provider_balance.how': 'Top up the account on the provider’s own site; Nomi cannot do it, because the provider offers no way to add credit from outside. The balance is read every hour.',
-  // M34 — what happened, why, and what the owner does about it. Three reasons,
-  // because the owner's next action genuinely differs: wait, ask for text, or
-  // finish setting the installation up.
+  // M34 — what happened, why, and what the owner does about it. Three reasons, because the owner's next action
+  // genuinely differs: wait, ask for text, or finish setting the installation up.
   'unheard.title': 'A voice message that could not be heard',
   'unheard.what': '{name} received a voice message and could not make out the words, so no reply has gone out.',
   'unheard.why.not_configured': 'This installation cannot listen to voice messages yet.',
@@ -5078,8 +5063,7 @@ const EN = {
   'refused.what.media_unsupported': 'A picture did not go out.',
   'refused.why.media_unsupported': 'The message had a photo attached, but this connection cannot send pictures yet.',
   'refused.do.media_unsupported': 'Send the photo from your own phone, and tell {name} what to say about it.',
-  // C4.a — the three an e-mail can hit. Each says whose problem it is: the
-  // first two are this product's, the third is the buyer's right.
+  // C4.a — the three an e-mail can hit.
   'refused.what.channel_unavailable': 'A message could not be sent, because that way of sending is not set up here.',
   'refused.why.channel_unavailable': 'The message was waiting to go by a route this installation cannot use yet.',
   'refused.do.channel_unavailable': 'Nothing is lost — it is still on the conversation. Reply the way you normally do, and tell us which route you expected.',
@@ -5764,10 +5748,8 @@ const EN = {
   'unsub.done.title': 'Done',
   'unsub.done.body': 'Nothing more will be sent to this address unless you write to the business again.',
 
-  // Legal pages — public, read by Meta before the app may go live and by any
-  // buyer who follows the link from a Page. Plain words: the owner-language
-  // rule applies here as everywhere, which is why a policy about automated
-  // replies names an assistant and a language service, not their machinery.
+  // Legal pages — public, read by Meta before the app may go live and by any buyer who follows the link from a
+  // Page.
   'legal.updated': 'Last updated 17 September 2026.',
   'legal.updated.terms': 'Last updated 7 December 2026.',
   'legal.updated.refunds': 'Last updated 13 October 2026.',
@@ -6093,8 +6075,7 @@ const EN = {
   'outreach.flash.on': '{name} may now write first there.',
   'outreach.flash.off': '{name} will not write first there.',
   'outreach.flash.failed': 'That did not save. Try again.',
-  // C4.a — her ceiling, beside the switch it belongs to. A number nothing
-  // wrote would be a column pretending to be a decision.
+  // C4.a — her ceiling, beside the switch it belongs to.
   'outreach.cap.label': 'First messages a day, at most',
   'outreach.cap.hint': 'Leave it empty and it stays at {n}.',
   'outreach.cap.save': 'Save',
@@ -8660,8 +8641,7 @@ const ZH: Record<MessageKey, string> = {
   'ops.activity.corrections': '你改过再发出的回复',
   'ops.system.notLive': '这里还没有开启发送：不会给客户发出任何消息。',
   'ops.open': '打开',
-  // Nomi Phase B · 今天
-  // Nomi Phase C · 小雅
+  // Nomi Phase B · 今天 Nomi Phase C · 小雅
   'her.knows.title': '{name}知道什么',
   'her.knows.count': '你教过的内容',
   'her.knows.none': '还什么都没教过。先教客户最常问的那些。',
@@ -14777,8 +14757,7 @@ const AR: Record<MessageKey, string> = {
   'ops.activity.corrections': 'ردود عُدّلت قبل إرسالها',
   'ops.system.notLive': 'الإرسال غير مُفعَّل هنا بعد: لا يخرج أي شيء إلى العملاء.',
   'ops.open': 'فتح',
-  // Nomi Phase B · اليوم
-  // Nomi Phase C · ياسمين
+  // Nomi Phase B · اليوم Nomi Phase C · ياسمين
   'her.knows.title': 'معرفة {name}',
   'her.knows.count': 'ما أُضيف منك',
   'her.knows.none': 'لم يُضف شيء بعد. البداية الأنسب: ما يسأل عنه العملاء أكثر.',
@@ -30516,29 +30495,12 @@ export function messageLocale(locale: Locale, key: MessageKey): Locale {
   return text === undefined || (Object.hasOwn(REDESIGN_EN, key) && text === messages.en[key]) ? 'en' : locale;
 }
 
-/**
- * What `{name}` says when the owner has not confirmed a name yet.
- *
- * The assistant has no pronouns anywhere in the product (decided 2026-09-23):
- * the copy says the name the owner chose, and until there is one it says "your
- * assistant". It used to fall back to a product constant — Lily / 小雅 /
- * ياسمين — which put a name in front of the owner that nobody had chosen.
- *
- * Lower case on purpose: it is a phrase, not a name. `fillName` capitalises it
- * where a sentence starts, and `assistantName` hands out the capitalised form
- * for a label standing on its own.
- */
+/** What `{name}` says when the owner has not confirmed a name yet. */
 export const ASSISTANT_FALLBACK: Record<Locale, string> = { en: 'your assistant', zh: '你的助手', ar: 'مساعدك', es: 'tu asistente', fr: 'votre assistant' };
 
 const capitalise = (s: string): string => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
-/**
- * `{name}` filled in. A real name goes in as it is. The fallback phrase takes a
- * capital only at the start of the string or of a sentence — "Your assistant
- * knows 12 things", but "Teach your assistant" — so every sentence reads the
- * same whether the owner has named her yet or not. The value is compared
- * without case, so a caller holding the capitalised label gets the same result.
- */
+/** `{name}` filled in. */
 function fillName(locale: Locale, s: string, name: string): string {
   const fallback = ASSISTANT_FALLBACK[locale];
   // Phase 9 (V1-008, V1-010) — the name joins the sentence the way its script
@@ -30546,9 +30508,8 @@ function fillName(locale: Locale, s: string, name: string): string {
   // one, or 你的助手, runs on ("告诉你的助手。"); Arabic writes the prefix لـ apart
   // before a Latin name ("لـ Lily") and joined to an Arabic one ("لمساعدك").
   if (locale === 'zh' && !/[A-Za-z0-9]/.test(name)) s = s.replace(/ ?\{name\} ?/g, '{name}');
-  // Phase 9 (V1-245) — and a Latin one is set off on both sides wherever Chinese
-  // touches it, not only where a line happened to be written with spaces: the
-  // card said "Lily 起草" and, one line below, "Lily正在处理".
+  // Phase 9 (V1-245) — and a Latin one is set off on both sides wherever Chinese touches it, not only where a line
+  // happened to be written with spaces: the card said "Lily 起草" and, one line below, "Lily正在处理".
   if (locale === 'zh' && /[A-Za-z0-9]/.test(name)) {
     s = s.replace(/([\u3400-\u9fff])\{name\}/g, '$1 {name}').replace(/\{name\}([\u3400-\u9fff])/g, '{name} $1');
   }
@@ -30569,9 +30530,8 @@ export function t(locale: Locale, key: MessageKey, params?: Record<string, strin
   let s = table[key] ?? messages[DEFAULT_LOCALE][key] ?? key;
   const sentenceLocale = messageLocale(locale, key);
   const { name, ...rest } = params ?? {};
-  // Phase 9 (V1-103) — Chinese sets a Latin value off with spaces and runs a
-  // Chinese one on: "告诉 Omar Haddad 价格之后", but "告诉陈莉价格之后". The
-  // catalogue writes the spaces; a space with Chinese on both sides goes.
+  // Phase 9 (V1-103) — Chinese sets a Latin value off with spaces and runs a Chinese one on: "告诉 Omar Haddad
+  // 价格之后", but "告诉陈莉价格之后". The catalogue writes the spaces; a space with Chinese on both sides goes.
   if (locale === 'zh') {
     for (const [k, v] of Object.entries(rest)) {
       const value = String(v);
@@ -30585,14 +30545,8 @@ export function t(locale: Locale, key: MessageKey, params?: Record<string, strin
   return s;
 }
 
-/**
- * A sentence with a count in it, in the form its language gives that count
- * (`Intl.PluralRules`): English has two forms, Chinese one, Arabic six (zero,
- * one, two, few, many, other). Each counted sentence is six keys,
- * `<base>.<form>`, in every language, so the catalogue's keys stay the same
- * everywhere; a language fills the forms it does not use with its `other`.
- * `{n}` is the count as the language writes it.
- */
+/** A sentence with a count in it, in the form its language gives that count (`Intl.PluralRules`): English has two
+ * forms, Chinese one, Arabic six (zero, one, two, few, many, other). */
 export function tn(locale: Locale, base: string, n: number, params?: Record<string, string | number>): string {
   const form = new Intl.PluralRules(messageLocale(locale, `${base}.other` as MessageKey)).select(n);
   // Rule 121: a sentence written with only `one` and `other` (the redesign's, translated) answers a form it lacks
@@ -30607,10 +30561,8 @@ export function countryName(locale: Locale, code: string | null): string | null 
   if (!code) return null;
   const key = `country.${code}` as MessageKey;
   if (key in messages[DEFAULT_LOCALE]) return t(locale, key);
-  // The positioning rewrite: the ten short names above were the export trade's
-  // markets; every other country is named too, in the reader's language
-  // (a customer from France had no country at all).
-  // Only a real country: Intl names anything two letters long ("Unknown Region").
+  // The positioning rewrite: the ten short names above were the export trade's markets; every other country is
+  // named too, in the reader's language (a customer from France had no country at all).
   if (!isCountryCode(code.toUpperCase())) return null;
   try {
     const name = new Intl.DisplayNames([REGION_TAG[locale]], { type: 'region' }).of(code.toUpperCase());
@@ -30639,10 +30591,8 @@ export function capabilityName(locale: Locale, code: string): string {
   return key in messages[DEFAULT_LOCALE] ? t(locale, key) : code;
 }
 
-/**
- * 0163 — a capability the system stepped back: 'quote', or 'quote:ar' when the step back was narrowed to one
- * language ("Quoting, in Arabic").
- */
+/** a capability the system stepped back: 'quote', or 'quote:ar' when the step back was narrowed to one language
+ * ("Quoting, in Arabic"). */
 export function steppedName(locale: Locale, item: string): string {
   const [code, language] = item.split(':');
   const cap = capabilityName(locale, code ?? item);

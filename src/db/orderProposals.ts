@@ -37,10 +37,8 @@ export type PendingProposal = {
   readonly customerLanguage?: string | null;
   /** The customer's message that said yes, word for word — shown above the owner's Confirm (2026-10-14). */
   readonly said?: string | null;
-  /**
-   * On PR 345 — the owner prepared it from "may be saying yes" at a quantity this buyer was never priced for: its price
-   * is the list's, never sent to them. The order card says so above Confirm.
-   */
+  /** On PR 345 — the owner prepared it from "may be saying yes" at a quantity this buyer was never priced for: its
+   * price is the list's, never sent to them. */
   readonly unquoted?: boolean;
 };
 
@@ -56,11 +54,8 @@ type Raw = {
   created_at: Date; state: ProposalRow['state']; customer_language: string | null; said: string | null; unquoted: boolean;
 };
 
-/**
- * A row as the product can use it. Null when its currency is not one this
- * product holds: a proposal that cannot be priced is never shown with a
- * guessed currency, and never confirmed (moneyFromRow's own rule).
- */
+/** A row as the product can use it. Null when its currency is not one this product holds: a proposal that cannot be
+ * priced is never shown with a guessed currency, and never confirmed (moneyFromRow's own rule). */
 const rowOf = (r: Raw): ProposalRow | null => {
   const unitPrice = moneyFromRow(r.unit_price, r.currency);
   const total = moneyFromRow(r.total, r.currency);
@@ -101,10 +96,8 @@ const SELECT = sql`
     join products p on p.id = op.product_id
     left join clients cl on cl.id = op.client_id`;
 
-/**
- * Write what the customer said yes to. Idempotent: while one waits, a second
- * "yes" returns it unchanged (`fresh: false`), so the owner is alerted once.
- */
+/** Write what the customer said yes to. Idempotent: while one waits, a second "yes" returns it unchanged (`fresh:
+ * false`), so the owner is alerted once. */
 export async function proposeOrder(
   tx: Tx,
   businessId: BusinessId,

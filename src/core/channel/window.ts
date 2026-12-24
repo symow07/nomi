@@ -48,11 +48,8 @@ export function windowState(lastInboundAt: Date | null, now: Date): WindowState 
   return left <= CLOSING_SOON_MS ? 'closing_soon' : 'open';
 }
 
-/**
- * D4 (the owner, 2026-10-10) — the reopening template goes only within seven
- * days of the customer's last message. Older than that, no template at all: a
- * closed window stays closed until they write.
- */
+/** D4 (the owner, 2026-10-10) — the reopening template goes only within seven days of the customer's last message.
+ * Older than that, no template at all: a closed window stays closed until they write. */
 export const REOPEN_MAX_MS = 7 * 24 * 3600 * 1000;
 export function reopenAllowed(lastInboundAt: Date | null, now: Date): boolean {
   return lastInboundAt !== null && now.getTime() - lastInboundAt.getTime() <= REOPEN_MAX_MS;
@@ -67,11 +64,7 @@ export type SendPlan =
   | { readonly action: 'send_template'; readonly ownerNoteZh: string }
   | { readonly action: 'wait_for_buyer'; readonly ownerNoteZh: string };
 
-/**
- * What are we allowed to do right now? Buyer reopening the window is not a
- * special case: a new inbound message moves lastInboundAt, windowState returns
- * 'open', and the next call lands in the first branch.
- */
+/** What are we allowed to do right now? */
 export function sendPlan(
   state: WindowState,
   intent: SendIntent,
@@ -87,7 +80,6 @@ export function sendPlan(
     };
   }
   // No usable template (none yet, or rejected): nothing can be initiated.
-  // Intent doesn't matter — a "reply" 25h later is a re-engagement too.
   void intent;
   return {
     action: 'wait_for_buyer',
@@ -122,16 +114,10 @@ export function channelSendPlan(
   template: TemplateState,
 ): SendPlan {
   const cap = (CHANNEL_REGISTRY as Readonly<Record<string, ChannelCapability | undefined>>)[channel];
-  // A channel the registry does not know is treated as windowed. A missing
-  // entry must never read as a missing window — those are opposite answers, and
-  // only one of them is safe.
+  // A channel the registry does not know is treated as windowed. A missing entry must never read as a missing
+  // window — those are opposite answers, and only one of them is safe.
   const windowed = cap === undefined ? true : channelHasWindow(cap.replyWindowHours);
-  /**
-   * C9 — a template can only reopen a window where the channel HAS templates.
-   * Instagram and Messenger have none, so outside the 24 hours the honest plan
-   * is to wait for the buyer. Treating her approved WhatsApp template as usable
-   * there would produce a send Meta refuses and this product records as sent.
-   */
+  /** a template can only reopen a window where the channel HAS templates. */
   // D4 — and only within seven days of their last message.
   const reopenable = cap?.reopenWithTemplate === true && reopenAllowed(lastInboundAt, now) ? template : 'none';
   return sendPlan(windowed ? windowState(lastInboundAt, now) : 'open', 'reply', reopenable);

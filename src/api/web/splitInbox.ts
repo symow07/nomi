@@ -44,11 +44,8 @@ const VIEW_WORD: Readonly<Record<string, MessageKey>> = {
 
 type View = { readonly originView?: InboxFilter | undefined; readonly filter: InboxFilter; readonly stage: Stage | null; readonly lens: BuyersLens; readonly q: string; readonly label: string | null; readonly channel: InboxChannel | null };
 
-/**
- * Jury fix C3 (DESK-13, DESIGN-14) — the channel a conversation is on, as its own mark: the channel's logo where it
- * has one (the switchboard's drawings), the app's own letter and chat icons for e-mail and the web chat. Hidden from a
- * screen reader: the word beside it says the channel.
- */
+/** Jury fix C3 (DESK-13, DESIGN-14) — the channel a conversation is on, as its own mark: the channel's logo where
+ * it has one (the switchboard's drawings), the app's own letter and chat icons for e-mail and the web chat. */
 export function channelMark(channel: string, className = 'si-ch'): string {
   if (channel === 'whatsapp' || channel === 'instagram' || channel === 'messenger' || channel === 'telegram' || channel === 'tiktok') {
     return brandSvg(className, channel, 16, `-${channel}`);
@@ -95,12 +92,6 @@ function whyOf(locale: Locale, c: ConversationSummary, o: { readonly people: rea
   return parts.map((p) => `<bdi>${p}</bdi>`).join(' · ');
 }
 
-/**
- * Why a row needs the owner, as one coloured chip where the stage stood (the owner, 2026-12-14, after the site's Inbox
- * scene: "same shade, same shape", instead of every row saying "Asked"). One colour per reason: a reply that waits on the
- * brand's blush, a person asked for in lavender, an order in the quiet amber, nobody answered yet in a soft blue; the
- * rarer reasons on sand. The same order of reasons as needsWhy.
- */
 export function reasonChip(locale: Locale, c: ConversationSummary): string {
   const [tone, key]: readonly [string, MessageKey] = c.orderWaiting ? ['rs-order', 'inbox.reason.order']
     : c.deletionWaiting ? ['rs-plain', 'alerts.why.deletion']
@@ -112,10 +103,7 @@ export function reasonChip(locale: Locale, c: ConversationSummary): string {
   return `<span class="sp-chip is-why ${tone}">${esc(t(locale, key))}</span>`;
 }
 
-/**
- * The last message, one faded line. The element that cuts it is the isolate, so Latin and Arabic each run their own way
- * and are cut at their own end. Words the seller's side wrote say who wrote them: they are not the customer's.
- */
+/** The last message, one faded line. */
 function lastSaid(locale: Locale, c: ConversationSummary): string {
   if (!c.latestMessage) return '';
   const by = c.lastFrom === 'person' ? t(locale, 'conv.by.you')
@@ -124,12 +112,6 @@ function lastSaid(locale: Locale, c: ConversationSummary): string {
   return `<span class="si-said">${speaker}<bdi class="si-last">${esc(preview(c.lastFrom === 'assistant' ? afterDisclosure(c.latestMessage) : c.latestMessage))}</bdi></span>`;
 }
 
-/**
- * Who has the conversation, as small tags under the row (the owner, 2026-12-11, after a reference he liked: "shows which
- * one of the team has answered or is responsible, whether Nomi is used, and whether there is a call"). Nomi when the
- * assistant answers; a person, with their face, when one holds it; "Unassigned" when it waits for someone; a call only
- * while one is on (calls come with a later plan, so nothing draws it yet).
- */
 function rowTags(locale: Locale, c: ConversationSummary, people: readonly Person[]): string {
   const tags: string[] = [];
   if (c.onCall === true) tags.push(`<span class="si-tag is-call">${icon('call', 'mi')}${esc(t(locale, 'inbox.tag.call'))}</span>`);
@@ -206,10 +188,8 @@ const viewCount = (data: InboxList, f: InboxFilter): number | null => f === 'pen
   : data.views?.everyone ?? null;
 const viewWord = (locale: Locale, filter: InboxFilter): string => t(locale, VIEW_WORD[filter] ?? 'inbox.view.all');
 
-/**
- * Jury fixes A5 (DESIGN-5): each view wears the icon the Inbox's section sidebar gives it, under the same "Views" heading,
- * so the column keeps its shape between the list and Saved replies.
- */
+/** Jury fixes A5 (DESIGN-5): each view wears the icon the Inbox's section sidebar gives it, under the same "Views"
+ * heading, so the column keeps its shape between the list and Saved replies. */
 const VIEW_ICON: Readonly<Record<InboxFilter, Parameters<typeof solarSvg>[1]>> = {
   personal: 'chat-round-dots', drafts: 'chat-round-dots', expired: 'clock-circle', pending: 'bell', quiet: 'history', assistant: 'chat-round-dots', team: 'users-group-two-rounded', all: 'inbox',
   mine: 'user', unassigned: 'users-group-rounded', snoozed: 'calendar-minimalistic', done: 'check-circle', customer: 'clock-circle',
@@ -243,11 +223,8 @@ export function renderInboxViews(data: InboxList, locale: Locale, options: { rea
   return options.compact ? `<div class="il-views is-compact">${chooser}</div>` : `<div class="il-views">${tabs}${chooser}${shortcuts && !view.q ? `<div class="il-quick">${shortcuts}</div>` : ''}</div>`;
 }
 
-/**
- * The Inbox's own tools, under its views: this column IS the Inbox's section sidebar (sections.ts draws none beside the
- * list). The navigation block (2026-11-25): Instagram comments are a place to answer, so they live here, not three
- * steps into Settings; Follow-ups, Labels and Feedback have one home, under Customers.
- */
+/** The Inbox's own tools, under its views: this column IS the Inbox's section sidebar (sections.ts draws none
+ * beside the list). */
 export function renderInboxTools(locale: Locale): string {
   // Jury fixes A5 (DESIGN-5): the tools are drawn as the sidebar draws them on Saved replies — a heading, an icon, a name.
   const tool = (href: string, shape: Parameters<typeof solarSvg>[1], key: MessageKey): string =>

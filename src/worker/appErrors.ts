@@ -42,11 +42,9 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * The values this environment holds that must never be written down: every
- * key, token, secret and password, the owner's access code, and the database
- * URLs — whole, and their passwords alone, which is how a driver quotes them.
- */
+/** The values this environment holds that must never be written down: every key, token, secret and password, the
+ * owner's access code, and the database URLs — whole, and their passwords alone, which is how a driver quotes
+ * them. */
 export function secretValuesIn(env: Readonly<Record<string, string | undefined>>): string[] {
   const out = new Set<string>();
   for (const [name, value] of Object.entries(env)) {
@@ -118,12 +116,7 @@ export function txDatabase(tx: Tx): { executeSql(text: string, values?: unknown[
   };
 }
 
-/**
- * Queue an alert on the notify worker, for the operator's workspace. Inside the
- * recording transaction. A day's retention: in deployment mode (no channel
- * configured) nothing consumes the notify queue, and an error alert that
- * arrives days late, when messaging comes on, is noise.
- */
+/** Queue an alert on the notify worker, for the operator's workspace. */
 export function appErrorAlertsTo(
   boss: Pick<PgBoss, 'send'>, operatorBusinessId: string,
 ): (a: AppErrorAlert, tx: Tx) => Promise<void> {
@@ -157,11 +150,7 @@ export function makeErrorReporter(deps: {
   readonly root?: string;
   /** How long a caller that awaits a report waits for it. The recording itself goes on. */
   readonly timeoutMs?: number;
-  /**
-   * Recordings in flight at once. Past it an error is not written down (its
-   * caller has logged it), so an error flood can take at most this many of the
-   * pool's connections from the requests that are still working.
-   */
+  /** Recordings in flight at once. */
   readonly maxInFlight?: number;
 }): ErrorReporting {
   const now = deps.now ?? (() => new Date());

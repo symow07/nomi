@@ -56,10 +56,8 @@ export async function viewersOf(tx: Tx, conversationId: string, exceptPersonId: 
      order by r.seen_at desc`.execute(tx)).rows.map((r) => r.name);
 }
 
-/**
- * When THIS reader last opened the conversation (`c`), for the bold row: their own mark where they are a person, the
- * conversation's shared one (0223) for a session with no person.
- */
+/** When THIS reader last opened the conversation (`c`), for the bold row: their own mark where they are a person,
+ * the conversation's shared one (0223) for a session with no person. */
 export const openedBy = (viewerId: string | undefined): RawBuilder<Date | null> => isPersonId(viewerId)
   ? sql<Date | null>`(select r.opened_at from conversation_readers r where r.conversation_id = c.id and r.person_id = ${viewerId}::uuid)`
   : sql<Date | null>`c.owner_opened_at`;

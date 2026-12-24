@@ -2,25 +2,7 @@ import { type Result, ok, err } from '../types/result.js';
 import { mayContact, type Consent, type Suppression } from './consent.js';
 import { mayInitiate, type OutreachChannel, type Requirement } from '../channel/registry.js';
 
-/**
- * M42 — where reach meets the invariant.
- *
- * The product can now describe a message that no buyer asked for. This is the
- * one thing that decides whether it may leave the building, and it decides by
- * ASKING the two milestones that already know rather than by knowing anything
- * itself:
- *
- *   can this CHANNEL carry a first message   → M39 `mayInitiate`
- *   may this PERSON be written to            → M38 `mayContact`
- *
- * What is genuinely new here is only what neither of those could know: whether
- * the owner has decided to write first at all, and whether today's quota is
- * spent. Everything else is composition, and it is composition on purpose —
- * a gate that re-derived consent would be a second answer to the question M38
- * exists to answer once.
- *
- * Pure per ADR-0002.
- */
+/** where reach meets the invariant. */
 
 export const OUTREACH_REFUSALS = [
   'channel_cannot_initiate',   // M39 — the platform cannot, or is not ready

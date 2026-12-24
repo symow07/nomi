@@ -1,51 +1,10 @@
 /**
- * A BUYER WHO ASKS FOR THEIR DATA TO BE DELETED IS ANSWERED BY A PERSON.
+ * Personal data deletion requests go silently to a person. Never acknowledge or promise deletion.
+ * Only the business records the request and the operator executes it (docs/operations/DATA-DELETION-RUNBOOK.md).
  *
- * Decided by the owner, 2026-09-27: the conversation goes to a person, the
- * assistant says NOTHING — no receipt, no acknowledgment — and a human replies.
- * The assistant must never promise a deletion: only the business can record the
- * request (CC-02, the buyer file) and only Nomi's operator can carry it out
- * (docs/operations/DATA-DELETION-RUNBOOK.md). A cheerful "Done, I've deleted your data!" from a
- * model would be a promise to a person that the code cannot keep.
- *
- * Three layers, the first and last deterministic:
- *
- * 1. `asksForDeletion` — the buyer's own words, BEFORE any model call. A hit is
- *    the `deletion_requested` signal, scored like a request for a person, so
- *    the turn is gated (no analysis, no writer) and becomes a SILENT hand-off.
- *
- * 2. `wants_deletion` — the analysis the turn already makes (prompts/analysis.txt,
- *    read in detectSignals before any reply is written), for words layer 1 does
- *    not know: "Get rid of everything about me." True is the same silent hand-off.
- *
- * 3. `promisesDeletion` — the reply, AFTER it was written. A reply that promises
- *    a deletion, or merely talks about deleting their data ("I'll pass your
- *    request on so they can remove your information"), is thrown away and the
- *    turn becomes the same silent hand-off. Since 2026-11-04: real models answered
- *    in those words in all six languages, and such a sentence is an answer to a
- *    request only a person may answer.
- *
- * The limit, stated: when every layer misses and the reply never mentions the
- * data ("I'll pass this to the team"), it goes out.
- *
- * ── PRECISION FIRST. A PASSING MENTION IS NOT A REQUEST. ────────────────────
- *
- * Buyers delete things all day: "delete that line from the quote", "remove the
- * logo", "删掉第三项", "احذف السطر من عرض السعر". None of those may hand off. So a
- * request needs BOTH a deletion verb AND the buyer's own data as its object —
- * "my data", "my information", "my number", "everything you have on me",
- * "我的个人信息", "بياناتي" — joined directly, with only filler words between
- * them ("all", "of", "the", "please"…), or one of a few fixed phrases ("right
- * to be forgotten", 被遗忘权, الحق في النسيان). A verb near an unrelated "my …"
- * never counts: "remove the logo, my details are in the e-mail" and "I emailed
- * my details and removed the logo" do not match.
- *
- * A miss is not silent: layer 2 catches the promise a model would make. A false
- * hit costs a buyer a human reply instead of an automatic one — the safe way to
- * be wrong. tests/parity/deletion-requests.test.ts holds both lists.
- *
- * Languages: English, Chinese and Arabic (the owner's three), and French,
- * Spanish, Portuguese, German, Russian and Turkish, which buyers write in.
+ * Match a deletion verb tied to the buyer's own data or a recognized erasure phrase. Removing a logo
+ * or quote line must not trigger a handoff. Check the request before analysis, then wants_deletion,
+ * then the drafted reply for deletion language. If all three miss, a generic reply can still go out.
  */
 
 /** Lower-cased, width-folded, Arabic diacritics/tatweel removed, alef forms unified, spaces collapsed. */
@@ -76,12 +35,7 @@ const EN_MINE_STRONG = '(?:my\\s+(?:personal\\s+)?(?:data|information|info|detai
   + '|(?:everything|anything|all|any\\s+(?:data|info|information|details))\\s+(?:you\\s+(?:have|hold|keep|store|stored|saved|collected|got|\'ve\\s+got)\\s+)?(?:on|about)\\s+me'
   + '|(?:the\\s+)?(?:data|information|info|details|records)\\s+you\\s+(?:have|hold|keep|store|stored|saved|collected)\\s+(?:on|about|of)\\s+me'
   + '|(?:all\\s+)?(?:our|this)\\s+(?:conversation|chat)\\s+history)';
-/**
- * "My e-mail", "my number": data too, but also the thing on a cc line or in a
- * group. After a verb they count only where the clause ends there, or goes on
- * to say where from — "remove my number from your list", not "remove my e-mail
- * from the cc".
- */
+/** "My e-mail", "my number": data too, but also the thing on a cc line or in a group. */
 const EN_MINE_WEAK = '(?:my\\s+(?:e-?mail(?:\\s+address)?|(?:phone\\s+|mobile\\s+|whatsapp\\s+)?number)(?![a-z]))';
 const EN_WEAK_ENDS = '(?=\\s*(?:$|[.!?,;]|please\\b|thanks?\\b|thank\\s+you\\b|from\\s+(?:your|all|every)\\b'
   + '|from\\s+the\\s+(?:list|database|records|system|contacts|files|mailing\\s+list|marketing\\s+list)\\b'
@@ -171,12 +125,9 @@ const OTHER: readonly RegExp[] = [
 
 const REQUEST_PATTERNS: readonly RegExp[] = [...EN, ...ZH, ...AR, ...OTHER];
 
-/**
- * Layer 1: does this buyer message ask for THEIR data to be deleted? Returns
- * the words that matched (for the record), or null. Never true for a mention of
- * deleting something else — a line, a logo, an item, an order, a message sent
- * by mistake.
- */
+/** Layer 1: does this buyer message ask for THEIR data to be deleted? Returns the words that matched (for the
+ * record), or null. Never true for a mention of deleting something else — a line, a logo, an item, an order, a
+ * message sent by mistake. */
 export function asksForDeletion(text: string): string | null {
   const t = normalizeForDeletion(text ?? '');
   if (!t) return null;
@@ -189,11 +140,7 @@ export function asksForDeletion(text: string): string | null {
 
 // ── Layer 2: a reply that promises or claims a deletion ─────────────────────
 const PROMISE_PATTERNS: readonly RegExp[] = [
-  // English — "your" only: "I'll remove the number 3 from the quote" promises
-  // nothing about the buyer's data. The same care as layer 1: "your account
-  // manager" is a person, and "your e-mail" / "your number" come off a cc line
-  // or a quote as often as off a list — they count only where the clause ends
-  // there, or says the list, database or records they leave.
+  // English — "your" only: "I'll remove the number 3 from the quote" promises nothing about the buyer's data.
   new RegExp(`\\b(?:i|we)(?:'ll|'ve| will| have| shall| can| am going to| are going to|'m going to|'re going to)?\\s+(?:go ahead and\\s+)?`
     + `(?:delete|deleted|erase|erased|remove|removed|wipe|wiped|purge|purged)(?:\\s+(?:all|any|of|every))*\\s+your\\s+(?:personal\\s+)?`
     + `(?:(?:data|information|info|details|records|messages|contact details|history|account(?!\\s+(?:manager|number|rep|representative|holder|executive)))\\b`
@@ -265,12 +212,7 @@ const ABOUT_PATTERNS: readonly RegExp[] = [
   /(?:verilerinizin|bilgilerinizin)\s+silinmesi/,
 ];
 
-/**
- * Layer 3: does this reply promise a deletion, or talk about deleting the
- * buyer's data? Returns the words that matched, or null. It reads the reply the
- * buyer would read — a reply that merely offers a person, or says the team
- * will be in touch, says nothing of the kind and passes.
- */
+/** Layer 3: does this reply promise a deletion, or talk about deleting the buyer's data? */
 export function promisesDeletion(reply: string): string | null {
   const t = normalizeForDeletion(reply ?? '');
   if (!t) return null;

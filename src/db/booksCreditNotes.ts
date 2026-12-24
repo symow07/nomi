@@ -54,10 +54,8 @@ function creditRefusalOf(e: unknown): CreditRefusal {
   return refusalOf(e);
 }
 
-/**
- * A line of a credit note: some of an invoice line's quantity given back, or (0216) its price LOWERED by an amount with
- * nothing given back — a damage allowance, a discount after a dispute. Both on one invoice line are two lines.
- */
+/** A line of a credit note: some of an invoice line's quantity given back, or (0216) its price LOWERED by an amount
+ * with nothing given back — a damage allowance, a discount after a dispute. */
 export type CreditLineInput = { readonly invoiceLineNo: number; readonly quantity: Decimal; readonly reduction?: Decimal | null };
 
 export type CreditNoteInput = {
@@ -86,10 +84,8 @@ export async function draftCreditForm(tx: Tx, businessId: string, id: string): P
   return { invoiceId: h.invoice_id, values: v };
 }
 
-/**
- * 0216 (a) — a draft credit note edited: its day, reason and lines as given, the old lines gone through the database's
- * one door. Its invoice stays its own. Issued, a credit note never changes.
- */
+/** 0216 (a) — a draft credit note edited: its day, reason and lines as given, the old lines gone through the
+ * database's one door. Its invoice stays its own. Issued, a credit note never changes. */
 export async function redraftCreditNote(tx: Tx, businessId: string, id: string, input: Omit<CreditNoteInput, 'invoiceId'>): Promise<{ readonly kind: 'drafted'; readonly id: string } | CreditRefusal> {
   const was = (await sql<{ invoice_id: string }>`select invoice_id::text as invoice_id from credit_notes where business_id = ${businessId}::uuid and id = ${id}::uuid
     and state = 'draft'`.execute(tx)).rows[0];

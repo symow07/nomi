@@ -10,24 +10,12 @@ import { estimateOf, isMonth, type MonthReport } from '../core/report/month.js';
 import { isHoldReason, type HoldReason } from '../core/conversation/hold.js';
 import { gapsBetween, type Gap } from '../api/web/knowledge-insights.js';
 
-/**
- * Jury fixes K1–K4 (2026-12-07) — ONE REPORTS PAGE. It replaces the five views that counted the same things five ways
- * (Sales results, "This month", "How it is going", the Monthly report, the assistant's "See this month's work"): one
- * period, chosen at the top, and every section counted over it by the monthly e-mail's own rules
- * (`loadWindowFigures`, src/db/monthReport.ts), with the span before it counted the same way beside each figure.
- *
- * Every figure is a COUNT, a SUM or a median of real rows. Nothing is estimated except the owner's own time-saved
- * formula (`estimateOf`), and nothing is a percentage: a share is said as "8 of 12" (ADR-0008, no rates, no scores).
- * The owner's own test conversations count for nothing; a practice copy is another business row.
- */
-
 /** The period a report covers: so far today, this week, this month, or one whole month ("YYYY-MM") before it. */
 export type ReportPeriod = 'today' | 'week' | 'month' | `${number}-${number}`;
 
-/**
- * The period in the address: `period`, else the old Sales `range`, else this month. (`month` is the ad spend card's own
- * month, in the ad account's zone; the Monthly report's old address answers with `period` set to its month.)
- */
+/** The period in the address: `period`, else the old Sales `range`, else this month. (`month` is the ad spend
+ * card's own month, in the ad account's zone; the Monthly report's old address answers with `period` set to its
+ * month.) */
 export function parsePeriod(q: { readonly period?: unknown; readonly range?: unknown }): ReportPeriod | 'bad' {
   const raw = q.period ?? q.range;
   if (raw === undefined || raw === '') return 'month';
@@ -195,11 +183,7 @@ async function figuresOf(tx: Tx, B: BusinessId, zone: string, from: Date, to: Da
   };
 }
 
-/**
- * Conversations marked done in the span, each with the seconds from the start of its stretch to done. A stretch starts
- * at the customer's message that came after a day with no message either way (the conversation's own start counts):
- * "done" is not kept as a history, so this is when that round of talking began.
- */
+/** Conversations marked done in the span, each with the seconds from the start of its stretch to done. */
 const resolutionRows = (B: BusinessId, from: Date, to: Date) => sql<{ secs: number; channel: string }>`
   select extract(epoch from c.done_at - s.start_at)::float8 as secs, c.channel
     from conversations c

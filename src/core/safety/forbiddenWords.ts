@@ -68,13 +68,8 @@ export const FLOOR_BY_LANGUAGE: readonly { readonly language: string; readonly w
 /** The floor as one list, in the order above: what the guard reads. */
 export const FORBIDDEN_FLOOR: readonly string[] = FLOOR_BY_LANGUAGE.flatMap((g) => g.words);
 
-/**
- * Chinese has no spaces, and the platform's word dictionary (ICU) both keeps
- * some innocent compounds whole and splits others: it splits 滚轮 (a wheel)
- * into 滚|轮, so 滚 would stand as a word of its own there. The words a floor
- * term sits inside innocently, where the dictionary does not already keep
- * them whole, are named here; an occurrence inside one of them is not the term.
- */
+/** Chinese has no spaces, and the platform's word dictionary (ICU) both keeps some innocent compounds whole and
+ * splits others: it splits 滚轮 (a wheel) into 滚|轮, so 滚 would stand as a word of its own there. */
 export const INNOCENT_COMPOUNDS: Readonly<Record<string, readonly string[]>> = {
   '滚': ['滚轮', '滚筒', '滚珠', '滚动', '滚轴', '滚子', '滚刀', '滚针', '滚花', '滚边', '滚压', '滚烫', '滚圆',
     '滚梯', '滚装', '滚落', '滚滚', '翻滚', '打滚', '滚雪球', '滚瓜烂熟'],
@@ -93,13 +88,7 @@ export type ForbiddenViolation = {
   readonly terms: readonly ForbiddenTerm[];
 };
 
-/**
- * The tenant's effective list: her terms, plus the floor she cannot remove.
- *
- * The floor is appended AFTER hers and de-duplicated, so an owner who types a
- * floor word into her own list changes nothing rather than shadowing it — there
- * is no ordering by which her row can win.
- */
+/** The tenant's effective list: her terms, plus the floor she cannot remove. */
 export function effectiveForbidden(ownerTerms: readonly string[]): readonly ForbiddenTerm[] {
   const seen = new Set<string>();
   const out: ForbiddenTerm[] = [];

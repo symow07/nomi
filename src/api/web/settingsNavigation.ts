@@ -52,12 +52,7 @@ export function settingsHref(path:string):string {
  if(u.pathname==='/app/settings/people'&&u.hash==='#assistants')return '/app/assistant/name'+u.search+'#assistants';
  return next.pathname+next.search+next.hash;
 }
-/**
- * Jury fix E12 (rule 139): one address prefix per area. The assistant's own pages (Reply permissions, its name, its
- * promises, How you sell) were under Settings' addresses while their menu was the Assistant's; they live under
- * /app/assistant now. An address of before answers with where it went: a page by a lasting redirect, a form posted
- * from a page drawn before the move by 308, method and fields kept.
- */
+/** Jury fix E12 (rule 139): one address prefix per area. */
 const ASSISTANT_MOVES: readonly (readonly [string, string])[] = [
  ['/app/settings/'+'assistant/name', '/app/assistant/name'],
  ['/app/settings/'+'assistant/promises', '/app/assistant/promises'],
@@ -90,8 +85,6 @@ export function settingsGroup(path:string):SettingsGroup|null {
  if(p.startsWith('/app/channels/'))return p.startsWith('/app/channels/alerts')?'personal':'channels';
  return null;
 }
-/**
- * Rule 158 (the owner, 2026-12-10): `/app/assistant` was the assistant's own page. It is gone; its address, and every
- * door that led to it, opens the Settings menu at the assistant's groups.
- */
+/** Rule 158 (the owner, 2026-12-10): `/app/assistant` was the assistant's own page. It is gone; its address, and
+ * every door that led to it, opens the Settings menu at the assistant's groups. */
 export const ASSISTANT_PAGE_NOW = '/app/settings#assistant';

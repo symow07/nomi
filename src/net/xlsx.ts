@@ -77,10 +77,7 @@ const unescapeXml = (s: string): string => s
   .replace(/&#([0-9]+);/g, (_, d: string) => charOf(Number(d)))
   .replace(/&amp;/g, '&');
 
-/**
- * The text of every <t> in a string item (rich text runs joined). An empty one may be written `<t/>`. The reading aid
- * Excel keeps beside Japanese and Chinese words (`<rPh>`) is not part of them.
- */
+/** The text of every <t> in a string item (rich text runs joined). */
 export const textOf = (xml: string): string => [...xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?(?:\/>|(?<!\/)>([\s\S]*?)<\/t>)/g)]
   .map((m) => unescapeXml(m[1] ?? '')).join('');
 
@@ -109,11 +106,8 @@ export function xlsxRows(b: Buffer): string[][] | null {
   return body.length >= 2 ? body : null;
 }
 
-/**
- * Block 4.4 — the first sheet's records where the sheet puts them: record n is the sheet's row n (its `r`), a row the
- * sheet leaves out an empty record, so a row number said back to the owner is the one their spreadsheet shows. A row
- * past `maxRow` is `too_many`; an unreadable workbook is null. Cells trimmed, as `xlsxRows`.
- */
+/** Block 4.4 — the first sheet's records where the sheet puts them: record n is the sheet's row n (its `r`), a row
+ * the sheet leaves out an empty record, so a row number said back to the owner is the one their spreadsheet shows. */
 export function xlsxRecords(b: Buffer, maxRow: number): { readonly records: readonly (readonly string[])[] } | 'too_many' | null {
   const sheet = firstSheet(b);
   if (!sheet) return null;
@@ -264,10 +258,8 @@ const escapeXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, 
   .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const columnName = (i: number): string => { let s = ''; let n = i + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
 
-/**
- * What a sheet prints at the top and foot of each page (D3; Avis 24: a report carries the entity, the period, the
- * date made, the software and its page numbers). Each side's text as written; the page number and count are added.
- */
+/** What a sheet prints at the top and foot of each page (D3; Avis 24: a report carries the entity, the period, the
+ * date made, the software and its page numbers). */
 export type XlsxPrint = { readonly left: string; readonly centre: string; readonly right: string; readonly footLeft: string };
 /** Text for a header or footer: `&` is the format's own escape, so a literal one is doubled. */
 const printText = (s: string): string => escapeXml(s.replace(/&/g, '&&'));

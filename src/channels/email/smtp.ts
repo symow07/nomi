@@ -63,11 +63,8 @@ const DEFAULT_TIMEOUT_MS = 20_000;
 export const isLocalHost = (host: string): boolean =>
   host === 'localhost' || host === '127.0.0.1' || host === '::1';
 
-/**
- * RFC 5321 §4.5.2 — a line of the message that starts with a dot would end it.
- * Also normalises to CRLF, because a bare LF ends nothing and the server would
- * wait for a terminator that never comes.
- */
+/** RFC 5321 §4.5.2 — a line of the message that starts with a dot would end it. Also normalises to CRLF, because a
+ * bare LF ends nothing and the server would wait for a terminator that never comes. */
 export function dotStuff(message: string): string {
   return message.replace(/\r\n|\r|\n/g, CRLF).replace(/^\./gm, '..');
 }
@@ -79,10 +76,8 @@ export const authPlain = (user: string, password: string): string =>
 /** One SMTP reply: its code, and the lines the server sent with it. */
 export type SmtpReply = { readonly code: number; readonly lines: readonly string[] };
 
-/**
- * A reply is COMPLETE at its final line, which separates code from text with a
- * space; `250-PIPELINING` is a continuation and more is coming.
- */
+/** A reply is COMPLETE at its final line, which separates code from text with a space; `250-PIPELINING` is a
+ * continuation and more is coming. */
 export function completeReply(text: string): SmtpReply | null {
   const lines = text.split(CRLF).filter((l) => l.length > 0);
   const last = lines[lines.length - 1];
@@ -171,11 +166,7 @@ const upgrade = async (socket: Duplex, host: string): Promise<Duplex> =>
 const refuse = (stage: string, reply: SmtpReply): SmtpOutcome =>
   ({ ok: false, retryable: reply.code >= 400 && reply.code < 500, error: `smtp ${stage} ${reply.code}` });
 
-/**
- * One message, one connection. No pooling: a factory sends tens of mails a day,
- * and a pooled connection that dies between two of them is a class of bug this
- * does not need to have.
- */
+/** One message, one connection. */
 export async function smtpDeliver(
   config: SmtpConfig, message: { readonly to: string; readonly data: string }, deps: SmtpDeps = {},
 ): Promise<SmtpOutcome> {
@@ -247,12 +238,9 @@ export async function smtpDeliver(
   }
 }
 
-/**
- * The installation's own mail server, from the environment — all of it or none.
- *
- * A half-configured sender would boot green and fail at her first mail, which is
- * the failure mode `oauthClientsFrom` exists to avoid for Google and Microsoft.
- */
+/** The installation's own mail server, from the environment — all of it or none. A half-configured sender would
+ * boot green and fail at her first mail, which is the failure mode `oauthClientsFrom` exists to avoid for Google
+ * and Microsoft. */
 export function smtpConfigFrom(env: Record<string, string | undefined>): SmtpConfig | null {
   const host = env['SMTP_HOST']?.trim() ?? '';
   const user = env['SMTP_USER']?.trim() ?? '';

@@ -92,13 +92,7 @@ export async function subscribeSweep(db: Db, stripe: StripeClient, now: Date): P
   return made;
 }
 
-/**
- * 0246 — THE FURTHER CUSTOMERS, in the same five minutes. First, a subscription made before its plan had a price for
- * them gets that price as an item (until Stripe says yes the month holds for that workspace, as before). Then every
- * customer recorded past the plan's count and not yet told is told to Stripe's meter, once: the reference makes a
- * retry the same event, and the row is marked only on Stripe's yes. A refusal is logged and asked again next time.
- * One call at a time — Stripe takes one event at a time per customer and meter.
- */
+/** THE FURTHER CUSTOMERS, in the same five minutes. */
 export async function extraCustomersSweep(db: Db, stripe: StripeClient): Promise<{ readonly added: number; readonly reported: number }> {
   let added = 0;
   for (const w of await subscriptionsToAddExtra(db)) {

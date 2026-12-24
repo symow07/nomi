@@ -10,10 +10,8 @@ import { telegramCode } from './telegram.js';
 import { liveTikTokAccount } from './tiktokAccounts.js';
 import { liveTikTokShopAccount } from './tiktokShopAccounts.js';
 
-/**
- * Jury fixes, thread S (S1, 2026-12-01) — the facts behind each row's mark on the
- * Settings menu, read fresh when the menu is drawn. Each is a live fact from rows, never a stored tick.
- */
+/** Jury fixes, thread S (S1, 2026-12-01) — the facts behind each row's mark on the Settings menu, read fresh when
+ * the menu is drawn. Each is a live fact from rows, never a stored tick. */
 export type SettingsFacts = {
   /** What you sell and where you are (Business profile). */
   readonly sells: boolean; readonly country: boolean;

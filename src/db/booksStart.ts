@@ -3,12 +3,7 @@ import type { Tx } from './client.js';
 import { addDecimal, compareDecimal, decimal, parseDecimal, signOf, subDecimal, type Decimal } from '../core/types/decimal.js';
 import { draftEntry, postEntry, type DraftLine, type EntryRefusal } from './booksEntries.js';
 
-/**
- * Jury fix I7 (BOOKS-12, 0269; rule 144) — STARTING BALANCES THAT ARE BALANCES. What the business had on the day the
- * books begin: each bank and cash account, what customers owed, what was owed to suppliers and lenders; the difference
- * is the owner's own money, on an equity account the owner picks. Written as the opening entry (the opening journal,
- * 0216) on the start day and posted, or recorded as "started with nothing". Either one is what makes the step done.
- */
+/** Jury fix I7 (BOOKS-12, 0269; rule 144) — STARTING BALANCES THAT ARE BALANCES. */
 export type StartAccount = { readonly id: string; readonly code: string; readonly name: string };
 export type StartingBalances = {
   readonly day: string | null;

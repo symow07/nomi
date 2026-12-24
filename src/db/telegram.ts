@@ -24,10 +24,8 @@ export async function telegramCode(tx: Tx, businessId: BusinessId): Promise<stri
     where business_id = ${businessId}::uuid and channel = 'telegram' and is_active order by created_at desc limit 1`.execute(tx)).rows[0]?.k ?? null;
 }
 
-/**
- * On: the business answers chats that open its link, at the code it had (a link once shared keeps working) or a new
- * one. Off: those chats are answered by nobody until it is on again. Recorded on the channel's audit.
- */
+/** On: the business answers chats that open its link, at the code it had (a link once shared keeps working) or a
+ * new one. */
 export async function setTelegram(tx: Tx, businessId: BusinessId, on: boolean, actor: string): Promise<string | null> {
   const had = (await sql<{ id: string }>`select id::text as id from channel_credentials
     where business_id = ${businessId}::uuid and channel = 'telegram' order by created_at desc limit 1`.execute(tx)).rows[0];

@@ -10,19 +10,8 @@ import { asksForDeletion } from '../core/safety/deletion.js';
 import { readOptOut } from '../core/scoring/detect.js';
 import { useLinkCode } from '../db/persons.js';
 
-/**
- * G2c — recording a message she will not answer: a reaction or a sticker she
- * ignores, or a document, video or location she cannot read and hands to a
- * person.
- *
- * Recorded either way, for the same reason `recordImageMessage` records a photo
- * she could not see: a row that exists only when she answered makes "he sent
- * something" indistinguishable from "he sent nothing". The kind of thing that
- * arrived goes in `ai_analysis`, so the owner's timeline can name it.
- *
- * `input_type` 'unknown' has been in the CHECK since the baseline. `text_content`
- * is the buyer's own caption on a document or video, when he wrote one.
- */
+/** recording a message she will not answer: a reaction or a sticker she ignores, or a document, video or location
+ * she cannot read and hands to a person. */
 /**
  * G10a — a line the buyer TYPED, on the timeline the owner reads.
  *
@@ -105,10 +94,8 @@ export async function handToPerson(
     await tenant.signals.record(conversationId, { kind: 'deletion_requested' });
     await tenant.deletionAsks.note({ conversationId, messageId: asking.messageId, now: new Date() });
   }
-  // 0135 — and a stop: recorded on every path where no turn runs (stopped,
-  // paused, an unlisted number, an e-mail reply), so it binds the send gate
-  // whoever answers next. Nothing is said back here: the assistant is not
-  // speaking on these paths.
+  // and a stop: recorded on every path where no turn runs (stopped, paused, an unlisted number, an e-mail reply),
+  // so it binds the send gate whoever answers next.
   const stopping = said.some((x) => readOptOut(x.text ?? '')?.kind === 'opt_out');
   if (stopping) {
     await tenant.signals.record(conversationId, { kind: 'opted_out' });
@@ -117,8 +104,7 @@ export async function handToPerson(
   }
   const state = await tenant.conversations.loadState(conversationId);
   const from = ownershipOf(state?.assignedTo ?? null);
-  // Only AI → WAITING_HUMAN is an allowed move into waiting; a person who
-  // already holds it keeps it.
+  // Only AI → WAITING_HUMAN is an allowed move into waiting; a person who already holds it keeps it.
   if (state && canTransition(from, 'WAITING_HUMAN')) {
     await tenant.conversations.assign(conversationId, WAITING_HUMAN_AGENT);
   }
@@ -140,24 +126,14 @@ export function quietButAsks(said: readonly { readonly text: string | null }[]):
   return null;
 }
 
-/**
- * 0077 — what a dead inbound job leaves for a person: the conversation, and the
- * message its turn never answered. Read defensively — a dead letter is whatever
- * was queued, possibly by an older build — and null when it names no
- * conversation, which leaves nothing to hand over (the operator's `dead_letter`
- * alert still goes).
- */
+/** what a dead inbound job leaves for a person: the conversation, and the message its turn never answered. */
 export type Unanswered = {
   readonly businessId: BusinessId;
   readonly conversationId: ConversationId;
   readonly messageId: string | null;
   readonly text: string | null;
-  /**
-   * How the message goes on the timeline, in case the turn's own record rolled
-   * back with it (a voice note, a photo): typed words, or named as what
-   * arrived — never opened. Null when it is already there: an owner's "answer
-   * this" names a message on the timeline.
-   */
+  /** How the message goes on the timeline, in case the turn's own record rolled back with it (a voice note, a
+   * photo): typed words, or named as what arrived — never opened. */
   readonly record: { readonly kind: 'typed' } | { readonly kind: 'received'; readonly received: string } | null;
 };
 
@@ -210,11 +186,8 @@ export function unansweredIn(data: unknown): Unanswered | null {
  */
 export async function handOverUnanswered(
   tx: Tx, tenant: ReturnType<typeof tenantRepos>, u: Unanswered,
-  /**
-   * 0128 — why nobody answered it: `not_answered` (the queue gave up), or
-   * `provider_billing` (the model provider refused for billing — handed over
-   * at once, never retried; src/worker/main.ts). Everything else is the same.
-   */
+  /** why nobody answered it: `not_answered` (the queue gave up), or `provider_billing` (the model provider refused
+   * for billing — handed over at once, never retried; src/worker/main.ts). */
   why: Extract<Signal, { kind: 'not_answered' | 'provider_billing' | 'own_key_failed' }> = { kind: 'not_answered' },
 ): Promise<TurnEffects | null> {
   await lockConversation(tx, u.conversationId);
@@ -237,25 +210,7 @@ export async function handOverUnanswered(
     u.messageId === null ? [] : [{ messageId: u.messageId, text: u.text }]);
 }
 
-/**
- * Has the message a dead turn names been answered since it arrived? How, or
- * null when nobody answered it:
- *
- *   · 'turn'    — its own turn was written (the job died after it committed);
- *   · 'batch'   — a later turn took the same line (`processed_in`);
- *   · 'reply'   — a reply in the conversation after it, queued or sent, by the
- *                 owner or the assistant: a reply that failed or was cancelled
- *                 reached nobody, and a follow-up a schedule sent answers
- *                 nothing the customer said;
- *   · 'replied' — a line that left after it outside the queue (the owner
- *                 answering from the phone: Meta's echo).
- *
- * "After it" is when it arrived: its line on the timeline, or — a photo or a
- * voice note whose turn rolled back is not on it — when its job was queued.
- * A dead job that names no message is read against the customer's last line;
- * with no line at all there is nothing to answer ('nothing'). A message with no
- * arrival on record is handed over, as before: unknown is not answered.
- */
+/** Has the message a dead turn names been answered since it arrived? */
 export async function answeredAfter(tx: Tx, u: Unanswered): Promise<'turn' | 'batch' | 'reply' | 'replied' | 'nothing' | null> {
   const mid = u.messageId;
   const r = (await sql<{ turn: boolean; batch: boolean; at: Date | null }>`

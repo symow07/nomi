@@ -24,12 +24,7 @@ export async function workspaceCurrency(db: Db, businessIdRaw: string): Promise<
   return withTenantTx(db, bid.value, (tx) => currencyOf(tx, bid.value));
 }
 
-/**
- * Has the workspace set any price yet? Once it has, its currency is fixed:
- * changing it would leave figures in two currencies, and a workspace that
- * sells in two waits for CONV. A price is a product's list price, a tier, a
- * floor, a quote, an order, a sample's price or a stated rate.
- */
+/** Has the workspace set any price yet? */
 export async function hasPrices(tx: Tx, businessId: BusinessId | string): Promise<boolean> {
   const r = (await sql<{ priced: boolean }>`
     select exists (select 1 from products where business_id = ${businessId}::uuid and price_usd_per_unit is not null)
@@ -42,12 +37,8 @@ export async function hasPrices(tx: Tx, businessId: BusinessId | string): Promis
   return r?.priced ?? false;
 }
 
-/**
- * CUR — the rate page's pair: the currency the workspace sells in, and the one
- * its country's shops count in, when that one is on the list and is another.
- * A shop in Mumbai that sells in dollars sees USD → INR; one that sells in
- * rupees has nothing to convert, and no rate page. Null when there is no pair.
- */
+/** CUR — the rate page's pair: the currency the workspace sells in, and the one its country's shops count in, when
+ * that one is on the list and is another. */
 export async function ratePairOf(tx: Tx, businessId: BusinessId | string): Promise<{ readonly from: Currency; readonly to: Currency } | null> {
   const country = (await sql<{ country: string | null }>`select country from businesses where id = ${businessId}::uuid`
     .execute(tx)).rows[0]?.country ?? null;

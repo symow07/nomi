@@ -6,13 +6,7 @@ import {
   type BusinessKind, type TeamSize, type ChannelUsed,
 } from './business.js';
 
-/**
- * A1 — what a business types to become a tenant, and whether it may.
- *
- * Pure: no database, no clock, no hashing. The route hashes and provisions;
- * this decides only whether the four things she typed are usable, and says
- * WHICH one is not, so the page can put the sentence beside the field.
- */
+/** what a business types to become a tenant, and whether it may. */
 
 export type SignupMode = 'open' | 'invite' | 'closed';
 
@@ -31,14 +25,7 @@ export function signupModeFrom(raw: string | undefined): SignupMode {
   return v === 'open' || v === 'closed' ? v : 'invite';
 }
 
-/**
- * BOT (0114) — the mode in force on this request. The operator's switch in the
- * database (`signup_settings`, null when unset) wins over the deployment's
- * SIGNUP_MODE. Open needs two things the installation may lack: its own sender
- * for the code (G1 — without one, closed) and a bot check before any code is
- * sent (BOT — without one, invite: only someone holding an invitation can make
- * Nomi mail a code).
- */
+/** BOT (0114) — the mode in force on this request. */
 export function signupModeInForce(
   set: SignupMode | null, deployment: SignupMode, has: { readonly mail: boolean; readonly botCheck: boolean },
 ): SignupMode {
@@ -66,10 +53,9 @@ export type SignupInput = {
   readonly currency?: string;
   /** G1 — the terms box: 'on' when she agreed. */
   readonly terms?: string;
-  /**
-   * AGE — jury fix J1 (2026-12-07; SELLER-16, STRAT-29): "I am 18 or older", one tick. The number asked before was
-   * personal data with no reason given; the terms already require an adult, and only whether it was confirmed is kept.
-   */
+  /** AGE — jury fix J1 (2026-12-07; SELLER-16, STRAT-29): "I am 18 or older", one tick. The number asked before was
+   * personal data with no reason given; the terms already require an adult, and only whether it was confirmed is
+   * kept. */
   readonly adult?: string;
 };
 
@@ -83,19 +69,9 @@ export type SignupProblem =
   /** AGE — the "18 or older" box was not ticked: refused by name, and nothing is sent. */
   | 'adult_missing';
 
-/*
- * AGE (2026-10-08) — the youngest who may sign a business up is 18: signing up agrees to
- * terms for a business, so the age is an adult's, which also keeps every child under COPPA's thirteen out. Since jury
- * fix J1 it is one tick that names the age ("I am 18 or older", `signup.adult`); only that it was ticked is kept
- * (`businesses.owner_adult_at`).
- */
-
 /** What sign-up learned about the business, in the shape `provision_workspace` takes. */
 export type BusinessProfile = {
-  /**
-   * Jury fix J1 — sign-up asks the kind, the country and nothing else about the business. What it sells, its website,
-   * its team size and its channels are asked in context later (Business profile), so they may be empty here.
-   */
+  /** Jury fix J1 — sign-up asks the kind, the country and nothing else about the business. */
   readonly kind: BusinessKind; readonly sells: string | null; readonly country: string;
   readonly website: string | null; readonly teamSize: TeamSize | null; readonly channels: readonly ChannelUsed[];
   /** TZ — the workspace's own time zone: the country's only one, or the one picked. */
@@ -141,8 +117,7 @@ export function validateSignup(
   // AGE — one tick that names the age (J1); never a default.
   if (input.adult !== 'on') problems.adult = 'adult_missing';
 
-  // A2 — about the business. Since J1 only the kind and the country are asked here (the country decides the time
-  // zone, the currency and the EU/UK hold); the rest is optional and, when a form still sends it, kept if usable.
+  // about the business.
   const kind = input.kind.trim();
   const sells = input.sells.trim().replace(/\s+/g, ' ').slice(0, 300);
   const country = input.country.trim().toUpperCase();

@@ -37,11 +37,8 @@ export type ContactRead = { readonly ok: true; readonly records: ContactRecords 
 
 const blank = (r: readonly string[]): boolean => r.every((c) => c === '');
 
-/**
- * A file's bytes as text: UTF-8 (a byte-order mark allowed), or UTF-16 when its mark says so (a spreadsheet's
- * "Unicode text"). Null when the bytes are not that text — the owner is told to save it as CSV UTF-8 — or carry a
- * NUL, which no table of names and numbers holds.
- */
+/** A file's bytes as text: UTF-8 (a byte-order mark allowed), or UTF-16 when its mark says so (a spreadsheet's
+ * "Unicode text"). */
 export function decodeContactFile(bytes: Uint8Array): string | null {
   try {
     const text = bytes[0] === 0xff && bytes[1] === 0xfe ? new TextDecoder('utf-16le', { fatal: true }).decode(bytes.subarray(2))
@@ -100,10 +97,8 @@ export const CONTACT_FIELD_VALUE_MAX = 500;
 
 export const contactImportWidth = (records: ContactRecords): number => records.reduce((w, r) => Math.max(w, r.length), 0);
 
-/**
- * The pre-choice: a field is the first column whose header is one of its words, and the first record is a header
- * when any cell of it is. With no header, the phone is the column whose first cells read as international numbers.
- */
+/** The pre-choice: a field is the first column whose header is one of its words, and the first record is a header
+ * when any cell of it is. */
 export function guessColumns(records: ContactRecords): { readonly hasHeader: boolean; readonly mapping: ContactImportMapping } {
   const first = (records[0] ?? []).map(foldHeader);
   const found = (f: ContactImportColumn): number | null => { const i = first.findIndex((c) => CONTACT_HEADER_WORDS[f].has(c)); return i < 0 ? null : i; };
@@ -124,10 +119,7 @@ export function guessColumns(records: ContactRecords): { readonly hasHeader: boo
   return { hasHeader: false, mapping: { ...none, phone } };
 }
 
-/**
- * The owner's choice from the Columns form: each field a column number or '' ("— none —"). A number that is not a
- * column is none. No phone column is the one refusal.
- */
+/** The owner's choice from the Columns form: each field a column number or '' ("— none —"). */
 export function readContactMapping(fields: Readonly<Partial<Record<ContactImportColumn | 'keep', unknown>>>, width: number):
   { readonly ok: true; readonly mapping: ContactImportMapping } | { readonly ok: false; readonly reason: 'no_phone_column' } {
   const column = (v: unknown): number | null => {
@@ -324,10 +316,8 @@ export const matchKey = (c: ImportedContact): string | null => c.phone ?? (c.ema
 
 export type ExistingCustomer = { readonly id: string; readonly name: string | null };
 
-/**
- * The Check step: each candidate is a customer already (one match), refused (several — the file cannot say which),
- * or one to add, ticked unless the owner's selection leaves it out (`selected` null is every row).
- */
+/** The Check step: each candidate is a customer already (one match), refused (several — the file cannot say which),
+ * or one to add, ticked unless the owner's selection leaves it out (`selected` null is every row). */
 export function contactsPreview(importId: string, rows: readonly ContactRowRead[],
   matches: ReadonlyMap<string, readonly ExistingCustomer[]>, selected: readonly number[] | null): ContactImportPreview {
   const ticked = selected === null ? null : new Set(selected);

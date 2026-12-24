@@ -116,11 +116,7 @@ export async function recordEnrichment(
             ${input.by})`.execute(tx);
 }
 
-/**
- * Someone she chose from a search, on her list — with NO consent. A search
- * result has agreed to nothing, and the outreach gate will say exactly that on
- * his row until a basis for writing to him is recorded (M38).
- */
+/** Someone she chose from a search, on her list — with NO consent. */
 export async function addProspectContact(
   tx: Tx, businessId: BusinessId,
   input: {

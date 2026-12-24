@@ -52,11 +52,8 @@ export type PaperChoices = {
   readonly supplierAccounts?: Readonly<Record<string, string>>;
 };
 
-/**
- * Jury fix I8 (BOOKS-M14; rule 144) — what a read receipt proposes, never posts: the supplier whose name is the one
- * read, that supplier's usual cost account, and for each line the one deductible tax code at the rate read. Anything
- * that is not exactly one match is left for the owner.
- */
+/** Jury fix I8 (BOOKS-M14; rule 144) — what a read receipt proposes, never posts: the supplier whose name is the
+ * one read, that supplier's usual cost account, and for each line the one deductible tax code at the rate read. */
 export function readProposal(c: PaperChoices, read: { readonly supplierName: string | null; readonly lines: readonly { readonly taxRate: string }[] }):
   { readonly party: string; readonly account: string; readonly taxes: readonly string[] } {
   const norm = (x: string) => x.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -124,8 +121,7 @@ function readingFacts(locale: Locale, r: ReadingRow): string {
     ${alerts(r.problems.map(p=>problemText(locale,p)))}${r.entryId?`<p><a href="/app/books/advanced/entries/${esc(r.entryId)}">${esc(t(locale,'books.invoice.seeEntry'))}</a></p>`:''}`;
 }
 
-/** The kept original: its download and, from the authorised preview route only, the picture or the PDF. One component
- * for the receipt page and the draft made from it (F24, UI correction, Block 5); no script. */
+/** The kept original: its download and, from the authorised preview route only, the picture or the PDF. */
 function keptOriginal(locale: Locale, p: { readonly id: string; readonly name: string; readonly mediaType?: string }, href: string | undefined): string {
   // Preview URL is supplied by the authorised route. Only the kept original can be embedded here.
   const previewHref = href === `/app/books/spending/${p.id}/preview` ? href : null;

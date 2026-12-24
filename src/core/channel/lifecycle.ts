@@ -47,9 +47,8 @@ export function isConnected(f: ChannelFacts): boolean {
 }
 
 export function channelLifecycle(f: ChannelFacts): ChannelLifecycle {
-  // Activation without a working connection is not "active" — it is a stale
-  // decision on a channel that can no longer carry a message. Saying "active"
-  // there would be the same class of lie this module exists to remove.
+  // Activation without a working connection is not "active" — it is a stale decision on a channel that can no
+  // longer carry a message.
   if (f.activatedAt !== null && isConnected(f)) return 'active';
   if (isConnected(f)) return 'ready';
   // It worked before and does not now: the owner stopped it, the credential
@@ -75,10 +74,7 @@ export type SendPrecheck = 'ok' | 'not_activated' | 'not_connected' | 'not_allow
 export function precheckOwnerSend(
   f: ChannelFacts, opts: {
     readonly recipientAllowed: boolean; readonly pilotMode: boolean;
-    /**
-     * G10b — what the window allows for THIS buyer right now (`sendPlan`).
-     * Absent means unknown, and unknown stays quiet: the gate decides.
-     */
+    /** what the window allows for THIS buyer right now (`sendPlan`). */
     readonly windowAction?: 'send_free' | 'send_template' | 'wait_for_buyer';
   },
 ): SendPrecheck {

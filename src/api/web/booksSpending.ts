@@ -10,12 +10,8 @@ import { booksMay, type Viewer } from '../../core/conversation/people.js';
 import { EVERY } from '../../core/books/spending.js';
 import type { Category, Proposal, Recurring, SpendingChoices, UnpaidBill } from '../../db/booksSpending.js';
 
-/**
- * THE SPENDING BOOK (Block 2 PR 3; 0227) — what the owner sees above the receipts and bills the reader keeps: the
- * recurring costs waiting for a tick, the form for a bill, the bills not paid yet, the schedule, the categories. One
- * subject a form, the settings idiom (`.pform`, `.pq`, `.btn send`), no new CSS. Staff and the accountant read; only
- * the owner's forms are drawn (`booksMay(viewer, 'post')`).
- */
+/** THE SPENDING BOOK (Block 2 PR 3; 0227) — what the owner sees above the receipts and bills the reader keeps: the
+ * recurring costs waiting for a tick, the form for a bill, the bills not paid yet, the schedule, the categories. */
 type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 export type SpendingBook = {
   readonly today: string;
@@ -37,10 +33,8 @@ const option = (value: string, label: string, selected = false) => `<option valu
 const select = (name: string, label: string, options: string, extra = '') => `<label class="pq"><span>${esc(label)}</span><select name="${name}"${extra}>${options}</select></label>`;
 const input = (name: string, label: string, type = 'text', extra = '') => `<label class="pq"><span>${esc(label)}</span><input type="${type}" name="${name}"${extra} /></label>`;
 
-/**
- * Jury fix I8 (BOOKS-M14 / DESIGN-25; rule 144) — one form open at a time: each form of the spending book sits in a
- * `<details>` of one shared name, so opening one closes the others (the browser's own exclusive accordion).
- */
+/** Jury fix I8 (BOOKS-M14 / DESIGN-25; rule 144) — one form open at a time: each form of the spending book sits in
+ * a `<details>` of one shared name, so opening one closes the others (the browser's own exclusive accordion). */
 const oneForm = (summary: string, open: boolean, body: string): string =>
   `<details class="bs-form" name="spend-form"${open ? ' open' : ''}><summary>${esc(summary)}</summary>${body}</details>`;
 

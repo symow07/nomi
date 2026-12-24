@@ -1,14 +1,7 @@
 import type { MetaFetch } from '../meta/messaging.js';
 import { REOPEN_BODY, REOPEN_TEMPLATE, type ReopenLanguage } from '../../core/channel/reopen.js';
 
-/**
- * Submit and read WhatsApp reopening templates. Surface provider failures
- * as a status the owner can act on.
- *
- *   POST /{waba}/message_templates   — one language at a time, category UTILITY
- *                                      (a reply to the customer's own message)
- *   GET  /{waba}/message_templates   — its languages, each with Meta's status
- */
+/** Submit and read WhatsApp reopening templates. */
 export const TEMPLATE_TIMEOUT_MS = 15_000;
 
 type J = Record<string, unknown>;

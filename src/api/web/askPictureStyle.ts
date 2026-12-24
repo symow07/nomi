@@ -1,12 +1,3 @@
-/**
- * THE PICTURE OF AN ANSWER (the owner, 2026-11-26; askPicture.ts draws it). Boxes on a grid the page lays out; the
- * ribbons between them are the one script's (askPictureScript.ts), drawn behind the boxes and tucked under their
- * edges. The owner's own choices, from the prototype approved that day: solid ribbons in the mark's magenta, pale at
- * the start and full at the end, a light running inside them, each box lit as the light reaches it.
- * Colours are the palette's own (the mark's magenta and the neutrals) and mixes of them; nothing new.
- * NOTHING HERE MOVES: these rules are the picture at rest, which is what a reader who asked for less motion sees,
- * and what stands without the script. The motion is the picture's own file's (askPictureScript.ts).
- */
 export const ASK_PICTURE_CSS = String.raw`
 .ask-pic{margin-top:var(--space-16);width:44rem;max-width:100%;min-width:0;container-type:inline-size;}
 .ap-fig{position:relative;margin:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-panel);min-width:0;}

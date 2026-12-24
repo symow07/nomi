@@ -205,9 +205,7 @@ export async function autoDemote(
   if (language) return withdrawLanguage(tx, businessId, capability, language, decision, evidence);
   if (decision.action === 'none') return { demoted: false, action: 'none' };
 
-  // Only a capability currently in auto can be demoted. A draft capability is
-  // already at the floor, and writing an event that changes nothing would put
-  // noise in the one timeline the owner reads to understand her.
+  // Only a capability currently in auto can be demoted.
   const cur = (await sql<{ mode: string }>`
     select mode from autonomy_policy
      where business_id = ${businessId}::uuid and capability = ${capability}`.execute(tx)).rows[0];
@@ -227,18 +225,6 @@ export async function autoDemote(
   return { demoted: true, action: decision.action };
 }
 
-/**
- * 0163 — the same step back, NARROWED TO ONE LANGUAGE (the owner, 2026-10-15:
- * "Narrow it to the language it happened in"). A reply kept in Arabic that
- * failed its guards withdraws the capability for Arabic only: `autonomy_policy`
- * stays as the owner set it, and the send decision reads the withdrawal
- * (`withdrawnIn`). Monotone like `autoDemote`: it only ever takes authority
- * away, and only from a capability the owner put in auto.
- *
- * A second failure in a language already withdrawn writes nothing (one open
- * row per capability and language). The rung is cleared as before — the
- * owner: "leave the earned-rung part alone for now".
- */
 async function withdrawLanguage(
   tx: Tx,
   businessId: string,

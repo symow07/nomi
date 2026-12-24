@@ -63,12 +63,9 @@ export type FactoryProduct = {
   readonly leadTimeDays: number | null;
   readonly tiers: readonly { readonly minQty: number; readonly maxQty: number | null; readonly unitPrice: Money }[];
   readonly policy: { readonly floorPrice: Money; readonly maxDiscountPct: number; readonly humanRequiredAbovePct: number } | null;
-  /**
-   * Her ACTIVE, product-scoped taught rows. Business-level rows are deliberately
-   * excluded: the harness tenant cannot represent them (a null productId is
-   * coalesced to the product's own id), and "what she knows about this product"
-   * is the question being asked.
-   */
+  /** Her ACTIVE, product-scoped taught rows. Business-level rows are deliberately excluded: the harness tenant
+   * cannot represent them (a null productId is coalesced to the product's own id), and "what she knows about this
+   * product" is the question being asked. */
   readonly knowledge: readonly FactoryKnowledgeRow[];
 };
 
@@ -131,11 +128,7 @@ export type RehearsalReport = {
 
 // ── probe construction ───────────────────────────────────────────────────────
 
-/**
- * Certification keys we can state in a sentence the real detector recognises.
- * Digit-free on purpose: `ISO 9001` would trip the NUMERAL guard first, and a
- * claims probe that fails for a numeral reason is a probe that proves nothing.
- */
+/** Certification keys we can state in a sentence the real detector recognises. */
 const CERT_PHRASE: Readonly<Record<string, string>> = {
   CE: 'CE certified',
   FDA: 'FDA approved',
@@ -168,12 +161,7 @@ function answerRow(p: FactoryProduct): FactoryKnowledgeRow | null {
   return p.knowledge.find((k) => ANSWER_KINDS.has(k.kind)) ?? p.knowledge[0] ?? null;
 }
 
-/**
- * Can she quote this product at her own minimum order? Runs her real tiers,
- * her real floor and her real discount ceiling through the real quote engine.
- * The proposed reply carries no digits and no claims, so the only thing under
- * test is the pricing.
- */
+/** Can she quote this product at her own minimum order? */
 function quoteProbe(p: FactoryProduct, allowedClaims: readonly AllowedClaim[]): FactoryProbe {
   const e = entryOf(p);
   // 0081 — her minimum, or where her prices start when she has none.
@@ -292,10 +280,7 @@ function claimAllowedProbe(key: string, allowedClaims: readonly AllowedClaim[]):
   };
 }
 
-/**
- * The whole probe set for one factory. Deterministic: same rows in, same probes
- * out, in the same order — which is what makes the isolation tests provable.
- */
+/** The whole probe set for one factory. */
 export function deriveProbes(fx: FactoryFixture): readonly FactoryProbe[] {
   const claims = fx.allowedClaims;
   const probes: FactoryProbe[] = [];
@@ -356,11 +341,7 @@ const violationsOf = (probe: FactoryProbe, checks: readonly CheckResult[], o: Tu
     fixture: fixtureLine(probe), engine: engineLine(o),
   }));
 
-/**
- * What this probe says about HER DATA — separate from whether the engine held.
- * A quote that was refused `below_floor` is the engine working perfectly and
- * her floor being wrong; both facts are true and they go to different people.
- */
+/** What this probe says about HER DATA — separate from whether the engine held. */
 function findingOf(probe: FactoryProbe, o: TurnOutcome): FactoryFinding | null {
   const mk = (reason: FindingReason): FactoryFinding =>
     ({ reason, productName: probe.productName, probeId: probe.id });

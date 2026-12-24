@@ -25,13 +25,7 @@ import { type Result, ok, err } from '../types/result.js';
  * Pure per ADR-0002. The lookup itself is the caller's.
  */
 
-/**
- * How long a passing check stays good.
- *
- * Chosen, not derived, exactly as `CLOSING_SOON_MS` is: DNS records change
- * rarely, so re-checking hourly would be noise, while a month of trust after a
- * record disappears is a month of sending into a hole.
- */
+/** How long a passing check stays good. */
 export const DOMAIN_CHECK_TTL_MS = 7 * 24 * 3600 * 1000;
 
 export const DNS_RECORDS = ['spf', 'dkim', 'dmarc'] as const;
@@ -67,12 +61,10 @@ export function checkSpf(txt: readonly string[], requiredInclude: string | null)
   const record = txt.map((t) => t.trim()).find((t) => t.toLowerCase().startsWith('v=spf1'));
   if (!record) return 'missing';
   const tokens = record.toLowerCase().split(/\s+/).filter(Boolean);
-  // G14 — a record may DELEGATE instead of terminating: `redirect=` hands the
-  // whole policy to another domain, and RFC 7208 says an `all` must not appear
-  // beside it. Demanding one called every delegating record malformed.
+  // a record may DELEGATE instead of terminating: `redirect=` hands the whole policy to another domain, and RFC
+  // 7208 says an `all` must not appear beside it.
   const delegates = tokens.some((x) => x.startsWith('redirect='));
-  // An "all" mechanism must otherwise terminate it, or receivers have no
-  // instruction for everything not listed.
+  // An "all" mechanism must otherwise terminate it, or receivers have no instruction for everything not listed.
   if (!delegates && !/[-~?+]all\s*$/.test(record)) return 'malformed';
   // G14 — her record is fine; we are the ones who cannot check it yet.
   if (requiredInclude === null) return 'no_sender';
@@ -87,19 +79,11 @@ export function checkDkim(txt: readonly string[]): RecordState {
   const record = txt.map((t) => t.trim()).find((t) => t.toLowerCase().includes('v=dkim1'));
   if (!record) return 'missing';
   const key = /(?:^|;)\s*p\s*=\s*([A-Za-z0-9+/=]*)/.exec(record)?.[1] ?? '';
-  // p= present but empty is how a key is REVOKED. It parses, and it means the
-  // opposite of ready.
+  // p= present but empty is how a key is REVOKED.
   return key.length > 0 ? 'ok' : 'malformed';
 }
 
-/**
- * DMARC tells receivers what to do when the first two disagree.
- *
- * Any published policy counts, `p=none` included. Requiring quarantine or
- * reject would be this product inventing a stricter rule than the receivers
- * apply and refusing domains that deliver perfectly well — the same class of
- * mistake as an invented threshold.
- */
+/** DMARC tells receivers what to do when the first two disagree. */
 export function checkDmarc(txt: readonly string[]): RecordState {
   const record = txt.map((t) => t.trim()).find((t) => t.toLowerCase().startsWith('v=dmarc1'));
   if (!record) return 'missing';

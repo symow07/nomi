@@ -1,16 +1,5 @@
 import { numberFormat } from '../owner/intl.js';
-/**
- * BILL — where a workspace stands with its payment, in our words, decided
- * once. Pure.
- *
- *   none      nothing started: no subscription (a card may be saved)
- *   trial     the trial runs; nothing charged yet
- *   active    paid, renewing
- *   past_due  a payment failed; Stripe is still retrying — nothing is held,
- *             the owner is told
- *   lapsed    Stripe gave up, or the subscription ended: the assistant holds,
- *             as when the day's allowance is used, until a payment goes through
- */
+/** BILL — where a workspace stands with its payment, in our words, decided once. */
 export type BillingStatus = 'none' | 'trial' | 'active' | 'past_due' | 'lapsed';
 
 /** Stripe's subscription status, said in ours. An unknown one is treated as a payment in doubt, never as paid. */
@@ -23,11 +12,7 @@ export function statusFromStripe(stripeStatus: string): BillingStatus {
   }
 }
 
-/**
- * The trial's last moment: the first channel connected plus the days granted.
- * Null without a trial, or when it would already be over — then the
- * subscription starts paid, at once.
- */
+/** The trial's last moment: the first channel connected plus the days granted. */
 export function trialEndFrom(firstConnectedAt: Date, trialDays: number | null, now: Date): Date | null {
   if (!trialDays || trialDays < 1) return null;
   const end = new Date(firstConnectedAt.getTime() + trialDays * 86_400_000);

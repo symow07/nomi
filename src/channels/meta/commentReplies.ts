@@ -29,10 +29,8 @@ export function metaCommentPrivateReplySender(cfg:Config):(commentId:string,body
 /** The public line under the comment. Fixed, and the only words this path can post. */
 export const PUBLIC_COMMENT_REPLY = 'Sent you a message';
 
-/**
- * The optional public reply, `POST /{ig-comment-id}/replies` with `message` (Meta's IG Comment Replies reference,
- * read 2026-11-10). Answered once by whoever claimed it: every failure, a lost answer included, is final here.
- */
+/** The optional public reply, `POST /{ig-comment-id}/replies` with `message` (Meta's IG Comment Replies reference,
+ * read 2026-11-10). Answered once by whoever claimed it: every failure, a lost answer included, is final here. */
 export function metaCommentPublicReplySender(cfg:{accessToken:string;graphVersion:string;fetchImpl?:MetaFetch}):(commentId:string)=>Promise<SendResult>{
  const request:MetaFetch=cfg.fetchImpl??(fetch as unknown as MetaFetch);
  return async(commentId)=>{

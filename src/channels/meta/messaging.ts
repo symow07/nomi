@@ -59,19 +59,12 @@ const at = (v: unknown): Date => {
   return Number.isFinite(n) && n > 0 ? new Date(n) : new Date();
 };
 
-/**
- * What kind of thing the buyer sent. Only text can be answered by the employee;
- * everything else is recorded and handed over, which is what `received` carries.
- */
+/** What kind of thing the buyer sent. */
 function describe(message: J): {
   readonly received: string; readonly text: string | null; readonly ref: string | null; readonly postId: string | null;
   readonly media?: { readonly type: 'audio' | 'image'; readonly mediaId: string };
 } {
-  // CH7a — a reply to the shop's story carries the story's link; a shared
-  // post, its own. Kept as the provider gave them, so the owner can open what
-  // the customer meant.
-  // CH7 — and the media's own id where Meta gives one (the story replied to;
-  // a post or a reel shared in), so the worker can read the shop's caption.
+  // CH7a — a reply to the shop's story carries the story's link; a shared post, its own.
   const story = obj(obj(message['reply_to'])['story']);
   const storyRef = str(story['url']);
   const storyId = mediaIdOf(story['id']);
@@ -107,12 +100,7 @@ const mediaIdOf = (v: unknown): string | null => {
   return /^[0-9A-Za-z_]{1,64}$/.test(s) ? s : null;
 };
 
-/**
- * Webhook → canonical events. Pure, like WhatsApp's parser, and it drops
- * anything belonging to another channel: one Meta app serves Instagram, the
- * Page and WhatsApp, so the object check is what keeps a Messenger message out
- * of an Instagram conversation.
- */
+/** Webhook → canonical events. */
 export function parseMetaMessaging(channel: MetaMessagingChannel, payload: unknown): ChannelEvent[] {
   const root = obj(payload);
   if (str(root['object']) !== WEBHOOK_OBJECT[channel]) return [];
@@ -125,10 +113,8 @@ export function parseMetaMessaging(channel: MetaMessagingChannel, payload: unkno
       const sender = str(obj(m['sender'])['id']);
       const recipient = str(obj(m['recipient'])['id']);
       if (!mid || !sender || !recipient) continue;
-      // CH3 — an echo is a message the account SENT: never a turn (answering
-      // it would be a loop), but a reply the owner typed in Meta's own app is
-      // news Nomi must hear. It travels as its own event, the account as the
-      // sender and the customer as the recipient.
+      // CH3 — an echo is a message the account SENT: never a turn (answering it would be a loop), but a reply the
+      // owner typed in Meta's own app is news Nomi must hear.
       if (message['is_echo'] === true) {
         const { received, text } = describe(message);
         const appId = message['app_id'];
@@ -314,11 +300,8 @@ export const SEND_TIMEOUT_MS = 15_000;
  * 429 are the network having a bad minute. Meta's numeric error code rides
  * along for the record; its message never does.
  */
-/**
- * Meta's numeric error code — ` (#100)`, ` (#10/2534022)` — so a refused row
- * names the rule that refused it. The code alone: the message beside it can
- * quote the buyer's id, and provider text never comes back through here.
- */
+/** Meta's numeric error code — ` (#100)`, ` (#10/2534022)` — so a refused row names the rule that refused it. The
+ * code alone: the message beside it can quote the buyer's id, and provider text never comes back through here. */
 function metaErrorCode(text: string): string {
   try {
     const e = obj(obj(JSON.parse(text))['error']);
@@ -355,11 +338,7 @@ export function metaImageSender(cfg: MetaSendConfig) {
     : post(to, { attachment: { type: 'image', payload: { url: media.url, is_reusable: false } } });
 }
 
-/**
- * 0226 — a file (an invoice as a PDF), as a `file` attachment Meta fetches from the address given (one Nomi serves).
- * Like a picture: no caption travels with it, so words beside it are REFUSED rather than dropped. Messenger only —
- * Instagram's messaging carries no files, and its adapter does not offer this.
- */
+/** a file (an invoice as a PDF), as a `file` attachment Meta fetches from the address given (one Nomi serves). */
 export function metaFileSender(cfg: MetaSendConfig) {
   const post = metaPoster(cfg);
   return async (to: string, doc: OutboundDocument): Promise<SendResult> => doc.caption.trim()
@@ -367,10 +346,7 @@ export function metaFileSender(cfg: MetaSendConfig) {
     : post(to, { attachment: { type: 'file', payload: { url: doc.url, is_reusable: false } } });
 }
 
-/**
- * 0247 — a voice message, as an `audio` attachment Meta fetches from the address given (one Nomi serves). Messenger
- * and Instagram both carry one.
- */
+/** a voice message, as an `audio` attachment Meta fetches from the address given (one Nomi serves). */
 export function metaAudioSender(cfg: MetaSendConfig) {
   const post = metaPoster(cfg);
   return (to: string, audio: OutboundAudio): Promise<SendResult> =>
@@ -386,9 +362,7 @@ function metaPoster(cfg: MetaSendConfig) {
         {
           method: 'POST',
           headers: { Authorization: `Bearer ${cfg.accessToken}`, 'Content-Type': 'application/json' },
-          // The audit (2026-10-10): Meta's Send API names `messaging_type` as required. Every message here
-          // answers a buyer inside their 24 hours (the gate refuses anything else), which is a RESPONSE; no
-          // message tag is ever sent, so nothing leaves outside the window.
+          // The audit (2026-10-10): Meta's Send API names `messaging_type` as required.
           body: JSON.stringify({ recipient: { id: to }, messaging_type: 'RESPONSE', message }),
           signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         },
@@ -397,9 +371,8 @@ function metaPoster(cfg: MetaSendConfig) {
       if (res.status >= 200 && res.status < 300) {
         let id: string | null = null;
         try { id = str(obj(JSON.parse(text))['message_id']); } catch { /* id below */ }
-        // A provider always names what it accepted; the row's own id would not
-        // match the status webhooks Meta sends about it.
-        // B5 — and a yes with no id may still be on its way: never sent again by a machine.
+        // A provider always names what it accepted; the row's own id would not match the status webhooks Meta
+        // sends about it. B5 — and a yes with no id may still be on its way: never sent again by a machine.
         return id ? { ok: true, providerMessageId: id } : acceptedWithoutId('meta');
       }
       const status = `meta ${res.status}${metaErrorCode(text)}`;

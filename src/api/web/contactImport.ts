@@ -19,16 +19,7 @@ export type ContactImportColumnsOptions = ContactImportPageOptions & {
   readonly problem?: ContactImportFileRefusal | null;
 };
 
-/**
- * Route-facing signatures and form contract.
- * Owner-only routes supply fragments to shell; each renderer supplies one h1.
- * POST /app/customers/import: multipart `file` OR urlencoded `text` (separate forms).
- * POST /app/customers/import/:id/columns: name, phone, language, notes (indexes or ''), header=on.
- * POST /app/customers/import/:id/confirm: repeated `rows` = selected one-based source record numbers.
- * POST /app/customers/import/:id/select: selection=all|none, same review form; stores selection only.
- * POST /app/customers/import/:id/discard: no customer fields; deletes the staged import.
- * GET /app/customers/import/:id is Check; /:id/columns is Columns.
- */
+/** Route-facing signatures and form contract. */
 const HOME = '/app/customers/import';
 const at = (id: string) => `${HOME}/${encodeURIComponent(id)}`;
 const words = (locale: Locale, key: MessageKey, params?: Record<string, string | number>) =>

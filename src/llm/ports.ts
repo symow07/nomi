@@ -9,11 +9,8 @@ import type { KnowledgeSnippet } from '../core/types/knowledge.js';
 import type { Speaker } from '../core/owner/assistants.js';
 import type { OrderContext } from '../core/commerce/shopifyOrders.js';
 
-/**
- * LLM ports. The pipeline depends on these, never on a vendor SDK — which is
- * what lets every pipeline test run with fakes, and what makes the analyzer
- * swappable per-tenant later without touching the engine.
- */
+/** LLM ports. The pipeline depends on these, never on a vendor SDK — which is what lets every pipeline test run
+ * with fakes, and what makes the analyzer swappable per-tenant later without touching the engine. */
 
 /** What one call used. `inputTokens` is ALL input; `cachedInputTokens` the part of it read from the cache. */
 export type ModelUsage = {
@@ -32,16 +29,11 @@ export interface Analyzer {
     priceFirst?: boolean;
     /** 0229 — the owner's procedures, by id and what each is for; the analyser names the one a message starts. */
     procedures?: readonly { readonly id: string; readonly title: string }[];
-    /**
-     * B9 — at a run of the owner's branches, their conditions in order ("they want a refund"); the analyser answers
-     * `procedure_choice`, the number of the one the latest message makes true. Absent when no run is next.
-     */
+    /** at a run of the owner's branches, their conditions in order ("they want a refund"); the analyser answers
+     * `procedure_choice`, the number of the one the latest message makes true. */
     procedureChoices?: readonly string[];
-    /**
-     * Rule 193 — the website-chat customer's page: its path (a label, never an instruction) and the products its
-     * address named in her catalogue (also among `candidates`). A message that points at a product without naming it
-     * ("this one", "how much is it?") means one of these. Absent: the prompt is today's, byte for byte.
-     */
+    /** the website-chat customer's page: its path (a label, never an instruction) and the products its address
+     * named in her catalogue (also among `candidates`). */
     page?: { readonly path: string; readonly products: readonly RetrievedProduct[] };
   }): Promise<{
     analysis: Analysis;
@@ -52,12 +44,9 @@ export interface Analyzer {
 }
 
 export interface VisionDescriber {
-  /**
-   * Image → short retrieval text. The model DESCRIBES; it never names a
-   * catalog product — matching happens in retrieval, so the containment rule
-   * (candidates only from the tenant's own catalog) holds for photos exactly
-   * as it does for text.
-   */
+  /** Image → short retrieval text. The model DESCRIBES; it never names a catalog product — matching happens in
+   * retrieval, so the containment rule (candidates only from the tenant's own catalog) holds for photos exactly as
+   * it does for text. */
   describe(input: {
     imageBase64: string;
     mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
@@ -86,21 +75,12 @@ export interface ReplyWriter {
     nextQuestion: string | null;
     /** second attempt after a numeral violation — be stricter */
     retryAfterViolation: boolean;
-    /**
-     * Rule 6 — the attempt before addressed the buyer as a man or a woman
-     * (src/core/safety/address.ts): the next is told that, not the numbers
-     * rule. Absent after any other violation.
-     */
+    /** the attempt before addressed the buyer as a man or a woman (src/core/safety/address.ts): the next is told
+     * that, not the numbers rule. */
     violation?: 'gendered_address' | 'unkept_promise';
-    /**
-     * A5.3 — who is speaking and for which business, in the owner's own words.
-     * Tone and focus only: it carries no fact a buyer may be quoted, and the
-     * guards run on the output exactly as before. ABSENT when nothing is known.
-     */
+    /** who is speaking and for which business, in the owner's own words. */
     speaker?: Speaker | null;
-    /** M13: the identified product's facts + business-level knowledge to answer
-     *  FROM. Prose only — numbers are still gated by guardNumerals (which now
-     *  sources the identified product's knowledge numbers). */
+    /** M13: the identified product's facts + business-level knowledge to answer FROM. */
     knowledge?: readonly KnowledgeSnippet[];
     /**
      * Rule 159 (0274) — the vault's guidance for this moment of the sale (src/core/conversation/knowHowVault.ts): how a
@@ -108,10 +88,7 @@ export interface ReplyWriter {
      * when the vault has nothing for this message: the prompt is then today's, byte for byte.
      */
     knowHow?: readonly { readonly title: string; readonly principle: string; readonly do: readonly string[]; readonly dont: readonly string[] }[];
-    /**
-     * VAR (0111) — the identified product's options (sizes, colours, shades…),
-     * whole. No price or stock of their own. Absent when it has none.
-     */
+    /** VAR (0111) — the identified product's options (sizes, colours, shades…), whole. */
     options?: readonly ProductOption[];
     /**
      * M45 — what the OWNER said about samples, already turned into a sentence
@@ -121,43 +98,26 @@ export interface ReplyWriter {
      * allow-set only grows from a row she wrote.
      */
     sampleNote?: string;
-    /**
-     * G5 — present only when a closure of HERS withheld the lead time, from
-     * `closureNote`. It tells the buyer why no date came. The lead time itself
-     * is already null on the quote, and `guardNumerals` refuses any date.
-     */
+    /** present only when a closure of HERS withheld the lead time, from `closureNote`. */
     closureNote?: string;
-    /**
-     * RT — the business gives its price first (a shop, a brand): the reply
-     * gives CONTEXT.quote's price as soon as the product is known, and never
-     * asks how many first. ABSENT for a business that asks how many first.
-     */
+    /** RT — the business gives its price first (a shop, a brand): the reply gives CONTEXT.quote's price as soon as
+     * the product is known, and never asks how many first. */
     priceFirst?: boolean;
-    /**
-     * 0229 — the step of the owner's procedure to do THIS turn (for, step, of, do). An instruction, never words to
-     * repeat and never a source of facts: the guards run on the reply as before. Absent when no procedure applies.
-     */
+    /** 0229 — the step of the owner's procedure to do THIS turn (for, step, of, do). An instruction, never words to
+     * repeat and never a source of facts: the guards run on the reply as before. Absent when no procedure applies. */
     procedure?: ProcedureContext;
     /** B8 — several products priced as one order (src/core/commerce/basket.ts). Absent for one product. */
     basket?: BasketContext;
-    /**
-     * 5.5 — one Shopify order's verified facts (no e-mail, address, phone or name; never the order's id). Present
-     * only when the customer's order number and e-mail matched it; then, and only then, the prompt's ORDER section
-     * is added. Absent: the prompt is byte-identical to the one before 5.5.
-     */
+    /** one Shopify order's verified facts (no e-mail, address, phone or name; never the order's id). */
     order?: OrderContext;
-    /**
-     * B1 (jury fix, AGENT-1) — the same last messages the analyser sees (rule 31): both sides, oldest first, never
-     * the ones this turn answers. For understanding only ("the second one", "like I said"): no figure, promise or
-     * claim in them is a source, and the guards run on the reply exactly as before. Absent or empty: none.
-     */
+    /** B1 (jury fix, AGENT-1) — the same last messages the analyser sees (rule 31): both sides, oldest first, never
+     * the ones this turn answers. */
     recentMessages?: readonly { direction: string; text: string }[];
     /** B1 — true when nothing was said before this turn's message: the only turn that may say hello. */
     firstMessage?: boolean;
-    /**
-     * Rule 176 (0281) — the message is not about the business: 'redirect' steers back to what the shop sells, 'close'
-     * ends the conversation politely. Absent on every other turn: the prompt is then today's, byte for byte.
-     */
+    /** Rule 176 (0281) — the message is not about the business: 'redirect' steers back to what the shop sells,
+     * 'close' ends the conversation politely. Absent on every other turn: the prompt is then today's, byte for
+     * byte. */
     steer?: 'redirect' | 'close';
   }): Promise<{ reply: string | null; promptVersion: string; modelId: string;
     usage: ModelUsage }>;
@@ -182,13 +142,9 @@ export interface ReplyWriter {
  * why; image MATCHING keeps working, because it is a different port.
  */
 export interface PageTranscriber {
-  /**
-   * Photograph → the lines that are on it, verbatim, one per line.
-   *
-   * Returns null when the page cannot be read at all. It never returns a
-   * partial page: half a price sheet is worse than none, because the owner
-   * cannot tell which half she is missing.
-   */
+  /** Photograph → the lines that are on it, verbatim, one per line. Returns null when the page cannot be read at
+   * all. It never returns a partial page: half a price sheet is worse than none, because the owner cannot tell
+   * which half she is missing. */
   transcribe(input: {
     imageBase64: string;
     /** EXT — or a PDF: its pages transcribed in order, under the same rule. */
@@ -198,11 +154,7 @@ export interface PageTranscriber {
     text: string;
     /** The model's own statement that it could not read the page. */
     unreadable: boolean;
-    /**
-     * T5 — the read stopped before the page did (the model ran out of room).
-     * Half a price sheet is worse than none: the caller refuses it and asks
-     * for the page in two photos. Optional so a stub reader need not say.
-     */
+    /** the read stopped before the page did (the model ran out of room). */
     cutOff?: boolean;
     promptVersion: string;
     modelId: string;
@@ -222,15 +174,11 @@ export interface AdvisorModel {
   recognise(input: {
     question: string;
     entries: readonly { readonly id: string; readonly ask: string }[];
-    /**
-     * 0130 — a follow-up's context: at most the last three turns of this one conversation, as the question,
-     * the entry it resolved to and what it named — never an answer or a figure (docs/architecture/ADVISOR-MEMORY.md §4).
-     */
+    /** a follow-up's context: at most the last three turns of this one conversation, as the question, the entry it
+     * resolved to and what it named — never an answer or a figure (docs/architecture/ADVISOR-MEMORY.md §4). */
     earlier?: readonly { readonly question: string; readonly entry: string; readonly params: Readonly<Record<string, string | null>> }[];
-    /**
-     * Rule 189 — the kind of page the owner asks from, in English (src/advisor/here.ts, `HERE_FOR_MODEL`): never an id,
-     * a name or a figure. "this", "here", "these" and a question that names nothing are about it.
-     */
+    /** the kind of page the owner asks from, in English (src/advisor/here.ts, `HERE_FOR_MODEL`): never an id, a
+     * name or a figure. "this", "here", "these" and a question that names nothing are about it. */
     page?: string;
   }): Promise<{
     readonly pick: { id: string; period: string | null; customer: string | null; product: string | null; reference: string | null } | null;
@@ -241,16 +189,11 @@ export interface AdvisorModel {
   phrase(input: { question: string; language: string; facts: readonly string[]; opinion: boolean }): Promise<{ readonly text: string | null; readonly usage: AdvisorCallUsage }>;
 }
 
-/**
- * Block G (0255) — the assistant in a staff group: what a write asked in someone's own words is (a calendar entry, a
- * reminder, or words for a customer), and a notes session's recap. Neither writes anything: a write is PROPOSED in
- * the group and waits for a team member's yes; a recap is checked against the session's lines before it is kept.
- */
+/** Block G (0255) — the assistant in a staff group: what a write asked in someone's own words is (a calendar entry,
+ * a reminder, or words for a customer), and a notes session's recap. */
 export interface TeamGroupModel {
-  /**
-   * The write a message asks for, its parts copied from the message: `day` 'YYYY-MM-DD' and `from`/`to` 'HH:MM' in the
-   * business's own time (`today` is its date there), `customer` a name as written. Null: not a write, or unreadable.
-   */
+  /** The write a message asks for, its parts copied from the message: `day` 'YYYY-MM-DD' and `from`/`to` 'HH:MM' in
+   * the business's own time (`today` is its date there), `customer` a name as written. */
   understand(input: { text: string; today: string; weekday: string }): Promise<{
     readonly write:
       | { readonly kind: 'calendar' | 'reminder'; readonly title: string; readonly day: string; readonly from: string | null; readonly to: string | null }
@@ -265,15 +208,11 @@ export interface TeamGroupModel {
 /** A4 — one advisor call's tokens, as the provider counted them. */
 export type AdvisorCallUsage = ModelUsage;
 
-/**
- * G10 (decision 38) — a reply the business is about to send, translated so its
- * owner can check what it says. For the owner's eyes only: never sent, never
- * offered as the reply. Absent is a legitimate state: the card says so.
- */
-/**
- * H4 (jury fix) — the reply box's own tools: the person's words made warmer, shorter or more formal, put into the
- * customer's language, or a few words written out as a whole reply. Checked after (src/advisor/rewrite.ts); never sent.
- */
+/** G10 (decision 38) — a reply the business is about to send, translated so its owner can check what it says. For
+ * the owner's eyes only: never sent, never offered as the reply. Absent is a legitimate state: the card says so. */
+/** H4 (jury fix) — the reply box's own tools: the person's words made warmer, shorter or more formal, put into the
+ * customer's language, or a few words written out as a whole reply. Checked after (src/advisor/rewrite.ts); never
+ * sent. */
 export interface ReplyRewriter {
   rewrite(input: {
     text: string;

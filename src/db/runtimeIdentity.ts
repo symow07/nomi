@@ -20,15 +20,7 @@ import type { Db } from './client.js';
  * breaking seeds, fresh-database bootstrap, and pg_dump.
  */
 
-/**
- * The one role the RLS policies are written for.
- *
- * The rename from `yiwuflow_app` is complete (migration 0026). The release
- * before this one accepted both names, so that applying 0026 did not require an
- * older build to refuse — the rollback property ADR-0007 provides. That
- * transition set is now removed; a build that accepted the old name would only
- * hide a connection string nobody updated.
- */
+/** The one role the RLS policies are written for. */
 export const RUNTIME_ROLE = 'nomi_app';
 
 /** Kept as a one-element set: `checkRuntimeRole` reads it, and a future rename
@@ -99,14 +91,7 @@ export async function readRuntimeIdentity(db: Db): Promise<RuntimeIdentity> {
   };
 }
 
-/**
- * Boot-time gate for the RUNTIME application connection only.
- *
- * In production this THROWS — refusing to start is the correct outcome when
- * tenant isolation is not in force. Elsewhere it warns loudly and continues, so
- * local development, migrations, seed scripts and tests are unaffected (they
- * connect as the admin role on purpose).
- */
+/** Boot-time gate for the RUNTIME application connection only. */
 export async function assertSafeRuntimeRole(
   db: Db,
   opts: { readonly production: boolean; readonly warn?: (msg: string) => void },

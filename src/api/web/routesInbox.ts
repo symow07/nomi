@@ -114,10 +114,9 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     takeFlash,
   } = kit;
 
-    // ── M9.3 Inbox: list, detail, and the ONE approval action ────────────────
-  // A — Buyers is the one list of every buyer (Customers merged into it): a
-  // tab, a search and a page, each from the address, so every door keeps
-  // what the owner was looking at.
+    // ── M9.3 Inbox: list, detail, and the ONE approval action ──────────────── A — Buyers is the one list of
+    // every buyer (Customers merged into it): a tab, a search and a page, each from the address, so every door
+    // keeps what the owner was looking at.
   app.get('/app/inbox', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -136,10 +135,9 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       return reply.redirect(buyersHref({ lens, q: searching ? searchOf(ask.q) : '' }));
     }
     const me = personOf(s).id;
-    // "All" is the list itself; a narrowing is "Needs you" (Today's doors),
-    // "Did not send" or "Deletion requests" (rule 18).
-    // CC-26 — the list's mark BEFORE the list: a change between the two reads
-    // is announced once too often, never lost.
+    // "All" is the list itself; a narrowing is "Needs you" (Today's doors), "Did not send" or "Deletion requests"
+    // (rule 18). CC-26 — the list's mark BEFORE the list: a change between the two reads is announced once too
+    // often, never lost.
     const bid = parseBusinessId(s.businessId);
     const mark = bid.ok ? await buyersMark(deps.db, bid.value) : null;
     // The approved Inbox uses the existing list definitions and every supported view.
@@ -184,8 +182,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       bodyHtml: missingPage(locale, t(locale, 'inbox.notFound'), { href: '/app/inbox', label: t(locale, 'inbox.detail.back') }),
     }));
     const flash = takeFlash(req, reply);
-    // G11 — the proof link as a buyer would open it, built from the address
-    // this installation is reachable at. Absent, the row says so.
+    // the proof link as a buyer would open it, built from the address this installation is reachable at.
     const withProof = {
       ...detail,
       proof: { ...detail.proof, url: detail.proof.token ? proofUrl(deps.publicBaseUrl, detail.proof.token) : null },
@@ -196,11 +193,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
         ? { ...detail.order, proforma: { ...detail.order.proforma, url: proformaUrl(deps.publicBaseUrl, detail.order.proforma.token) } }
         : detail.order,
     };
-    /**
-     * The design pass — the panes: the list this conversation came from (Buyers'
-     * own, its default tab) and the customer it is with, with their dates from
-     * the calendar's own loader. The stylesheet decides which a screen shows.
-     */
+    /** The design pass — the panes: the list this conversation came from (Buyers' own, its default tab) and the
+     * customer it is with, with their dates from the calendar's own loader. */
     const me = personOf(s).id;
     const people = await loadPeople(deps.db, s.businessId);
     // 0223 — opened: before the list beside it is read, so this row is not bold there.
@@ -298,12 +292,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
   app.get('/app/live/conversation/:conversationId', quiet, liveAsk('conversation'));
   app.get('/app/live/channels', quiet, liveAsk('channels'));
   app.get('/app/live/billing', quiet, liveAsk('billing'));
-  /**
-   * The warmth run, phase 8 — the rail's question, from every signed-in page
-   * (`railAnswer` in live.ts): how many customers need this reader now, and,
-   * when that rose, who and why, for the toast. Counted for the reader, as the
-   * rail is; signed out, 401 and the script stops, as above.
-   */
+  /** The warmth run, phase 8 — the rail's question, from every signed-in page (`railAnswer` in live.ts): how many
+   * customers need this reader now, and, when that rose, who and why, for the toast. */
   app.get('/app/live/rail', quiet, async (req, reply) => {
     const s = sessionOf(req);
     const bid = s ? parseBusinessId(s.businessId) : null;
@@ -318,8 +308,6 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
   });
 
   // CH2 — what to check at each step of connecting a Page, and why.
-  // Phase 9 — it lights Setup, where the Channels page it belongs to sits, and
-  // speaks of the step list only where this installation shows one (CH1).
   app.get('/app/settings/channels/meta/help', authed('settings', async (_s, _req, locale) => ({
     title: t(locale, 'help.meta.title'),
     bodyHtml: renderMetaHelp(locale, { statusShown: !!(deps.metaConnect?.login && deps.metaConnect.credentialKey) }),
@@ -360,8 +348,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return reply.redirect(back);
   });
 
-  // R2 (0106) — "this is me testing": the owner's own test messages to the shop
-  // count toward nothing on the ramp. Owner only: it changes what the ramp counts.
+  // R2 (0106) — "this is me testing": the owner's own test messages to the shop count toward nothing on the ramp.
   app.post('/app/inbox/:conversationId/testing', async (req, reply) => {
     const s = await ownerOnly(req, reply, 'capability_grant', '/app/inbox');
     if (!s) return reply;
@@ -391,8 +378,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return flashTo(reply, conversationUrl(cid), kind ? 'conv.notCustomer.flash.marked' : 'conv.notCustomer.flash.back');
   });
 
-  // 0245 — a conversation set aside, brought back, and a note for the team. Anyone signed in who works the Inbox;
-  // nothing here sends anything, and the customer's next message outdates a snooze or a "done" by itself.
+  // a conversation set aside, brought back, and a note for the team.
   for (const step of ['snooze', 'done', 'reopen', 'unquiet', 'note'] as const) {
     app.post(`/app/inbox/:conversationId/${step}`, async (req, reply) => {
       const s = sessionOf(req);
@@ -420,9 +406,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const body = (req.body ?? {}) as { draftId?: string; command?: string; edit?: string; cut?: string; vouch?: string; teach?: string; next?: string };
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !body.draftId) return reply.redirect(conversationUrl(conversationId));
-    // R2 — the draft must be THIS conversation's. Every check below (the window, the allowlist,
-    // the kept edit) is asked of the conversation in the address, so a draft of another conversation posted here
-    // would have gone past them. Here it is not found, and nothing is done.
+    // the draft must be THIS conversation's.
     const ownConversation = UUID.test(conversationId) && UUID.test(body.draftId)
       ? await withTenantTx(deps.db, bid.value, (tx) => draftConversationOf(tx, bid.value, body.draftId!)) : null;
     if (ownConversation === null || ownConversation !== conversationId.toLowerCase()) {
@@ -482,10 +466,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       body.edit = cut;
     }
 
-    // The design pass — the approval card's one Send posts what is in the box:
-    // the draft's own words go as the draft (发送), anything else as the
-    // owner's edit (改). The approval path below is the same either way. An
-    // empty box sends nothing, and says so.
+    // The design pass — the approval card's one Send posts what is in the box: the draft's own words go as the
+    // draft (发送), anything else as the owner's edit (改).
     if (body.command === 'send') {
       const text = body.edit ?? '';
       if (!text.trim()) return flashTo(reply, conversationUrl(conversationId), 'inbox.flash.empty');
@@ -619,11 +601,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return flashTo(reply, conversationUrl(cid), key);
   });
 
-  /**
-   * On PR 345 — "may be saying yes" → a prepared order (src/pipeline/maybeOrder.ts): the owner's judgment that it is a
-   * yes, at the price this buyer was given (or the list's, said as such). Nothing is confirmed or sent: the order card
-   * that follows has the Confirm. Not owner-only, like that card.
-   */
+  /** On PR 345 — "may be saying yes" → a prepared order (src/pipeline/maybeOrder.ts): the owner's judgment that it
+   * is a yes, at the price this buyer was given (or the list's, said as such). */
   app.post('/app/inbox/:conversationId/maybe-yes/order', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const cid = (req.params as { conversationId: string }).conversationId;
@@ -676,8 +655,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
   uncertainAction('/app/outbound/:outboundId/send-again', 'send_again');
   uncertainAction('/app/outbound/:outboundId/leave', 'leave_it');
 
-  // G12 — hand it to a named colleague. Not owner-only: passing work to the
-  // person who can answer it IS the job (core/conversation/people.ts).
+  // hand it to a named colleague.
   app.post('/app/inbox/:conversationId/handto', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const cid = (req.params as { conversationId: string }).conversationId;
@@ -691,8 +669,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       : flashTo(reply, conversationUrl(cid), `takeover.flash.${r.outcome}` as MessageKey);
   });
 
-  // A5.4 — hand this buyer to another assistant. Owner-only, by the rule the
-  // team page follows: who answers a buyer is who is on the team.
+  // hand this buyer to another assistant.
   app.post('/app/inbox/:conversationId/assistant', async (req, reply) => {
     const cid = (req.params as { conversationId: string }).conversationId;
     const back = conversationUrl(cid);
@@ -753,12 +730,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return takeoverFlash(reply, cid, r.outcome);
   });
 
-  /**
-   * S1 (Phase 5, item 18) — A SAVED REPLY PUT IN THE BOX. The reply form's second button: what is typed comes with it,
-   * and the saved words (the buyer's language where the reply has them) go after it, kept in the box as CC-24 keeps a
-   * reply (`owner_unsent_reply`). NOTHING IS SENT: the person reads, edits and sends with the box's own button, by the
-   * one way an owner's reply goes — the send window, the allowlist, a stop, a frozen workspace all apply there.
-   */
+  /** S1 (Phase 5, item 18) — A SAVED REPLY PUT IN THE BOX. */
   app.post('/app/inbox/:conversationId/saved-reply', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const cid = (req.params as { conversationId: string }).conversationId;
@@ -779,12 +751,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return flashTo(reply, conversationUrl(cid), done ? 'savedReplies.flash.inserted' : 'savedReplies.flash.notInserted');
   });
 
-  /**
-   * Block 3 PR 4 — "SUGGEST A REPLY": the reply form's second button, or the Copilot panel's tap (JSON). The words the
-   * assistant would write now, every guard on them, go in the box after what was typed, kept as CC-24 keeps a reply —
-   * or, for the panel, come back as JSON with nothing written. NOTHING IS SENT: the person reads, changes and sends with
-   * the box's own button, by the one way an owner's reply goes (src/pipeline/suggestReply.ts). Owner and staff.
-   */
+  /** Block 3 PR 4 — "SUGGEST A REPLY": the reply form's second button, or the Copilot panel's tap (JSON). */
   app.post('/app/conversations/:conversationId/copilot/suggest', async (req, reply) => {
     const asJson = String(req.headers.accept ?? '').includes('application/json');
     const json = (code: number, body: unknown) => reply.code(code).header('cache-control', 'no-store').send(body);
@@ -885,10 +852,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const done = await withTenantTx(deps.db, bid.value, (tx) => takeOffLabel(tx, bid.value, clientId, labelId, personOf(s).id));
     return flashTo(reply, labelBack(req), done ? 'labels.flash.off' : 'labels.flash.notOn');
   });
-  /**
-   * S6 (Phase 5, item 20; 0202) — HOW DID WE DO? The page under Buyers; the switch is the owner's: it lets the assistant
-   * write to buyers on its own, which is going live (rule 11).
-   */
+  /** S6 (Phase 5, item 20; 0202) — HOW DID WE DO? */
   app.get('/app/customers/feedback', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = parseBusinessId(s.businessId); if (!bid.ok) return reply.callNotFound();
@@ -949,10 +913,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     });
   }
 
-  /**
-   * S1 — THE SAVED REPLIES, kept by whoever answers buyers (owner and staff; the accountant never reaches a page
-   * outside the books, and the database refuses them these rows, 0195).
-   */
+  /** THE SAVED REPLIES, kept by whoever answers buyers (owner and staff; the accountant never reaches a page
+   * outside the books, and the database refuses them these rows, 0195). */
   const savedForm = (req: FastifyRequest) => {
     const f = (req.body ?? {}) as Record<string, unknown>;
     const text = (k: string) => (typeof f[k] === 'string' ? (f[k] as string).slice(0, 4000) : '');
@@ -1016,10 +978,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return flashTo(reply, conversationUrl(cid), await sendInvoiceFrom(bid.value, invoiceId, personOf(s).id));
   });
 
-  /**
-   * Phase 2d (0152) — the owner sends a product's photo in the conversation they hold: the same checks as their
-   * words (`ownerSendWindow`), and inside WhatsApp's 24 hours only — the reopening template carries no picture.
-   */
+  /** Phase 2d (0152) — the owner sends a product's photo in the conversation they hold: the same checks as their
+   * words (`ownerSendWindow`), and inside WhatsApp's 24 hours only — the reopening template carries no picture. */
   app.post('/app/inbox/:conversationId/photo', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const cid = (req.params as { conversationId: string }).conversationId;
@@ -1082,11 +1042,9 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
   app.post('/app/inbox/:conversationId/attach', sendOwnFile('file'));
   app.post('/app/inbox/:conversationId/voice', sendOwnFile('voice'));
 
-  /**
-   * Part B (5.3) — the OWNER sends one product of their linked WhatsApp catalogue as a product card: the same checks
-   * as their words (`ownerSendWindow`), inside the customer's 24 hours only — the reopening template carries no card.
-   * Through the one writer; the worker checks the item again before anything leaves.
-   */
+  /** Part B (5.3) — the OWNER sends one product of their linked WhatsApp catalogue as a product card: the same
+   * checks as their words (`ownerSendWindow`), inside the customer's 24 hours only — the reopening template
+   * carries no card. */
   app.post('/app/inbox/:conversationId/product-card', async (req, reply) => {
     const cid = (req.params as { conversationId: string }).conversationId;
     const s = await ownerOnly(req, reply, 'price_rules', UUID.test(cid) ? conversationUrl(cid) : '/app/inbox');
@@ -1157,10 +1115,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       .send(Buffer.from(got.base64, 'base64'));
   });
 
-  /**
-   * G13 — ANSWER WHAT SHE TYPED. Her words go through the ordinary turn in the
-   * worker (the models live there), so nothing here skips a guard or a rule.
-   */
+  /** G13 — ANSWER WHAT SHE TYPED. Her words go through the ordinary turn in the worker (the models live there), so
+   * nothing here skips a guard or a rule. */
   app.post('/app/inbox/:conversationId/answer-now', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const cid = (req.params as { conversationId: string }).conversationId;
@@ -1177,14 +1133,8 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     `.execute(tx).then((r) => r.rows[0]?.text ?? null));
     if (!said || !said.trim()) return reply.redirect(back0);
 
-    /**
-     * A note she could not hear put a PERSON in charge of this conversation
-     * (G2c), and a person in charge is the one rule that keeps the employee
-     * quiet. Asking for an answer is handing it back to her — the existing
-     * `resumeAi`, which also soft-resolves the signal that flagged it, so the
-     * turn does not immediately hand it over again. Already hers to answer?
-     * `resumeAi` says invalid_state and nothing changes.
-     */
+    /** A note she could not hear put a PERSON in charge of this conversation (G2c), and a person in charge is the
+     * one rule that keeps the employee quiet. */
     const handedBack = await resumeAi({ db: deps.db, now: () => new Date() },
       { businessId: bid.value, conversationId: cid, actor: personOf(s).id });
     // 0070 — stopped: nothing asks the assistant for an answer, and the
@@ -1208,13 +1158,6 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     if (!messageId || !heard) return reply.redirect(back);
 
     const corrected = await withTenantTx(deps.db, bid.value, async (tx) => {
-      // G2a — ONLY A BUYER'S VOICE NOTE. This route used to accept any message
-      // id in the conversation, so a crafted post could rewrite her own reply or
-      // a typed buyer message and relabel it as something the buyer SAID.
-      //
-      // The ORIGINAL is whatever `transcription` already holds — set on first
-      // correction, left alone on every later one, so the machine's reading
-      // survives however many times the owner refines her own.
       const before = (await sql<{ text_content: string | null; transcription: string | null }>`
         select text_content, transcription from messages
          where id = ${messageId}::uuid and conversation_id = ${cid}::uuid
@@ -1222,10 +1165,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
          limit 1
       `.execute(tx)).rows[0];
       if (!before) return false;
-      // An UNHEARD note has no machine reading at all. Recording that reading as
-      // the empty string — rather than leaving it null — is what lets the page
-      // label her words "Corrected by you" instead of "Heard as": null would
-      // claim the machine heard exactly what she typed.
+      // An UNHEARD note has no machine reading at all.
       await sql`
         update messages
            set text_content = ${heard},
@@ -1234,9 +1174,7 @@ export function registerInboxRoutes(app: FastifyInstance, deps: WebDeps, kit: We
          where id = ${messageId}::uuid and conversation_id = ${cid}::uuid
            and direction = 'inbound' and input_type in ('voice', 'voice_transcribed')
       `.execute(tx);
-      // `channel_audit` has `channel_id` (nullable) and a NOT NULL `actor`
-      // (migration 0011). The insert that named a `channel` column failed on
-      // every call and rolled the correction back with it.
+      // `channel_audit` has `channel_id` (nullable) and a NOT NULL `actor` (migration 0011).
       await sql`
         insert into channel_audit (business_id, action, actor, detail)
         values (${bid.value}, 'transcript_corrected', ${personOf(s).id},

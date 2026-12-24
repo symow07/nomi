@@ -38,11 +38,8 @@ export type AssistantStop = {
   readonly stoppedBy: string | null;
 };
 
-/**
- * Inside the caller's transaction, so the send gate and the worker decide on
- * the flag as it stands NOW — a Stop pressed after a reply was queued binds
- * that reply.
- */
+/** Inside the caller's transaction, so the send gate and the worker decide on the flag as it stands NOW — a Stop
+ * pressed after a reply was queued binds that reply. */
 export async function assistantStopped(tx: Tx, businessId: BusinessId | string): Promise<boolean> {
   const r = await sql<{ stopped: boolean }>`
     select assistant_stopped_at is not null as stopped
@@ -76,25 +73,15 @@ export async function assistantHold(tx: Tx, businessId: BusinessId | string): Pr
   if ((await loadKillSwitches(tx, String(businessId))).globalSilence) return 'silenced';
   if (await assistantStopped(tx, businessId)) return 'stopped';
   if (allowanceUsed(await allowanceOf(tx))) return 'allowance';
-  // BILL (0117) — and a fourth, last: the payment lapsed. The same hold, under its own name.
-  // 4.1 (0240) — or the trial ended with no card while `billing_required` is on: the same hold, under its own name.
+  // BILL (0117) — and a fourth, last: the payment lapsed.
   const why = await billingHoldReason(tx);
   return why === 'lapsed' ? 'billing' : why === 'trial_over' ? 'trial_over' : null;
 }
 
-/**
- * BILL (0117) — at the start of a turn only: the holds above, then a plan's
- * month used for a customer not yet answered this month. Customers already
- * answered this month are answered as before; approving, handing back and
- * orders are never refused for it.
- */
+/** BILL (0117) — at the start of a turn only: the holds above, then a plan's month used for a customer not yet
+ * answered this month. Customers already answered this month are answered as before; approving, handing back and
+ * orders are never refused for it. */
 export type TurnHold = Exclude<AssistantHold, null> | 'plan_limit' | 'not_customer' | CustomerHold;
-/**
- * Rule 176 (0281) — one customer's own holds, read by `customer_reply_hold()` while the assistant holds the
- * conversation: 'quiet' after the polite close (recorded, held, nobody told); 'reply_limit' / 'reply_limit_idle' at
- * REPLIES_A_DAY replies since a day ago or the last hand-back, mostly about the business or mostly not (a person
- * decides: answer, or hand it back to keep the assistant answering).
- */
 export type CustomerHold = 'quiet' | 'reply_limit' | 'reply_limit_idle';
 const CUSTOMER_HOLDS: readonly string[] = ['quiet', 'reply_limit', 'reply_limit_idle'];
 export async function customerHold(tx: Tx, conversationId: string): Promise<CustomerHold | null> {
@@ -104,9 +91,8 @@ export async function customerHold(tx: Tx, conversationId: string): Promise<Cust
 }
 export async function turnHold(tx: Tx, businessId: BusinessId | string, conversationId: string,
   opts: { readonly beforeCommit?: boolean } = {}): Promise<TurnHold | null> {
-  // Jury fix C7 (0248) — first: a sender set aside as spam, blocked or not a customer is recorded and held, whatever
-  // else holds; the worker hands nobody anything for it and alerts nobody. Just before a turn commits, the customer row
-  // is held for share, so a mark made meanwhile waits for the turn and then rejects what it drafted.
+  // Jury fix C7 (0248) — first: a sender set aside as spam, blocked or not a customer is recorded and held,
+  // whatever else holds; the worker hands nobody anything for it and alerts nobody.
   if (await senderNotCustomer(tx, conversationId, opts.beforeCommit === true)) return 'not_customer';
   return (await assistantHold(tx, businessId))
     // Rule 176 — before the turn only: what it holds does not change while the model writes.
@@ -152,11 +138,7 @@ export async function stopAssistant(db: Db, businessId: BusinessId, actor: strin
   });
 }
 
-/**
- * Let the assistant answer again. Conversations handed to a person while it
- * was stopped STAY with that person: a buyer the owner may already be
- * answering is not taken back without the owner saying so.
- */
+/** Let the assistant answer again. */
 export async function startAssistant(db: Db, businessId: BusinessId, actor: string): Promise<'started' | 'already'> {
   return withTenantTx(db, businessId, async (tx) => {
     const was = (await sql<{ at: Date | null }>`

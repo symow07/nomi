@@ -4,22 +4,10 @@ import type { ChannelEvent } from '../channels/whatsapp/parse.js';
 import { isStaleEvent } from '../channels/whatsapp/signature.js';
 import { requestLogger } from './requestLog.js';
 
-/**
- * M3 — Webhook ingress. The <5s ack contract: this handler verifies the
- * signature, parses, persists, enqueues — nothing else. All real work is
- * async behind pg-boss.
- *
- * Layered replay defense: HMAC over the raw body → staleness rejection →
- * dedup on the provider event id at persist time ('duplicate' short-circuits
- * the enqueue, so a webhook retried for 7 days processes exactly once).
- */
+/** Webhook ingress. */
 
 export type IngressDeps = {
-  /**
-   * WhatsApp, when this installation has it. Absent, `/webhook/whatsapp` is not
-   * mounted — a 404, the same answer as before any channel existed — while the
-   * channels in `also` are. Nothing stands in for the missing one.
-   */
+  /** WhatsApp, when this installation has it. */
   readonly adapter?: ChannelAdapter;
   /** Meta subscription-verification token (GET handshake). */
   readonly verifyToken: string;
@@ -36,22 +24,16 @@ export type IngressDeps = {
     readonly path: string; readonly adapter: ChannelAdapter;
     /** S7 — the header the channel signs with, when it is not Meta's (Telegram: its webhook's secret). */
     readonly signatureHeader?: string;
-    /**
-     * 0215 — what a signed delivery says about the ACCOUNT itself, read once before any event (TikTok: its username,
-     * and a message from the EEA, Switzerland or the UK that carries nothing to answer). It never stops the delivery.
-     */
+    /** 0215 — what a signed delivery says about the ACCOUNT itself, read once before any event (TikTok: its
+     * username, and a message from the EEA, Switzerland or the UK that carries nothing to answer). It never stops
+     * the delivery. */
     readonly observe?: (payload: unknown) => Promise<void>;
   }[];
-  /**
-   * S7 — which business an event is for, when the account it arrived on does not say (one Telegram bot for every
-   * business): the event re-addressed to that business's account, or null — nobody's, acknowledged and dropped.
-   * Asked before anything is stored. Absent: every event is addressed already.
-   */
+  /** which business an event is for, when the account it arrived on does not say (one Telegram bot for every
+   * business): the event re-addressed to that business's account, or null — nobody's, acknowledged and dropped. */
   route?(e: ChannelEvent, channel: string): Promise<ChannelEvent | null>;
-  /** Insert into channel_events keyed on e.dedupKey (NOT eventId — statuses
-   * share their message's wamid); 'duplicate' = key hit = already seen.
-   * Audit batch 1 (A2) — production's also queues the follow-on work IN THE SAME TRANSACTION, so a failure leaves
-   * no row behind to make the provider's retry a duplicate. */
+  /** Insert into channel_events keyed on e.dedupKey (NOT eventId — statuses share their message's wamid);
+   * 'duplicate' = key hit = already seen. */
   persistEvent(e: ChannelEvent, rawPayload: unknown, channel: string): Promise<'new' | 'duplicate'>;
   /** Follow-on work after a new event, for a store that does not queue it itself (tests). Production passes none. */
   onNewEvent?(e: ChannelEvent, channel: string): Promise<void>;
@@ -80,14 +62,8 @@ export function buildIngressApp(deps: IngressDeps): FastifyInstance {
   return app;
 }
 
-/**
- * One channel's webhook, mounted at its own path: the handshake Meta uses to
- * subscribe, and the POST that carries messages.
- *
- * Until 2026-09-17 the WhatsApp routes were written out beside this, line for
- * line the same, and only they could be mounted without the others. An
- * installation with a Page and no number then had no webhook at all.
- */
+/** One channel's webhook, mounted at its own path: the handshake Meta uses to subscribe, and the POST that carries
+ * messages. */
 function mountChannel(
   app: FastifyInstance, path: string, adapter: ChannelAdapter,
   deps: IngressDeps, now: () => Date, signatureHeader = 'x-hub-signature-256',

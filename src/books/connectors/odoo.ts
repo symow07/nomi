@@ -307,10 +307,7 @@ async function readOdoo(post: PublicPost, s: OdooSource, cursor: string | null):
   return { raw: { companyCurrency, accounts, journals, partners, taxes, taxAccounts, moves, lines }, cursor: newest ?? null };
 }
 
-/**
- * The connector (B1's shape). `connect` is item 15: the address read as a public https origin, the key tried against
- * Odoo, the plan and the database checked — and refused, with its reason, before anything is saved.
- */
+/** The connector (B1's shape). */
 export function odooConnector(post: PublicPost, bookCurrency: string, today: () => string): BooksConnector<OdooSource, OdooRaw> {
   return {
     config: {

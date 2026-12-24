@@ -1,13 +1,3 @@
-/**
- * Rule 191, the app on a phone's home screen (the owner, 2026-12-15: the bar "doesn't look good and it located too far
- * up", "once you scroll down you can't see the nav bar anymore", "the glass finish that apple have").
- * - The tab bar floats as one rounded pane of frosted glass just above the home indicator, the page passing under it.
- * - Nothing is drawn under the clock: the page starts below the status bar, and a strip of the same glass covers it.
- * - A conversation's head (back, its tools, the name) holds at the top while the messages scroll under it.
- * - A tap answers at once: no grey flash, and what is pressed dims.
- * Loaded after every area sheet (just before rules 187 and 170); its selectors are heavier, so it wins. Browsers without backdrop-filter get a solid bar.
- */
-
 import { RECORD_PAGE } from './splitStyle.js';
 
 /* Apple's glass: little tint, a strong blur that lifts the colour behind, a bright rim on the top edge, a soft shadow. */

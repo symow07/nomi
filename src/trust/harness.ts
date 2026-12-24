@@ -27,15 +27,8 @@ import {
   SCHEMA_VERSION, TRUST_BUSINESS_ID, TRUST_PRODUCT_ID, type Scenario,
 } from './scenarios.js';
 
-/**
- * The trust harness (promoted from tests/harness in M15 so it runs at runtime,
- * powering the Pilot Readiness "Validate" action as well as the CI gate).
- *
- * Builds injectable ports from a scenario — an in-memory HarnessTenant + stub
- * retriever/analyzer/reply writer — runs the REAL engine (computeTurn →
- * commitTurn), then evaluates the declared invariants. No DB, no network, no
- * second engine: it proves the production pipeline's own guarantees.
- */
+/** The trust harness (promoted from tests/harness in M15 so it runs at runtime, powering the Pilot Readiness
+ * "Validate" action as well as the CI gate). */
 
 const DEFAULT_NOW = '2026-07-14T12:00:00Z'; // noon UTC = 20:00 Asia/Shanghai
 /** TZ — the zone the golden scenarios are written in; a workspace's own is its `businesses.timezone`. */
@@ -229,8 +222,7 @@ export class HarnessTenant implements Tenant {
   priorQuotes: Array<{ quantity: number; unitPrice: Money; at: Date }> = [];
   audit: AuditRepo = {
     priorQuotesForClient: async () => this.priorQuotes, recordQuote: async () => ({ quoteId: 'q-1' }), recordTurn: async () => {} };
-  /** M34.9 — recorded, so a test can assert the production caller reached it.
-   *  The REAL behaviour is proved against Postgres in tests/integration. */
+  /** recorded, so a test can assert the production caller reached it. */
   selfDemoted: Array<{ capability: string; violations: number; language: string | null }> = [];
   /** 0163 — capability:language pairs withdrawn; none by default. */
   withdrawnPairs: readonly string[] = [];
@@ -238,10 +230,7 @@ export class HarnessTenant implements Tenant {
   releasedFlag = true;
   /** Per language, when a test needs it (the real gate is per language since 2026-09-30). */
   releasedFor: ((language?: string | null) => boolean) | null = null;
-  /**
-   * G4 / R2 — the rung earned. 2 by default: these scenarios describe a
-   * workspace the operator made; one about a self-serve workspace sets less.
-   */
+  /** G4 / R2 — the rung earned. */
   earnedRungValue: 0 | 1 | 2 = 2;
   /** R3 — every product's first quote already sent; a test about R3 sets false. */
   quoteVettedFlag = true;
@@ -256,8 +245,7 @@ export class HarnessTenant implements Tenant {
       return { demoted: false, action: 'none' };
     },
     withdrawnIn: async (capability: string, language: string) => this.withdrawnPairs.includes(`${capability}:${language}`),
-    // Released by default: these fakes describe what she does once autonomy is
-    // allowed at all. The gate itself is proved against the real flag.
+    // Released by default: these fakes describe what she does once autonomy is allowed at all.
     released: (language?: string | null) => (this.releasedFor ? this.releasedFor(language) : this.releasedFlag),
     earnedRung: async () => this.earnedRungValue,
     quoteVetted: async () => this.quoteVettedFlag,
@@ -301,10 +289,8 @@ export type ScenarioOverride = {
   /** tools/check-arabic-address.mjs --through-the-turn: the real writer, in the real engine. */
   readonly replyWriter?: ReplyWriter;
   readonly candidates?: readonly RetrievedProduct[];
-  /**
-   * tools/check-accuracy.mjs — the shop around the turn: who speaks, how it sells, its options, its knowledge and its
-   * zone, set on the in-memory tenant before the turn runs. The golden run passes none.
-   */
+  /** tools/check-accuracy.mjs — the shop around the turn: who speaks, how it sells, its options, its knowledge and
+   * its zone, set on the in-memory tenant before the turn runs. */
   readonly setup?: (tenant: HarnessTenant) => void;
 };
 
@@ -360,9 +346,7 @@ export async function evaluateScenario(
 
   // B12 — as commitTurn reads it: an answer from the order's row is its own kind.
   const capability = result.answerPath === 'order_status' ? 'order_status' : capabilityOf(result.decision, result.quote !== null);
-  // G7a — what HER rules resolve to: the grant, then her hold rules, read
-  // from the one field the pipeline decided. Re-deriving the mode from the
-  // grant alone would call every held turn an escalation failure.
+  // what HER rules resolve to: the grant, then her hold rules, read from the one field the pipeline decided.
   const requestedMode = requestedModeOf(result, effects,
     () => resolveMode({ capability, grants: tenant.grantRows, now, timeZone: SCENARIO_ZONE }));
   const appliedMode: TurnOutcome['appliedMode'] = effects.outbound ? 'auto' : effects.draftCreated ? 'draft' : 'none';

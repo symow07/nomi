@@ -9,13 +9,6 @@ import { icon } from './icons.js';
 import * as show from './values.js';
 import type { Clash, SitePageState } from '../../db/siteReading.js';
 
-/**
- * Rule 173 — Settings › Channels › Your website: how the chat looks on the business's own site (black, or the site's
- * colour; the shop's logo and name; a first line and up to three quick questions; the corner; the hello note), the
- * site's address (the button shows only there), the one line to paste with each website builder's steps, and
- * "Check my site". The look's fields are the page's ONE Save (rule 104); the check is its own small form after it.
- */
-
 /** A website builder's own name: the same in every language, so written here and not in the catalogue. */
 const BUILDER: Readonly<Record<Platform | 'gtm', string>> = {
   shopify: 'Shopify', wordpress: 'WordPress', wix: 'Wix', squarespace: 'Squarespace', webflow: 'Webflow', gtm: 'Google Tag Manager', other: '',
@@ -179,10 +172,8 @@ function siteSection(locale: Locale, p: WebsiteParts, owner: boolean): string {
     ${choose}${looked}${clashes}</section>`;
 }
 
-/**
- * Rule 179 — whether a reply reaches a customer who left: from the shop's own mailbox only (the owner, 2026-12-14).
- * With none connected the section says replies stay in the chat, and offers the way to connect one.
- */
+/** Rule 179 — whether a reply reaches a customer who left: from the shop's own mailbox only (the owner,
+ * 2026-12-14). With none connected the section says replies stay in the chat, and offers the way to connect one. */
 function mailSection(locale: Locale, p: WebsiteParts): string {
   if (p.mailbox === undefined) return '';
   const body = p.mailbox

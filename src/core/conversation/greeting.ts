@@ -1,11 +1,3 @@
-/**
- * S7 — THE GREETING FOR A TELEGRAM /start (the owner, 2026-10-22). A buyer who opens a business's start link and hears
- * nothing thinks the bot is broken, so the start is answered — but only in words a reader signed, like every sentence
- * Nomi sends on its own: sent in a language only once its reader signed this exact sentence (`SIGNED`, by name, in the
- * same commit). It is the first automated message of the conversation, so the AI disclosure goes in front of it.
- * English is signed (the owner, 2026-11-06, Block 1 #4); in the other languages a /start is still answered by silence
- * until their readers sign — a known gap, waiting on those signatures, not a decision. Pure.
- */
 export const GREETING_LOCALES = ['en', 'zh', 'ar', 'es', 'fr'] as const;
 export type GreetingLocale = (typeof GREETING_LOCALES)[number];
 

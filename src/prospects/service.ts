@@ -68,10 +68,8 @@ export async function keyStatus(deps: ProspectDeps, businessId: BusinessId): Pro
   };
 }
 
-/**
- * Her key, encrypted before it touches a row. The value is never logged, never
- * rendered back, and never compared except by its fingerprint.
- */
+/** Her key, encrypted before it touches a row. The value is never logged, never rendered back, and never compared
+ * except by its fingerprint. */
 export async function saveKey(
   deps: ProspectDeps, input: { readonly businessId: BusinessId; readonly apiKey: string; readonly by: string },
 ): Promise<'saved' | 'invalid' | 'no_key_store'> {
@@ -98,8 +96,7 @@ async function sourceOf(deps: ProspectDeps, businessId: BusinessId): Promise<Pro
   try {
     return deps.sourceFor(decryptSecret(stored.ciphertext, deps.credentialKey).plain);
   } catch {
-    // The installation's CREDENTIAL_KEY changed and this row was written under
-    // the old one. She is asked to paste the key again; nothing is guessed.
+    // The installation's CREDENTIAL_KEY changed and this row was written under the old one.
     return 'unreadable_key';
   }
 }
@@ -150,10 +147,8 @@ export async function searchProspects(
 
 export type AddOutcome = 'added' | 'exists' | 'not_found' | NoSource | SourceFailureReason;
 
-/**
- * She chose this person: find their business address (ONE credit) and put them
- * on her list as an Apollo contact, with no consent.
- */
+/** She chose this person: find their business address (ONE credit) and put them on her list as an Apollo contact,
+ * with no consent. */
 export async function addProspect(
   deps: ProspectDeps,
   input: {

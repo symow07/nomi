@@ -1,10 +1,4 @@
-/**
- * Rule 197 — THE SHOP'S OWN ICON in the website chat's head: the one its site already shows in the browser's tab.
- *
- * The owner, 2026-12-15: the chat "should stick to the favicon of whatever client". So the head reads the site's own
- * icon first; the business's invoice logo stands in only when the site has none we can read, and the first letter of
- * its name when there is neither. Pure: which addresses to try, in order, and which answers are a picture we keep.
- */
+/** THE SHOP'S OWN ICON in the website chat's head: the one its site already shows in the browser's tab. */
 
 /** At most this many bytes are kept for one icon. */
 export const ICON_MAX_BYTES = 512 * 1024;
@@ -28,12 +22,9 @@ const attr = (tag: string, name: string): string | null => {
   return m ? (m[1] ?? m[2] ?? m[3] ?? '') : null;
 };
 
-/**
- * The icons a page names, best first: the larger the drawing the sharper it sits in a 36 px tile, so a touch icon
+/** The icons a page names, best first: the larger the drawing the sharper it sits in a 36 px tile, so a touch icon
  * (180 px) comes before a sized icon by its size, an unsized one (three at most), then always the site's
- * `/favicon.ico`. Only https
- * addresses on the public web are returned (the fetch checks each again).
- */
+ * `/favicon.ico`. */
 export function iconCandidates(html: string, pageUrl: string): readonly string[] {
   const found: { href: string; score: number }[] = [];
   for (const m of html.matchAll(/<link\b[^>]*>/gi)) {

@@ -44,10 +44,8 @@ export type ProviderWatchDeps = {
   readonly send: (job: NotifyJob, key: string) => Promise<void>;
   /** The provider's name as alerts say it: DeepSeek, Anthropic. */
   readonly provider: string;
-  /**
-   * One small call that proves the provider answers again. Null: never asked —
-   * a test that scripted no model must never reach a real one (#48).
-   */
+  /** One small call that proves the provider answers again. Null: never asked — a test that scripted no model must
+   * never reach a real one (#48). */
   readonly probe: (() => Promise<void>) | null;
   /** The provider's balance, where it offers one. Null: it does not (Anthropic), or a test. */
   readonly readBalance: (() => Promise<BalanceReading | null>) | null;
@@ -64,12 +62,7 @@ export type ProviderWatch = {
   readonly refused: (words: string) => Promise<void>;
   /** A call answered: ends the outage if there was one, and tells the operator so. */
   readonly answered: () => Promise<void>;
-  /**
-   * Was this failure a billing refusal? The provider's words if so, else null.
-   * A timeout counts too when the provider's balance says it no longer pays
-   * for a call (`is_available: false`): the 2026-10-01 stall said nothing
-   * else, and the balance is how the real reason can be told.
-   */
+  /** Was this failure a billing refusal? */
   readonly billingReason: (e: unknown) => Promise<string | null>;
   /** Every five minutes: ask while refusing, escalate when due, tell the end. */
   readonly sweep: () => Promise<void>;
@@ -87,11 +80,7 @@ const SAME_REFUSAL_MS = 10_000;
 export function providerWatch(deps: ProviderWatchDeps): ProviderWatch {
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? ((line: string) => console.warn(line));
-  /**
-   * In this process: might the provider be refusing? True at boot (the record
-   * may say so), after any refusal seen, and after a sweep that read it so —
-   * so an answer is checked against the record only then, not on every call.
-   */
+  /** In this process: might the provider be refusing? */
   let suspect = true;
   let observedAt = 0;
   let pending: Promise<void> = Promise.resolve();

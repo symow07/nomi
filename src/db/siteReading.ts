@@ -3,15 +3,6 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { disagree } from '../core/owner/siteClash.js';
 
-/**
- * Rule 175 (0280) — the business's own site, as its knowledge sees it: the pages read from it, their state, and where
- * a line read from it disagrees with what the owner taught (`core/owner/siteClash.ts`). What the owner taught wins.
- *
- * "Read from the site" = a knowledge line written by approving a reading of a web address (`from_proposal`, whose
- * source is an http(s) address). "Taught" = an active line the owner wrote or confirmed herself (`from_proposal` null,
- * not a seed). Documents and pasted text are neither: they were the owner's own, given by hand.
- */
-
 /** The host of a reading's source address, in SQL. */
 const HOST = sql`lower(substring(p.source from '^https?://([^/:?#]+)'))`;
 
@@ -81,10 +72,9 @@ export async function siteClashes(tx: Tx, businessId: BusinessId): Promise<reado
   });
 }
 
-/**
- * The owner chose between two lines that disagree: the other one is archived (never deleted). `keep` = 'taught'
- * archives the line read from the site; 'site' archives the taught one. Only a pair that still disagrees is touched.
- */
+/** The owner chose between two lines that disagree: the other one is archived (never deleted). `keep` = 'taught'
+ * archives the line read from the site; 'site' archives the taught one. Only a pair that still disagrees is
+ * touched. */
 export async function settleClash(tx: Tx, businessId: BusinessId, siteId: string, taughtId: string, keep: 'taught' | 'site', actor: string): Promise<boolean> {
   const pair = (await siteClashes(tx, businessId)).find((c) => c.site.id === siteId && c.taught.id === taughtId);
   if (!pair) return false;

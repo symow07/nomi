@@ -5,11 +5,9 @@ import type { Label } from '../../db/labels.js';
 import { t, tn } from './say.js';
 import { esc } from './layout.js';
 
-/**
- * S2 (Phase 5, item 19) — THE LABELS' OWN PAGE: each with how many buyers carry it and a door to them on Buyers,
- * renamed in place, archived (asks first) and in use again. A label is put on a buyer from the buyer's panel, never
- * from here.
- */
+/** S2 (Phase 5, item 19) — THE LABELS' OWN PAGE: each with how many buyers carry it and a door to them on Buyers,
+ * renamed in place, archived (asks first) and in use again. A label is put on a buyer from the buyer's panel,
+ * never from here. */
 export function renderLabels(locale: Locale, rows: readonly Label[]): string {
   const row = (l: Label) => `<li class="row"><span>
       <form method="post" action="/app/labels/${esc(l.id)}" class="inline">

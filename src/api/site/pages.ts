@@ -336,8 +336,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
     case 'help': {
       const groups: [SitePageSlug, readonly Faq[]][] = (['inbox', 'replies', 'control', 'orders', 'copilot', 'books', 'channels', 'pricing'] as const)
         .map((s): [SitePageSlug, readonly Faq[]] => [s, pageContent(s, v, mark).faqs]);
-      // A question several pages ask is answered once, under the first page that asks it. The trust page's own
-      // questions come last, so the ones no other page asks are kept.
+      // A question several pages ask is answered once, under the first page that asks it.
       const asked = new Set<string>();
       const once = groups.concat([['trust', pageContent('trust', v, mark).faqs]])
         .map(([s, f]): [SitePageSlug, readonly Faq[]] => [s, f.filter(([q]) => !asked.has(q) && Boolean(asked.add(q)))])
@@ -354,8 +353,7 @@ export function pageContent(slug: SitePageSlug, v: SiteInput, mark: string): Pag
   }
 }
 
-/** V6's price: the figure, and beside it the month's invoice with everything on it. Drawn only from the operator's plan
- * row (rule 75): no figure is typed here. A plan that limits its team or assistants says so on its own line. */
+/** V6's price: the figure, and beside it the month's invoice with everything on it. */
 export function priceSheet(v: SiteInput, mark: string, more = ''): string {
   const plan = v.pricing?.plans[0] ?? null;
   if (!plan) return '';

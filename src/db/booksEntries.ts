@@ -157,10 +157,8 @@ export async function draftEntryForm(tx: Tx, businessId: string, id: string): Pr
   return v;
 }
 
-/**
- * 0216 (a) — A DRAFT EDITED: its header as given, its lines written again (the old ones through the database's one
- * door, `books_clear_draft`). Only a draft: a posted entry is corrected by its reversal, never edited.
- */
+/** 0216 (a) — A DRAFT EDITED: its header as given, its lines written again (the old ones through the database's one
+ * door, `books_clear_draft`). Only a draft: a posted entry is corrected by its reversal, never edited. */
 export async function redraftEntry(tx: Tx, businessId: string, id: string, d: DraftInput): Promise<{ readonly kind: 'drafted'; readonly id: string } | EntryRefusal> {
   const fy = (await sql<{ id: string }>`select id::text as id from fiscal_years where business_id = ${businessId}::uuid
     and starts_on <= ${d.date}::date and ends_on >= ${d.date}::date`.execute(tx)).rows[0];
@@ -224,10 +222,8 @@ export async function discardEntry(tx: Tx, businessId: string, id: string): Prom
   return Number(r.numAffectedRows ?? 0) > 0;
 }
 
-/**
- * Reverse a posted entry: a new entry in the same journal on `date`, each line's debit and credit swapped, linked to
- * the original, its document the original's own number — drafted and posted in one go, or neither.
- */
+/** Reverse a posted entry: a new entry in the same journal on `date`, each line's debit and credit swapped, linked
+ * to the original, its document the original's own number — drafted and posted in one go, or neither. */
 export async function reverseEntry(tx: Tx, businessId: string, id: string, by: string, date: string):
   Promise<{ readonly kind: 'reversed'; readonly id: string; readonly key: string } | EntryRefusal> {
   const original = await loadEntry(tx, businessId, id);

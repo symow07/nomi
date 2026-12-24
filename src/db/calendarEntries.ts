@@ -9,11 +9,7 @@ export type EntryProblem = 'title' | 'day' | 'time' | 'order';
 const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
 const HM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-/**
- * What the form sent, checked and turned into instants — or why not. A time
- * is read in the workspace's own day (`dayStart` in its zone), so "09:00" is
- * nine in the morning where the business is, whoever's browser sent it.
- */
+/** What the form sent, checked and turned into instants — or why not. */
 export function readEntry(form: Record<string, unknown>, zone: string): { ok: true; entry: { title: string; startsAt: Date; endsAt: Date | null; allDay: boolean } } | { ok: false; problem: EntryProblem } {
   const title = typeof form['title'] === 'string' ? form['title'].trim() : '';
   if (title.length < 1 || Array.from(title).length > 80) return { ok: false, problem: 'title' };
@@ -62,12 +58,8 @@ export async function restoreEntry(tx: Tx, businessId: BusinessId, id: string): 
   return Number(r.numAffectedRows ?? 0) > 0;
 }
 
-/**
- * The first day of the business's week (the plan's §5): Monday in China and
- * the UK, Sunday in Saudi Arabia and the US, Saturday in Egypt — from the
- * country given at sign-up, not the owner's language. 1 = Monday … 7 = Sunday;
- * Monday when the country is unknown.
- */
+/** The first day of the business's week (the plan's §5): Monday in China and the UK, Sunday in Saudi Arabia and the
+ * US, Saturday in Egypt — from the country given at sign-up, not the owner's language. */
 export function firstDayOfWeek(country: string | null): number {
   if (!country || !/^[A-Z]{2}$/.test(country)) return 1;
   try {

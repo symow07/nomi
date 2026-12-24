@@ -79,10 +79,8 @@ export async function answerSuggestions(tx: Tx, businessId: BusinessId, now: Dat
 
 export type AnswerDecision = 'taught' | 'dismissed' | 'already' | 'invalid';
 
-/**
- * The owner makes it a taught answer, in the words they leave in the form (a business-wide FAQ, the owner's own),
- * and the question is decided for good — in one transaction.
- */
+/** The owner makes it a taught answer, in the words they leave in the form (a business-wide FAQ, the owner's own),
+ * and the question is decided for good — in one transaction. */
 export async function teachSuggestion(tx: Tx, businessId: BusinessId, o: {
   readonly question: string; readonly label: string; readonly content: string; readonly actor: string;
   /** Jury fix D10 — taught from a draft about one product: the answer is that product's alone. */
@@ -93,8 +91,7 @@ export async function teachSuggestion(tx: Tx, businessId: BusinessId, o: {
   if (key === null || !label || !content || label.length > QUESTION_MAX || content.length > ANSWER_MAX) return 'invalid';
   const hash = questionHash(key);
   if (o.productId) {
-    // That product's own answer: "already" means this product already holds an answer to the same question. The
-    // business-wide decision is recorded if none is, so the question is not suggested again on Knowledge.
+    // That product's own answer: "already" means this product already holds an answer to the same question.
     if ((await sql`select 1 from product_knowledge where business_id = ${businessId}::uuid and product_id = ${o.productId}::uuid
           and kind = 'faq' and lower(label) = lower(${label}) and status = 'active'`.execute(tx)).rows.length) return 'already';
     const k = (await sql<{ id: string }>`insert into product_knowledge (business_id, product_id, kind, label, content, source)

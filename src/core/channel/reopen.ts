@@ -41,11 +41,7 @@ export function reopenLanguageOf(code: string | null | undefined): ReopenLanguag
   return primary in REOPEN_LANGUAGES ? REOPEN_LANGUAGES[primary as keyof typeof REOPEN_LANGUAGES] : null;
 }
 
-/**
- * Which approved language this customer gets: their own, then the
- * business's, then English, then any approved one. Null when nothing is
- * approved — and then nothing reopens.
- */
+/** Which approved language this customer gets: their own, then the business's, then English, then any approved one. */
 export function pickReopenLanguage(
   approved: readonly string[], customer: string | null | undefined, business: string | null | undefined,
 ): ReopenLanguage | null {

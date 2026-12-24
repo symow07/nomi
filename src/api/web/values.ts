@@ -58,18 +58,12 @@ export function isolateOptions(locale: Locale, html: string): string {
   });
 }
 
-/**
- * A run of figures as one reads it: digits with the separators inside them
- * ("1,000–4,999", "1/5", "09:30"), a currency sign on either side, a trailing
- * "+" or a percent sign. Arabic-Indic digits count too.
- */
+/** A run of figures as one reads it: digits with the separators inside them ("1,000–4,999", "1/5", "09:30"), a
+ * currency sign on either side, a trailing "+" or a percent sign. */
 const FIGURE_RUN = /(?:\p{Sc}\s?)?[0-9\u0660-\u0669\u06F0-\u06F9](?:[0-9\u0660-\u0669\u06F0-\u06F9.,:/\u066B\u066C\u2013-]*[0-9\u0660-\u0669\u06F0-\u06F9])?(?:\+|%|\u066A|\s?\p{Sc})?|\p{Sc}/gu;
 
-/**
- * Every figure run in a finished sentence isolated, leaving what is already
- * isolated alone — the catalogue's own numbers ("within 30 days", "{done}/{total}")
- * as much as the values put into it. Right-to-left pages only.
- */
+/** Every figure run in a finished sentence isolated, leaving what is already isolated alone — the catalogue's own
+ * numbers ("within 30 days", "{done}/{total}") as much as the values put into it. */
 export function isolateFigures(locale: Locale, s: string): string {
   if (!rtl(locale) || !hasFigure(s)) return s;
   let out = '';
@@ -90,12 +84,7 @@ export const hasFigure = (s: string): boolean => /[0-9\u0660-\u0669\u06F0-\u06F9
 
 const AR = 'ar-u-nu-latn';
 
-/**
- * The locale's own form of an amount, right to left: "1.95 US$". The sign is
- * a left-to-right word of its own (U+2066 … U+2069): left to the page's
- * direction, the "$" of "US$" came loose and the browser drew "$US 1.95"
- * (seen in the screenshots, 2026-09-30).
- */
+/** The locale's own form of an amount, right to left: "1.95 US$". */
 const arabicMoney = (m: Money, fraction: number): string =>
   formatDecimalToParts(
     numberFormat(AR, { style: 'currency', currency: m.currency, minimumFractionDigits: fraction, maximumFractionDigits: fraction }),
@@ -114,14 +103,7 @@ const arabicMoney = (m: Money, fraction: number): string =>
  * Nothing sent to a customer is written here — the send path has its own.
  */
 const LANG: Readonly<Record<Exclude<Locale, 'ar'>, string>> = { en: 'en', zh: 'zh', es: 'es', fr: 'fr' };
-/**
- * The reader's language in the workspace's country, as Intl names it ("es-MX").
- * The warmth run, phase 9 (w4-products-knowledge-08) — a workspace with no
- * country on record reads Spanish and French figures in the language's own
- * way ("2000", "10.000", "2 000", "1,05 $"): "2,000" is two to a French reader,
- * and the same page's own counts were already written so. English and Chinese
- * there, and every page outside a workspace, write a figure as they always did.
- */
+/** The reader's language in the workspace's country, as Intl names it ("es-MX"). */
 const regionOf = (locale: Exclude<Locale, 'ar'>): string | null => {
   const country = workspaceCountry();
   if (country && /^[A-Z]{2}$/.test(country)) return `${LANG[locale]}-${country}`;
@@ -150,10 +132,8 @@ export const money = (locale: Locale, m: Money): string =>
 /** The places a stored figure carries after its point, trailing zeros not counted. */
 const placesOf = (d: string): number => (d.split('.')[1] ?? '').replace(/0+$/, '').length;
 
-/**
- * F19 (UI correction, Block 5) — an amount at the places it was stored: a unit price "$1.2345", "$18.40", never
- * rounded to the cent (money() is); and the exact product of a line, up to eight places. At least two places.
- */
+/** F19 (UI correction, Block 5) — an amount at the places it was stored: a unit price "$1.2345", "$18.40", never
+ * rounded to the cent (money() is); and the exact product of a line, up to eight places. */
 export const exactMoney = (locale: Locale, m: Money, most = 4): string => {
   const stored = placesOf(m.amount);
   const places = stored < 2 ? 2 : stored > most ? most : stored;
@@ -270,10 +250,7 @@ export const month = (locale: Locale, ymd: string): string => isolate(locale, f.
 /** A phone number, as stored: "+971 50 123 4567" reads left to right on every page. */
 export const phone = (locale: Locale, p: string): string => isolate(locale, p);
 
-/**
- * An order's number or reference: "PO-2231", "LND-7". Jury fix G3 (0259) — a running number is shown with a number sign before it; a
- * reference with letters or a year ("2026-0001", "VB-1007") is shown as it was issued.
- */
+/** An order's number or reference: "PO-2231", "LND-7". */
 export const orderNumber = (locale: Locale, ref: string): string => isolate(locale, /^\d+$/.test(ref) ? `#${ref}` : ref);
 
 /** The rail's count, as the owner set it (2026-11-04): the figure, "9+" above nine. */

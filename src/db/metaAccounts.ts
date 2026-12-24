@@ -2,11 +2,8 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * C10 — the Page a business connected itself (0054). A store, like
- * `mailAccounts`: it decides nothing, and it never holds anything that could
- * send by itself — the Page token arrives encrypted and leaves encrypted.
- */
+/** C10 — the Page a business connected itself (0054). A store, like `mailAccounts`: it decides nothing, and it
+ * never holds anything that could send by itself — the Page token arrives encrypted and leaves encrypted. */
 
 export type MetaAccount = {
   readonly id: string;
@@ -36,11 +33,7 @@ export async function liveMetaAccount(tx: Tx, businessId: BusinessId): Promise<M
   } : null;
 }
 
-/**
- * A new connection archives the live one in the same transaction: one Page per
- * business. `page_taken` is the other index speaking — another business holds
- * that Page, invisible under RLS, so the conflict is how we learn of it.
- */
+/** A new connection archives the live one in the same transaction: one Page per business. */
 export async function connectMetaAccount(
   tx: Tx, businessId: BusinessId,
   input: {
@@ -72,15 +65,8 @@ export async function archiveMetaAccount(tx: Tx, businessId: BusinessId, by: str
   return Number(r.numAffectedRows ?? 0) > 0;
 }
 
-/**
- * The credential rows that ROUTE: `resolve_tenant(channel, external_ref)` finds
- * the business by the Page id and the Instagram id, and `secret_ref` names the
- * row that holds the token rather than holding it. One credential per business
- * per channel: connecting a different Page re-points the row, and a Page live
- * on another business — invisible under RLS — is learnt from the unique index.
- * A Page with no Instagram switches the Instagram credential off, so a buyer's
- * DM to an account this business no longer answers for is dropped, not routed.
- */
+/** The credential rows that ROUTE: `resolve_tenant(channel, external_ref)` finds the business by the Page id and
+ * the Instagram id, and `secret_ref` names the row that holds the token rather than holding it. */
 export async function linkMetaCredentials(
   tx: Tx, businessId: BusinessId,
   input: { readonly accountId: string; readonly pageId: string; readonly igAccountId: string | null; readonly actor: string },

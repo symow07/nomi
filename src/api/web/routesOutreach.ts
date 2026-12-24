@@ -199,9 +199,8 @@ export function registerOutreachRoutes(app: FastifyInstance, deps: WebDeps, kit:
     // cannot reach from here (it goes by e-mail only): said, not a silent list.
     if (!found) return renderContacts(view, locale, saidFlash(locale, 'contacts.said.notOnList'));
     if (found.channel !== 'email') return renderContacts(view, locale, saidFlash(locale, 'contacts.said.emailOnly'));
-    // Deployment mode has no outbound worker at all (src/main.ts): a row queued
-    // here would sit until messaging is switched on and then leave, days after
-    // she wrote it. Said now, before she types, rather than after.
+    // Deployment mode has no outbound worker at all (src/main.ts): a row queued here would sit until messaging is
+    // switched on and then leave, days after she wrote it.
     if (!messagingEnabled) return renderContacts(view, locale, saidFlash(locale, 'contacts.flash.notLive'));
     const reach = reachOf(view, found);
     if (!reach.ok) {
@@ -257,11 +256,7 @@ export function registerOutreachRoutes(app: FastifyInstance, deps: WebDeps, kit:
         : `refused.why.${r.outcome}` as MessageKey);
   });
 
-  /**
-   * C4.b — a first e-mail and its follow-ups. See `./sequences.ts` for who may
-   * do what: writing, adding someone and stopping are anyone's, with the name
-   * recorded; approving and taking out of use are hers.
-   */
+  /** C4.b — a first e-mail and its follow-ups. */
   const seqBack = (reply: FastifyReply, id: string | null, f: SequenceFlash) =>
     flashTo(reply, `/app/sequences${id ? `/${encodeURIComponent(id)}` : ''}`, `seq.flash.${f}` as MessageKey);
   const seqId = (req: FastifyRequest) => (req.params as { id: string }).id;
@@ -290,9 +285,8 @@ export function registerOutreachRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.get('/app/customers/outreach/sequences/:id', customerTool('nav.sequences', async (sess, req, locale, reply) => {
     const d = await loadSequenceDetail(deps.db, sess.businessId, seqId(req));
     if (!d) return renderSequenceList(await loadSequenceList(deps.db, sess.businessId), locale, null);
-    // Who could be added right now: the SAME `reachOf` her contact list draws
-    // its "write to them" button from, so the two pages cannot offer different
-    // people. Only computed where adding is possible.
+    // Who could be added right now: the SAME `reachOf` her contact list draws its "write to them" button from, so
+    // the two pages cannot offer different people.
     const view = d.state === 'approved'
       ? await loadContacts(deps.db, sess.businessId, deps.templateState ?? 'none') : null;
     const eligible = view ? view.contacts.filter((c) => c.channel === 'email' && reachOf(view, c).ok) : [];

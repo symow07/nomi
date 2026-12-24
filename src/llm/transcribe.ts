@@ -31,10 +31,8 @@ export type TranscriptResult =
     }
   | { readonly ok: false; readonly retryable: boolean; readonly error: string };
 
-/**
- * Bytes in, words out. The audio arrives as base64 because that is what
- * `MediaFetcher` already returns for photos — one media path, two consumers.
- */
+/** Bytes in, words out. The audio arrives as base64 because that is what `MediaFetcher` already returns for photos
+ * — one media path, two consumers. */
 export type Transcriber = (audio: {
   readonly base64: string;
   readonly mediaType: string;
@@ -120,9 +118,7 @@ export function whisperTranscriber(cfg: {
       noteCall('transcription', model, { inputTokens: 0, outputTokens: 0 });
       const body = (await res.json()) as { text?: unknown; language?: unknown };
       const text = typeof body.text === 'string' ? body.text.trim() : '';
-      // A blank transcript is NOT a successful transcription of silence: the
-      // buyer sent something. Refusing here is what keeps her from answering a
-      // question she invented.
+      // A blank transcript is NOT a successful transcription of silence: the buyer sent something.
       if (!text) return { ok: false, retryable: false, error: 'transcript was empty' };
       return { ok: true, text, language: typeof body.language === 'string' ? body.language : null };
     } catch (e) {

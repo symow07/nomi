@@ -1,8 +1,4 @@
-/**
- * Select completed work within a weekly review budget. Promotion reads
- * stored verdicts. For immediate demotion decisions, pipeline/spotChecks.ts
- * includes the new verdict exactly once via applySpotCheck.
- */
+/** Select completed work within a weekly review budget. */
 
 export type CompletedWork = {
   readonly id: string;
@@ -22,10 +18,8 @@ const hash = (s: string): number => {
   return h >>> 0;
 };
 
-/**
- * Pick up to `budget` items: auto-handled first (that's the unsupervised
- * surface), spread across capabilities, deterministic within each bucket.
- */
+/** Pick up to `budget` items: auto-handled first (that's the unsupervised surface), spread across capabilities,
+ * deterministic within each bucket. */
 export function selectSpotChecks(
   completed: readonly CompletedWork[],
   budget: number = SPOT_CHECKS_PER_WEEK,

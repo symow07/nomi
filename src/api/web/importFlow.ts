@@ -35,21 +35,7 @@ import * as show from './values.js';
 import { GO } from './icons.js';
 import { copilotMark } from '../../core/owner/brand.js';
 
-/**
- * K1 — THE IMPORT REVIEW (the onboarding plan, Stage 2; 0094).
- *
- * A list the owner pastes or photographs becomes an import that is KEPT until
- * she confirms it: every row stays as she left it between visits, the photos
- * stay beside the rows, and the confirm writes the rows as they stand. The
- * pure rules — flags, ticks, the challenge rows, the derived floors — are in
- * core/onboard/importReview.ts; this is their storage, their routes' work and
- * their pages.
- *
- * THE FLOW. Add (paste, or photos with "printed or handwritten?") → the review
- * (rows, flags, ticks, three challenge rows on a photo, the discount question)
- * → when she gave a discount, the floors (each new product's lowest price, a
- * tick each) → added. Every step is a form that works without a script.
- */
+/** THE IMPORT REVIEW (the onboarding plan, Stage 2; 0094). */
 
 /** At most this many photos in one import: a longer list comes from its spreadsheet or its store. */
 export const MAX_PHOTOS = 10;
@@ -64,11 +50,8 @@ async function contextFor(tx: Tx, bid: BusinessId, kind: ImportKind, currency: C
 /** K7 — the challenge, picked with real randomness here (core has none). */
 const pick = (n: number): number => randomInt(n);
 
-/**
- * K7 — the challenge is asked of rows the list ADDS or CHANGES: a row that
- * agrees with her catalogue, or one the review holds back, is written nowhere,
- * and the review draws no box for it.
- */
+/** the challenge is asked of rows the list ADDS or CHANGES: a row that agrees with her catalogue, or one the review
+ * holds back, is written nowhere, and the review draws no box for it. */
 function withChallenge(rows: readonly ImportRow[], idle: ReadonlySet<string>): ImportRow[] {
   const keys = new Set(pickChallenge(rows.filter((r) => !idle.has(r.key)), pick));
   return rows.map((r) => (keys.has(r.key) ? { ...r, challenge: 'ask' as const } : r));
@@ -82,10 +65,8 @@ async function idleRows(tx: Tx, bid: BusinessId, rows: readonly ImportRow[], cur
   return new Set([...diff.unchanged.map((u) => keyOf.get(u.line)!), ...diff.held.map((h) => keyOf.get(h.line)!)]);
 }
 
-/**
- * K7 — a challenge row the owner removed is no longer asked; another takes its
- * place, so three rows are always typed from the paper while the list has three.
- */
+/** a challenge row the owner removed is no longer asked; another takes its place, so three rows are always typed
+ * from the paper while the list has three. */
 function topUpChallenge(rows: readonly ImportRow[], idle: ReadonlySet<string>): ImportRow[] {
   let out = rows.map((r) => (r.challenge === 'ask' && (r.removed || r.refused !== null || idle.has(r.key)) ? { ...r, challenge: null } : r));
   const live = liveRows(out).filter((r) => r.price !== null && !idle.has(r.key));
@@ -148,8 +129,7 @@ export async function startPhotoImport(
   if (input.hand === 'handwritten') return { ok: false, reason: 'handwritten' };
   if (input.hand !== 'printed') return { ok: false, reason: 'hand_unanswered' };
   if (input.photos.length > MAX_PHOTOS) return { ok: false, reason: 'too_many' };
-  // G3 — reading a page is a model call: never past the day's allowance, and
-  // never more than 20 photos a day. Asked before any photo is read.
+  // reading a page is a model call: never past the day's allowance, and never more than 20 photos a day.
   const allowance = await withTenantTx(db, bid.value, (tx) => allowanceOf(tx));
   if (allowanceUsed(allowance)) return { ok: false, reason: 'allowance_used' };
   const left = Math.max(0, PHOTO_READS_A_DAY - allowance.photoReads);
@@ -287,12 +267,9 @@ function editsFrom(b: Body, rows: readonly ImportRow[]): ReadonlyMap<string, Row
   return out;
 }
 
-/**
- * The owner pressed "Save" or "Add these products" on the review. Her edits
- * are kept whatever else happens; then, on "Add", what still stands between the
- * review and the confirm is said, or the list goes on to its floors, or it is
- * added.
- */
+/** The owner pressed "Save" or "Add these products" on the review. Her edits are kept whatever else happens; then,
+ * on "Add", what still stands between the review and the confirm is said, or the list goes on to its floors, or it
+ * is added. */
 export async function saveReview(db: Db, businessIdRaw: string, id: string, actor: string, b: Body): Promise<SaveOutcome> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { kind: 'gone' };
@@ -506,10 +483,8 @@ export const notFoundImport = (locale: Locale): string =>
   `<h1 class="page">${esc(t(locale, 'import.title'))}</h1>
     <div class="block"><p>${esc(t(locale, 'import.notFound'))}</p>${back('/app/products/add', t(locale, 'product.teach'))}</div>`;
 
-/**
- * K6 — up to three products a confirmed import added, priced ones first: what
- * "ask {name} about three of these" asks about. Only this business's list.
- */
+/** up to three products a confirmed import added, priced ones first: what "ask {name} about three of these" asks
+ * about. */
 export async function importedProducts(db: Db, businessIdRaw: string, id: string, limit = 3): Promise<readonly { readonly name: string; readonly nameZh: string | null; readonly priced: boolean }[]> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return [];
@@ -551,19 +526,13 @@ export function renderAskedQuestions(locale: Locale, importId: string, questions
 
 const base = (id: string): string => `/app/products/import/${encodeURIComponent(id)}`;
 
-/**
- * The warmth run, phase 9 (w4-products-knowledge-07) — the same field as on a
- * product's page: "What you count them in", the same words ("uds.", "pcs"), and
- * one of "item" / "pcs", never both (`unitChoices`).
- */
+/** The warmth run, phase 9 (w4-products-knowledge-07) — the same field as on a product's page: "What you count them
+ * in", the same words ("uds.", "pcs"), and one of "item" / "pcs", never both (`unitChoices`). */
 const unitOptions = (locale: Locale, current: string, ownDefault: string): string =>
   unitChoices(current, ownDefault).map((u) => `<option value="${esc(u)}"${u === current ? ' selected' : ''}>${esc(unitLabel(locale, u))}</option>`).join('');
 
-/**
- * Phase 9 (V1-345) — two sentences, or a label and its value, side by side: a
- * space between them, except after Chinese, whose full stop and colon carry
- * their own ("读到 4 行。每一行…", "这一行读到的：Canvas tote").
- */
+/** Phase 9 (V1-345) — two sentences, or a label and its value, side by side: a space between them, except after
+ * Chinese, whose full stop and colon carry their own ("读到 4 行。每一行…", "这一行读到的：Canvas tote"). */
 const then = (locale: Locale, a: string, b: string): string => `${a}${locale === 'zh' ? '' : ' '}${b}`;
 
 const flagLine = (locale: Locale, f: ImportFlag, currency: Currency): string =>
@@ -578,9 +547,8 @@ function rowHtml(locale: Locale, m: ReviewModel, r: ImportRow, errors: readonly 
   const minimum = r.moq === null ? t(locale, 'product.noMinimum') : labelled(locale, t(locale, 'product.list.moq'), show.quantityOf(locale, r.moq, unitFor(locale, r.unit, r.moq)));
   const v = (field: string, fallback: string): string => typed[`${field}:${r.key}`] ?? fallback;
   const err = errors.length ? `<p class="perr" role="alert">${errors.map((e) => esc(t(locale, `import.error.${e}` as MessageKey))).join(' ')}</p>` : '';
-  // Phase 9 (V1-337) — a flagged row says why in its own line; its form opens
-  // only when something in it was refused or asks to be looked at again, so
-  // four lines are no longer four open forms.
+  // Phase 9 (V1-337) — a flagged row says why in its own line; its form opens only when something in it was
+  // refused or asks to be looked at again, so four lines are no longer four open forms.
   const open = errors.length > 0 || r.reopened || (m.imp.checkEveryRow && !r.ticked);
   const need = flags.length > 0 || open;
   // K7 — a challenge row keeps what was read hidden: its price, its line, its price box.

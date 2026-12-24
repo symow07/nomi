@@ -6,14 +6,7 @@ import {
 } from './media.js';
 import { verifySignature } from './signature.js';
 
-/**
- * Meta WhatsApp Cloud API — direct, no BSP. 360dialog HOSTS this same API,
- * so the webhook payloads, wamid semantics, /messages body, and
- * X-Hub-Signature-256 scheme are identical; what changes is the base URL,
- * Bearer auth, and WHICH secret signs webhooks (Meta's App Secret). The
- * parser, dedup keys, status model, retry classification, and timeouts are
- * the existing ones — this file is configuration, not behavior.
- */
+/** Meta WhatsApp Cloud API — direct, no BSP. */
 
 export type MetaConfig = {
   readonly accessToken: string;
@@ -59,15 +52,7 @@ export function metaMediaFetcher(cfg: MetaConfig): MediaFetcher {
   return whatsappMediaFetcher(metaMediaConfig(cfg));
 }
 
-/**
- * G2b — voice notes, over the same two hops and the same token.
- *
- * `metaMediaFetcher` accepts IMAGES only — its MIME set is jpeg/png/webp — so
- * handing it to the audio path would type-check and then refuse every voice
- * note as `unsupported media: audio/ogg`. Audio gets its own fetcher for the
- * same reason `whatsappAudioFetcher` is its own function: a different accepted
- * set and a different size ceiling are different facts about different media.
- */
+/** voice notes, over the same two hops and the same token. */
 export function metaAudioFetcher(cfg: MetaConfig): AudioFetcher {
   return whatsappAudioFetcher(metaMediaConfig(cfg));
 }

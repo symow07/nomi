@@ -19,13 +19,8 @@ export const TAX_KINDS = ['collected', 'deductible', 'exempt'] as const;
 export const FIELD_APPLIES = ['entry', 'line', 'party'] as const;
 export const FIELD_KINDS = ['text', 'number', 'date', 'choice'] as const;
 
-/**
- * D7 (Phase 5, item 9) — a CUSTOM FIELD the owner defined (0170's custom_field_defs): on an entry, on a line or on a
- * party; text, an exact number, a day, or one of its choices (a category). Its values travel with what they are on,
- * as text, under its key — and only when there are some, so books without custom values read exactly as before.
- * A RETIRED field travels too (its values are still on the rows it was written to, and are read by it); it takes
- * no new value.
- */
+/** D7 (Phase 5, item 9) — a CUSTOM FIELD the owner defined (0170's custom_field_defs): on an entry, on a line or on
+ * a party; text, an exact number, a day, or one of its choices (a category). */
 export type BooksField = {
   readonly appliesTo: (typeof FIELD_APPLIES)[number]; readonly key: string; readonly label: string;
   readonly kind: (typeof FIELD_KINDS)[number]; readonly choices: readonly string[] | null; readonly required: boolean;
@@ -52,10 +47,9 @@ export type BooksParty = {
 export type BooksTaxCode = {
   readonly code: string; readonly label: string; readonly rate: Decimal; readonly kind: (typeof TAX_KINDS)[number];
   readonly account: string | null;
-  /**
-   * The day it takes effect — or null when the source does not say (Odoo keeps none). Never filled in with a guess:
-   * the read-in takes such a tax as in force from the day it was first read, and refuses an earlier entry naming it.
-   */
+  /** The day it takes effect — or null when the source does not say (Odoo keeps none). Never filled in with a
+   * guess: the read-in takes such a tax as in force from the day it was first read, and refuses an earlier entry
+   * naming it. */
   readonly validFrom: string | null; readonly validTo: string | null;
 };
 export type BooksLine = {
@@ -137,10 +131,8 @@ export function recordsOf(d: BooksData): BooksRecord[] {
 
 export const fieldKey = (f: Pick<BooksField, 'appliesTo' | 'key'>): string => `${f.appliesTo}.${f.key}`;
 
-/**
- * A definition the database can keep (0170): a key of small letters, digits and "_", a label, choices only for a
- * choice — each of them text without "|" (the workbook writes them "a | b"), none twice, 1 to 50 of them.
- */
+/** A definition the database can keep (0170): a key of small letters, digits and "_", a label, choices only for a
+ * choice — each of them text without "|" (the workbook writes them "a | b"), none twice, 1 to 50 of them. */
 export function fieldShapeProblem(f: BooksField): boolean {
   if (!(FIELD_APPLIES as readonly string[]).includes(f.appliesTo) || !(FIELD_KINDS as readonly string[]).includes(f.kind)) return true;
   if (!/^[a-z][a-z0-9_]{0,39}$/.test(f.key) || f.label.trim().length < 1 || f.label.trim().length > 80) return true;
@@ -161,23 +153,17 @@ export function fieldValueProblem(f: BooksField, value: string): 'bad_field_valu
   return ok ? null : 'bad_field_value';
 }
 
-/**
- * "CHANGED SINCE", for any source: the records whose text differs from what was last read of them (by digest), or
- * that were never read. A system with its own history (Odoo's write date) narrows what it hands in; one without (a
- * file) hands in everything, and this is what makes reading it again change nothing. The digest is injected: core
- * computes no hash of its own.
- */
+/** "CHANGED SINCE", for any source: the records whose text differs from what was last read of them (by digest), or
+ * that were never read. */
 export function changedRecords(
   records: readonly BooksRecord[], lastRead: ReadonlyMap<string, string>, digest: (content: string) => string,
 ): BooksRecord[] {
   return records.filter((r) => lastRead.get(`${r.kind}:${r.key}`) !== digest(r.content));
 }
 
-/**
- * What can be said of the books with nothing but the books: each line on one side and not below zero, each entry
+/** What can be said of the books with nothing but the books: each line on one side and not below zero, each entry
  * with lines and balanced in each currency, every code it names present — in these books, or in `known` (what Nomi
- * already holds). Where it is, the caller says (`where` gives the sheet and row of a record).
- */
+ * already holds). */
 export function booksProblems(
   d: BooksData,
   known: {
@@ -237,9 +223,7 @@ export function booksProblems(
       const t = totals.get(l.currency) ?? { debit: '0' as Decimal, credit: '0' as Decimal };
       totals.set(l.currency, l.debit !== null ? { ...t, debit: addDecimal(t.debit, l.debit) } : { ...t, credit: addDecimal(t.credit, l.credit!) });
     });
-    // Balanced in each FOREIGN currency on its own (A3). The books' own currency balances on its own only in an entry
-    // with no foreign line; beside one, it holds the exchange difference and balances after conversion, which is the
-    // database's to check at posting, with the owner's rates.
+    // Balanced in each FOREIGN currency on its own (A3).
     const foreign = [...totals.keys()].some((c) => c !== known.bookCurrency);
     // 0216 (c) — one marked across currencies balances in the books' currency only: the database's, at posting.
     if (e.acrossCurrencies) {

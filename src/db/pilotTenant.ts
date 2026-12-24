@@ -54,11 +54,9 @@ export function pilotTenantProblem(s: PilotTenantState): PilotTenantProblem | nu
   return null;
 }
 
-/**
- * Read the configured tenant. Never throws: an unreadable `businesses` table is
- * reported as "does not exist" and treated as NOT ok, because a build that
- * cannot confirm whose data it is about to serve has no business serving it.
- */
+/** Read the configured tenant. Never throws: an unreadable `businesses` table is reported as "does not exist" and
+ * treated as NOT ok, because a build that cannot confirm whose data it is about to serve has no business serving
+ * it. */
 export async function readPilotTenant(
   db: Db, opts: { readonly pilotBusinessId: string | undefined; readonly sandboxBusinessId: string },
 ): Promise<PilotTenantState> {
@@ -134,11 +132,8 @@ export function enforcePilotTenant(
   return state;
 }
 
-/**
- * What the operator must actually do. Never a bare "misconfigured" — every
- * branch names the command that fixes it, because this message is read by
- * someone whose deployment has just refused to start.
- */
+/** What the operator must actually do. Never a bare "misconfigured" — every branch names the command that fixes it,
+ * because this message is read by someone whose deployment has just refused to start. */
 export function describePilotTenantProblem(state: PilotTenantState, problem: PilotTenantProblem): string {
   const provision =
     'Provision one, then set PILOT_BUSINESS_ID to the id it prints:\n' +

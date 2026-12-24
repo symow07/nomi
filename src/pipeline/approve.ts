@@ -55,13 +55,7 @@ export type ApplyResult = {
 export type ApplyDeps = {
   readonly db: Db;
   readonly now: () => Date;
-  /**
-   * Existing outbound path (main.ts: the reply's row and the drive's job).
-   * 0080 — `asks`: the question the draft asks, carried to the message so the
-   * conversation's pending question is set when it actually leaves.
-   * Audit batch 1 (B7) — `tx` is the decision's own transaction: the reply is queued with the draft marked sent, or
-   * neither happens and the draft can be approved again.
-   */
+  /** Existing outbound path (main.ts: the reply's row and the drive's job). */
   readonly kickOutbound: (businessId: string, conversationId: string, reply: string, asks: PendingQuestion | null, notice: 'handoff' | 'opt_out' | null, tx: Tx,
     /** 0224 — the quote the draft carries, when it is sent as written; an edit carries none. */
     quoteId?: string | null) => Promise<void>;
@@ -89,9 +83,7 @@ export async function applyOwnerCommand(
     outcome: ApplyOutcome; conversationId: string | null; sendText: string | null; asks?: PendingQuestion | null; notice?: 'handoff' | 'opt_out' | null;
     quoteId?: string | null;
   }> => {
-    // The conversation first, then the draft: the order every other writer takes them in. The other way round, this held
-    // the draft and waited for the conversation, while a turn recording the buyer's "stop" (or an echo) held the
-    // conversation and waited for the draft; the database then ended one of the two (2026-12-16).
+    // The conversation first, then the draft: the order every other writer takes them in.
     const at = (await sql<{ conversation_id: string }>`select conversation_id from drafts where id = ${input.draftId}`.execute(tx)).rows[0];
     if (at) await lockConversation(tx, at.conversation_id);
     // FOR UPDATE + status='pending' is the idempotency guard: a second submit
@@ -185,10 +177,7 @@ export async function applyOwnerCommand(
           return { outcome: 'needs_edit', conversationId: draft.conversation_id, sendText: null };
         }
         await resolve('approved', draft.draft_text);
-        // M34.7 — completed work becomes checkable work. This is the producer
-        // for 抽查: until it existed, spot_checks had no writer outside the demo
-        // seed and no capability in a real tenant could ever be promoted.
-        // Capped at three a week and silent — nothing is pushed to the owner.
+        // completed work becomes checkable work.
         await ensureSpotChecks(tx, input.businessId);
         // 0080 — sent as written, it asks what the draft asked.
         return { outcome: 'sent', conversationId: draft.conversation_id, sendText: draft.draft_text, asks: draft.asks, notice: draft.notice, quoteId: draft.quote_id };
@@ -207,9 +196,8 @@ export async function applyOwnerCommand(
           await ensureSpotChecks(tx, input.businessId);
           return { outcome: 'sent', conversationId: draft.conversation_id, sendText: draft.draft_text, asks: draft.asks, notice: draft.notice, quoteId: draft.quote_id };
         }
-        // sent_text ≠ draft_text is exactly what the training_examples view reads.
-        // 0080 — the owner's words ask whatever they ask, which Nomi cannot
-        // know: an edit carries no pending question.
+        // sent_text ≠ draft_text is exactly what the training_examples view reads. 0080 — the owner's words ask
+        // whatever they ask, which Nomi cannot know: an edit carries no pending question.
         await resolve('edited', cmd.text);
         await ensureSpotChecks(tx, input.businessId);
         return { outcome: 'edited_sent', conversationId: draft.conversation_id, sendText: cmd.text };
@@ -238,8 +226,7 @@ export async function applyOwnerCommand(
 
   const result = await withTenantTx(deps.db, input.businessId, async (tx) => {
     const r = await decide(tx);
-    // Through the existing worker path, IN THIS TRANSACTION (B7): only approve/edit send. 0135 — the line that
-    // answers a stop keeps its mark when it is sent as written; an edit is the owner's own words.
+    // Through the existing worker path, IN THIS TRANSACTION (B7): only approve/edit send.
     if (r.sendText && r.conversationId) {
       await deps.kickOutbound(input.businessId, r.conversationId, r.sendText, r.asks ?? null, r.notice ?? null, tx, r.quoteId ?? null);
     }

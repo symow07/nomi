@@ -69,8 +69,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'savedReplies.title', href: '/app/inbox/replies', also: ['/app/replies'] },
     ] },
   ],
-  // Jury fix E12: one group (a heading over a list this short says nothing). E13: Labels, "Possible same person" and
-  // sample requests fold into Customers and Orders, a door each with its count; their pages light their parent here.
+  // Jury fix E12: one group (a heading over a list this short says nothing).
   customers: [
     { items: [
       { label: 'customers.all', href: '/app/customers', also: ['/app/conversations', '/app/customers/labels', '/app/labels', '/app/customers/same-person'] },
@@ -210,9 +209,8 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'booksArea.accounts', href: `${BOOKS_SETTINGS}/accounts` },
       { label: 'books.fields.title', href: `${BOOKS_SETTINGS}/fields` },
     ] },
-    // Jury fix I5 (rule 144): with Books off, the owner's Books group holds its switch alone, so an owner who signed up
-    // alone can find Books and turn it on. On, the menu keeps its seventeen (§3 target 9) and the switch is a door at
-    // the foot of Country and tax.
+    // Jury fix I5 (rule 144): with Books off, the owner's Books group holds its switch alone, so an owner who
+    // signed up alone can find Books and turn it on.
     { id: 'books-off', label: 'settingsArea.books', show: () => owner() && !booksShown(), items: [
       { label: 'booksOn.nav', href: `${BOOKS_SETTINGS}/switch` },
     ] },
@@ -239,10 +237,9 @@ const visible = (area: AreaId): readonly Group[] =>
 const base = (href: string): string => (href.split(/[?#]/)[0] ?? href).replace(/\/+$/, '') || '/app';
 const params = (href: string): URLSearchParams => new URLSearchParams(/\?([^#]*)/.exec(href)?.[1] ?? '');
 
-/**
- * The item a page belongs to: the longest address that owns it. An item that names a query (a Reports view) wins over
- * its bare address when the page carries that query. An anchor (Ad spend) is never "here": it is a place on a page.
- */
+/** The item a page belongs to: the longest address that owns it. An item that names a query (a Reports view) wins
+ * over its bare address when the page carries that query. An anchor (Ad spend) is never "here": it is a place on a
+ * page. */
 export function currentItem(area: AreaId, path: string): Item | null {
   const url = base(settingsHref(path));
   const query = params(path);
@@ -264,20 +261,16 @@ export function currentItem(area: AreaId, path: string): Item | null {
   return best?.item ?? null;
 }
 
-/**
- * Pages that draw their own second column, which IS the area's sidebar there: the Inbox list and a conversation
- * (their views carry live counts). The shell draws none beside them.
- */
+/** Pages that draw their own second column, which IS the area's sidebar there: the Inbox list and a conversation
+ * (their views carry live counts). */
 const ownColumn = (area: AreaId, path: string): boolean => {
   const url = base(path);
   return area === 'inbox' && (url === '/app/inbox' || (/^\/app\/inbox\/[^/]+$/.test(url) && url !== '/app/inbox/replies'));
 };
 
 type Shape = Parameters<typeof solarSvg>[1];
-/**
- * The sidebar's look (2026-11-26, the owner's reference): every item carries its own line icon. One shape per meaning,
- * the same shapes the rest of the app already uses for that thing (a channel, billing, the calendar).
- */
+/** The sidebar's look (2026-11-26, the owner's reference): every item carries its own line icon. One shape per
+ * meaning, the same shapes the rest of the app already uses for that thing (a channel, billing, the calendar). */
 const ITEM_ICON: Readonly<Record<string, Shape>> = {
   '/app': 'home-2', '/app/calendar': 'calendar', '/app/assistant/go-live': 'checklist',
   '/app/inbox?filter=pending': 'bell', '/app/inbox?filter=quiet': 'history', '/app/inbox?filter=assistant': 'chat-round-dots', '/app/inbox?filter=team': 'users-group-two-rounded',
@@ -324,11 +317,9 @@ const itemIcon = (area: AreaId, item: Item, key = ''): string => {
   return logo ? brandSvg('sect-ic sect-logo', logo, 20, key) : solarSvg('sect-ic', iconOf(area, item), 20);
 };
 
-/**
- * Jury fix IA-M7 — a count beside a sidebar item where work waits on its page: the Inbox's "Needs you" (the rail's own
- * count) and Books' overdue invoices, unmatched bank lines and receipts to check (`sideCounts`, read on Books' pages).
- * Nothing waiting draws nothing; the number is also in the link's name for a screen reader.
- */
+/** Jury fix IA-M7 — a count beside a sidebar item where work waits on its page: the Inbox's "Needs you" (the rail's
+ * own count) and Books' overdue invoices, unmatched bank lines and receipts to check (`sideCounts`, read on Books'
+ * pages). */
 /** Rule 203 — an item named by a brand alone (Shopify) reads the same in every language: set apart left to right, so
  * an Arabic page keeps its order around it. Any other label is the catalogue's words, as `wordsHtml` gives them. */
 const labelHtml = (locale: Locale, key: MessageKey): string => {
@@ -343,12 +334,7 @@ const link = (locale: Locale, area: AreaId, item: Item, here: Item | null): stri
   return `<a href="${esc(item.href)}"${item === here ? ' aria-current="page"' : ''}${aria}>${itemIcon(area, item)}<span>${labelHtml(locale, item.label)}</span>${badge}</a>`;
 };
 
-/**
- * The search at the top of the sidebar: customers, by name, e-mail or phone — the Inbox's own search. The text pass
- * (2026-11-26): it is drawn where a customer is what one looks for (Today's pages, the Inbox's tools). On Products,
- * Books, Reports, the assistant's pages and Settings it searched for something the page is not about, and the
- * Customers list has its own search on the page.
- */
+/** The search at the top of the sidebar: customers, by name, e-mail or phone — the Inbox's own search. */
 const SEARCH_AREAS: ReadonlySet<AreaId> = new Set<AreaId>(['home', 'inbox']);
 const search = (locale: Locale, area: AreaId): string => SEARCH_AREAS.has(area) && notAccountant()
   // Jury fix E14 (Q7): a search for a customer opens Customers, the list of people; the Inbox lists conversations.
@@ -407,10 +393,7 @@ export function settingsDirectory(locale: Locale): string {
 export const hasSections = (area: AreaId, path: string): boolean =>
   !ownColumn(area, path) && !(area === 'settings' && base(path) === '/app/settings') && visible(area).length > 0;
 
-/**
- * The section sidebar, desktop: the business's name, the area's name, then each group under its own small heading.
- * One "you are here" style, the rail's own.
- */
+/** The section sidebar, desktop: the business's name, the area's name, then each group under its own small heading. */
 export function sectionSidebar(locale: Locale, area: AreaId, path: string): string {
   if (!hasSections(area, path)) return '';
   const here = currentItem(area, path);
@@ -422,10 +405,8 @@ export function sectionSidebar(locale: Locale, area: AreaId, path: string): stri
     + `<nav aria-label="${esc(t(locale, AREA_TITLE[area]))}">${groups}</nav>${area === 'settings' ? settingsFind(locale) + `<a class="sa-jump" href="/app/settings">${solarSvg('sect-ic','widget-2',20)}${wordsHtml(locale,'analytics.section.summary')}</a>` : ''}</aside>`;
 }
 
-/**
- * The same list on a phone, where there is no room for a second column: a chooser at the top of the page, named by
- * the page you are on. Where that name is the page's own title, the chooser IS the title (audit F04, kept).
- */
+/** The same list on a phone, where there is no room for a second column: a chooser at the top of the page, named by
+ * the page you are on. */
 export function sectionChooser(locale: Locale, area: AreaId, path: string, bodyHtml: string): string {
   if (!hasSections(area, path)) return '';
   const here = currentItem(area, path);

@@ -3,11 +3,9 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { isPushEndpoint } from '../net/webPush.js';
 
-/**
- * G5b (0098) — the phones that asked for alerts. A store: it decides nothing.
- * One live row per address; turning alerts on again from the same phone keeps
- * one row; a phone the push service says is gone is archived, never deleted.
- */
+/** G5b (0098) — the phones that asked for alerts. A store: it decides nothing. One live row per address; turning
+ * alerts on again from the same phone keeps one row; a phone the push service says is gone is archived, never
+ * deleted. */
 
 export type PhoneSubscription = {
   readonly id: string; readonly personId: string | null; readonly endpoint: string;

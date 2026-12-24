@@ -2,15 +2,11 @@ import {sql} from 'kysely';
 import type {Tx} from './client.js';
 import {readAssistantPage,type AssistantPage,type AssistantPageOptions} from './assistantKnowledge.js';
 export type AssistantActivityKind='promote'|'revoke'|'self_demote'|'spotcheck_pass'|'spotcheck_improve'|'spotcheck_issue'|'learned_edit'|'sent'|'held'|'handed';
-/**
- * Jury fix K5 (AGENT-32) — every row says who did it (`who`: a person's name, when a person did) and why (`why`), and
- * opens what it is about: its conversation, or the page where what goes alone is set.
- */
+/** Jury fix K5 (AGENT-32) — every row says who did it (`who`: a person's name, when a person did) and why (`why`),
+ * and opens what it is about: its conversation, or the page where what goes alone is set. */
 export type AssistantActivityRow={readonly id:string;readonly kind:AssistantActivityKind;readonly capability:string|null;readonly at:Date;readonly why:string|null;readonly language:string|null;readonly conversationId:string|null;readonly who?:string|null;/** The critique's T9: whose conversation it is, so a row names the customer. */readonly customer?:string|null};
-/**
- * UI Block 6 · F39 — which events the page shows: all, what the assistant did (K5: sent alone, held, handed over), the
- * sending changes, the reply checks, or the corrections (a check the owner corrected is a correction too).
- */
+/** UI Block 6 · F39 — which events the page shows: all, what the assistant did (K5: sent alone, held, handed over),
+ * the sending changes, the reply checks, or the corrections (a check the owner corrected is a correction too). */
 export type AssistantActivityShow='all'|'work'|'sending'|'checks'|'edits';
 export const ACTIVITY_SHOWS:readonly AssistantActivityShow[]=['all','work','sending','checks','edits'];
 export const activityShow=(raw:unknown):AssistantActivityShow=>ACTIVITY_SHOWS.includes(raw as AssistantActivityShow)?raw as AssistantActivityShow:'all';

@@ -30,11 +30,8 @@ export function formatOrderReference(year: number, n: number): string {
   return `${year}-${String(n).padStart(4, '0')}`;
 }
 
-/**
- * 0259 (jury fix G3) — the running count: one number per workspace that starts at 1001 and never restarts, shown
- * "#1001". It is `order_numbers`' row with year 0. Every workspace numbers this way since 0259; `order_numbering =
- * 'year'` is the way back to "2026-0001".
- */
+/** 0259 (jury fix G3) — the running count: one number per workspace that starts at 1001 and never restarts, shown
+ * "#1001". */
 export const RUNNING_YEAR = 0;
 export const FIRST_RUNNING_NUMBER = 1001;
 

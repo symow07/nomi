@@ -29,14 +29,7 @@ export type GateInput = {
   readonly commentPrivateReply?: CommentPrivateReplyGate;
   /** The message still carries our own JSON (`carriesOurJson`, read by the worker from the body). */
   readonly garbled?: boolean;
-  /**
-   * Who authored the queued message. Owner-authored text is the owner
-   * speaking — the takeover/pause gates are FOR him, not against him.
-   *
-   * C4.a — 'outreach' is the third: a message that starts a conversation
-   * rather than continuing one. It is the only origin the outreach gate below
-   * applies to, and the only one counted against her daily outreach cap.
-   */
+  /** Who authored the queued message. */
   readonly origin: 'employee' | 'owner' | 'outreach';
   /** Handoff state: non-null (incl. 'unclaimed') = a human owns the thread. */
   readonly assignedTo: string | null;
@@ -44,19 +37,13 @@ export type GateInput = {
   readonly paused: boolean;
   /** Current 24h-window plan for this conversation (window.ts). */
   readonly windowPlan: SendPlan;
-  /** M18.2 — the channel is in pilot mode, so the allowlist is enforced.
-   *  Absent is treated as TRUE (fail-closed): a caller that forgets to pass
-   *  pilot state gets the safe behaviour, not the permissive one. */
+  /** the channel is in pilot mode, so the allowlist is enforced. */
   readonly pilotMode?: boolean;
-  /** M18.2 — whether THIS recipient is on the tenant's active allowlist.
-   *  Resolved by the caller against pilot_allowlist. Absent = not allowed. */
+  /** whether THIS recipient is on the tenant's active allowlist. */
   readonly recipientAllowed?: boolean;
   /** M18.5 — the tenant has already sent its daily maximum. */
   readonly dailyCeilingReached?: boolean;
-  /**
-   * 0215 — the CHANNEL's own count is used up (TikTok's messages per window: tiktokLimits.ts). It binds everyone, as
-   * the window does: TikTok refuses the account's message whoever typed it.
-   */
+  /** the CHANNEL's own count is used up (TikTok's messages per window: tiktokLimits.ts). */
   readonly channelLimitReached?: boolean;
   /**
    * M20.1 — the owner has explicitly turned messaging on for this channel
@@ -99,15 +86,7 @@ export type GateInput = {
    * dangerous one, and the compiler names every caller that must resolve it.
    */
   readonly frozen: boolean;
-  /**
-   * M42 — present when this message INITIATES rather than replies.
-   *
-   * Absent means a reply, and that default is safe by construction rather than
-   * by trust: an outreach row that forgot to declare itself has no inbound
-   * message behind it, so `windowPlan` is `wait_for_buyer` and the window check
-   * below refuses it anyway. It refuses for the wrong reason, which is a
-   * legible bug rather than a silent send — and a test holds that line.
-   */
+  /** present when this message INITIATES rather than replies. */
   readonly outreach?: OutreachInput;
   /**
    * C4.b — nobody pressed send on this message at this moment: a follow-up the
@@ -121,23 +100,14 @@ export type GateInput = {
    * test holds the store to it.
    */
   readonly automated?: boolean;
-  /**
-   * 0135 — one of the two fixed sentences that must reach a buyer a person
-   * now holds: the line that answers a stop (`opt_out`) or "someone from our
-   * team will reply" (`handoff`). Marked on the row, never guessed from words.
-   * Absent is an ordinary message.
-   */
+  /** 0135 — one of the two fixed sentences that must reach a buyer a person now holds: the line that answers a stop
+   * (`opt_out`) or "someone from our team will reply" (`handoff`). Marked on the row, never guessed from words.
+   * Absent is an ordinary message. */
   readonly notice?: Notice | null;
-  /**
-   * 0135 — this buyer asked, on this channel, to stop being messaged
-   * (`opt_outs`). `repliedSince`: they wrote after they last said it.
-   * Absent or null: they have not.
-   */
+  /** this buyer asked, on this channel, to stop being messaged (`opt_outs`). */
   readonly optOut?: { readonly repliedSince: boolean } | null;
-  /**
-   * 0136 — the owner pressed send on this row (their own words, or the assistant's draft they approved). Read here
-   * only by the language rule below: what the owner sends is the owner speaking.
-   */
+  /** 0136 — the owner pressed send on this row (their own words, or the assistant's draft they approved). Read here
+   * only by the language rule below: what the owner sends is the owner speaking. */
   readonly approved?: boolean;
   /**
    * 0153 — Phase 4 gate, blocker 1: the language on record for this buyer (`clients.preferred_language`), and
@@ -191,10 +161,9 @@ export const GATE_REFUSALS = [
   'garbled',              // 2026-11-04 — the assistant's message still carries our own JSON: it never reaches a customer
   'comment_unchecked', 'comments_off', 'comment_not_asking',
   'comment_used', 'comment_age_unknown', 'comment_expired',
-  // M42 — the outreach refusals, SPREAD from the outreach gate's own list
-  // rather than restated. Same reason this list exists at all: a vocabulary
-  // that must be edited in two places to stay true is the transcription bug
-  // this repo keeps paying for.
+  // M42 — the outreach refusals, SPREAD from the outreach gate's own list rather than restated. Same reason this
+  // list exists at all: a vocabulary that must be edited in two places to stay true is the transcription bug this
+  // repo keeps paying for.
   ...OUTREACH_REFUSALS,
 ] as const;
 
@@ -212,16 +181,12 @@ export function gateOutbound(g: GateInput): GateDecision {
   // whatever it is, so nothing else about this message matters.
   if (g.frozen) return { allow: false, reason: 'frozen' };
 
-  // M20.1 — activation is a property of the CHANNEL, not of who is speaking,
-  // so it binds the owner exactly as it binds the employee. It is checked
-  // first: before the pilot is live, nothing else about this message matters.
+  // activation is a property of the CHANNEL, not of who is speaking, so it binds the owner exactly as it binds the
+  // employee.
   if (g.activated !== true) return { allow: false, reason: 'not_activated' };
 
-  /**
-   * 0135 — A NOTICE IS NEVER A TEMPLATE. The line that answers a stop, and the
-   * hand-off sentence, are said inside the buyer's own 24 hours or not at all:
-   * as the reopening template they would become "we have a reply for you".
-   */
+  /** 0135 — A NOTICE IS NEVER A TEMPLATE. The line that answers a stop, and the hand-off sentence, are said inside
+   * the buyer's own 24 hours or not at all: as the reopening template they would become "we have a reply for you". */
   if (g.notice && g.windowPlan.action === 'send_template') return { allow: false, reason: 'window_closed' };
 
   /**
@@ -275,20 +240,12 @@ export function gateOutbound(g: GateInput): GateDecision {
   if (g.stopped && (g.origin === 'employee' || g.automated === true)) {
     return { allow: false, reason: 'stopped' };
   }
-  /**
-   * 0153 — Phase 4 gate, blocker 1 (the owner, 2026-10-14): A BUYER WHOSE LANGUAGE HAS NO SIGNED DISCLOSURE RECEIVES
-   * NO AUTOMATED MESSAGE AT ALL. The turn already hands such a buyer to a person and writes nothing; this is the last
-   * door, for anything that would still reach them alone — a reply queued before, the hand-off sentence or the stop
-   * line, a follow-up a schedule released. What the owner sends goes: their own words, or a draft they approved.
-   */
   if (g.buyerLanguage === 'unreviewed'
     && ((g.origin === 'employee' && g.approved !== true) || g.automated === true)) {
     return { allow: false, reason: 'language_not_reviewed' };
   }
   if (g.origin === 'employee') {
-    // 0135 — except a notice that may still reach them (`noticeSpeaks`).
-    // Audit batch 1 (B6) — and except a reply a PERSON approved: pressing Send on a draft after "Hand to me" is the
-    // person who holds the conversation choosing those words. It was cancelled as handed off after the page said sent.
+    // except a notice that may still reach them (`noticeSpeaks`).
     if (!aiMaySpeak(ownershipOf(g.assignedTo)) && !noticeSpeaks(g.notice, ownershipOf(g.assignedTo)) && g.approved !== true) {
       return { allow: false, reason: 'handed_off' };
     }
@@ -305,9 +262,8 @@ export function gateOutbound(g: GateInput): GateDecision {
     return { allow: false, reason: 'not_allowlisted' };
   }
 
-  // M18.5 — a runaway loop must not spend the day messaging a real buyer.
-  // Blocks rather than warns; owner-authored text is exempt, because a human
-  // deliberately typing is not the failure mode this protects against.
+  // M18.5 — a runaway loop must not spend the day messaging a real buyer. Blocks rather than warns; owner-authored
+  // text is exempt, because a human deliberately typing is not the failure mode this protects against.
   if (g.origin === 'employee' && g.dailyCeilingReached === true) {
     return { allow: false, reason: 'daily_ceiling' };
   }
@@ -316,7 +272,6 @@ export function gateOutbound(g: GateInput): GateDecision {
   if (g.channelLimitReached === true) return { allow: false, reason: 'tiktok_limit' };
 
   // The one owner-authored private reply to a comment has its own provider window.
-  // Every common refusal above keeps its order; no other kind enters this branch.
   if (g.messageKind === 'comment_private_reply') {
     const c = g.commentPrivateReply;
     if (!c || c.channel !== 'instagram' || !c.accountBound
@@ -336,19 +291,14 @@ export function gateOutbound(g: GateInput): GateDecision {
     return { allow: true, viaTemplate: false };
   }
 
-  // The window binds everyone — the provider rejects violations regardless of
-  // who typed the message.
+  // The window binds everyone — the provider rejects violations regardless of who typed the message.
   if (g.windowPlan.action === 'wait_for_buyer') {
     return { allow: false, reason: 'window_closed' };
   }
   return { allow: true, viaTemplate: g.windowPlan.action === 'send_template' };
 }
 
-/**
- * On takeover/pause/revoke: employee-authored queued messages are canceled —
- * not delayed, canceled. In-flight ('sending') rows finish their attempt; the
- * gate blocks their retries.
- */
+/** On takeover/pause/revoke: employee-authored queued messages are canceled — not delayed, canceled. */
 export function cancelableOnTakeover(
   rows: readonly (OutboundRow & { readonly origin: 'employee' | 'owner' | 'outreach'; readonly notice?: Notice | null; readonly approved?: boolean })[],
   holder: ConversationOwnership = 'OWNER_CONTROLLED',

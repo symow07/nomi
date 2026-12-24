@@ -69,13 +69,10 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     takeFlash,
   } = kit;
 
-    // THE WARMTH RUN, phase 7 — the landing: the name, how much the assistant
-  // does alone (the control, whole), and the menu. THE ADVISOR RUN (2026-10-06) —
-  // one level into Settings (`ASSISTANT_HOME`), its first row; the rail's slot is the advisor's.
-  /**
-   * The settings overhaul (rule 104) — Reply permissions, drawn: the profile, the follow-up rule as it stands (or as
-   * a refused Save typed it), for this viewer.
-   */
+    // THE WARMTH RUN, phase 7 — the landing: the name, how much the assistant does alone (the control, whole), and
+    // the menu.
+  /** The settings overhaul (rule 104) — Reply permissions, drawn: the profile, the follow-up rule as it stands (or
+   * as a refused Save typed it), for this viewer. */
   const permissionsBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, extra: PermissionsExtra = {}): Promise<string> => {
     const e = await loadEmployee(deps.db, s.businessId);
     const rule = extra.followUps ?? await withTenantTx(deps.db, s.businessId as BusinessId, tx => followUpRule(tx, s.businessId));
@@ -177,8 +174,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
       // Back to the table the buttons are in (Reply permissions › Each kind of reply), its notice at the top.
       return flashTo(reply, KINDS, `employee.flash.${r.code}` as MessageKey);
     });
-  // T1 — how much she does on her own is the owner's choice, from day one. The
-  // same gate as a single grant: it is the same decision, made for several at once.
+  // how much she does on her own is the owner's choice, from day one.
   /**
    * Why a level may not be chosen, or null. The native-review gate, enforced where the choice is SAVED rather than
    * only where it is shown: a page that hides a control is a suggestion; a route that refuses it is the rule.
@@ -256,11 +252,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
   capAction('promote', (b, c, actor) => promoteCapability(deps.db, b, c, actor));
   capAction('revoke', (b, c, actor) => revokeCapability(deps.db, b, c, actor));
 
-  // THE ADVISOR RUN — the assistant's page moved into Settings. Its old address still arrives: a bookmark,
-  // an alert's link, a tab left open. A page is sent on (302, as /app/conversations is; the browser keeps the
-  // #part); a form posted from a page drawn before the move goes on as itself, method and fields kept (308),
-  // to the one handler above — so nothing posted to the old address is lost, and nothing is handled twice.
-  // Signed out, they say nothing of where anything moved: the sign-in first, like every other /app route (M35).
+  // THE ADVISOR RUN — the assistant's page moved into Settings.
   app.get('/app/employee', async (req, reply) => sessionOf(req) ? reply.redirect(ASSISTANT_HOME, 302) : reply.redirect('/login'));
   app.get('/app/employee/*', (req, reply) => {
     const suffix=(req.params as {'*':string})['*'];
@@ -290,11 +282,8 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     return flashTo(reply, '/app/assistant/review', key as MessageKey);
   });
 
-  // ── M35.1 · the owner issues and revokes the buyer's proof link ───────────
-  //
-  // It lives on the conversation because that is where the quote lives. Both
-  // actions are audited on the conversation like every other owner action, and
-  // both go through the same session guard as the rest of /app.
+  // ── M35.1 · the owner issues and revokes the buyer's proof link ─────────── It lives on the conversation
+  // because that is where the quote lives.
   const proofAction = (
     verb: string,
     run: (biz: string, cid: string) => Promise<{ code: 'issued' | 'revoked' | 'failed' }>,
@@ -368,11 +357,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     }));
   });
 
-  /**
-   * 0126 — the old "Record the request" button. Deleting is now one act
-   * (below); a page left open from before posts here and is told so: nothing
-   * is recorded, nothing erased.
-   */
+  /** the old "Record the request" button. */
   app.post('/app/conversations/:conversationId/deletion', async (req, reply) => {
     const conversationId = (req.params as { conversationId: string }).conversationId;
     const here = `/app/conversations/${encodeURIComponent(conversationId)}#deletion`;
@@ -468,12 +453,8 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
       : r === 'not_waiting' ? 'conv.deletion.flash.not_waiting' : 'data.flash.failed');
   });
 
-  /**
-   * 0135 — the customer asked to hear from the business again: only the owner
-   * lifts their stop (`messaging_activation` — who may be written to is a
-   * go-live condition, rule 11). On the audit trail; the row stays as the
-   * record that they once asked.
-   */
+  /** the customer asked to hear from the business again: only the owner lifts their stop (`messaging_activation` —
+   * who may be written to is a go-live condition, rule 11). */
   app.post('/app/conversations/:conversationId/opt-out/lift', async (req, reply) => {
     const conversationId = (req.params as { conversationId: string }).conversationId;
     const here = customerActionHref(req, `/app/conversations/${encodeURIComponent(conversationId)}`);
@@ -485,10 +466,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     return flashTo(reply, `${here}#opt-out`, r === 'lifted' ? 'conv.optOut.flash.lifted' : 'conv.optOut.flash.none');
   });
 
-  /**
-   * 0135 — a message that asked to stop and was not caught: anyone looking
-   * after the customer records it. It only ever stops sending.
-   */
+  /** a message that asked to stop and was not caught: anyone looking after the customer records it. */
   app.post('/app/conversations/:conversationId/opt-out/record', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const conversationId = (req.params as { conversationId: string }).conversationId;
@@ -502,8 +480,7 @@ export function registerAssistantRoutes(app: FastifyInstance, deps: WebDeps, kit
     return flashTo(reply, `${here}#opt-out`, r === 'no_identity' ? 'conv.optOut.flash.none' : 'conv.optOut.flash.recorded');
   });
 
-  // What she calls him — owner or staff, whoever is looking after him. The
-  // channel's own name fills the blank first; this is the correction.
+  // What she calls him — owner or staff, whoever is looking after him.
   app.post('/app/conversations/:conversationId/name', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const locale = localeOf(req);

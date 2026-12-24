@@ -70,8 +70,7 @@ export function parseShopify(json: unknown): StoreItem[] | null {
       variants: variants.map((v): StoreVariant => {
         const r = v as Record<string, unknown>;
         return {
-          // `price` is what the shop sells at; `compare_at_price` is the struck
-          // one beside it, and is never read.
+          // `price` is what the shop sells at; `compare_at_price` is the struck one beside it, and is never read.
           price: amount(r['price']),
           sku: str(r['sku']),
           options: [r['option1'], r['option2'], r['option3']].slice(0, optionNames.length).map((x) => str(x) ?? ''),
@@ -146,11 +145,7 @@ export function parseWooVariation(json: unknown, optionNames: readonly string[])
 
 const cents = (n: Decimal | null): string => (n === null ? 'none' : roundDecimal(n, 2));
 
-/**
- * The rows for these items. One row per distinct price of an item; its name
- * says which options it is when the price differs by option; its options go
- * with it as knowledge. `line` is what the review shows it was read from.
- */
+/** The rows for these items. */
 export function itemsToRows(items: readonly StoreItem[], opts: { readonly defaultUnit: string; readonly startAt?: number; readonly source: string }): ImportRow[] {
   const rows: ImportRow[] = [];
   let n = opts.startAt ?? 1;

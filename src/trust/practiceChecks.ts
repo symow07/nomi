@@ -34,20 +34,12 @@ export type PracticeTrust = {
   readonly scenarioTitle: string | null;
   readonly capability: string; readonly appliedMode: 'auto' | 'draft' | 'none';
   readonly guardViolations: number; readonly handoff: boolean;
-  /**
-   * M43a — the amount and its currency. The KEYS changed, and this payload is
-   * written to `conversation_events`, so a row from before this milestone has
-   * `unitPriceUsd` instead; the page reads either.
-   */
+  /** the amount and its currency. */
   readonly quote: { readonly unitPrice: Money; readonly total: Money; readonly unit?: string } | null;
   readonly checks: readonly CheckResult[];
 };
 
-/**
- * Score a turn with the M12.1 checkers — pure, so the practice readout is the
- * SAME logic the CI gate runs. `expectations` are a scenario's when replaying a
- * golden case, else the universal list.
- */
+/** Score a turn with the M12.1 checkers — pure, so the practice readout is the SAME logic the CI gate runs. */
 export function evaluateTrust(input: {
   readonly scenario?: Scenario | undefined;
   readonly expectations: readonly Expectation[];
@@ -81,11 +73,8 @@ export function evaluateTrust(input: {
   };
 }
 
-/**
- * Written in the turn's own transaction, on the practice copy's conversation
- * (`sandbox_turn`, the event the page has always read). Only the worker calls
- * this, and only for a copy.
- */
+/** Written in the turn's own transaction, on the practice copy's conversation (`sandbox_turn`, the event the page
+ * has always read). */
 export async function notePracticeChecks(
   tx: Tx, tenant: Tenant, businessId: string, conversationId: string,
   result: TurnResult, effects: TurnEffects, now: Date,

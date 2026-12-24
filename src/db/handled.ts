@@ -20,11 +20,9 @@ import { ownershipOf } from '../core/conversation/ownership.js';
  *     of its own: row security keeps its conversations out of the live workspace's every read.
  */
 
-/**
- * The conversation behind `column` is not one the owner marked as their own test. A row with no
- * conversation (an order entered by hand) is business, and counts. `column` is a constant of this
- * codebase (`o.conversation_id`), never input.
- */
+/** The conversation behind `column` is not one the owner marked as their own test. A row with no conversation (an
+ * order entered by hand) is business, and counts. `column` is a constant of this codebase (`o.conversation_id`),
+ * never input. */
 export const notOwnerTesting = (column: string): RawBuilder<boolean> =>
   sql.raw<boolean>(`not exists (select 1 from conversations tc where tc.id = ${column} and tc.owner_testing)`);
 
@@ -43,11 +41,7 @@ export type HandledFace = {
 export type Handled = { readonly total: number; readonly people: readonly HandledFace[] };
 export type Tally = { readonly orders: number; readonly quotes: number; readonly afterHours: number };
 
-/**
- * "After hours", in the workspace's own time. The product keeps the business's working hours as free
- * text only (`businesses.working_hours`), which nothing can read reliably; so, decided for Home: a reply
- * the assistant sent before 08:00 or from 20:00 on, local time, was sent after hours.
- */
+/** "After hours", in the workspace's own time. */
 export const OPEN_HOUR = 8;
 export const CLOSE_HOUR = 20;
 
@@ -60,10 +54,8 @@ export async function dayStart(tx: Tx, zone: string, now: Date): Promise<{ reado
   return { start: r.s, week: r.w, hour: r.h };
 }
 
-/**
- * The quiet-day run — the start of the workspace's day on which a reply the assistant wrote last went out
- * (`readHandled`'s own reading), or null: it never has.
- */
+/** The quiet-day run — the start of the workspace's day on which a reply the assistant wrote last went out
+ * (`readHandled`'s own reading), or null: it never has. */
 export async function lastWinDay(tx: Tx, B: BusinessId, zone: string): Promise<Date | null> {
   const r = (await sql<{ d: Date | null }>`
     select (date_trunc('day', max(o.sent_at) at time zone ${zone}) at time zone ${zone}) as d

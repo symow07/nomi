@@ -146,9 +146,7 @@ export function normalizeIdentity(
 
   if (channel === 'email') {
     const lower = value.toLowerCase();
-    // Deliberately loose: one @, something either side, a dot in the domain, no
-    // spaces. A stricter pattern rejects addresses that exist, and a bounce —
-    // which becomes a suppression — is the real check.
+    // Deliberately loose: one @, something either side, a dot in the domain, no spaces.
     return lower.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lower) ? ok(lower) : err('not_an_email');
   }
 

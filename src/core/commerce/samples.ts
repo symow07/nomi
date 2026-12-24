@@ -57,23 +57,14 @@ export type SamplePolicy = {
 
 export type SampleRefusal = { readonly kind: 'no_sample_policy' };
 
-/**
- * What a reply may say about samples, and which numbers it may contain.
- *
- * Shaped exactly like `quoteRefusalContext`: a note the deterministic fallback
- * can use, plus the ALLOWED numerals. Nothing outside `allow` can survive
- * `guardNumerals`, so this function is the only door a sample price has.
- */
+/** What a reply may say about samples, and which numbers it may contain. */
 export function sampleAnswerContext(
   policy: SamplePolicy | null,
 ): { ok: true; note: string; allow: readonly number[] } | { ok: false; error: SampleRefusal } {
   if (!policy) return { ok: false, error: { kind: 'no_sample_policy' } };
 
   const free = signOf(policy.price.amount) === 0;
-  // G15 — one sentence for free, not a branch with two identical arms. Free
-  // AND credited is not a contradiction (she may credit a courier cost she
-  // still charges), but there is nothing to deduct from an order, so the
-  // sentence says the one thing that is certain either way.
+  // one sentence for free, not a branch with two identical arms.
   const note = free
     ? 'Samples are free.'
     : (policy.creditedOnFirstOrder
@@ -87,13 +78,9 @@ export function sampleAnswerContext(
 
 export type SamplePolicyError = 'price_missing' | 'not_a_number' | 'ambiguous' | 'negative';
 
-/**
- * What she typed.
- *
- * No upper bound. A $200 sample of a machined part is ordinary, and a ceiling
- * here would be this module holding an opinion about her goods. Negative is
- * refused because it is not a price; zero is accepted because it is an answer.
- */
+/** What she typed. No upper bound. A $200 sample of a machined part is ordinary, and a ceiling here would be this
+ * module holding an opinion about her goods. Negative is refused because it is not a price; zero is accepted
+ * because it is an answer. */
 export function validateSamplePolicy(input: {
   readonly price: string | number | null | undefined;
   readonly creditedOnFirstOrder: boolean;
@@ -103,8 +90,7 @@ export function validateSamplePolicy(input: {
   if (input.price === null || input.price === undefined) return { ok: false, error: 'price_missing' };
   const raw = typeof input.price === 'number' ? String(input.price) : input.price.trim();
   if (raw === '') return { ok: false, error: 'price_missing' };
-  // A1 — read one way or refused: "15.000" is ambiguous in every currency (amount.ts).
-  // A1 — exact: what she typed, as a decimal (a number from a caller is read through its own shortest text).
+  // read one way or refused: "15.000" is ambiguous in every currency (amount.ts).
   const n = typeof input.price === 'number'
     ? (Number.isFinite(input.price) ? parseDecimal(String(input.price)) : null)
     : readTypedAmount(raw);

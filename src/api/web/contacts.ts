@@ -58,10 +58,7 @@ export type ContactsView = {
   /** M42 — her per-channel decision, so the list can say what would happen. */
   readonly outreach: ReadonlyMap<OutreachChannel, boolean>;
   readonly satisfied: ReadonlySet<Requirement>;
-  /**
-   * C5 — what a company lookup said, by company domain. For the PEOPLE reading
-   * this page; nothing on the conversation path can reach it.
-   */
+  /** what a company lookup said, by company domain. */
   readonly companies?: ReadonlyMap<string, Enrichment>;
   /** C5 — a readable key is on file, so a lookup can be offered. */
   readonly canLookUp?: boolean;
@@ -93,10 +90,8 @@ export async function loadContacts(
       contacts,
       photos: await faceVersions(tx, contacts.flatMap((c) => (c.clientId ? [c.clientId] : []))),
       outreach: await outreachEnabled(tx, bid.value),
-      // G14 — with the DOMAIN, so this page and the connections page answer
-      // "may she write to someone who never wrote first?" the same way. Without
-      // it, a verified domain read as unverified here and the requirement she
-      // had already met stayed on her list.
+      // with the DOMAIN, so this page and the connections page answer "may she write to someone who never wrote
+      // first?" the same way.
       satisfied: satisfiedRequirements(templateState, await sendingDomain(tx, bid.value), new Date()),
     };
   });
@@ -161,8 +156,7 @@ export async function suppressIdentity(db: Db, businessIdRaw: string, form: {
   if (!bid.ok || !channel) return 'failed';
   const identity = normalizeIdentity(channel, typeof form.identity === 'string' ? form.identity : null);
   if (!identity.ok) return identity.error;
-  // The page offers one reason, because the one a person can click is the one
-  // where a person asked. Bounces and complaints arrive from the channel.
+  // The page offers one reason, because the one a person can click is the one where a person asked.
   const reason = asReason(form.reason) ?? 'unsubscribed';
 
   await withTenantTx(db, bid.value, (tx) => suppress(tx, bid.value, {
@@ -208,20 +202,6 @@ const shown = (c: { readonly channel: ContactChannel; readonly identity: string 
 /** Phase 9 (V1-544) — one page of the list. */
 export const CONTACTS_PAGE = 25;
 
-/**
- * PHASE 9 (V1-543, V1-545, V1-555) — EACH PERSON IS FILED UNDER THE ANSWER.
- *
- * The page asks "may a first message go to this person?". Every row used to
- * answer it three times — a green pill for how they came to be here, the
- * channel and the source, and the gate's refusal — and the answer was the
- * refusal, under a heading that promised the opposite. Now the list is grouped
- * by the gate's own answer (`reachOf`), and the reason is said ONCE, at the
- * head of its group; a row says only who someone is and how they came.
- *
- * Writing first from here is by e-mail only (`writeFirst` takes no other
- * channel), so anyone reached on another channel is filed as such, whatever
- * the gate says about the channel.
- */
 type Group = 'can' | 'no_consent' | 'outreach_not_enabled' | 'channel_cannot_initiate' | 'outreach_ceiling' | 'reply_only' | 'stopped';
 const GROUP_ORDER: readonly Group[] = ['can', 'no_consent', 'outreach_not_enabled', 'channel_cannot_initiate', 'outreach_ceiling', 'reply_only', 'stopped'];
 
@@ -243,13 +223,6 @@ function matches(c: ContactRow, q: string): boolean {
     || (digits.length >= 3 && c.identity.replace(/\D/g, '').includes(digits));
 }
 
-/**
- * Rule 168 (the owner, 2026-12-11: "I didn't understand anything when I checked it. It's just there") — FOLLOW-UPS,
- * redrawn as ONE question asked of every person: can the assistant write to them first? The four doors of the area
- * stand at the top as a strip with their counts (ready to write, they write first, gone quiet, follow-up e-mails); a
- * segmented filter picks a group; the list is one flat table whose third column answers the question, Yes or No and
- * the reason in four words, and whose last column holds the one act that answer allows. No fold explains the page.
- */
 export type ContactsShow = 'all' | 'can' | 'no_consent' | 'reply_only' | 'stopped';
 export const contactsShowOf = (raw: unknown): ContactsShow =>
   raw === 'can' || raw === 'no_consent' || raw === 'reply_only' || raw === 'stopped' ? raw : 'all';
@@ -287,8 +260,6 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
       ? faceLink({ clientId: c.clientId, name: who, photo: v.photos?.get(c.clientId) ?? null }, { size: 'm', label: t(locale, 'buyers.row.card', { who }), className: 'ct-face' })
       : face({ clientId: `${c.channel}:${c.identity}`, name: who }, 'm', 'ct-face');
     // The answer: Yes with its evidence, No with its reason, or stopped since a date.
-    // The answer's reason: stopped since a date; else what is on file (evidence, or that nothing is), then what holds them back.
-    // Where they came from when nothing is on file ("Found in a search"), then that nothing is.
     const onFile = decision.ok ? t(locale, `contacts.evidence.${decision.value.evidence}` as MessageKey)
       : decision.error.kind === 'suppressed' ? ''
       : [t(locale, `contacts.source.${c.source}` as MessageKey), t(locale, 'contacts.consent.none')].join(' · ');
@@ -396,26 +367,7 @@ export function renderContacts(v: ContactsView, locale: Locale, flash: Flash | n
     </section></div>`;
 }
 
-/**
- * THE SECOND STEP, and the only place in this product that has one.
- *
- * Everything else an owner can do here is reversible — a state she can set
- * again, a contact she can un-archive by adding it back. Suppression is not,
- * by design and on purpose, and the first screenshot of this page showed the
- * consequence: an irreversible action sitting one stray click away on every
- * row of a list of buyers she is actively talking to.
- *
- * So the row's button opens this page and this page does the POST. No script —
- * the sentence and a second deliberate press, which is the same thing a
- * confirmation box is for and works with the page turned off.
- *
- * PHASE 9 (V1-557, V1-558, new-12) — it asks the way the product's own dialog
- * asks: the question, what it changes and what it does not (they are still
- * answered when they write — suppression binds only a first message and a
- * follow-up, `gateOutreach`), the act's own words in red, and the way back
- * beside it with the focus, so the reflex lands on going back. Going back is a
- * door, not a button: it changes nothing.
- */
+/** THE SECOND STEP, and the only place in this product that has one. */
 export function renderSuppressConfirm(
   who: { readonly channel: ContactChannel; readonly identity: string; readonly displayName: string | null },
   locale: Locale,

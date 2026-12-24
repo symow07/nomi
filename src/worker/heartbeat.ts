@@ -34,17 +34,10 @@ export type HeartbeatDeps = {
   readonly url: string | null;
   readonly probeDb: () => Promise<boolean>;
   readonly probeHttp: () => Promise<boolean>;
-  /**
-   * 0128 / 0165 — can a reply be written? What `/health` says of the model, from the last REAL call: answering or
-   * slow, yes; not answering, refusing for billing, or nothing checked lately, no — the app serves, but no reply can
-   * be written, so the check is marked failed and the operator hears it from outside Railway too. Absent: not asked.
-   */
+  /** 0128 / 0165 — can a reply be written? */
   readonly probeModel?: () => Promise<boolean>;
-  /**
-   * 0217 — what must not stay green: a failed or missing backup, the operator's mailbox dead, an alert that reached
-   * nobody (src/pipeline/alarms.ts). Each reason is a line for the log; none means nothing to say. A throw or
-   * silence is a reason too. Absent: not asked.
-   */
+  /** what must not stay green: a failed or missing backup, the operator's mailbox dead, an alert that reached
+   * nobody (src/pipeline/alarms.ts). */
   readonly alarms?: () => Promise<readonly string[]>;
   readonly fetch: PingFetch;
   readonly log: (line: string) => void;
@@ -95,11 +88,8 @@ const reasonOf = (e: unknown): string =>
   (typeof e === 'object' && e !== null && typeof (e as { name?: unknown }).name === 'string'
     ? (e as { name: string }).name : 'error').replace(/[^A-Za-z]/g, '').slice(0, 40) || 'error';
 
-/**
- * One tick. NEVER THROWS: a heartbeat that fails loudly inside pg-boss is a
- * retried job, not a ping. Logs only what went wrong — a healthy tick every
- * five minutes is not news — and never the URL.
- */
+/** One tick. NEVER THROWS: a heartbeat that fails loudly inside pg-boss is a retried job, not a ping. Logs only
+ * what went wrong — a healthy tick every five minutes is not news — and never the URL. */
 export async function heartbeatTick(deps: HeartbeatDeps): Promise<HeartbeatOutcome> {
   if (!deps.url) return 'off';
   const limit = deps.probeTimeoutMs ?? 5_000;
@@ -137,12 +127,7 @@ export function loopbackHealth(port: number, fetchImpl: PingFetch, timeoutMs = 5
   };
 }
 
-/**
- * Called once the server listens (src/main.ts), so a tick never asks a server
- * that has not started yet. Without a URL it UNSCHEDULES — a schedule outlives
- * the process in pg-boss's own table — and says, once, that nothing outside
- * this host is watching.
- */
+/** Called once the server listens (src/main.ts), so a tick never asks a server that has not started yet. */
 export async function startHeartbeat(
   boss: Pick<PgBoss, 'schedule' | 'unschedule' | 'work'>,
   o: {
@@ -167,9 +152,8 @@ export async function startHeartbeat(
     log('Uptime pings are not configured (HEALTH_PING_URL is unset): nothing outside this host will notice if the app stops. See docs/operations/MONITORING.md.');
     return 'off';
   }
-  // The app serves whether or not its heartbeat could be scheduled: a boot that
-  // died here would trade a missing ping for a missing app. The missing pings
-  // are themselves the alarm.
+  // The app serves whether or not its heartbeat could be scheduled: a boot that died here would trade a missing
+  // ping for a missing app.
   try {
     return await scheduleHeartbeat(boss, o, o.url, log);
   } catch (e) {

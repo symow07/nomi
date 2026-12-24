@@ -25,10 +25,7 @@ import { channelCarries, GIF_CHANNELS, VOICE_FORMATS } from '../../core/media/re
 const mark = (id: Parameters<typeof icon>[0]): string => icon(id, 'tki');
 const said = (locale: Locale, key: Parameters<typeof t>[1]): string => `<span class="sr">${esc(t(locale, key))}</span>`;
 
-/**
- * The emoji picker: a mark that opens the rows; a tap puts the emoji where the caret is. The rows stand over the page
- * (the browser's top layer, `popover`), so no scrolling column or sliding pane cuts them off; the script opens them.
- */
+/** The emoji picker: a mark that opens the rows; a tap puts the emoji where the caret is. */
 function emojiPop(locale: Locale): string {
   return `<span class="tk-pop" data-tk-emoji><button type="button" class="tk-btn" data-tk-open aria-expanded="false" title="${esc(t(locale, 'composer.emoji'))}">${mark('emoji')}${said(locale, 'composer.emoji')}</button>
     <div class="tk-panel tk-emoji" popover="manual" role="group" aria-label="${esc(t(locale, 'composer.emoji'))}">${EMOJI_ROWS.map(([group, list]) => `<div class="tk-row" role="group" aria-label="${esc(t(locale, `composer.emoji.${group}` as Parameters<typeof t>[1]))}">${
@@ -44,10 +41,8 @@ export type ReplyToolsInput = {
   readonly channelName: string;
 };
 
-/**
- * The reply box's tools, INSIDE the reply form (so they find its box), and their trays. The fields here belong to
- * the forms `replyToolForms` draws outside it (`form=`): a form cannot stand inside another.
- */
+/** The reply box's tools, INSIDE the reply form (so they find its box), and their trays. The fields here belong to
+ * the forms `replyToolForms` draws outside it (`form=`): a form cannot stand inside another. */
 export function replyTools(locale: Locale, d: ReplyToolsInput): { readonly tools: string; readonly trays: string } {
   const picture = channelCarries(d.channel, 'image');
   const file = channelCarries(d.channel, 'document');

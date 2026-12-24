@@ -1,9 +1,3 @@
-/**
- * Rule 202 — the shop's own Yonyou (YonSuite) and Kingdee (Cloud Galaxy) on Settings › Books › Connections: what each
- * reads and sends, the keys each asks for and where the shop's administrator makes them, the flashes, the conflicts,
- * and the privacy page's line for each (shown once src/core/legal/recipients.ts names it). Every line here is queued
- * for a native read (docs/product/NATIVE-REVIEW-UI.md).
- */
 export const BOOKS_CHINA_EN = {
   'books.yonyou.title': 'Yonyou',
   'books.yonyou.explain': "Your own Yonyou YonSuite, read into these books: its chart of accounts, customers, suppliers and vouchers. Posted entries go back to it as vouchers saved for your accountant to audit.",

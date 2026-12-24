@@ -2,12 +2,9 @@ import { t } from './say.js';
 import type { Locale } from '../../core/owner/i18n/locale.js';
 import { esc } from './layout.js';
 
-/**
- * WA — when the WhatsApp Business Account the owner shared holds more than
- * one number, the owner says which one customers write to. The business
- * token travels in the signed, encrypted state the form posts back — never in
- * this page.
- */
+/** WA — when the WhatsApp Business Account the owner shared holds more than one number, the owner says which one
+ * customers write to. The business token travels in the signed, encrypted state the form posts back — never in
+ * this page. */
 export function renderWhatsAppNumberPicker(
   numbers: readonly { readonly id: string; readonly display: string | null; readonly verifiedName: string | null }[],
   state: string, wabaId: string, locale: Locale,

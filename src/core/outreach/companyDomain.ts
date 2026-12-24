@@ -34,10 +34,7 @@ export function domainOfAddress(address: string): string | null {
   return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) ? domain : null;
 }
 
-/**
- * The company domain behind an address — null for a personal mailbox, which
- * has none to look up.
- */
+/** The company domain behind an address — null for a personal mailbox, which has none to look up. */
 export function companyDomainOf(address: string): string | null {
   const domain = domainOfAddress(address);
   if (!domain) return null;
@@ -47,8 +44,5 @@ export function companyDomainOf(address: string): string | null {
   return domain;
 }
 
-/**
- * How long a company lookup stays good. A company's size and country change
- * slowly; a second credit for the same domain within this window buys nothing.
- */
+/** How long a company lookup stays good. */
 export const ENRICHMENT_REUSE_DAYS = 90;

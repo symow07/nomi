@@ -119,11 +119,7 @@ export async function storeStripeEvent(tx: Tx, businessId: string, connectionId:
   return Number(r.numAffectedRows) === 1;
 }
 
-/**
- * What the invoice page says of its payment links. `over`: a link brought in more than the invoice still owed (another
- * link paid, a payment recorded by hand, a credit note) and the customer is still owed the excess back — every payment
- * of the invoice, each said as through a link, by hand, or a refund. `stillOpen`: a link is paid and another is still payable.
- */
+/** What the invoice page says of its payment links. */
 export type InvoicePaymentRow = { readonly date: string; readonly amount: string; readonly currency: string; readonly how: 'link' | 'hand' | 'refund' };
 export type InvoiceLinkState = { readonly over: { readonly owedBack: string; readonly currency: string; readonly payments: readonly InvoicePaymentRow[] } | null; readonly stillOpen: boolean };
 export async function invoiceLinkState(tx: Tx, businessId: string, invoiceId: string): Promise<InvoiceLinkState> {

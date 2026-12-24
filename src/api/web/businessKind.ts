@@ -9,15 +9,7 @@ import { esc } from './layout.js';
 import { fieldRow, keptError, keptInvalid, type Kept } from './rows.js';
 
 
-/**
- * A2 — what kind of business this is, after sign-up.
- *
- * Sign-up asks once; Business profile's section "Type and website" is where the answer changes, and where a
- * workspace made before sign-up asked (the first one, and every invitation
- * spent before 0056) gives it for the first time. Three things only: the kind,
- * the country and the website. Team size and "where buyers write today" were
- * asked for whoever sells Nomi, and have no page of their own.
- */
+/** what kind of business this is, after sign-up. */
 export type BusinessKindView = { readonly kind: string | null; readonly country: string | null; readonly website: string | null };
 
 export async function loadBusinessKind(db: Db, businessIdRaw: string): Promise<BusinessKindView> {
@@ -30,11 +22,8 @@ export async function loadBusinessKind(db: Db, businessIdRaw: string): Promise<B
   });
 }
 
-/**
- * The warmth run, phase 9 (w4-settings-a-11) — which of the three answers is
- * wrong, first one first; null when all three are right. The save refuses
- * exactly when this names one, so the page can say which and keep the rest.
- */
+/** The warmth run, phase 9 (w4-settings-a-11) — which of the three answers is wrong, first one first; null when all
+ * three are right. */
 export function businessKindProblem(input: { readonly kind: string; readonly country: string; readonly website: string }): 'kind' | 'country' | 'website' | null {
   if (!isBusinessKind(input.kind.trim())) return 'kind';
   if (!isCountryCode(input.country.trim().toUpperCase())) return 'country';
@@ -49,8 +38,7 @@ export async function saveBusinessKind(
   const country = input.country.trim().toUpperCase();
   const website = normalizeWebsite(input.website);
   if (!bid.ok || businessKindProblem(input) !== null || !website.ok) return 'invalid';
-  // Whatever she sent, what is WRITTEN is the code in force. A workspace that
-  // stored a superseded one leaves this page holding the current one instead.
+  // Whatever she sent, what is WRITTEN is the code in force.
   const stored = canonicalCountry(country);
   await withTenantTx(db, bid.value, async (tx) => {
     await sql`update businesses set kind = ${kind}, country = ${stored}, website = ${website.value}

@@ -1,10 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from './client.js';
 
-/**
- * A3 — the three things the application may do with a waiting code. Each is a
- * definer function of migration 0058; the table itself is closed to this role.
- */
+/** the three things the application may do with a waiting code. */
 
 export async function issueOtp(db: Db, input: {
   readonly email: string; readonly purpose: 'signup' | 'device'; readonly codeHash: string;

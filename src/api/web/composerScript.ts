@@ -1,17 +1,4 @@
-/**
- * THE TYPING BOX'S TOOLS, as the browser receives them (composer.ts draws the row; 0247).
- *
- * A file of its own, asked for by the one script on a page that names it (layout.ts, COMPOSER_JS): the emoji that
- * lands where the caret is, the chosen file's name, the recording of a voice message, the browser's own dictation in
- * Copilot's box. Every listener is on the document, so a box that arrives
- * later (Copilot's pane beside a conversation) works like one that was there from the start.
- *
- * What it tells the stylesheet, on the root: `tk-on` (the script is here), `tk-records` (this browser records),
- * `tk-listens` (this browser takes dictation). A tool whose class is missing is not drawn.
- *
- * Nothing here sends by itself: a file and a recording each leave on the reader's own press of Send, as a
- * plain form the server answers like any other.
- */
+/** THE TYPING BOX'S TOOLS, as the browser receives them (composer.ts draws the row; 0247). */
 export const COMPOSER_SCRIPT = String.raw`
 var d = document, root = d.documentElement;
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;

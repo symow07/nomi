@@ -10,12 +10,7 @@ import { SHOPIFY_API_VERSION } from '../../core/onboard/shopifyGraphql.js';
 import { orderScopes } from '../../core/commerce/shopifyOrders.js';
 import type { LookupRecord, ShopifyConnection } from '../../db/shopifyConnections.js';
 
-/**
- * BLOCK 5.5 — "Order questions from Shopify" (0237), `/app/settings/business/shopify`. Anyone signed in reads it; the
- * owner connects, switches and disconnects (`messaging_activation`: it lets the assistant say something new to a
- * customer). Nothing secret is ever drawn: the address, the scopes Shopify granted, the version it answered with, the
- * switch, and the latest lookups (the order's name only when it was verified). English only, like the redesign.
- */
+/** BLOCK 5.5 — "Order questions from Shopify" (0237), `/app/settings/business/shopify`. */
 export const SHOPIFY_ORDERS_PAGE = '/app/settings/business/shopify';
 
 export type ShopifyConnectRefusal = 'not_myshopify' | 'choose_one' | 'spaces' | 'credential_refused' | 'scope_missing_read_orders' | 'unavailable';
@@ -94,10 +89,7 @@ function lookupList(locale: Locale, rows: readonly LookupRecord[]): string {
     ? `<p class="muted">${sayOnPage(locale, 'shopifyOrders.lookups.none')}</p>` : `<ul class="scard">${items}</ul>`}</section>`;
 }
 
-/**
- * Rule 194 — one field and one button: the store's name, then Shopify's own page to approve on. A GET, so the store
- * name is in the address Shopify comes back to; it changes nothing here until Shopify answers.
- */
+/** one field and one button: the store's name, then Shopify's own page to approve on. */
 function oneButtonForm(locale: Locale): string {
   const text = (k: MessageKey) => sayOnPage(locale, k);
   return `<form method="get" action="/app/connect/shopify/start" class="pform set-form shop-one" autocomplete="off">
@@ -115,10 +107,8 @@ function connectForm(locale: Locale, refused: { readonly code: ShopifyConnectRef
     label: t(locale, key), forId: `shopify-${field}`,
     control: `<input id="shopify-${field}" name="${field}" type="password" value="" autocomplete="off" spellcheck="false" autocapitalize="off" dir="ltr" />`,
   });
-  // Rule 104 — the form's fields wait for its one button (the connect itself, named by its verb), with Cancel
-  // beside it; the form is watched (`data-save`), so leaving with something typed asks first.
-  // Jury fix (S4): the token steps sit behind one clear fold that says what it needs — the seller's own Shopify
-  // admin — numbered, with Shopify's own two pages; open when a try was refused, so the reason shows at once.
+  // the form's fields wait for its one button (the connect itself, named by its verb), with Cancel beside it; the
+  // form is watched (`data-save`), so leaving with something typed asks first.
   const steps = (['s1', 's2', 's3', 's4', 's5'] as const).map((k) => `<li>${text(`chs.shop.${k}`)}</li>`).join('');
   const shopifyDoc = (href: string, key: MessageKey) => `<p>${deeper(href, t(locale, key), '', 'target="_blank" rel="noopener noreferrer"', labelLang(locale, key))}</p>`;
   // Rule 194 — with the installation's own app, the button leads and the pasted ways fold under "your own app".

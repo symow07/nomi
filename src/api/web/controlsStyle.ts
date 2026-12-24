@@ -1,23 +1,5 @@
 import { iconImage, iconMask } from './icons.js';
 
-/**
- * THE CONTROLS PASS (2026-11-25) — the owner's comparison with Intercom found that nothing on screen was a shared
- * part: the text box was restyled by hand in a dozen places (44, 48 and 51 px tall, two text sizes), buttons came
- * in fifteen height and padding pairs, page titles in seven sizes, the reply box differed per page, and the page's
- * edge moved from tab to tab. Each page drew its own, so every page came out slightly different.
- *
- * This sheet is the one definition of each shared part, linked LAST on every signed-in page, so it is what a page
- * looks like whatever an older area rule said:
- *
- *   1. the text box (input, select, textarea): 40 px on a desk, 44 px under a finger, one padding, one edge;
- *   2. the button: a 36 px pill on a desk, 44 px under a finger; the main act ink, the rest white on a hairline;
- *   3. the page header: one title size, the page's actions at its far end, a hairline under it;
- *   4. the list row: one height, one hover, one "open now" tile;
- *   5. one "you are here": the white tile the rail already uses, on every menu and every tab row.
- *
- * A field that is deliberately frameless (inside a frame that is the box, as the reply box is) carries `bare`.
- * Sizes come from the `controlPx` tokens; nothing here types its own height.
- */
 const FIELD = ':is(input:where(:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=hidden], '
   + '[type=submit], [type=button], [type=reset], [type=image])), select, textarea):not(.bare)';
 const LINE = 'input:where(:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color], [type=hidden], '

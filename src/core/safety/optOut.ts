@@ -58,11 +58,7 @@ const POLITE_FIRST = new RegExp(String.raw`^(?:(?:please|pls|plz|kindly|ok|okay|
 const POLITE_LAST = new RegExp(String.raw`\s*(?:[,.!]\s*)?(?:please|pls|plz|thanks|thank\s+you|thx|ty|por\s+favor|porfa|gracias|merci|svp|stp|s'il\s+vous\s+pla[iî]t|s'il\s+te\s+pla[iî]t|obrigad[oa]|pf|pfv|谢谢|谢谢你|谢了|请|شكرا|من\s+فضلك|لو\s+سمحت|عافاك|بارك\s+الله\s+فيك|3afak|afak|now|right\s+now|already|immediately|asap)$`, 'u');
 /** Longer than any one of them, with the space and the mark before it. */
 const POLITE_MAX = 40;
-/**
- * The message without them: those it opens with, or else those it ends with, one at a time from the end. One pattern
- * for the whole run read every space in two ways, so "thanks thanks thanks …" doubled the work at each word, and thirty
- * of them held the whole process for minutes (2026-12-16; tests/parity/hostile-text.test.ts).
- */
+/** The message without them: those it opens with, or else those it ends with, one at a time from the end. */
 function plain(whole: string): string {
   const first = POLITE_FIRST.exec(whole);
   if (first) return bare(whole.slice(first[0].length));
@@ -102,10 +98,7 @@ const BARE_STOP = new Set([
   'cease and desist', 'remove this number', 'take me off', 'صافي باراكا', 'صافي بركا', 'بلاش', 'بلاش رسايل',
 ]);
 
-/**
- * Alone, these may stop the messages — or an order. A person reads them; they
- * are never recorded as an opt-out.
- */
+/** Alone, these may stop the messages — or an order. A person reads them; they are never recorded as an opt-out. */
 const BARE_UNSURE = new Set([
   'cancel', 'cancel it', 'cancel please', 'end', 'quit', 'no thanks stop',
   '取消', '算了', '不要发了', '不用发了', '不用了',
@@ -179,10 +172,7 @@ const EN: readonly RegExp[] = [
 // ── 中文 ─────────────────────────────────────────────────────────────────────
 // 别/不要/不用/勿 + (再) + (给我) + 发 + 了/消息/信息… — never 不要发货 (don't ship), 别再发错了 (don't send the wrong one).
 const ZH_DONT = '(?:别|不要|不用|勿|请勿|不准|不许|甭|别再|不要再|不用再|请不要|请别|麻烦别|麻烦不要|你们别|你们不要)';
-/**
- * 别再发了 / 不要再给我发消息 / 别发广告. Read with what comes before it: after the
- * thing shipped (这批别发了, 货先不要发了) it is the order — `ZH_SHIPPED_BEFORE`.
- */
+/** 别再发了 / 不要再给我发消息 / 别发广告. */
 const ZH_SEND: readonly RegExp[] = [
   new RegExp(`${ZH_DONT}(?:再|在)?(?:给我|跟我|向我|对我|往我这)?(?:发|发送|推送|群发|推|乱发)(?:消息|信息|短信|讯息|广告|推广|这些|这种|那些|垃圾|邮件|微信|过来)`),
   new RegExp(`(?:别|不要|请勿|勿|不准|不许|请不要|请别)(?:再|在)(?:给我|跟我|向我)?(?:发|发送|推送|群发)(?!错|货|快递|样|顺丰|物流|包裹|过去|给他|给她|地址)(?:了|啦|啊)?`),
@@ -399,14 +389,8 @@ function zhSend(t: string): string | null {
   return null;
 }
 
-/**
- * What the words say about the messages, before anything else reads them:
- *   · `stop`   — they ask the business to stop messaging them;
- *   · `unsure` — a bare word that may stop the messages or an order ("cancel");
- *   · null     — neither.
- * `words` is what matched, for the record. Whether a stop is really an opt-out,
- * or a request for a person, is `readOptOut`'s call (core/scoring/detect.ts).
- */
+/** What the words say about the messages, before anything else reads them: · `stop` — they ask the business to stop
+ * messaging them; · `unsure` — a bare word that may stop the messages or an order ("cancel"); · null — neither. */
 export function asksToStop(text: string): { readonly kind: 'stop' | 'unsure'; readonly words: string } | null {
   const t = readableForOptOut(text ?? '');
   if (!t) return null;
@@ -426,11 +410,7 @@ export function asksToStop(text: string): { readonly kind: 'stop' | 'unsure'; re
   return null;
 }
 
-/**
- * LG — the language of the words that caught a stop, for a turn no model
- * read: the one line is said in it. Null for a keyword every language uses
- * ("STOP") or a shape that names none; the gate's own rules decide then.
- */
+/** LG — the language of the words that caught a stop, for a turn no model read: the one line is said in it. */
 export function optOutLanguage(text: string): 'en' | 'zh' | 'ar' | 'es' | 'fr' | 'pt' | null {
   const t = readableForOptOut(text ?? '');
   if (!t) return null;
@@ -485,12 +465,8 @@ export function asksOnlyOffAList(text: string): boolean {
 
 // ── What turns a stop into a request for a person ───────────────────────────
 
-/**
- * The machine as what is being stopped, or as what the buyer will not talk to:
- * "stop the bot", "no more automated messages", 不要机器人, «لا أريد روبوت». The
- * buyer is asking for someone, not for silence. "AI" / "IA" only in capitals,
- * read from the raw text: lower-cased, French «j'ai» would read as one.
- */
+/** The machine as what is being stopped, or as what the buyer will not talk to: "stop the bot", "no more automated
+ * messages", 不要机器人, «لا أريد روبوت». */
 const MACHINE: readonly RegExp[] = [
   /\b(?:the|this|your|ur|a|an|no|stupid|damn|dumb|fucking)\s+(?:chat\s?)?(?:bot|robot)s?\b/,
   /\b(?:chat\s?bot|bot|robot)\s+(?:messages?|repl(?:y|ies)|answers?|responses?)\b/,
@@ -505,11 +481,7 @@ const MACHINE: readonly RegExp[] = [
 ];
 const MACHINE_CAPS = /\b(?:AI|A\.I\.|IA)\b/;
 
-/**
- * A person, named the way a buyer asks for one: "a real person", 人工, «موظف»,
- * "un agente". Not "my manager", not "anyone": a stop that names one of these
- * goes to a person, so the list stays to the words that ask.
- */
+/** A person, named the way a buyer asks for one: "a real person", 人工, «موظف», "un agente". */
 const PERSON: readonly RegExp[] = [
   /\b(?:a\s+)?(?:real\s+)?(?:person|human|human\s+being|agent|representative|operator|customer\s+(?:service|support|care))\b/,
   /\bsomeone\s+(?:real|from\s+your|at\s+your|who)\b/,
@@ -532,12 +504,7 @@ export function namesAPerson(text: string): boolean {
   return PERSON.some((re) => re.test(t));
 }
 
-/**
- * The fixed line an opt-out is answered with — said once, and then nothing.
- * It promises only what is built: nothing more is sent, and a message from
- * them is answered. Nobody is addressed in a gender (rule 6), and the
- * assistant is not named — the business is speaking.
- */
+/** The fixed line an opt-out is answered with — said once, and then nothing. */
 export const OPT_OUT_REPLIES = {
   en: "Done, we won't send you any more messages. If you write to us again, we'll reply.",
   zh: '好的，我们不会再给您发消息。如果您再联系我们，我们会回复。',

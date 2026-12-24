@@ -49,10 +49,8 @@ export async function pageOf(tx: Tx, businessId: BusinessId, conversationId: str
      order by v.page_at desc nulls last limit 1`.execute(tx)).rows[0]?.p ?? null;
 }
 
-/**
- * The owner's choice (2026-12-14): a reply reaches a customer who left by e-mail ONLY from the shop's own mailbox. True
- * while one is connected and not waiting on a fresh sign-in.
- */
+/** The owner's choice (2026-12-14): a reply reaches a customer who left by e-mail ONLY from the shop's own mailbox.
+ * True while one is connected and not waiting on a fresh sign-in. */
 export async function shopCanMail(tx: Tx, businessId: BusinessId): Promise<boolean> {
   // Read here, not through db/mailAccounts.ts: the conversation path must never import the connectors (C5).
   return (await sql<{ n: number }>`select count(*)::int as n from mail_accounts
@@ -70,11 +68,8 @@ export type UnseenReplies = {
   readonly newestId: string;
 };
 
-/**
- * What a website-chat customer has not seen, when it may go by e-mail: an e-mail they gave in this conversation, and
- * replies newer than any already mailed and than their chat's last look. Null when either fails. Reads only; the job
- * decides whether the newest has stood long enough, and `markMailed` records the send.
- */
+/** What a website-chat customer has not seen, when it may go by e-mail: an e-mail they gave in this conversation,
+ * and replies newer than any already mailed and than their chat's last look. */
 export async function unseenReplies(tx: Tx, businessId: BusinessId, conversationId: string): Promise<UnseenReplies | null> {
   const who = (await sql<{ email: string | null; visitor: string; business: string; language: string | null; captured: boolean }>`
     select cl.email, cc.channel_user_id as visitor, b.name as business, cl.preferred_language as language,

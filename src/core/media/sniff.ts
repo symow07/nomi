@@ -1,12 +1,4 @@
-/**
- * Rule 167 — what a file IS, read from its first bytes.
- *
- * Telegram serves every file as `application/octet-stream`, and Meta's CDN names an Instagram or Messenger voice clip
- * `video/mp4`, `audio/x-m4a` or nothing at all. The transcriber and the vision model each take a short list of types,
- * so the type is read from the bytes themselves, the way a player does, and the provider's word is only a fallback.
- *
- * Pure: bytes in, a type (or null) out.
- */
+/** what a file IS, read from its first bytes. */
 
 export type AudioType = 'audio/ogg' | 'audio/mpeg' | 'audio/mp4' | 'audio/wav' | 'audio/webm';
 export type ImageType = 'image/jpeg' | 'image/png' | 'image/webp';
@@ -37,10 +29,8 @@ export function sniffImage(b: Uint8Array): ImageType | null {
   return null;
 }
 
-/**
- * The provider's own word for an audio type, folded onto the transcriber's list: the names Meta and Telegram use for
- * the same few formats. Null when it names none of them.
- */
+/** The provider's own word for an audio type, folded onto the transcriber's list: the names Meta and Telegram use
+ * for the same few formats. */
 export function audioTypeOf(declared: string | null | undefined): AudioType | null {
   const t = (declared ?? '').split(';')[0]!.trim().toLowerCase();
   switch (t) {

@@ -1,15 +1,7 @@
 import { detectInjection } from '../safety/injection.js';
 
-/**
- * A5 — more than one assistant, and what one IS.
- *
- * v1, as decided with the owner: assistants differ by NAME, ROLE and CHANNELS.
- * What the business sells, what it taught, its price limits and what an
- * assistant may do alone stay the business's. So an assistant is small on
- * purpose, and nothing here can widen what may be said to a buyer.
- *
- * Pure: the lists, and whether what the owner typed is usable.
- */
+/** more than one assistant, and what one IS. v1, as decided with the owner: assistants differ by NAME, ROLE and
+ * CHANNELS. */
 
 export const ASSISTANT_ROLES = ['sales', 'support', 'after_sales', 'other'] as const;
 export type AssistantRole = (typeof ASSISTANT_ROLES)[number];
@@ -50,15 +42,7 @@ export function voiceFrom(input: { readonly tone?: string; readonly length?: str
   return tone && length && emoji ? { tone, length, emoji } : null;
 }
 
-/**
- * What a business's FIRST assistant is called, by the language they signed up
- * in. A starting point she can change on the team page — this is the only
- * moment code decides a name, and after it the `assistants` table is the
- * source for every reading of it.
- *
- * Rule 154 (the owner, 2026-12-09: "There is no such a thing called Lily anymore. It's only Nomi"): Nomi in
- * every language, shown at once, with no confirmation step. A name stored in a row is not translated afterwards.
- */
+/** What a business's FIRST assistant is called, by the language they signed up in. */
 /** The one name every assistant has (rule 154: owners cannot rename it). */
 export const ASSISTANT_NAME = 'Nomi';
 
@@ -102,11 +86,7 @@ export function validateAssistant(input: AssistantInput): { ok: true; value: Val
   return { ok: true, value: { name, role: input.role, note: note === '' ? null : note, channels, voice } };
 }
 
-/**
- * Who answers a conversation that starts on this channel: the assistant given
- * that channel, else the default. `null` only when the business has no
- * assistant rows at all yet — which reads as "the default", as it always did.
- */
+/** Who answers a conversation that starts on this channel: the assistant given that channel, else the default. */
 export function assistantFor(assistants: readonly Assistant[], channel: string): Assistant | null {
   return assistants.find((a) => !a.isDefault && (a.channels as readonly string[]).includes(channel))
     ?? assistants.find((a) => a.isDefault) ?? null;

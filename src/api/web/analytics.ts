@@ -30,23 +30,13 @@ export type AnalyticsData = {
     readonly quotes: number;
     readonly orders: number;
     readonly deals: readonly { readonly status: string; readonly n: number }[];
-    /**
-     * G18 — ONE TOTAL PER CURRENCY, never one number made of two.
-     *
-     * This summed `total_value_usd` across every order and labelled the result
-     * "$", so the day a second currency exists her month's figure would be
-     * dollars and yuan added together — the exact arithmetic `sameCurrency`
-     * throws on everywhere else. Empty when there is nothing to total.
-     */
+    /** ONE TOTAL PER CURRENCY, never one number made of two. */
     readonly totals: readonly Money[];
   };
   readonly employee: {
     readonly handled: number; readonly waiting: number; readonly edits: number;
-    /**
-     * N1 — of the replies in this range, how many she worded from the owner's
-     * own rules and teaching rather than writing fresh. Absent when no turn in
-     * the range was measured (everything before migration 0060).
-     */
+    /** of the replies in this range, how many she worded from the owner's own rules and teaching rather than
+     * writing fresh. */
     readonly answered?: { readonly replies: number; readonly hers: number };
   };
 };

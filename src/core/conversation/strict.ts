@@ -76,10 +76,8 @@ const PROPOSED: Readonly<Record<StrictLocale, readonly string[]>> = {
   ],
 };
 
-/**
- * The sets a reader signed, by language: the sentences exactly as signed, and who signed them. Written here only in
- * the commit that names the reader; never by an assistant. Empty: strict mode is in force in no language.
- */
+/** The sets a reader signed, by language: the sentences exactly as signed, and who signed them. Written here only
+ * in the commit that names the reader; never by an assistant. Empty: strict mode is in force in no language. */
 const SIGNED: Readonly<Partial<Record<StrictLocale, { readonly sentences: readonly string[]; readonly by: string }>>> = {};
 
 /** Which languages are strict, and their signed sentences. */
@@ -122,12 +120,7 @@ function patternOf(sentence: string, facts: StrictFacts): string | null {
   return missing ? null : out;
 }
 
-/**
- * Is this reply made ONLY of signed sentences, end to end? Each sentence in turn, separated by a space or a line break
- * (or nothing, in Chinese);
- * nothing before, between or after them. A reply that is not — a word changed, a sentence added, a blank filled with
- * anything but its fact — is not, and waits for the owner.
- */
+/** Is this reply made ONLY of signed sentences, end to end? */
 export function onlySignedSentences(reply: string, sentences: readonly string[], facts: StrictFacts): boolean {
   const text = tidy(reply);
   if (!text) return false;

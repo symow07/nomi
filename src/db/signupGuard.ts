@@ -2,12 +2,8 @@ import { sql } from 'kysely';
 import type { Db } from './client.js';
 import { signupModeFrom, type SignupMode } from '../core/owner/signup.js';
 
-/**
- * BOT (0114) — the sign-up's guards in the database: the operator's switch,
- * read on every request, and the per-caller and per-domain limits, which
- * survive a deploy and are shared by every process. The app reaches both only
- * through definer functions; the tables are not its own.
- */
+/** BOT (0114) — the sign-up's guards in the database: the operator's switch, read on every request, and the
+ * per-caller and per-domain limits, which survive a deploy and are shared by every process. */
 
 /** The operator's switch: open, invite or closed; null follows the deployment's SIGNUP_MODE. */
 export async function signupModeSet(db: Db): Promise<SignupMode | null> {

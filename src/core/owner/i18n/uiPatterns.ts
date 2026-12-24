@@ -1,8 +1,5 @@
-/**
- * Jury fixes, A2 — the words of the six approved new patterns (docs/architecture/UI-PATTERNS.md) and of their place on the gallery.
- * The same keys in every language; the zh / ar / es / fr lines are listed for a native read in
- * docs/product/NATIVE-REVIEW-UI.md "UI patterns". Nobody is gendered.
- */
+/** Jury fixes, A2 — the words of the six approved new patterns (docs/architecture/UI-PATTERNS.md) and of their
+ * place on the gallery. */
 export const UI_PATTERNS_EN = {
   'components.chart': 'A trend',
   'components.viewing': 'Who is looking',

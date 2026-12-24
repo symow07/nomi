@@ -110,14 +110,11 @@ export function tiktokIngressAdapter(appSecret: string, now: () => number = Date
   };
 }
 
-/**
- * One business's sending side: its account and a way to its access token (renewed before it ends, kept whole —
- * main.ts). A token TikTok calls dead is reported once (`onDead`), so the page asks the owner to connect again.
- */
+/** One business's sending side: its account and a way to its access token (renewed before it ends, kept whole —
+ * main.ts). */
 export function tiktokSendAdapter(cfg: {
   readonly openId: string;
-  /** The access token for one send: renewed first when it is near its end. A renewal TikTok did not answer is worth
-   *  retrying; one it refused is not (the grant is dead, and `onDead` has been told). */
+  /** The access token for one send: renewed first when it is near its end. */
   readonly accessToken: () => Promise<{ readonly token: string } | { readonly token: null; readonly retryable: boolean }>;
   readonly onDead: () => Promise<void>;
   readonly fetchImpl: TikTokFetch;

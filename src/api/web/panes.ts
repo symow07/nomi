@@ -16,37 +16,16 @@ import { agentMark } from './agentMark.js';
 import { renderConversationTools } from './copilotPanel.js';
 import { renderInboxViews, renderInboxRows, inboxReturnHref } from './splitInbox.js';
 
-/**
- * THE THREE PANES (the design pass, 2026-09-29; the plan's §2 and §3): on a
- * wide screen a conversation sits between the list it came from and the
- * customer it is with. The list is Buyers' own (the same tab, the same order,
- * the same groups); the customer panel is `src/db/customerPanel.ts`.
- *
- * From 1100 px the list stands beside the conversation; from 1440 px the
- * customer panel too. Between them the panel folds away, and a door in the
- * conversation's header opens it over the page. Below 1100 px the list and
- * the conversation are separate pages, as they always were: the panes are
- * drawn and the stylesheet leaves them out, so nothing depends on a script.
- */
-
-/**
- * The list beside the conversation: the Inbox's own rows (phase 4 — face,
- * name, spent, last contact), in its "waiting now" order and groups, the
- * switch to "matters most", and the search. The open customer is marked as the
- * current page — by the customer, so a customer with two conversations is lit
- * whichever of them is open.
- */
+/** The list beside the conversation: the Inbox's own rows (phase 4 — face, name, spent, last contact), in its
+ * "waiting now" order and groups, the switch to "matters most", and the search. */
 /** How many of the list's rows a 900 px window shows under the pane's heading and switch. */
 export const PANE_ROWS_IN_VIEW = 6;
 
 export function renderListPane(
   data: InboxList, locale: Locale, now: Date, currentId: string, people: readonly Person[] = [],
-  /**
-   * Phase 9 (V1-257) — the open conversation, as a row. Shown first, under its
-   * own heading, when the list beside it does not hold its customer: Carlos's
-   * conversation was open beside a "Needs you" list that did not hold him, and
-   * nothing said where the owner was.
-   */
+  /** Phase 9 (V1-257) — the open conversation, as a row. Shown first, under its own heading, when the list beside
+   * it does not hold its customer: Carlos's conversation was open beside a "Needs you" list that did not hold him,
+   * and nothing said where the owner was. */
   current: ConversationSummary | null = null,
 ): string {
   const currentClient = current?.clientId;
@@ -79,10 +58,8 @@ export function renderListPane(
     </aside>`;
 }
 
-/**
- * Phase 9 (V1-257) — the open conversation as the list would draw it, from the
- * page's own reading of it, for when the list's first page does not hold it.
- */
+/** Phase 9 (V1-257) — the open conversation as the list would draw it, from the page's own reading of it, for when
+ * the list's first page does not hold it. */
 export function paneRowOf(d: ConversationDetail): ConversationSummary {
   const last = d.messages.at(-1) ?? null;
   return {
@@ -101,11 +78,8 @@ const MARK: Record<PanelActivity['kind'], 'as' | 'you' | 'none'> = {
   alone: 'as', not_reached: 'as', draft_sent: 'you', edit_sent: 'you', owner: 'you', waiting: 'none',
 };
 
-/**
- * What the panel knew beyond who they are: asked about, prices worked out (and told), promised, on record, on the
- * calendar, what happened. The owner, 2026-11-29: there is no panel beside a conversation now, so the customer's own page
- * draws these, for the conversation it was opened on.
- */
+/** What the panel knew beyond who they are: asked about, prices worked out (and told), promised, on record, on the
+ * calendar, what happened. */
 export function customerFacts(
   p: CustomerPanel, calendar: readonly CalendarEntry[], locale: Locale, now: Date, conversationId: string,
 ): string {
@@ -153,16 +127,12 @@ export function customerFacts(
     block('panel.onRecord', record), block('panel.onCalendar', dated), block('panel.activity', act)].join('');
 }
 
-/**
- * S2 (Phase 5, item 19) — the labels on this buyer: each taken off by its own button; a label put on by its name (the
- * ones in use offered as the box is typed in; a new name makes a new label). Owner and staff; the buyer's, erased with
- * them.
- */
+/** S2 (Phase 5, item 19) — the labels on this buyer: each taken off by its own button; a label put on by its name
+ * (the ones in use offered as the box is typed in; a new name makes a new label). */
 export function labelsBlock(p: Pick<CustomerPanel, 'clientId' | 'labels' | 'allLabels'>, locale: Locale, conversationId: string | null,
   carry: Readonly<Record<string, string>> = {}): string {
   const client = encodeURIComponent(p.clientId);
   // Where the form comes back to: the conversation it was put on from, else the customer's own page.
-  // On the customer's page, `carry` keeps where that page came from (the conversation, the list), so its way back survives the form.
   const back = conversationId ? `<input type="hidden" name="back" value="${esc(conversationId)}" />`
     : `<input type="hidden" name="record" value="${esc(p.clientId)}" />${Object.entries(carry).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}" />`).join('')}`;
   const on = (p.labels ?? []).map((l) => `<li class="label-on"><bdi>${esc(l.name)}</bdi>

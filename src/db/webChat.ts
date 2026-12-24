@@ -3,14 +3,7 @@ import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import { parseBusinessId, type BusinessId } from '../core/types/ids.js';
 
-/**
- * S7 (Phase 5, item 22) — THE BUSINESS'S CHAT PAGE, kept.
- *
- * A page is a credential like any channel's: a `channel_credentials` row on 'web_chat' whose `external_ref` is the
- * page's key — the unguessable part of its address, which the owner shares. It is found the way a webhook's account
- * is (`resolve_tenant`), so a page switched off answers nobody. A visitor is a handle on that channel, kept in their
- * own browser (the page's cookie) and nowhere else: `client_channels.channel_user_id`.
- */
+/** S7 (Phase 5, item 22) — THE BUSINESS'S CHAT PAGE, kept. */
 export const CHAT_KEY = /^[A-Za-z0-9_-]{22}$/;
 export const VISITOR = /^[A-Za-z0-9_-]{32}$/;
 const newKey = (): string => randomBytes(16).toString('base64url');
@@ -56,10 +49,7 @@ export async function chatPageKey(tx: Tx, businessId: BusinessId): Promise<strin
     where business_id = ${businessId}::uuid and channel = 'web_chat' and is_active order by created_at desc limit 1`.execute(tx)).rows[0]?.k ?? null;
 }
 
-/**
- * On: the page answers, at the key it had (an address once shared keeps working) or at a new one. Off: it answers
- * nobody — the key is kept, so switching on again brings the same address back. Recorded on the channel's audit.
- */
+/** On: the page answers, at the key it had (an address once shared keeps working) or at a new one. */
 export async function setChatPage(tx: Tx, businessId: BusinessId, on: boolean, actor: string): Promise<string | null> {
   const had = (await sql<{ id: string; k: string }>`select id::text as id, external_ref as k from channel_credentials
     where business_id = ${businessId}::uuid and channel = 'web_chat' order by created_at desc limit 1`.execute(tx)).rows[0];

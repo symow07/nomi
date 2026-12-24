@@ -53,10 +53,7 @@ export type AdvisorViewer = {
   readonly name?: string | null;
 };
 
-/**
- * A name that is the person's own, or null. The access code's owner is a stand-in ('owner') or a row born with
- * the business's name (people.ts, ownerPerson): neither is a person's name, and the page then says only "Hello".
- */
+/** A name that is the person's own, or null. */
 export function ownName(person: { readonly id: string; readonly name: string } | null | undefined, business: string | null): string | null {
   const name = (person?.name ?? '').trim();
   if (!person || person.id === 'owner' || name === '') return null;
@@ -75,20 +72,15 @@ export type AdvisorIO = {
   readonly db: Db | null;
   /** The model that words the facts; null: this installation cannot answer yet. */
   readonly model: AdvisorModel | null;
-  /**
-   * A4 — the workspace's day's allowance, asked before a question reaches the model: true when it is used up (the
-   * same rule as every other model call, `allowanceUsed`). An answer, never a pool.
-   */
+  /** A4 — the workspace's day's allowance, asked before a question reaches the model: true when it is used up (the
+   * same rule as every other model call, `allowanceUsed`). An answer, never a pool. */
   readonly allowanceUsed: (businessId: string) => Promise<boolean>;
-  /**
-   * H3 (jury fix, 0258) — what is left of Copilot's own allowance today, for the line under each answer. Null: not read
-   * (the line is then left out, never guessed).
-   */
+  /** H3 (jury fix, 0258) — what is left of Copilot's own allowance today, for the line under each answer. Null: not
+   * read (the line is then left out, never guessed). */
   readonly allowance?: (businessId: string) => Promise<{ readonly left: number; readonly cap: number } | null>;
-  /**
-   * H5 (jury fix) — Help's guides, asked when the records' catalogue knows no such question: "how do I…" goes to the
-   * same Copilot as "who is waiting". The guides' own lines only (src/advisor/help.ts); null: nothing in the guides.
-   */
+  /** H5 (jury fix) — Help's guides, asked when the records' catalogue knows no such question: "how do I…" goes to
+   * the same Copilot as "who is waiting". The guides' own lines only (src/advisor/help.ts); null: nothing in the
+   * guides. */
   readonly help?: (question: string, locale: Locale, from: string | null) => Promise<{ readonly answer: AdvisorAnswer | null; readonly spent: AdvisorSpent } | null>;
   /** A4 — what a question used of the model, recorded on the workspace's ledger. One write, of usage only; never throws. */
   readonly spent: (businessId: string, spent: AdvisorSpent) => Promise<void>;
@@ -231,12 +223,6 @@ export function renderAdvisor(locale: Locale, exchange: { readonly asked: string
     </form></div></div></div>`;
 }
 
-/**
- * H5 (jury fix, approved pattern) — ONE Copilot, opened as a side panel from anywhere: the rail's character and Help's
- * "Ask a question" open this, over the page the reader is on (the shell's sheet, as Help's "?" opens). It is the same
- * Copilot as its page: the same conversation going on (D3), kept in the same history when the person keeps one, and
- * "Open the full page" carries on there. Without the page's script it is a page of its own.
- */
 const unpictured = (a: AdvisorAnswer): AdvisorAnswer => { if (a.kind !== 'fact' || !a.picture) return a; const { picture: _p, ...rest } = a; return rest; };
 export function renderCopilotSide(locale: Locale, exchange: { readonly asked: string; readonly answer: AdvisorAnswer } | null, history: HistoryView, from: string | null): string {
   const name = t(locale, 'assistantArea.ask'), turns = (history.turns ?? []).slice(-6), thread = history.threadId ?? null;
@@ -275,10 +261,7 @@ function threadsDrawer(locale: Locale, earlier: readonly ThreadRow[]): string {
   </details>`;
 }
 
-/**
- * The advisor's two routes, and nothing else: the page, and a question asked on it. Both send anyone not
- * signed in to sign in. The question is cut to the box's length and answered from read-only reads.
- */
+/** The advisor's two routes, and nothing else: the page, and a question asked on it. */
 export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
   const moved=(to:(req:FastifyRequest)=>string)=>(req:FastifyRequest,reply:FastifyReply)=>{
     if(!io.viewer(req))return reply.redirect('/login');
@@ -370,10 +353,7 @@ export function advisorRoutes(app: FastifyInstance, io: AdvisorIO): void {
     // The conversation it continues: the one the form names (theirs, or row security finds none), else none.
     const said = typeof body.thread === 'string' ? body.thread : '';
     const earlierTurns = memory && said ? await memory.context(viewer.businessId, viewer.viewerId, said).catch(() => []) : [];
-    // A4 — today's allowance first: used up, the model is not asked, and the owner is told why (the re-read's words).
-    // A failed read of it asks nothing either: "could not look that up".
-    // H2 (jury fix, DESK-36) — a starting question (its card names it, or it is typed in its very words) is answered from
-    // the records alone: no model, no allowance asked, nothing spent, and an answer even where no model answers.
+    // today's allowance first: used up, the model is not asked, and the owner is told why (the re-read's words).
     const knownKey = typeof body.known === 'string' && Object.prototype.hasOwnProperty.call(KNOWN_QUESTIONS, body.known) ? body.known : null;
     const known = knownKey ? KNOWN_QUESTIONS[knownKey]! : knownQuestion(q);
     // Rule 189 — the page Copilot was opened over: the side panel names it; asked on Copilot's own page, it is that page.

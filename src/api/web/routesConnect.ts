@@ -85,13 +85,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     writeCookie,
   } = kit;
 
-    /**
-   * M40.1 — the domain her mail leaves as.
-   *
-   * OWNER ONLY, on the same list as turning writing-first on: a wrong record
-   * here damages the address she has used with buyers for years, and the damage
-   * is silent. Setting it CLEARS any previous check — see `setSendingDomain`.
-   */
+    /** the domain her mail leaves as. */
   app.post('/app/channels/domain', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', channelScreenHref('email'));
     if (!sess) return reply;
@@ -130,13 +124,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return flashTo(reply, channelScreenHref('email'), 'domain.flash.checked');
   });
 
-  /**
-   * M42 — letting her write to someone who never wrote first.
-   *
-   * OWNER ONLY, alongside `messaging_activation`. On WhatsApp this decision
-   * risks the number permanently, and that is not a thing a staff code should
-   * be able to do on her behalf.
-   */
+  /** letting her write to someone who never wrote first. */
   app.post('/app/channels/outreach', async (req, reply) => {
     const sess = await ownerOnly(req, reply, 'outreach', CHANNELS_HOME);
     if (!sess) return reply;
@@ -267,14 +255,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return channelsFlash(reply, done ? 'connect.flash.disconnected' : 'connect.flash.rejected', undefined, channelScreenHref('email'));
   });
 
-  /**
-   * C10 — a business connects its OWN Page and Instagram through Meta's login.
-   * Owner-only under the same decision as activating messaging: it decides
-   * whose conversations land in this inbox, and as whom the replies leave.
-   * The state cookie ties the callback to the person who pressed Connect;
-   * when she manages several Pages, the user token she granted rides in that
-   * state — encrypted — for the one round trip her choice takes.
-   */
+  /** a business connects its OWN Page and Instagram through Meta's login. */
   registerInstagramCommentRoutes(app,{
     db:deps.db,meta:deps.metaConnect??null,configId:deps.metaCommentsConfigId??null,baseUrl:deps.publicBaseUrl??null,
     session:sessionOf,owner:(req,reply)=>ownerOnly(req,reply,'messaging_activation','/app/channels/instagram/comments'),
@@ -456,14 +437,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return adsFlash(reply, 'adSpend.flash.disconnected');
   });
 
-  /**
-   * WA (0120) — a business connects its OWN WhatsApp number through Meta's
-   * Embedded Signup. The Page connect's shape: owner-only on the same
-   * decision as going live, the same stop and approval before anything is
-   * asked of Meta, a signed state cookie tying the callback to the person who
-   * pressed Connect, and — when the account holds several numbers — the
-   * business token carried, encrypted, for the one round trip the choice takes.
-   */
+  /** WA (0120) — a business connects its OWN WhatsApp number through Meta's Embedded Signup. */
   const WA_COOKIE = 'yf_wa';
   const waRedirectUri = () => `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/app/connect/whatsapp/callback`;
   const waFlash = (reply: FastifyReply, r: WaConnectOutcome): FastifyReply => {
@@ -544,11 +518,8 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return r.outcome === 'choose' ? channelsFlash(reply, 'connect.flash.rejected', undefined, channelScreenHref('whatsapp')) : waFlash(reply, r);
   });
 
-  /**
-   * WA-S — the reopening template: asked of Meta in the languages this
-   * business serves (English always), and asked again where it stands. Owner
-   * only, like the number itself: it is a message sent in the business's name.
-   */
+  /** WA-S — the reopening template: asked of Meta in the languages this business serves (English always), and asked
+   * again where it stands. */
   const waTemplateContext = async (s: { businessId: string }) => {
     const wc = waReady();
     const bid = parseBusinessId(s.businessId);
@@ -599,11 +570,8 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return channelsFlash(reply, done ? 'connect.wa.flash.disconnected' : 'connect.flash.rejected', undefined, channelScreenHref('whatsapp'));
   });
 
-  /**
-   * 0215 — a business connects its OWN TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A): owner only, under the same
-   * decision as activating messaging, behind the operator's stop and the first-connection approval. TikTok's own page
-   * asks for the permissions; the state cookie ties the callback to the person who pressed Connect.
-   */
+  /** a business connects its OWN TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A): owner only, under the
+   * same decision as activating messaging, behind the operator's stop and the first-connection approval. */
   const TIKTOK_COOKIE = 'yf_tiktok';
   const tiktokRedirectUri = () => `${(deps.publicBaseUrl ?? '').replace(/\/$/, '')}/app/connect/tiktok/callback`;
   app.get('/app/connect/tiktok/start', async (req, reply) => {
@@ -651,12 +619,8 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
       undefined, channelScreenHref('tiktok'));
   });
 
-  /**
-   * Rule 201 — a business connects its OWN TikTok Shop (docs/guides/TIKTOK-CHANNEL.md, surface B): owner only, under the
-   * same decision as activating messaging, behind the operator's stop and the first-connection approval. TikTok Shop's
-   * own page asks for the permissions; the state cookie ties the callback to the person who pressed Connect. TikTok
-   * Shop sends her back to the redirect address set on the app's page in Partner Center (this callback).
-   */
+  /** a business connects its OWN TikTok Shop (docs/guides/TIKTOK-CHANNEL.md, surface B): owner only, under the same
+   * decision as activating messaging, behind the operator's stop and the first-connection approval. */
   const TIKTOK_SHOP_COOKIE = 'yf_tiktok_shop';
   const TTS_HOME = channelScreenHref('tiktok_shop');
   app.get('/app/connect/tiktok-shop/start', async (req, reply) => {
@@ -770,9 +734,7 @@ export function registerConnectRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return shopifyTo(reply, 'shopifyOrders.flash.connected');
   });
 
-  // Shopify's webhooks for the app: uninstalled, and the three privacy requests every Shopify app must answer. Each is
-  // signed with the app's secret over the raw body; an unsigned one is refused before anything is read.
-  // Registered always (the public-route list names it); with no Shopify app of this installation, nothing is here.
+  // Shopify's webhooks for the app: uninstalled, and the three privacy requests every Shopify app must answer.
   {
     const secret = deps.shopifyApp?.clientSecret ?? null;
     app.register(async (scope) => {

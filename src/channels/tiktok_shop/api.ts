@@ -48,10 +48,8 @@ export type TikTokShopApp = {
 const TIKTOK_SHOP_HOST = (h: string): boolean =>
   h === 'services.tiktokshop.com' || h === 'services.us.tiktokshop.com' || h === 'auth.tiktok-shops.com';
 
-/**
- * All three or nothing. The link must be TikTok Shop's own (https, its authorization hosts): a mistyped one must not
- * send an owner to another site with Nomi's state on it.
- */
+/** All three or nothing. The link must be TikTok Shop's own (https, its authorization hosts): a mistyped one must
+ * not send an owner to another site with Nomi's state on it. */
 export function tiktokShopAppFrom(env: Readonly<Record<string, string | undefined>>): TikTokShopApp | null {
   const appKey = (env['TIKTOK_SHOP_APP_KEY'] ?? '').trim();
   const appSecret = (env['TIKTOK_SHOP_APP_SECRET'] ?? '').trim();
@@ -70,11 +68,9 @@ export function tiktokShopAuthorizeUrl(app: TikTokShopApp, state: string): strin
   return u.toString();
 }
 
-/**
- * The signature every Open API call carries: the query (without `sign` and the access token) sorted by name and
+/** The signature every Open API call carries: the query (without `sign` and the access token) sorted by name and
  * joined as name+value, after the path; the body after that unless it is a file upload; the whole wrapped in the
- * secret and signed with it.
- */
+ * secret and signed with it. */
 export function tiktokShopSign(path: string, query: Readonly<Record<string, string>>, body: string, appSecret: string): string {
   const joined = Object.keys(query).filter((k) => k !== 'sign' && k !== 'access_token' && k !== 'x-tts-access-token')
     .sort().map((k) => `${k}${query[k]}`).join('');
@@ -214,10 +210,8 @@ export async function sendTikTokShopText(app: TikTokShopApp, fetchImpl: TikTokSh
 
 // ── The webhook's signature ────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * `Authorization: <hex>` = HMAC-SHA256 of the app key followed by the raw body, with the app's secret, compared in
- * constant time. The signature covers no time, so a replay is caught by the event's own age (ingress) and its id.
- */
+/** `Authorization: <hex>` = HMAC-SHA256 of the app key followed by the raw body, with the app's secret, compared in
+ * constant time. */
 export function tiktokShopSignatureValid(rawBody: string, header: string | undefined, app: Pick<TikTokShopApp, 'appKey' | 'appSecret'>): boolean {
   if (!header || !app.appSecret || !/^[0-9a-f]{64}$/i.test(header.trim())) return false;
   const expected = Buffer.from(createHmac('sha256', app.appSecret).update(`${app.appKey}${rawBody}`).digest('hex'), 'utf8');

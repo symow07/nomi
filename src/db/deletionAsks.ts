@@ -27,12 +27,7 @@ export type DeletionAskNoted =
   /** The conversation has no buyer to name — nothing can be written. */
   | 'no_buyer';
 
-/**
- * How far back the line that asked is looked for. A merged batch (M51.1) is
- * one turn over several messages, and the turn's own message is the LAST of
- * them; the one that asked may be earlier. Only the batch: a message from last
- * month that asked, and was decided, is not this request.
- */
+/** How far back the line that asked is looked for. */
 const BATCH_REACH = '10 minutes';
 
 export async function noteDeletionAsk(
@@ -50,9 +45,7 @@ export async function noteDeletionAsk(
                       and scope = 'buyer' and state = 'open') as yes`.execute(tx)).rows[0]?.yes === true;
   if (recorded) return 'already_recorded';
 
-  // The turn's message, then the earlier lines of its batch: the first whose
-  // own words ask is the one that asked. When none does — the reply promised a
-  // deletion to words no pattern knows (layer 2) — it is the turn's message.
+  // The turn's message, then the earlier lines of its batch: the first whose own words ask is the one that asked.
   const turn = (await sql<{ id: string; sent_at: Date }>`
     select id::text as id, sent_at from messages
      where conversation_id = ${input.conversationId}::uuid and external_id = ${input.messageId}
@@ -124,11 +117,8 @@ export async function waitingAsks(tx: Tx, businessId: BusinessId): Promise<reado
      limit 100`.execute(tx)).rows.map(askOf);
 }
 
-/**
- * The owner decided it was not a deletion request. It stops waiting and is
- * kept, with who decided and when; a new ask starts a new one. Matched on
- * `state = 'waiting'`, so a request already recorded cannot be dismissed.
- */
+/** The owner decided it was not a deletion request. It stops waiting and is kept, with who decided and when; a new
+ * ask starts a new one. Matched on `state = 'waiting'`, so a request already recorded cannot be dismissed. */
 export async function dismissDeletionAsk(
   db: Db, businessIdRaw: string, conversationId: string, actor: string,
 ): Promise<'dismissed' | 'not_waiting' | 'failed'> {

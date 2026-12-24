@@ -32,10 +32,7 @@ import { CAPABILITIES, type Capability } from './autonomy.js';
 export const AUTONOMY_LEVELS = ['waits', 'talks', 'sells'] as const;
 export type AutonomyLevel = (typeof AUTONOMY_LEVELS)[number];
 
-/**
- * B12 (0256) — the kinds a level speaks for. `order_status` is not one of them: it is switched on its own, so choosing a
- * level neither grants nor takes it, and a workspace that let it go alone is still "at" its level.
- */
+/** B12 (0256) — the kinds a level speaks for. */
 export const LEVEL_CAPABILITIES: readonly Capability[] = CAPABILITIES.filter((c) => c !== 'order_status');
 
 const TALKS: readonly Capability[] = ['greet', 'qualify', 'recommend', 'follow_up'];
@@ -55,12 +52,7 @@ export function modesFor(level: AutonomyLevel): Readonly<Record<Capability, 'aut
 /** B12 — a kind a level speaks for; choosing a level writes only these (`chooseAutonomyLevel`). */
 export const isLevelCapability = (c: string): boolean => (LEVEL_CAPABILITIES as readonly string[]).includes(c);
 
-/**
- * The level a set of modes amounts to, for showing the current choice. A mix
- * that is none of the three — she earned one capability on the ladder, or lost
- * one to a violation — is `null`: the page then says what she does alone rather
- * than naming a level she is not at.
- */
+/** The level a set of modes amounts to, for showing the current choice. */
 export function levelOf(modes: Readonly<Partial<Record<string, 'auto' | 'draft'>>>): AutonomyLevel | null {
   for (const level of AUTONOMY_LEVELS) {
     const want = modesFor(level);

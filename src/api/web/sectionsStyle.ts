@@ -1,9 +1,3 @@
-/**
- * The navigation block (2026-11-25, the owner's decision): two layers, as Intercom has them. The rail is narrow (an
- * icon over its word), and beside it each area's section sidebar lists all of the area (sections.ts). Below 960 px
- * the sidebar gives way to the chooser at the top of the page; on a phone the rail is the bottom bar, as before.
- * One "you are here" style for both layers: the rail's quiet sand tile and weight.
- */
 export const SECTIONS_CSS = String.raw`
 /* The rail's two drawings (the owner, 2026-12-11): the line at rest, the solid one where you are. */
 nav.side .ni-solid .ni-here { display:none; }

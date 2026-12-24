@@ -2,13 +2,8 @@ import { type Money, type Currency } from '../types/money.js';
 import { compareDecimal, type Decimal, decimal, parseDecimal, percentNumber, roundDecimal, signOf } from '../types/decimal.js';
 import { readTypedAmount } from './amount.js';
 
-/*
- * The currency the owner's boxes are denominated in was a constant here,
- * TENANT_CURRENCY = 'USD', "named rather than assumed: when a tenant can
- * choose, this is the line that becomes a lookup". CUR is that day: the caller
- * passes the workspace's own currency (`currencyOf`). A1 — the boxes are read
- * one way in every currency, or refused as ambiguous (`amount.ts`).
- */
+// The currency the owner's boxes are denominated in was a constant here, TENANT_CURRENCY = 'USD', "named rather
+// than assumed: when a tenant can choose, this is the line that becomes a lookup".
 
 /**
  * M29 — the owner's own price rules. PURE: validation and nothing else.
@@ -39,13 +34,9 @@ import { readTypedAmount } from './amount.js';
  */
 
 export type PriceRules = {
-  /**
-   * The least the owner would ever accept, per unit.
-   *
-   * M43a — a Money, not a number: the floor is the one figure in this product
-   * that a wrong currency would turn into a loss rather than an error, because
-   * it is the guard the quote engine clamps against.
-   */
+  /** The least the owner would ever accept, per unit. M43a — a Money, not a number: the floor is the one figure in
+   * this product that a wrong currency would turn into a loss rather than an error, because it is the guard the
+   * quote engine clamps against. */
   readonly floor: Money;
   /** How much she may take off on her own, as a percentage. */
   readonly maxDiscountPct: number;
@@ -69,9 +60,7 @@ export type PriceRulesInput = {
   readonly floor: string | number | null | undefined;
   readonly maxDiscountPct: string | number | null | undefined;
   readonly askAbovePct: string | number | null | undefined;
-  /** The product's current list price, when there is one. Enables the
-   *  floor-above-list check, which is the mistake that silently stops her
-   *  quoting at all. */
+  /** The product's current list price, when there is one. */
   readonly listPrice?: Money | null;
   /** CUR — the workspace's one currency: the floor is in it. (A1 — the boxes are read one way in every currency.) */
   readonly currency: Currency;
@@ -116,19 +105,15 @@ export function validatePriceRules(input: PriceRulesInput): PriceRulesResult {
 
   if (errors.maxDiscountPct === undefined && errors.askAbovePct === undefined
       && !isWord(max) && !isWord(ask) && compareDecimal(ask, max) > 0) {
-    // "Ask me above 10% off" while she may only ever give 7% describes a
-    // question that can never be asked. This ordering is not pedantry: a test
-    // fixture in M20.5 carried maxDiscount 5 / askAbove 10, the inverted
-    // sentence it produced read perfectly plausibly, and it shipped green.
+    // "Ask me above 10% off" while she may only ever give 7% describes a question that can never be asked.
     errors.askAbovePct = 'ask_above_max';
   }
 
   if (errors.floor === undefined && !isWord(floor)
       && input.listPrice != null && compareDecimal(floor, input.listPrice.amount) > 0) {
-    // The quote engine refuses `below_floor` rather than quoting at a loss, so a
-    // floor above the list price means she silently cannot quote this product at
-    // all. M20.5's factory rehearsal surfaces it after the fact; catching it here
-    // means the owner never creates it.
+    // The quote engine refuses `below_floor` rather than quoting at a loss, so a floor above the list price means
+    // she silently cannot quote this product at all. M20.5's factory rehearsal surfaces it after the fact;
+    // catching it here means the owner never creates it.
     errors.floor = 'floor_above_list';
   }
 
@@ -136,9 +121,8 @@ export function validatePriceRules(input: PriceRulesInput): PriceRulesResult {
   return {
     ok: true,
     value: {
-      // She typed a number into a box that is denominated in the tenant's
-      // currency; the pair is assembled HERE, once, rather than by whichever
-      // caller happens to write the row.
+      // She typed a number into a box that is denominated in the tenant's currency; the pair is assembled HERE,
+      // once, rather than by whichever caller happens to write the row.
       floor: { amount: roundDecimal(floor as Decimal, 4), currency: input.currency },
       // A percentage with two decimals (numeric(5,2)): exact text, held as the number it reads as.
       maxDiscountPct: percentNumber(max as Decimal),
@@ -147,17 +131,13 @@ export function validatePriceRules(input: PriceRulesInput): PriceRulesResult {
   };
 }
 
-/**
- * What changed, old → new, for the audit trail. Empty means the owner submitted
- * the same answers again, which is not an edit and should not read as one.
- */
+/** What changed, old → new, for the audit trail. */
 export function priceRuleChanges(
   before: PriceRules | null, after: PriceRules,
 ): Partial<Record<PriceRuleField, { readonly from: string | number | null; readonly to: string | number }>> {
   const out: Partial<Record<PriceRuleField, { from: string | number | null; to: string | number }>> = {};
-  // The audit records amounts, because that is what changed: the currency of a
-  // tenant does not move, and a row that did change currency would be a
-  // different fact needing its own entry rather than a from/to on this one.
+  // The audit records amounts, because that is what changed: the currency of a tenant does not move, and a row
+  // that did change currency would be a different fact needing its own entry rather than a from/to on this one.
   if ((before ? before.floor.amount : null) !== after.floor.amount) {
     out.floor = { from: before ? before.floor.amount : null, to: after.floor.amount };
   }

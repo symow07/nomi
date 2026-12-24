@@ -101,10 +101,8 @@ export function tiktokShopIngressAdapter(app: Pick<TikTokShopApp, 'appKey' | 'ap
   };
 }
 
-/**
- * One business's sending side: its shop's cipher and a way to its access token (renewed before it ends, kept whole —
- * main.ts). A token TikTok Shop calls dead is reported once (`onDead`), so the page asks the owner to connect again.
- */
+/** One business's sending side: its shop's cipher and a way to its access token (renewed before it ends, kept whole
+ * — main.ts). */
 export function tiktokShopSendAdapter(cfg: {
   readonly app: TikTokShopApp;
   readonly shopCipher: string;

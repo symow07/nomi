@@ -32,10 +32,8 @@ const TIMEOUT_MS = 10_000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 
-/**
- * Is this host one a request may be opened to? A name is looked up, and `publicLookup` answers only with public
- * addresses; an address written as digits is never looked up, so it is asked here.
- */
+/** Is this host one a request may be opened to? A name is looked up, and `publicLookup` answers only with public
+ * addresses; an address written as digits is never looked up, so it is asked here. */
 export const mayConnect = (url: URL): boolean => {
   const host = url.hostname.replace(/^\[|\]$/g, '');
   return isIP(host) === 0 || isPublicAddress(host);
@@ -99,11 +97,9 @@ export const publicFetcher: StoreFetcher = {
   },
 };
 
-/**
- * B4 (Phase 5) — A JSON POST to a shop's own system on the public internet (its Odoo), the same way: only to a
- * public address (our own lookup, at connect time), over https, no redirect followed, 20 seconds and 20 MB at most.
- * What it sends is the caller's: here, the owner's key, so nothing of the request or the answer is logged.
- */
+/** B4 (Phase 5) — A JSON POST to a shop's own system on the public internet (its Odoo), the same way: only to a
+ * public address (our own lookup, at connect time), over https, no redirect followed, 20 seconds and 20 MB at
+ * most. */
 export type PostAnswer = { readonly status: number; readonly text: string } | null;
 export type PublicPost = (url: string, headers: Readonly<Record<string, string>>, body: string) => Promise<PostAnswer>;
 
@@ -132,10 +128,7 @@ export const publicPost: PublicPost = (url, headers, body) => new Promise((resol
   req.end(body);
 });
 
-/**
- * A push service asked to ring a phone. The address is the browser's word, sent by whoever is signed in, so it is
- * reached as every other address a person gives: public addresses only, and no redirect followed.
- */
+/** A push service asked to ring a phone. */
 export const publicPush = (url: string, init: { readonly method: string; readonly headers: Record<string, string>; readonly body: Buffer; readonly signal?: AbortSignal }):
   Promise<{ status: number }> => new Promise((resolve, reject) => {
   const target = new URL(url);

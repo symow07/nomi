@@ -3,11 +3,8 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { SURVEY_CLOSED_EVERY_MS, SURVEY_DELAY_MS } from '../core/conversation/survey.js';
 
-/**
- * Jury fix K4 (0260) — "How did we do?" after a closed conversation, and what Reports reads of every question asked.
- * Kept apart from `surveys.ts` (which queues the question for sending) so that the pages and the advisor that read
- * these reach nothing that sends.
- */
+/** Jury fix K4 (0260) — "How did we do?" after a closed conversation, and what Reports reads of every question
+ * asked. */
 
 /**
  * Jury fix K4 (0260) — a conversation marked done: with the after-close switch on, one question is due ten minutes

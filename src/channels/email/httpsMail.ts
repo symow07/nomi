@@ -85,11 +85,7 @@ export function httpsSystemMailer(config: HttpsMailConfig, fetchImpl: MailFetch 
   };
 }
 
-/**
- * A sender that asks before each message whether today's caps allow it. A
- * refused message is not sent and says why (`daily_cap: address_cap` …), so
- * the page that asked for a code can say so instead of "could not send".
- */
+/** A sender that asks before each message whether today's caps allow it. */
 export function cappedMail(mail: SystemMail, claim: (to: string) => Promise<'ok' | 'address_cap' | 'installation_cap'>): SystemMail {
   return {
     from: mail.from,

@@ -123,10 +123,7 @@ export async function stampRungs(tx: Tx, businessId: BusinessId): Promise<Rung |
   return stamped;
 }
 
-/**
- * The system demoted a capability (a guard trip, a spot check): its rung is
- * earned again from fresh evidence. Talks takes sells with it.
- */
+/** The system demoted a capability (a guard trip, a spot check): its rung is earned again from fresh evidence. */
 export async function clearRungFor(tx: Tx, businessId: string, capability: string): Promise<void> {
   if ((TALKS as readonly string[]).includes(capability)) {
     await sql`update businesses set talks_earned_at = null, sells_earned_at = null,

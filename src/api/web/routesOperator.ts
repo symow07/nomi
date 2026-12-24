@@ -101,10 +101,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
     return `${u.slice(0, 2)}${'•'.repeat(Math.max(1, u.length - 2))}@${dom}`;
   };
 
-  /**
-   * Every console page: the session, or the door. A session the database refuses mid-page (it lapsed between the
-   * check and the read) sends the operator back to the door with the cookie cleared.
-   */
+  /** Every console page: the session, or the door. */
   type Ctx = { readonly token: string; readonly me: OperatorSessionRow; readonly now: Date };
   const consolePage = (tab: OpTab | null, title: string, draw: (ctx: Ctx, req: FastifyRequest, reply: FastifyReply) => Promise<string | null>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
@@ -192,10 +189,7 @@ export function registerOperatorRoutes(app: FastifyInstance, deps: WebDeps, kit:
   const party = passkeyParty(deps.publicBaseUrl);
   const json = (reply: FastifyReply, body: Record<string, unknown>) => reply.type('application/json; charset=utf-8').send(body);
   const nope = (reply: FastifyReply, say: string) => json(reply, { ok: false, say });
-  /**
-   * The JSON body as an object. In production the ingress app keeps every application/json body as raw text (webhook
-   * signatures are over bytes: src/api/ingress.ts), so the passkey routes parse it here.
-   */
+  /** The JSON body as an object. */
   const jsonBody = (req: FastifyRequest): Record<string, unknown> => {
     const b: unknown = req.body;
     if (typeof b === 'string') { try { const o: unknown = JSON.parse(b); return o && typeof o === 'object' ? o as Record<string, unknown> : {}; } catch { return {}; } }

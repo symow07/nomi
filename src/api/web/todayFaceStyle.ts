@@ -1,12 +1,5 @@
 import { FACES_DISPLAY_CSS } from './type.js';
 
-/**
- * TODAY AS NOMI'S FACE (rule 166, the owner's mockups of 2026-12-11, then "introduce some black", the same day). The
- * display serif for the title, headings and big figures; the day as a black band of four headline figures over its own
- * line; black for the one act on a row; the sales pipeline as connected bubbles; recent activity as a timeline; Books as
- * a light strip across the foot. Linked after the app's own sheet, so it only refines Today (`.fc`). Every colour is a
- * token or two tokens mixed.
- */
 const GUT = `max(var(--space-24), calc((100% - 1240px) / 2))`;
 const BLUSH = 'color-mix(in srgb, var(--color-cue) 6%, var(--color-surface))';
 const BLUSH2 = 'color-mix(in srgb, var(--color-cue) 12%, var(--color-surface))';

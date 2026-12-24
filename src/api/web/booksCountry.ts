@@ -9,13 +9,7 @@ import { fieldRow } from './rows.js';
 import { pageHead, setSection, setNotice, saveForm, saveActs, SAVE_KEY } from './settingsPage.js';
 import * as show from './values.js';
 
-/**
- * THE COUNTRY PAGE (Block 2 PR 1; 0225) — Layout 7: one subject, its fields, one Save. The country, the currency (read
- * here, changed on its own page), the period length (chosen once: `books_start()`), the first financial year (the first
- * `fiscal_years` row), the pack's tax scheme, how long the records are kept, and the identifier the pack asks for. What
- * is already decided is shown as a value, not a control. Below it, for the United States only, the second subject with
- * its own Save: a sales-tax rate per state.
- */
+/** THE COUNTRY PAGE (Block 2 PR 1; 0225) — Layout 7: one subject, its fields, one Save. */
 export type CountryForm = {
   readonly values: Readonly<Record<string, string>>;
   readonly errors: Readonly<Partial<Record<'company_number' | 'ein' | 'vat_number', string>>>;
@@ -64,9 +58,8 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
         control: value(esc(t(locale, 'books.country.yearRange', { from: day(locale, v.firstYear.startsOn), to: day(locale, v.firstYear.endsOn) }))) })
       : fieldRow({ label: t(locale, 'books.country.yearStart'), forId: 'bc-year', desc: t(locale, 'books.country.yearStartWhy'),
         control: `<input id="bc-year" name="year_start" type="date" value="${esc(yearValue)}" required />` }),
-    // Jury fix I7 (BOOKS-13): the books may begin on any day inside the first year; the time before comes in as starting
-    // balances. Empty: they begin with the year, as before.
-    // Folded, so the country stays one phone screen from Save (A3); open when the form came back with a day in it.
+    // Jury fix I7 (BOOKS-13): the books may begin on any day inside the first year; the time before comes in as
+    // starting balances.
     ...(v.start ? [] : [`<details class="bk-more" id="books-from"${form?.values['books_from'] ? ' open' : ''}><summary>${esc(t(locale, 'booksStart.fromOpen'))}</summary>${fieldRow({ label: t(locale, 'booksStart.from'), forId: 'bc-from', desc: t(locale, 'booksStart.fromWhy'),
       control: `<input id="bc-from" name="books_from" type="date" value="${esc(form?.values['books_from'] ?? '')}" />` })}</details>`]),
     fieldRow({ label: t(locale, 'books.country.tax'),
@@ -133,10 +126,8 @@ function identifierRow(locale: Locale, country: BooksCountry | null, v: CountryB
   return [];
 }
 
-/**
- * Jury fix I1 (BOOKS-4) — when tax is due, for Morocco: when paid (encaissement, the default) or when invoiced (débits).
- * The UK and US packs count on the invoice and show no choice.
- */
+/** Jury fix I1 (BOOKS-4) — when tax is due, for Morocco: when paid (encaissement, the default) or when invoiced
+ * (débits). */
 function basisRow(locale: Locale, country: BooksCountry | null, v: CountryBooksView, form: CountryForm | null): string[] {
   // Rule 200: France (services on payment, an option for débits) and Spain (the criterio de caja) choose too.
   if (!taxBasisChosen(country)) return [];

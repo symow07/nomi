@@ -19,24 +19,9 @@ import { flashBanner, type Flash } from './flash.js';
 import type { Viewer } from '../../core/conversation/people.js';
 import { pageHead, setSection, setNotice, saveForm, saveActs, rowAction } from './settingsPage.js';
 
-/**
- * A5 — the assistants section of the team page, and the three things the owner
- * can do there. Owner-only, by the same rule as adding a person: who answers a
- * buyer is who is on the team.
- */
+/** the assistants section of the team page, and the three things the owner can do there. */
 
-/**
- * Everyone who answers, the main one first — made the first time the page is
- * opened.
- *
- * NO NAME IS PASSED, on purpose. It used to hand over the catalogue's name
- * constant for the READER's current page language, so which name a business's
- * first assistant was given depended on who happened to open the team page
- * first and what language their browser was in. A name is written once and
- * then shown to everybody; it belongs to the business, not to a visitor.
- * `ensureDefaultAssistant` takes it from the business's own signup locale
- * instead.
- */
+/** Everyone who answers, the main one first — made the first time the page is opened. */
 export async function loadAssistants(db: Db, businessIdRaw: string): Promise<readonly Assistant[]> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return [];
@@ -103,10 +88,8 @@ export function assistantFlash(outcome: AssistantOutcome, verb: 'added' | 'saved
   return 'people.flash.failed';
 }
 
-/**
- * Rule 154 — every assistant is Nomi, so where two are told apart (who answers a conversation, the choice to hand it
- * over) each is called by its job, the main one marked.
- */
+/** every assistant is Nomi, so where two are told apart (who answers a conversation, the choice to hand it over)
+ * each is called by its job, the main one marked. */
 export function assistantJob(locale: Locale, a: { readonly role: string; readonly main: boolean }): string {
   return [t(locale, `assistants.role.${a.role}` as MessageKey), ...(a.main ? [t(locale, 'assistants.default.pill')] : [])].join(' · ');
 }

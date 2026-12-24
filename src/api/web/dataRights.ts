@@ -20,27 +20,8 @@ import { faceVersions } from '../../db/faces.js';
 import { face, faceLink } from './faces.js';
 import * as show from './values.js';
 
-/**
- * CC-12 + CC-02 — one page for the two things a business may ask of a product
- * that holds its data: give it back, and get rid of it.
- *
- * THEY BELONG TOGETHER. Every data-protection regime that grants the second
- * grants the first, and an owner reaching for deletion almost always wants a
- * copy first. Splitting them across two pages would put the irreversible one
- * somewhere the reversible one is not.
- *
- * WHAT DELETION IS HERE (0126, the owner's direction of 2026-10-04): the
- * owner's act, at once and for good. A customer's data goes when they ask —
- * the owner deletes it here or on the customer's page — and the whole
- * workspace goes when the owner closes it here, by typing its name. Both are
- * the database's own erasure (`erase_customer`, `close_workspace`): the app
- * role still holds no DELETE on any product table (G20), and the functions
- * carry out exactly the contract the operator's tools carry out. What stays,
- * and why, is said before anything is pressed and again after.
- *
- * Before 0126 both were requests a person carried out by hand within 30 days;
- * a request still open from then can be deleted now, or taken back.
- */
+/** CC-12 + CC-02 — one page for the two things a business may ask of a product that holds its data: give it back,
+ * and get rid of it. */
 
 export type DeletionRequest = {
   readonly id: string;
@@ -53,11 +34,8 @@ export type DeletionRequest = {
   readonly closedNote: string | null;
 };
 
-/**
- * CC-02a — a buyer's request, as the owner's pages show it: whom it is about
- * (their name while the business still has one for them) and where their file
- * is, if it is still there.
- */
+/** CC-02a — a buyer's request, as the owner's pages show it: whom it is about (their name while the business still
+ * has one for them) and where their file is, if it is still there. */
 export type BuyerDeletionRequest = DeletionRequest & {
   readonly buyer: string | null;
   readonly conversationId: string | null;
@@ -79,20 +57,15 @@ export type DataRightsView = {
   readonly businessName: string;
   /** Phase 9 (V1-496) — the address the legal pages name (`LEGAL_CONTACT_EMAIL`), for "write to us". Absent: no such sentence. */
   readonly contact?: string | null;
-  /**
-   * 0126 — whether this workspace can be closed here. Not the installation's
-   * own workspace (the one the access code opens), never a practice copy.
-   * Absent: closable.
-   */
+  /** 0126 — whether this workspace can be closed here. Not the installation's own workspace (the one the access
+   * code opens), never a practice copy. Absent: closable. */
   readonly closable?: boolean;
   /** A2.4 (0172) — the workspace's books: kept at closure until the legal date, downloaded first. Absent: none. */
   readonly books?: BooksHolding | null;
   /** E1 (0205) — the papers kept, and whether the owner's own copy holds them all; null when there are none. */
   readonly papers?: PapersHolding | null;
-  /**
-   * Rule 104 — the workspace's Copilot history policy, a section of this page (it was a page of its own): whether
-   * the workspace allows history, and the team whose history the owner may delete unread. Absent: not drawn.
-   */
+  /** the workspace's Copilot history policy, a section of this page (it was a page of its own): whether the
+   * workspace allows history, and the team whose history the owner may delete unread. */
   readonly history?: { readonly workspaceOn: boolean; readonly team: readonly { readonly id: string; readonly name: string }[] } | null;
   /** Jury fix S4 — the outreach list's own file is offered only where the outreach area is on (one customers file). */
   readonly outreach?: boolean;
@@ -117,8 +90,7 @@ export async function loadDataRights(db: Db, businessIdRaw: string): Promise<Dat
       select id::text as id, scope, subject_note, asked_by, asked_at, state, closed_at, closed_note
         from deletion_requests where business_id = ${bid.value} and scope = 'workspace'
        order by asked_at desc limit 20`.execute(tx);
-    // An open request is never pushed off the list by closed ones: those are
-    // the ones with a date still to keep.
+    // An open request is never pushed off the list by closed ones: those are the ones with a date still to keep.
     const b = await sql<RequestRow & { buyer: string | null; conversation_id: string | null; client_id: string | null }>`
       select r.id::text as id, r.scope, r.subject_note, r.asked_by, r.asked_at, r.state,
              r.closed_at, r.closed_note, c.display_name as buyer, c.id::text as client_id,
@@ -205,11 +177,8 @@ export async function askWorkspaceDeletion(
   });
 }
 
-/**
- * …and takes it back, while it is still hers to take back. A request an
- * operator has already carried out cannot be withdrawn, and the update says so
- * by matching on `state = 'open'` rather than by reading and then writing.
- */
+/** …and takes it back, while it is still hers to take back. A request an operator has already carried out cannot be
+ * withdrawn, and the update says so by matching on `state = 'open'` rather than by reading and then writing. */
 export async function withdrawDeletion(
   db: Db, businessIdRaw: string, requestId: string, actor: string,
 ): Promise<'withdrawn' | 'not_open' | 'failed'> {
@@ -333,10 +302,8 @@ export function renderDataRights(
   const CONFIG: readonly ExportSubject[] = ['price-rules', 'selling-terms', 'teaching'];
   const record = EXPORT_SUBJECTS.filter((s) => !CONFIG.includes(s));
 
-  // 0130 — the advisor's history: the owner's own conversations only (D4; never anyone else's, D2), and the
-  // page with the switches and the team.
-  // Jury fix S4 (2026-12-04) — Copilot history in one place, explained in one sentence; deleting a team member's
-  // history is folded here, beside the switch it belongs to (the danger zone holds only closing the workspace).
+  // the advisor's history: the owner's own conversations only (D4; never anyone else's, D2), and the page with the
+  // switches and the team.
   const teamHistory = v.history && viewer.isOwner && v.history.team.length > 0
     ? fold(t(locale, 'data.history.team'), `<div class="set-danger">${historyDangerRows(locale, v.history.team).map(dangerRow).join('')}</div>`) : '';
   const advisor = setSection({ id: 'advisor-history', title: t(locale, 'advisor.history.title'), help: t(locale, 'data.history.one'), rows: [
@@ -360,15 +327,7 @@ export function renderDataRights(
       : t(locale, 'data.export.limit', { n: show.count(locale, EXPORT_MAX_ROWS) }))}</p>`),
   ] });
 
-  // G9a's rule, applied here: a page that refuses on submit is worse than a
-  // page that says whose decision it is. Staff see the history; they are not
-  // shown a form that will turn them away.
-  //
-  // 0126 — CLOSING ERASES, AT ONCE. The owner types the workspace's name and
-  // the database erases everything in it (`close_workspace`), signs everyone
-  // out and keeps an ids-only line that it happened. An older open request
-  // (the operator's to carry out, before closing was a button) can still be
-  // taken back.
+  // G9a's rule, applied here: a page that refuses on submit is worse than a page that says whose decision it is.
   const pending = open && viewer.isOwner
     // CC-20 — a standing state, said the way the buyer's page says one (a pill
     // and a sentence): it was drawn as a refusal notice, announced as a passing status.
@@ -454,12 +413,7 @@ function booksSection(b: BooksHolding | null, locale: Locale, viewer: Viewer): s
     </section>`;
 }
 
-/**
- * E1 (0205) — the papers kept, and the owner's copy of them: every paper in one archive with its index. Shown only to
- * the owner of a workspace holding papers. Closing is refused until the owner's own copy holds every one, and this is
- * where they read why, before pressing the button. Where files are kept as history (E3), it says in plain words that
- * a file is kept whole until its newest entry's date, so its older entries outlast their own (the owner, 2026-10-23).
- */
+/** E1 (0205) — the papers kept, and the owner's copy of them: every paper in one archive with its index. */
 function papersSection(p: PapersHolding | null, locale: Locale, viewer: Viewer): string {
   if (!p || p.papers === 0 || !viewer.isOwner) return '';
   const copy = p.lastCopyAt ? `<p class="muted">${esc(t(locale, 'data.papers.lastCopy', { date: show.dateYear(locale, p.lastCopyAt) }))}</p>` : '';
@@ -482,15 +436,7 @@ const STATE_TONE: Readonly<Record<DeletionRequest['state'], string>> = {
   open: 'warn', done: 'ok', refused: 'bad', withdrawn: 'stop',
 };
 
-/**
- * CC-02a, 0126 — the customers who asked to be deleted, in one place. The
- * owner deletes from here or from the customer's own page — the same act,
- * the same route (`/app/conversations/:id/deletion/erase`), at once and for
- * good. A request noted from a customer's message leads the list until the
- * owner decides; one still open from before deleting was a button can be
- * deleted or taken back. Done, it says when, and what stayed. Nomi does not
- * write to the customer about it.
- */
+/** CC-02a, 0126 — the customers who asked to be deleted, in one place. */
 function buyerRequests(
   buyers: readonly BuyerDeletionRequest[], locale: Locale, viewer: Viewer, asks: readonly WaitingAsk[] = [],
   _both: (a: string, b: string) => string = (a, b) => `${a} ${b}`, photos: ReadonlyMap<string, string> = new Map(),

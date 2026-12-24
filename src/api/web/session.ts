@@ -1,24 +1,11 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
-/**
- * M9.1 — Owner session, minimal and dependency-free. A signed cookie
- * (HMAC-SHA256 over the payload, keyed off CREDENTIAL_KEY) carries the
- * owner's business id and an expiry. No session store, no user table for the
- * pilot: one owner, one access code, a stateless signed token. Pure and
- * testable; the HTTP glue lives in app.ts.
- */
+/** Owner session, minimal and dependency-free. */
 
 export type OwnerSession = {
   readonly businessId: string;
   readonly exp: number;
-  /**
-   * M47 — WHO is signed in.
-   *
-   * Optional so a cookie signed before this milestone still verifies: an
-   * absent person is the OWNER, which is what a session could only have been
-   * when the access code was a single owner. Extending the payload rather than
-   * changing it means nobody is logged out by a deploy.
-   */
+  /** WHO is signed in. */
   readonly person?: { readonly id: string; readonly name: string; readonly isOwner: boolean; readonly kind?: 'team' | 'lead' | 'accountant' };
   /**
    * S1 — WHICH password this session was opened with: the login's
@@ -82,11 +69,7 @@ export function codeMatches(input: string, actual: string): boolean {
   return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
 
-/**
- * A path on this site, or null: where a `next=` may send the browser on to. A slash, then anything but a second
- * slash; no backslash anywhere ("/\host" is "//host" to a browser), and no control character (a tab or a line
- * break the browser drops, leaving "//host"). The IDOR audit, 2026-10-08.
- */
+/** A path on this site, or null: where a `next=` may send the browser on to. */
 export function localPath(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2000) return null;
   if (raw[0] !== '/' || raw[1] === '/') return null;
@@ -99,10 +82,7 @@ export function decoded(s: string): string {
   try { return decodeURIComponent(s); } catch { return s; }
 }
 
-/**
- * Parse a Cookie header into a map. Tiny, no dependency. The header holds every cookie of the domain, ours or not: one
- * another tool wrote with a bare "%" made every page answer 500 to that visitor (2026-12-16).
- */
+/** Parse a Cookie header into a map. */
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;

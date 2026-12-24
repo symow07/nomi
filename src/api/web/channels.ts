@@ -70,10 +70,7 @@ export type ChannelView = {
   readonly displayId: string | null;
   readonly lastActivityAt: Date | null;
   readonly problem: ChannelProblem;
-  /**
-   * D7 — has the owner STARTED her on this channel? Connected is a wire;
-   * started is her decision, and only it means a buyer can be answered.
-   */
+  /** has the owner STARTED her on this channel? */
   readonly activated: boolean;
 };
 
@@ -84,28 +81,20 @@ export type ChannelsData = {
   readonly templateState: TemplateState;
   /** M42 — her decision to write first, per channel. Absent means NOT enabled. */
   readonly outreach: ReadonlyMap<OutreachChannel, boolean>;
-  /** C4.a — the most first messages a day she has said, per channel. Null or
-   *  absent means she has stated none and the default applies. */
+  /** C4.a — the most first messages a day she has said, per channel. */
   readonly outreachCaps?: ReadonlyMap<OutreachChannel, number | null>;
   /** M40.1 — the domain her mail leaves as, and the last look at its records. */
   readonly domain: SendingDomain | null;
-  /**
-   * G3 — this installation has a WhatsApp number configured and this factory
-   * has never been connected to one, so "Connect this number" can do it here
-   * instead of pointing at a guide. Absent reads as false: the guide.
-   */
+  /** this installation has a WhatsApp number configured and this factory has never been connected to one, so
+   * "Connect this number" can do it here instead of pointing at a guide. */
   readonly canConnect?: boolean;
-  /**
-   * Phase 4b (CC-15) — the country she gave at sign-up, as an ISO code, so a
-   * phone field shows an example from her own country. Absent reads as unknown.
-   */
+  /** Phase 4b (CC-15) — the country she gave at sign-up, as an ISO code, so a phone field shows an example from her
+   * own country. Absent reads as unknown. */
   readonly country?: string | null;
   /** A2 — where she said at sign-up that she talks to buyers today, in her order. */
   readonly channelsUsed?: readonly string[];
-  /**
-   * WA (0120) — Embedded Signup is set up on this installation: a business
-   * connects its OWN number, and the installation's number is not offered.
-   */
+  /** WA (0120) — Embedded Signup is set up on this installation: a business connects its OWN number, and the
+   * installation's number is not offered. */
   readonly waSelfServe?: boolean;
   /** WA — the number this business connected itself, when it has one. */
   readonly waOwn?: {
@@ -114,12 +103,8 @@ export type ChannelsData = {
   } | null;
   /** WA-S — the reopening template's languages on her own number, with Meta's answer for each. */
   readonly waTemplates?: readonly { readonly language: string; readonly status: string; readonly reason: string | null }[];
-  /**
-   * w4-whole-11 — WhatsApp is connected by the one definition
-   * (`connectedChannels`), while this installation has no provider to carry
-   * a message: the screen says Connected, and that sending waits on Nomi's
-   * team. `whatsapp.connected` stays the provider's answer (Test reads it).
-   */
+  /** w4-whole-11 — WhatsApp is connected by the one definition (`connectedChannels`), while this installation has
+   * no provider to carry a message: the screen says Connected, and that sending waits on Nomi's team. */
   readonly wiredOnly?: boolean;
 };
 
@@ -131,11 +116,8 @@ const TEMPLATE_STATUS = new Set(['APPROVED', 'PENDING', 'REJECTED', 'PAUSED', 'D
 const templateStatusKey = (s: string): MessageKey =>
   `channel.wa.template.status.${TEMPLATE_STATUS.has(s) ? s : 'other'}` as MessageKey;
 
-/**
- * WA-S — writing after the customer's 24 hours: what it takes (one message
- * Meta approved), where each language stands, and the two things she can do —
- * ask Meta, or ask Meta again where it stands.
- */
+/** WA-S — writing after the customer's 24 hours: what it takes (one message Meta approved), where each language
+ * stands, and the two things she can do — ask Meta, or ask Meta again where it stands. */
 function reopenBlock(locale: Locale, rows: readonly { readonly language: string; readonly status: string; readonly reason: string | null }[], owner: boolean): string {
   const open = rows.some((r) => r.status !== 'APPROVED' && r.status !== 'PENDING') || rows.length === 0;
   return `<div class="ch-reopen">
@@ -175,8 +157,7 @@ export async function loadChannels(
     const outreach = new Map([...settings].map(([k, v]) => [k, v.enabled] as const));
     const outreachCaps = new Map([...settings].map(([k, v]) => [k, v.dailyCap] as const));
     const domain = await sendingDomain(tx, bid.value);
-    // G3 — Connect creates the credential; Reconnect reactivates one. Any row
-    // at all, active or not, means this factory has been connected before.
+    // Connect creates the credential; Reconnect reactivates one.
     const hasCredential = (await sql<{ n: number }>`
       select count(*)::int as n from channel_credentials
        where business_id = ${bid.value} and channel = ${KIND}
@@ -197,9 +178,8 @@ export async function loadChannels(
              ch.activated_at is not null as activated
         from channels ch where ch.kind = ${KIND} limit 1
     `.execute(tx)).rows[0];
-    // Phase 4b — "connected" is answered once, in `connectedChannels`, for this
-    // page and for Setup alike; this page adds only what it alone knows: whether
-    // the installation has a provider to carry the message.
+    // "connected" is answered once, in `connectedChannels`, for this page and for Setup alike; this page adds only
+    // what it alone knows: whether the installation has a provider to carry the message.
     const wired = (await connectedChannels(tx, bid.value)).whatsapp;
 
     if (!row || !wired || !messagingEnabled) {
@@ -244,11 +224,8 @@ export async function loadChannels(
   });
 }
 
-/**
- * Phase 4b (CC-15) — what a phone field shows before anything is typed: her
- * own country's calling code when sign-up told us the country, else a neutral
- * sentence. Never one country's number shown to everybody.
- */
+/** Phase 4b (CC-15) — what a phone field shows before anything is typed: her own country's calling code when
+ * sign-up told us the country, else a neutral sentence. Never one country's number shown to everybody. */
 export const phonePlaceholder = (locale: Locale, country: string | null | undefined): string => {
   const cc = callingCode(country);
   return cc ? `+${cc} …` : t(locale, 'settings.alerts.placeholder');
@@ -426,13 +403,9 @@ function problemBlock(locale: Locale, code: Exclude<ChannelProblem, null>): stri
  * M42 refuses a send it refuses for the reason printed here, because it is the
  * same call.
  */
-/**
- * M40.1 — the exact records to add, and what we last saw at each host.
- *
- * The host is DERIVED from her domain and selector by the same `recordHost` the
- * lookup uses, so what she is told to create and what we go looking for cannot
- * be two different names.
- */
+/** M40.1 — the exact records to add, and what we last saw at each host. The host is DERIVED from her domain and
+ * selector by the same `recordHost` the lookup uses, so what she is told to create and what we go looking for
+ * cannot be two different names. */
 export function renderDomain(
   locale: Locale, domain: SendingDomain | null, now: Date = new Date(), viewer: Viewer = OWNER_VIEW,
   /** The email settings page saves these fields with its parent form. */
@@ -526,10 +499,8 @@ export const capRow = (locale: Locale, cap: number | null | string, error?: stri
   ...(error ? { error: `<p class="perr" role="alert">${esc(error)}</p>` } : {}),
 });
 
-/**
- * Rule 104 — E-mail's two fields (and, where writing first by e-mail can leave, the day's ceiling) as rows of the
- * page's ONE Save. `kept` is what was typed when a save was refused; the refusal is said under its field.
- */
+/** E-mail's two fields (and, where writing first by e-mail can leave, the day's ceiling) as rows of the page's ONE
+ * Save. */
 export type EmailKept = { readonly domain?: string; readonly selector?: string; readonly cap?: string; readonly errors?: { readonly domain?: string; readonly cap?: string } };
 export function emailSaveForm(locale: Locale, domain: SendingDomain | null, cap: { readonly shown: boolean; readonly value: number | null }, kept: EmailKept = {}): string {
   const bad = kept.errors ?? {};
@@ -561,15 +532,11 @@ export function renderReach(
   inbound: ReadonlyMap<OutreachChannel, InboundLink> = new Map(),
   /** Phase 9 — Instagram's and Messenger's 24 hours are said on their own screen (`metaScreen`), once. */
   windowSaidElsewhere = false,
-  /**
-   * Phase 9 (w4-business-assistant-05) — the channels a screen of its own
-   * shows: each channel's card on the channel's own screen. Absent: all.
-   */
+  /** Phase 9 (w4-business-assistant-05) — the channels a screen of its own shows: each channel's card on the
+   * channel's own screen. Absent: all. */
   only?: readonly OutreachChannel[],
-  /**
-   * UI Block 7 (F34) — `true`: drawn as a fold under its name. Rule 104 — `'page'`: a section of the channel's own
-   * page, never folded; e-mail's fields and the day's ceiling are then the page's ONE Save, drawn by the page.
-   */
+  /** UI Block 7 (F34) — `true`: drawn as a fold under its name. Rule 104 — `'page'`: a section of the channel's own
+   * page, never folded; e-mail's fields and the day's ceiling are then the page's ONE Save, drawn by the page. */
   fold: boolean | 'page' = false,
 ): string {
   const onPage = fold === 'page';
@@ -639,9 +606,7 @@ export function renderReach(
      * belongs on the screen where the decision is made.
      */
     const on = enabled.get(channel) === true;
-    // G9a — the switch is the owner's; a sales assistant sees the state, not the switch.
-    // D — and there is no switch at all where the outreach area is off: a
-    // control for an area that does not exist here is a link to it.
+    // the switch is the owner's; a sales assistant sees the state, not the switch.
     const toggle = !canBeEnabled(channel) || !outreachShown() ? '' : !viewer.isOwner
       ? `<div class="outreach"><span class="${on ? 'on' : 'muted'}">${esc(t(locale, on ? 'outreach.on' : 'outreach.off'))}</span></div>`
       : `
@@ -699,14 +664,7 @@ export function renderReach(
 }
 
 
-/**
- * C9 / C10 — connecting the account buyers write to, on a channel where
- * answering is the whole story. Connected through Meta's login, it says AS
- * WHOM, and the owner can disconnect it here; a token Meta refused says so
- * and offers the login again. Connecting goes to the login when this
- * installation offers one, else (C9) posts the host's own account. Without an
- * account in the host's settings there is no button.
- */
+/** C9 / C10 — connecting the account buyers write to, on a channel where answering is the whole story. */
 function inboundConnect(locale: Locale, channel: OutreachChannel, link: InboundLink | undefined, viewer: Viewer, noDisconnect = false): string {
   if (!CHANNEL_REGISTRY[channel].availableHere || !link?.configured) return '';
   const loginButton = (key: 'reach.inbound.connectMeta' | 'reach.inbound.connect') => viewer.isOwner
@@ -722,9 +680,8 @@ function inboundConnect(locale: Locale, channel: OutreachChannel, link: InboundL
         : `<div class="muted win">${esc(t(locale, 'reach.inbound.connected', { name: assistantName(locale) }))}</div>`}
       ${link.needsAttention ? `<div class="warn-line">${esc(t(locale, 'reach.inbound.attention'))}</div>${loginButton('reach.inbound.connectMeta')}` : ''}
       ${!link.connectedAs && !link.needsAttention && link.connectHref && viewer.isOwner
-        // Connected through the HOST's account (C9), with the login now
-        // offered: she may still connect her own Page here, and the row
-        // moves from the environment's account to hers.
+        // Connected through the HOST's account (C9), with the login now offered: she may still connect her own
+        // Page here, and the row moves from the environment's account to hers.
         ? loginButton('reach.inbound.connectMeta') : ''}
       ${link.connectedAs && viewer.isOwner && !link.needsAttention && !noDisconnect
         ? `<form method="post" action="/app/connect/meta/disconnect" class="inline">
@@ -734,14 +691,7 @@ function inboundConnect(locale: Locale, channel: OutreachChannel, link: InboundL
       ${loginButton(link.connectHref ? 'reach.inbound.connectMeta' : 'reach.inbound.connect')}`;
 }
 
-/**
- * C9 / C10 — one of the channels a buyer starts, as the page sees it.
- * `configured`: something here can connect it — the host's account (C9) or
- * Meta's login (C10). `connectHref`: the login, when this installation offers
- * it; absent, the C9 button posts the host's account. `connectedAs`: the Page
- * or handle she connected herself, which is also what makes it hers to
- * disconnect here.
- */
+/** C9 / C10 — one of the channels a buyer starts, as the page sees it. */
 export type InboundLink = {
   readonly configured: boolean;
   readonly connected: boolean;
@@ -754,30 +704,7 @@ export type InboundLink = {
 };
 
 
-/**
- * THE WARMTH RUN, phase 9 (w4-business-assistant-05, -07; w4-whole-15) —
- * CHANNELS ARE SCREENS, ONE PER CHANNEL. The Channels page was one 4,000 px
- * page (about eight phone screens) under a menu of the same name. Its one
- * home is My business › Where customers reach you (`CHANNELS_HOME`, a menu:
- * a row per channel, the alert number, what is not available yet); each row
- * opens a screen named for what it holds, with every control and notice the
- * page held:
- *
- *   whatsapp   the connection (connect, test, disconnect, reconnect, the
- *              number, the name, writing after 24 hours) and what WhatsApp
- *              allows (its three requirements, writing first);
- *   meta       Instagram and Messenger together — one Facebook Page connects
- *              both: where Meta's review stands, the rules said once, each
- *              account's connection, what works instead, and the steps of
- *              connecting a Page ("Your Facebook Page and Instagram");
- *   email      the mail accounts and what e-mail allows (the sending domain,
- *              writing first);
- *   alerts     the owner's own WhatsApp number for alerts.
- *
- * `/app/channels` itself answers with the home (app.ts), so an old link or a
- * notice sent there still lands; every action lands on the screen of its
- * control.
- */
+/** THE WARMTH RUN, phase 9 (w4-business-assistant-05, -07; w4-whole-15) — CHANNELS ARE SCREENS, ONE PER CHANNEL. */
 export type ChannelScreen = 'whatsapp' | 'meta' | 'email' | 'alerts' | 'chat' | 'telegram' | 'tiktok' | 'tiktok_shop';
 export const CHANNEL_SCREENS: readonly ChannelScreen[] = ['whatsapp', 'meta', 'email', 'alerts', 'chat', 'telegram', 'tiktok', 'tiktok_shop'];
 export const CHANNELS_HOME = '/app/settings/channels';
@@ -855,12 +782,6 @@ function tiktokScreen(locale: Locale, viewer: Viewer, p: NonNullable<ChannelScre
     ${control}`;
 }
 
-/**
- * Rule 201 — TikTok Shop's screen (docs/guides/TIKTOK-CHANNEL.md, surface B): what it does, whose account connects, the
- * buyer-writes-first rule, the shop connected (or that TikTok Shop no longer accepts the access, or the seller removed
- * the app), and the owner's Connect / Disconnect. Staff see the same and that the owner decides. Where this host has
- * no TikTok Shop app, it says so and offers nothing.
- */
 function tiktokShopScreen(locale: Locale, viewer: Viewer, p: NonNullable<ChannelScreenParts['tiktokShop']>): string {
   const name = assistantName(locale);
   const lede = `<p class="lede">${esc(t(locale, 'channels.tiktok_shop.lede', { name }))}</p>`;
@@ -895,10 +816,8 @@ function chatScreen(locale: Locale, viewer: Viewer, p: { readonly url: string | 
     ? `<form method="post" action="/app/channels/${which}" class="inline"><input type="hidden" name="on" value="${on ? '0' : '1'}" />
         <button class="btn${on ? ' ghost' : ' send'}" type="submit"${on ? ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(t(locale, k('offAsk')))}"` : ''}>${esc(t(locale, on ? k('turnOff') : k('turnOn')))}</button></form>`
     : `<p class="caption">${esc(t(locale, 'staff.ownerDecides'))}</p>`;
-  // UI Block 7 (F34) — beside each code, Copy (the address as a full link, wherever the page is open); and for the chat
-  // page, Open: the page itself in a new tab, which is how an owner sees what a customer sees. Where the browser gives
-  // no clipboard, Copy selects the code instead and says so. The behaviour is the shared script's (`copying` in
-  // liveScript.ts), not an inline handler: inside one, `document` is on the scope chain, so `URL` was document.URL.
+  // UI Block 7 (F34) — beside each code, Copy (the address as a full link, wherever the page is open); and for the
+  // chat page, Open: the page itself in a new tab, which is how an owner sees what a customer sees.
   const tools = (code: string, abs: boolean, open: boolean): string => `<div class="ch-tools">
       <button class="btn" type="button" data-copy="${esc(code)}"${abs ? ' data-abs="1"' : ''} data-said="${esc(t(locale, 'ch.copied'))}" data-select="${esc(t(locale, 'ch.copySelected'))}">${icon('copy')}<span>${esc(t(locale, 'ch.copy'))}</span></button>
       ${open ? `<a class="ch-open" href="${esc(code)}" target="_blank" rel="noopener">${icon('external')}<span>${esc(t(locale, 'ch.open'))}</span></a>` : ''}
@@ -950,8 +869,7 @@ function whatsappCard(data: ChannelsData, locale: Locale, viewer: Viewer, page =
         // Jury fix S4 (SELLER-4) — what the number must be is said first, before the step that asks for it.
         ? `<p class="ch-need">${esc(t(locale, 'channel.wa.connectOwn.lede'))}</p>
            ${deeper('/app/connect/whatsapp/start', t(locale, 'channel.wa.connectOwn'))}`
-      // G3 — with a number configured, Connect DOES it; the guide is only for
-      // an installation that has no number yet.
+      // with a number configured, Connect DOES it; the guide is only for an installation that has no number yet.
       : data.canConnect && !viewer.isOwner
         ? `<div class="muted ch-desc">${esc(t(locale, 'staff.ownerDecides'))}</div>`
       : data.canConnect
@@ -986,10 +904,8 @@ function whatsappCard(data: ChannelsData, locale: Locale, viewer: Viewer, page =
     </div>`;
 }
 
-/**
- * Rule 104 — WhatsApp's danger zone: Disconnect, for the owner, where the card offered it — the business's own
- * number (through Meta's window) or the installation's. The same routes and the same questions as before.
- */
+/** Rule 104 — WhatsApp's danger zone: Disconnect, for the owner, where the card offered it — the business's own
+ * number (through Meta's window) or the installation's. The same routes and the same questions as before. */
 function whatsappDanger(data: ChannelsData, locale: Locale, viewer: Viewer): DangerRow[] {
   if (!viewer.isOwner) return [];
   const own = data.waOwn ?? null;
@@ -1000,12 +916,7 @@ function whatsappDanger(data: ChannelsData, locale: Locale, viewer: Viewer): Dan
   return data.whatsapp.connected ? [row('/app/channels/whatsapp/disconnect', 'channel.action.disconnectConfirm')] : [];
 }
 
-/**
- * Instagram and Messenger — one Facebook Page connects both, so they share a
- * screen. What only one of them could say is said once (w4-business-assistant-15):
- * where Meta's review stands and the two channels' rules (nobody writes first
- * there), then each account's connection, then what works instead.
- */
+/** Instagram and Messenger — one Facebook Page connects both, so they share a screen. */
 function metaScreen(locale: Locale, viewer: Viewer, parts: ChannelScreenParts): string {
   const name = assistantName(locale);
   const inbound = parts.inbound ?? new Map<OutreachChannel, InboundLink>();
@@ -1068,11 +979,8 @@ export function channelsFoot(locale: Locale, soon: readonly string[] = []): stri
     <p class="muted small">${esc(t(locale, 'channel.footer'))}</p>`;
 }
 
-/**
- * Phase 9 (w4-business-assistant-09) — "Not available yet: A, B and C" with
- * each name whole: a name with its own brackets ("Outlook (Microsoft 365)")
- * stays one unit in a right-to-left line, its brackets the right way round.
- */
+/** Phase 9 (w4-business-assistant-09) — "Not available yet: A, B and C" with each name whole: a name with its own
+ * brackets ("Outlook (Microsoft 365)") stays one unit in a right-to-left line, its brackets the right way round. */
 export function listOfNames(locale: Locale, key: MessageKey, names: readonly string[]): string {
   const marks = names.map((_, i) => `\u0001${i}\u0002`);
   const said = esc(t(locale, key, { list: new Intl.ListFormat(locale, { type: 'conjunction' }).format(marks) }));
@@ -1083,9 +991,8 @@ export function renderChannelScreen(
   screen: ChannelScreen, data: ChannelsData, locale: Locale, flash: Flash | null, viewer: Viewer = OWNER_VIEW,
   parts: ChannelScreenParts = {},
 ): string {
-  // Rule 104 — the one template: the title is the menu's label, ONE line under it, sections, the page's one Save
-  // where it has fields, and Disconnect in the danger zone, last. The three channels that come and go keep their
-  // screens as they were (their menu items return with them).
+  // the one template: the title is the menu's label, ONE line under it, sections, the page's one Save where it has
+  // fields, and Disconnect in the danger zone, last.
   const LEDE: Partial<Record<ChannelScreen, MessageKey>> = { whatsapp: 'set.wa.lede', meta: 'set.meta.lede', email: 'set.email.lede' };
   const lede = LEDE[screen];
   const head = `${pageHead(channelScreenTitle(locale, screen), lede ? t(locale, lede) : null)}${flashBanner(flash)}`;
@@ -1126,15 +1033,8 @@ export function renderChannelScreen(
   }
 }
 
-/**
- * The page for an installation that can connect no number by itself (no
- * Embedded Signup, no configured number — the Channels card links here only
- * then). Phase 9: it described a Test button and switches it did not have,
- * and its first step had nothing to type into. Now the first step IS the
- * page: the number goes to Nomi's team by mail (`notifyOperatorOfWhatsAppNumber`),
- * and the steps say only what happens. Without a mailer it names the address
- * to write to, and without that, plainly that it is not open yet.
- */
+/** The page for an installation that can connect no number by itself (no Embedded Signup, no configured number —
+ * the Channels card links here only then). */
 export type ConnectGuideOptions = {
   readonly viewer?: Viewer;
   /** The installation can mail its operator. */
@@ -1184,20 +1084,15 @@ export function renderConnectGuide(locale: Locale, o: ConnectGuideOptions = {}):
 /** C4.a — the predicate moved to core; re-exported so every caller is unchanged. */
 export { satisfiedRequirements };
 
-/**
- * The host's own channels (its WhatsApp number, Page and Instagram account, from the host's settings) for a
- * workspace: all of them for the installation's own workspace, none for any other. Every route and page that
- * offers or connects them asks this (the IDOR audit, 2026-10-08).
- */
+/** The host's own channels (its WhatsApp number, Page and Instagram account, from the host's settings) for a
+ * workspace: all of them for the installation's own workspace, none for any other. */
 export type HostChannels = { readonly number: string | null; readonly instagram: string | null; readonly messenger: string | null };
 export function hostChannelsFor(businessId: string, installation: string, host: HostChannels): HostChannels {
   return businessId === installation ? host : { number: null, instagram: null, messenger: null };
 }
 
-/**
- * Rule 104 — the owner's WhatsApp number for notifications, as a section of Notifications: its one line of what it
- * is for, and the field (a row of that page's ONE Save) for the owner; a colleague reads whose it is.
- */
+/** the owner's WhatsApp number for notifications, as a section of Notifications: its one line of what it is for,
+ * and the field (a row of that page's ONE Save) for the owner; a colleague reads whose it is. */
 export function notificationNumberSection(data: Pick<ChannelsData, 'ownerPhone' | 'country'>, locale: Locale, viewer: Viewer, kept?: { readonly phone: string; readonly invalid: boolean }): string {
   const row = viewer.isOwner ? setRow(locale, {
     label: t(locale, 'settings.alerts.label'), forId: 'ownerphone',

@@ -1,25 +1,6 @@
 import { asciiDigits, extractNumerals, isSafeSmall, near } from '../safety/numerals.js';
 import { PIECE_WORDS } from '../conversation/understand.js';
 
-/**
- * "HOW {name} READ THIS" — the approval card's reasons (the design pass,
- * 2026-09-29; the plan's §1).
- *
- * One line per product name and per figure in the reply, each with where it
- * came from: the owner's product names, the customer's own words, the
- * owner's prices and the quote worked out from them, what the owner taught.
- * No confidence number: nothing Nomi computes means "the chance this reply is
- * right". What it has are facts — the sources below, and whether a second,
- * separate reading of the message agreed (`own_understanding`, 0060–0061).
- *
- * The sources are the numeral guard's own (`guardNumerals`), read the same
- * way, so a figure the card calls sourced is one the guard let through for
- * that reason. A figure nothing accounts for is said so — the card then does
- * not claim every figure has a source.
- *
- * Pure per ADR-0002: values in, values out.
- */
-
 export type ReadingSource =
   | 'product' | 'price' | 'total' | 'discount' | 'minimum' | 'lead_time' | 'their_words' | 'order' | 'unsourced';
 
@@ -40,10 +21,8 @@ export type OrderFigureKind = 'amount' | 'quantity' | 'date' | 'identifier';
 export type KindedOrderFigure = { readonly value: number; readonly kind: OrderFigureKind; readonly written?: string };
 export type OrderFigure = number | KindedOrderFigure;
 
-/**
- * The token a figure sits in, where `at` is the figure's place in `text` (ASCII digits): Latin letters and digits,
- * with "-", "_" or "/" between two of them, wherever the token starts. A comma closing the figure is the sentence's.
- */
+/** The token a figure sits in, where `at` is the figure's place in `text` (ASCII digits): Latin letters and digits,
+ * with "-", "_" or "/" between two of them, wherever the token starts. */
 export function tokenAround(text: string, at: readonly [number, number]): readonly [number, number] {
   const alnum = (i: number) => i >= 0 && i < text.length && /[A-Za-z0-9]/.test(text[i]!);
   const joined = (i: number) => (text[i] === '-' || text[i] === '_' || text[i] === '/') && alnum(i - 1) && alnum(i + 1);
@@ -86,11 +65,8 @@ export function readReply(input: {
    * line every owner reads said "No source for 300".
    */
   readonly productCodes?: readonly string[];
-  /**
-   * 5.5 — the figures of a verified Shopify order that this reply itself writes: the `order_sourced` record the worker
-   * keeps beside an `order_facts` draft (the order's facts INTERSECTED with the draft's own text, nothing else). A
-   * figure here reads "from the order in Shopify"; one that is not still reads as having no source. Absent: none.
-   */
+  /** the figures of a verified Shopify order that this reply itself writes: the `order_sourced` record the worker
+   * keeps beside an `order_facts` draft (the order's facts INTERSECTED with the draft's own text, nothing else). */
   readonly orderFigures?: readonly OrderFigure[];
 }): { readonly lines: readonly ReadingLine[]; readonly everyFigureSourced: boolean } {
   const lines: ReadingLine[] = [];

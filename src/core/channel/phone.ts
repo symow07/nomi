@@ -16,11 +16,8 @@
 const MIN_DIGITS = 7;
 const MAX_DIGITS = 15;
 
-/**
- * Canonicalize a phone number for comparison.
- * Returns null when the input cannot be a phone number — the caller must treat
- * null as "reject", never as "allow".
- */
+/** Canonicalize a phone number for comparison. Returns null when the input cannot be a phone number — the caller
+ * must treat null as "reject", never as "allow". */
 export function normalizePhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
   let s = raw.trim();
@@ -33,8 +30,7 @@ export function normalizePhone(raw: string | null | undefined): string | null {
   // and +97150… are the same number.
   else if (s.startsWith('00')) s = s.slice(2);
 
-  // Anything left that is not a digit means this was never a phone number
-  // (letters, another '+', a URL). Reject rather than silently dropping it.
+  // Anything left that is not a digit means this was never a phone number (letters, another '+', a URL).
   if (!/^[0-9]+$/.test(s)) return null;
   if (s.length < MIN_DIGITS || s.length > MAX_DIGITS) return null;
   return s;

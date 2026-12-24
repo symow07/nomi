@@ -1,9 +1,4 @@
-/**
- * Monthly email and owner form notices. Page labels live in monthReport.ts.
- *
- * The e-mail names no customer and carries one address, the month's page. `monthMail.off` and `monthMail.flash.mailOn`
- * are kept by the switch on that page (POST /app/results/month/mail) and the 1st-of-month job (src/pipeline/monthMail.ts).
- */
+/** Monthly email and owner form notices. */
 export const MONTH_MAIL_EN = {
   'monthMail.tab': 'Monthly report',
   'monthMail.subject': '{business} · What Nomi did for you in {month}',

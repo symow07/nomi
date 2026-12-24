@@ -28,11 +28,8 @@ import { loggableLine } from '../security/loggable.js';
  *     per worker at a time — fairness, not deduplication.
  */
 
-/**
- * Queues that no longer run, kept by name only so a boot can take their
- * schedules out of pg-boss's own table. RET (0116) erased never-connected
- * workspaces after 90 days; 0126 retired it.
- */
+/** Queues that no longer run, kept by name only so a boot can take their schedules out of pg-boss's own table. RET
+ * (0116) erased never-connected workspaces after 90 days; 0126 retired it. */
 export const RETIRED_QUEUES = { retention: 'ops.retention' } as const;
 
 /** Every boot: a retired queue's schedule, if anything wrote it back, goes. */
@@ -50,24 +47,13 @@ export const QUEUES = {
   outbound: 'message.outbound',
   /** telegram/slack alerts: hot lead, handoff, delivery-failure */
   notify: 'notify.team',
-  /**
-   * C4.b — the once-a-minute look at which follow-ups are due. A cron tick, not
-   * a job per step: the schedule lives in `sequence_enrollments.next_due_at`,
-   * where a lost job cannot lose a follow-up (src/outbound/sequences.ts).
-   */
+  /** C4.b — the once-a-minute look at which follow-ups are due. A cron tick, not a job per step: the schedule lives
+   * in `sequence_enrollments.next_due_at`, where a lost job cannot lose a follow-up (src/outbound/sequences.ts). */
   sequences: 'outreach.sequences',
-  /**
-   * The once-a-day look at `backup_runs`: has the scheduled backup completed
-   * lately? Not the backup itself — that runs as a Railway cron service
-   * outside this process (backup/run.sh) — only the question of whether it
-   * did, and the owner alert when it did not (src/core/ops/backups.ts).
-   */
+  /** The once-a-day look at `backup_runs`: has the scheduled backup completed lately? */
   backups: 'ops.backups',
-  /**
-   * B5 (0180) — once a day: every connected system (Google Sheets, Odoo) is read into the books, as the owner's
-   * "Read it in" does (src/books/readIn.ts). Entries arrive as drafts; a system that stops answering is said on the
-   * books' page.
-   */
+  /** B5 (0180) — once a day: every connected system (Google Sheets, Odoo) is read into the books, as the owner's
+   * "Read it in" does (src/books/readIn.ts). */
   booksRead: 'books.read',
   // D10 (0211) — every hour, Avis 24's periods kept on each Moroccan workspace's locks
   booksPeriods: 'books.periods',
@@ -86,90 +72,51 @@ export const QUEUES = {
   /** 0230 — one job per check: the saved cases run against a staged change before it goes live (pipeline/caseChecks.ts). */
   caseChecks: 'assistant.case_checks',
   booksStaleGrants: 'books.stale-grants',
-  /**
-   * CC-02a — the once-a-day look at deletion requests: is any open one within
-   * seven days of its thirty, or past them? Only the question and the
-   * operator alert; the deletion itself is carried out by hand
-   * (docs/operations/DATA-DELETION-RUNBOOK.md).
-   */
+  /** CC-02a — the once-a-day look at deletion requests: is any open one within seven days of its thirty, or past
+   * them? */
   deletions: 'ops.deletions',
-  /**
-   * D4 (0147) — once a day: a deletion request nobody answered is chased — the
-   * owner reminded at 7 and 30 days, the app flagging it at 60 — never carried out.
-   */
+  /** D4 (0147) — once a day: a deletion request nobody answered is chased — the owner reminded at 7 and 30 days,
+   * the app flagging it at 60 — never carried out. */
   deletionChase: 'ops.deletion_chase',
   morningSummary: 'ops.morning_summary',
-  /**
-   * 0249 (jury fix C4) — every five minutes: the desk's batched alerts (replies waiting for the OK, a channel's window
-   * about to close, messages that did not go), claimed once each outside the owner's quiet hours (`claim_desk_alerts`).
-   */
+  /** 0249 (jury fix C4) — every five minutes: the desk's batched alerts (replies waiting for the OK, a channel's
+   * window about to close, messages that did not go), claimed once each outside the owner's quiet hours
+   * (`claim_desk_alerts`). */
   deskAlerts: 'ops.desk_alerts',
-  /**
-   * Block 4.3 (0231) — every fifteen minutes, while MONTH_REPORT_MAIL=on: each workspace whose 1st has reached 08:00 is
-   * claimed once for the month just ended and its owner e-mailed "what Nomi did for you" (src/pipeline/monthMail.ts).
-   */
+  /** Block 4.3 (0231) — every fifteen minutes, while MONTH_REPORT_MAIL=on: each workspace whose 1st has reached
+   * 08:00 is claimed once for the month just ended and its owner e-mailed "what Nomi did for you"
+   * (src/pipeline/monthMail.ts). */
   monthReports: 'ops.month_reports',
-  /**
-   * CC-10 — every five minutes: the error alert the hourly limit held back,
-   * once the hour has room for it (src/db/appErrors.ts). Errors are recorded
-   * where they happen; this only makes sure a held one is not forgotten when
-   * the flood that held it has stopped.
-   */
+  /** CC-10 — every five minutes: the error alert the hourly limit held back, once the hour has room for it
+   * (src/db/appErrors.ts). */
   errors: 'ops.errors',
-  /**
-   * CEIL — every hour: has any workspace's error rate on Meta's channels
-   * crossed the line (src/core/ops/metaErrors.ts)? Only the question and the
-   * operator alert; what to do about it is the operator's.
-   */
+  /** CEIL — every hour: has any workspace's error rate on Meta's channels crossed the line
+   * (src/core/ops/metaErrors.ts)? */
   metaErrors: 'ops.meta_errors',
-  /**
-   * 0167 — every ten minutes: is production running the head of main? An hour behind is the operator's alarm
-   * (src/pipeline/deployWatch.ts).
-   */
+  /** every ten minutes: is production running the head of main? */
   deployWatch: 'ops.deploy_watch',
-  /**
-   * CC-10 — the uptime heartbeat: every five minutes the app checks itself and
-   * pings HEALTH_PING_URL (src/worker/heartbeat.ts). Scheduled only when that
-   * is set, and only once the server listens.
-   */
+  /** CC-10 — the uptime heartbeat: every five minutes the app checks itself and pings HEALTH_PING_URL
+   * (src/worker/heartbeat.ts). */
   heartbeat: 'ops.heartbeat',
-  /**
-   * P6 — once a day: every copy's practice conversations quiet for thirty days
-   * are erased (0089, `practice_expire`). Practice is not kept.
-   */
+  /** once a day: every copy's practice conversations quiet for thirty days are erased (0089, `practice_expire`). */
   practiceExpiry: 'ops.practice_expiry',
-  /**
-   * THE ADVISOR'S MEMORY (0130; D5) — once a day: every advisor conversation not opened for twelve months is
-   * deleted (`advisor_expire`), with its ledger line.
-   */
+  /** THE ADVISOR'S MEMORY (0130; D5) — once a day: every advisor conversation not opened for twelve months is
+   * deleted (`advisor_expire`), with its ledger line. */
   advisorExpiry: 'ops.advisor_expiry',
-  /**
-   * Block 4.4 (0232) — every hour: a file of customers still waiting for Add or Discard is erased once it is seven
-   * days old (`expire_contact_imports`). Reads stop at seven days; this takes the rows themselves within the hour.
-   */
+  /** Block 4.4 (0232) — every hour: a file of customers still waiting for Add or Discard is erased once it is seven
+   * days old (`expire_contact_imports`). */
   contactImportExpiry: 'ops.contact_import_expiry',
-  /**
-   * D1 (0137) — once a day: a sign-up never finished keeps neither its form nor
-   * its address past an hour after its code expired (`login_codes_forget`);
-   * D2 (0138) — and the sign-up guard's hashed callers go after two days
-   * (`signup_throttles_forget`).
-   */
+  /** D1 (0137) — once a day: a sign-up never finished keeps neither its form nor its address past an hour after its
+   * code expired (`login_codes_forget`); D2 (0138) — and the sign-up guard's hashed callers go after two days
+   * (`signup_throttles_forget`). */
   signupExpiry: 'ops.signup_expiry',
-  /**
-   * D12 (0141) — every fifteen minutes: the erasure ledger's lines the operator
-   * was not yet mailed (`erasure_ledger_unmailed`), mailed and noted.
-   */
+  /** D12 (0141) — every fifteen minutes: the erasure ledger's lines the operator was not yet mailed
+   * (`erasure_ledger_unmailed`), mailed and noted. */
   erasureMail: 'ops.erasure_mail',
-  /**
-   * CH3 — a message the business's own account sent, come back from Meta. Held
-   * a little before it is read (`ECHO_SETTLE_SECONDS`), so Nomi's own send has
-   * recorded the id Meta gave it and is recognised as ours (src/pipeline/echo.ts).
-   */
+  /** CH3 — a message the business's own account sent, come back from Meta. */
   echo: 'message.echo',
-  /**
-   * G5b — every ten minutes: a reply waiting past the day its channel allows
-   * an answer is marked expired (0098, `expire_waiting_drafts`).
-   */
+  /** every ten minutes: a reply waiting past the day its channel allows an answer is marked expired (0098,
+   * `expire_waiting_drafts`). */
   draftExpiry: 'ops.draft_expiry',
   /** 0226 — every hour: an invoice still open three or ten days after it went is reminded once, or drafted for the owner. */
   invoiceReminders: 'books.invoice_reminders',
@@ -178,23 +125,17 @@ export const QUEUES = {
   followUpDrafts: 'conversation.follow_up_drafts',
   /** G1 — once a day: the operator's list of the last day's sign-ups. */
   signupDigest: 'ops.signup_digest',
-  // G3 — every five minutes: who crossed 80% or 100% of today's allowance.
-  // R5 — and whose assistant stepped back on its own since the last look.
+  // every five minutes: who crossed 80% or 100% of today's allowance.
   allowance: 'ops.allowance',
   /** R5 — once a day: spot checks offered on work that went out alone. */
   spotChecks: 'trust.spot_checks',
   /** 0217 — every hour: each operator alert or account letter that reached nobody, tried again (seven days). */
   alertRetry: 'ops.alert_retry',
-  /**
-   * THE WARMTH RUN (0123) — every ten minutes: the photos of Instagram and
-   * Messenger customers who are due a look (`faces_due`), fetched and kept
-   * (src/worker/faces.ts). No page ever waits on this.
-   */
+  /** THE WARMTH RUN (0123) — every ten minutes: the photos of Instagram and Messenger customers who are due a look
+   * (`faces_due`), fetched and kept (src/worker/faces.ts). */
   faces: 'ops.faces',
-  /**
-   * Block P (0244) — every five minutes: customer rows never looked at (or with an order since), linked to the rows
-   * an exact phone or e-mail proves are the same person, and suggestions for the rest (src/db/persons.ts).
-   */
+  /** Block P (0244) — every five minutes: customer rows never looked at (or with an order since), linked to the
+   * rows an exact phone or e-mail proves are the same person, and suggestions for the rest (src/db/persons.ts). */
   samePerson: 'ops.same_person',
   /** Block G (0255) — one job per message to the bot in a team's own group (src/teamGroups/handle.ts). Never retried: a
    *  group's question answered twice is worse than one that waits for being asked again. */
@@ -274,13 +215,6 @@ export function processRoleFrom(env: Readonly<Record<string, string | undefined>
 /** Does this process take jobs off the queues (and keep them, and fire the cron)? */
 export const takesJobs = (role: ProcessRole): boolean => role !== 'web';
 
-/**
- * QUIET QUEUES (2026-12-11) — each worker asks Postgres for a job every 2 s by default. ~90 workers (45 queues and
- * their dead letters) did that around the clock: the largest share of all database work (pg_stat_statements,
- * 2026-12-11). A queue fed only by its own timer (every minute at the most) loses nothing by asking every 30 s, so these
- * do. Left at 2 s: every queue something sends to the moment it happens (a customer's message, a reply, an alert, a
- * Stripe kick), and the timed queues that are also sent to by hand (faces, the comment sweep, sequences).
- */
 export const QUIET_POLL_SECONDS = 30;
 export const QUIET_QUEUES: readonly string[] = ([
   'adSpend', 'advisorExpiry', 'alertRetry', 'allowance', 'backups', 'booksPeriods', 'booksRead', 'booksStaleGrants',
@@ -289,16 +223,11 @@ export const QUIET_QUEUES: readonly string[] = ([
   'morningSummary', 'practiceExpiry', 'provider', 'providerBalance', 'samePerson', 'signupDigest', 'signupExpiry',
   'shopifySales', 'spendingProposals', 'spotChecks', 'teamGroupsSweep',
 ] as const).map((k) => QUEUES[k]);
-/**
- * A finished job is kept two days instead of pg-boss's seven: nothing reads one back but the next sweep, and the timed
- * queues add a row every few minutes each (~98,000 rows on 2026-12-11). Dead-letter queues keep the default.
- */
+/** A finished job is kept two days instead of pg-boss's seven: nothing reads one back but the next sweep, and the
+ * timed queues add a row every few minutes each (~98,000 rows on 2026-12-11). Dead-letter queues keep the default. */
 export const FINISHED_KEPT = { deleteAfterSeconds: 2 * 24 * 3600 } as const;
-/**
- * Rule 197 — the reply going out waits on the outbound queue's poll: it is asked every 0.5 s (pg-boss's least) instead
- * of every 2 s, so a reply leaves within half a second of being written. The inbound queue already has several workers
- * whose polls are spread over the 2 s, so a customer's message waits a fraction of a second there.
- */
+/** the reply going out waits on the outbound queue's poll: it is asked every 0.5 s (pg-boss's least) instead of
+ * every 2 s, so a reply leaves within half a second of being written. */
 export const OUTBOUND_POLL = { pollingIntervalSeconds: 0.5 } as const;
 
 export async function startBoss(connectionString: string, role: ProcessRole = 'all'): Promise<PgBoss> {
@@ -327,9 +256,8 @@ export async function startBoss(connectionString: string, role: ProcessRole = 'a
   boss.on('error', (err: Error) => console.error('[pg-boss]', loggableLine(err)));
   await boss.start();
 
-  // Dead queues FIRST: pg-boss v12 validates the deadLetter target exists at
-  // createQueue time (found by the production boot-and-probe — this function
-  // had never run against a real database before).
+  // Dead queues FIRST: pg-boss v12 validates the deadLetter target exists at createQueue time (found by the
+  // production boot-and-probe — this function had never run against a real database before).
   for (const name of Object.values(QUEUES)) {
     await boss.createQueue(`${name}.dead`, {});
   }
@@ -362,11 +290,8 @@ export type InboundJob = {
    * note is REFUSED (audio_unheard), never treated as empty text.
    */
   messageType?: 'text' | 'image' | 'audio' | 'unsupported';
-  /**
-   * G2c — the provider's own type ('document', 'sticker', …), so an
-   * unreadable message reaches a person by name instead of running a turn on
-   * empty text. Optional for the same reason as `messageType`.
-   */
+  /** the provider's own type ('document', 'sticker', …), so an unreadable message reaches a person by name instead
+   * of running a turn on empty text. */
   received?: string;
   /** CH7a — the shared post's or story's link, when the provider gave one. */
   ref?: string;
@@ -376,12 +301,7 @@ export type InboundJob = {
   replyToMid?: string;
   /** Provider media id for audio/image — short-lived, fetch promptly. */
   mediaId?: string | null;
-  /**
-   * G13 — a person typed what the buyer said and asked for an answer. The turn
-   * runs on THOSE words: no fragment, no second message on the timeline (the
-   * corrected note is already there), and no batching to wait out. Everything
-   * after that is the ordinary turn — same guards, same price rules, same gate.
-   */
+  /** a person typed what the buyer said and asked for an answer. */
   answerOnly?: boolean;
 };
 
@@ -406,18 +326,13 @@ export type NotifyJob = {
   commentId?: string;
   /** `backup_stale` only: when the last completed backup was uploaded, ISO; null = never. */
   lastBackupAt?: string | null;
-  /**
-   * `deletion_due` only: the open requests within seven days of their thirty,
-   * or past them — whose, which kind, asked when (ISO), and whether already
-   * late when the check ran. Never the buyer and never the note.
-   */
+  /** `deletion_due` only: the open requests within seven days of their thirty, or past them — whose, which kind,
+   * asked when (ISO), and whether already late when the check ran. Never the buyer and never the note. */
   deletionsDue?: { business: string; scope: 'workspace' | 'buyer'; askedAt: string; overdue: boolean }[];
   /** `app_error` only (CC-10): what went wrong, as `app_errors` holds it. */
   appError?: AppErrorAlertJob;
-  /**
-   * `meta_errors` only (CEIL): the workspaces over the line, the worst first —
-   * the name, the day's counts and the provider's own words. Never a customer.
-   */
+  /** `meta_errors` only (CEIL): the workspaces over the line, the worst first — the name, the day's counts and the
+   * provider's own words. Never a customer. */
   metaErrors?: { business: string; attempted: number; failed: number; errors: string[] }[];
   /** 0217 — `backup_failed`: which run, when (ISO), the step it was on and the job's own words. */
   backupFailure?: { name: string; at: string; step: string; reason: string };
@@ -427,10 +342,8 @@ export type NotifyJob = {
   mailbox?: { address: string; since: string };
   /** 0167 — `deploy_behind` / `deploy_caught_up`: what production runs, main's head, minutes waited, its first line. */
   deploy?: { running: string; main: string; minutes: number; title: string };
-  /**
-   * 2026-10-29 — `deploy_unseen` / `deploy_seen_again`: what production runs, how many minutes main was out of sight,
-   * and (unseen only) GitHub's reason (`UNSEEN_WHYS` in src/pipeline/deployWatch.ts).
-   */
+  /** 2026-10-29 — `deploy_unseen` / `deploy_seen_again`: what production runs, how many minutes main was out of
+   * sight, and (unseen only) GitHub's reason (`UNSEEN_WHYS` in src/pipeline/deployWatch.ts). */
   deployUnseen?: { running: string; minutes: number; why?: 'not_found' | 'refused' | 'limited' | 'other' };
   /** `signup_digest` only (G1): who signed up in the last day. Dates as ISO strings. */
   signups?: { business: string; kind: string | null; country: string | null; at: string }[];
@@ -467,28 +380,11 @@ export type NotifyJob = {
    * when. The operator's only: never sent to an owner.
    */
   providerRefusal?: { provider: string; since: string; step: number; words: string; until?: string };
-  /**
-   * `provider_balance` (0128): the step, the paying currency's figures, the
-   * floor and the days left at the recent spend. The operator's only.
-   */
+  /** `provider_balance` (0128): the step, the paying currency's figures, the floor and the days left at the recent
+   * spend. */
   providerBalance?: { provider: string; step: string; currency: string; total: number; floor: number | null; daysLeft: number | null; available: boolean };
 };
 
-/**
- * FAIR (the one-month build order, 2026-09-30) — one inbound queue, shared
- * fairly between workspaces.
- *
- * Every inbound job carries its workspace as its pg-boss GROUP, and the worker
- * runs `INBOUND_WORK.localConcurrency` jobs at once, at most
- * `localGroupConcurrency` of them for any one workspace. One workspace's
- * backlog then holds one worker and
- * every other workspace is answered by the rest — before, one worker took one
- * job per poll for everybody, and a dozen of one tenant's messages held
- * another's for 24 seconds (found in the integration run for #130).
- *
- * One at a time per workspace also means one at a time per conversation: the
- * advisory lock in the worker stays the belt to this brace.
- */
 //
 // The IN-PROCESS count, not pg-boss's database one: the database count races —
 // three workers that poll in the same millisecond each see nobody running and
@@ -505,12 +401,6 @@ export type NotifyJob = {
 // is the unfairness this exists to end (the fairness test caught it). Apart,
 // each fetch sees the workspace already running and passes over it.
 export const INBOUND_WORK = { workers: 3, pollSeconds: 2, localGroupConcurrency: 1 } as const;
-/**
- * THE RUSH (2026-12-11) — how many customers' turns one worker process runs at once: `INBOUND_WORKERS`; unset, the pool's
- * size less two, between 3 and 8 (8 on the default pool of 10). At most 24. Each worker holds one turn (and one database connection while it writes), so this is the process's
- * ceiling: with a model that takes ~3 s a turn, three workers answer about one customer a second. A busy installation
- * raises it, or runs a second worker process; one workspace still has one turn at a time in each.
- */
 export function inboundWorkers(env: Readonly<Record<string, string | undefined>> = process.env): number {
   // Unset: as many as the pool leaves room for beside two connections for everything else, between 3 and 8.
   const pool = Number((env['DATABASE_POOL_MAX'] ?? '').trim() || 10);

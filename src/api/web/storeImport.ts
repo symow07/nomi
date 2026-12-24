@@ -116,10 +116,8 @@ export async function startStoreImport(
   return { ok: true, id };
 }
 
-/**
- * A pasted list that is a TABLE — a store's export, or spreadsheet rows with
- * several numbers — goes to the column mapping, not the line parser.
- */
+/** A pasted list that is a TABLE — a store's export, or spreadsheet rows with several numbers — goes to the column
+ * mapping, not the line parser. */
 export function looksLikeTable(text: string): boolean {
   const t = parseTable(text);
   if (!t) return false;
@@ -231,10 +229,8 @@ export type StoreFormRefusal = {
 };
 
 const TAG: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ar: 'ar', es: 'es', fr: 'fr' };
-/**
- * Phase 9 (V1-327, V1-330) — the workspace's currency in words, the code
- * beside it: "US Dollar (USD)", "美元（USD）". The box said "…in USD".
- */
+/** Phase 9 (V1-327, V1-330) — the workspace's currency in words, the code beside it: "US Dollar (USD)", "美元（USD）".
+ * The box said "…in USD". */
 export function currencyWords(locale: Locale, code: string): string {
   let name: string | undefined;
   try { name = new Intl.DisplayNames([TAG[locale]], { type: 'currency' }).of(code); } catch { name = undefined; }

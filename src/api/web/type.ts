@@ -77,12 +77,6 @@ const BASE = [...FACES.filter((f) => f.set === 'base'), ...SWITCH_HAN];
 export const TYPE_CSS = BASE.map(face).join('\n');
 /** …and every Chinese face with them: a page with Chinese words. */
 export const TYPE_ZH_CSS = FACES.filter((f) => f.set !== 'split' && f.set !== 'site').map(face).join('\n');
-/**
- * Homepage V9 (2026-12-03): the public site's own faces. Newsreader (set 'site') is cut to the Latin characters the
- * site uses, with its italic fixed at one weight for the closing line, under the short name NR. The sans is Inter's
- * own Latin slices (rule 184, 2026-12-14), the same files as the app, so a visitor who signs in fetches no other
- * sans. It is declared under the short name IN. No other page carries these rules.
- */
 const SITE_SANS = FACES.filter((f) => f.family === 'Inter' && /^inter-latin(-ext)?-opsz-/.test(f.file));
 export const SITE_FACES_CSS = [
   ...FACES.filter((f) => f.set === 'site').map((f) =>
@@ -101,10 +95,8 @@ const ZH_ONLY = (() => {
   return only;
 })();
 
-/**
- * Which of the two a page links: a Chinese page the second, and any other page
- * the second only when its words hold a character only a Chinese face draws.
- */
+/** Which of the two a page links: a Chinese page the second, and any other page the second only when its words hold
+ * a character only a Chinese face draws. */
 export const typeSetFor = (locale: Locale, html = ''): 'base' | 'zh' => {
   if (locale === 'zh') return 'zh';
   for (const ch of html) {
@@ -161,10 +153,8 @@ function drawnBy(): Map<number, Face[]> {
 
 const read = new Map<string, Buffer>();
 
-/**
- * The font file an address under `/assets/` names, or null. Only a name the
- * manifest lists is ever read — never a path built from the request.
- */
+/** The font file an address under `/assets/` names, or null. Only a name the manifest lists is ever read — never a
+ * path built from the request. */
 export function fontAt(file: string): Buffer | null {
   if (!NAMED.has(file)) return null;
   let bytes = read.get(file);

@@ -1,19 +1,3 @@
-/**
- * THE PICTURE OF AN ANSWER — its ribbons and its motion (the owner, 2026-11-26; askPicture.ts draws the boxes,
- * askPictureStyle.ts is the picture at rest). A file of its own, asked for by the one script only on a page that
- * drew a picture (layout.ts, ASK_PICTURE_JS).
- *
- *   · RIBBONS. Where a picture's boxes are joined (`data-ap-links`), it measures the boxes where the page laid them
- *     out and draws a ribbon from each to the next, behind them and tucked under their edges, so no end shows short
- *     or long. Drawn again when the picture changes width or is shown again.
- *   · MOTION, all of it here and none in the stylesheet: the boxes arrive one after another, a light runs once
- *     round the picture's edge, then one light travels inside the ribbons from the first box to the last, each box
- *     lit as the light reaches it; the trend draws its line. The owner chose this pace for the picture (2026-11-26);
- *     it is slower than the app's own short moves on purpose. For a reader who asked for less motion NOTHING here
- *     moves: the ribbons are drawn, still.
- *
- * It reads nothing but the page and sends nothing. Without it the boxes stand in the same places, unjoined.
- */
 export const ASK_PICTURE_SCRIPT = String.raw`
 (function () {
   var doc = document, pics = doc.querySelectorAll('.ask-pic');

@@ -4,13 +4,7 @@ import type { BusinessId } from '../core/types/ids.js';
 import { WAITING_HUMAN_AGENT } from '../core/conversation/ownership.js';
 import { nextInRotation, type RotationMember } from '../core/conversation/rotation.js';
 
-/**
- * S3 (Phase 5, item 21; 0198) — HAND-OFFS IN TURN, kept and carried out. The owner switches it on and says who is in
- * turn and who is away (the team page). After a hand-off commits, the worker asks here: if the turn is on and the
- * conversation still waits for anyone, the next one in turn is given it — they hold it, as if they had taken it — and
- * their turn moves on. Nothing is ever taken from a person who holds it, and a hand-off a deletion request made stays
- * the owner's (recording one is the owner's alone).
- */
+/** S3 (Phase 5, item 21; 0198) — HAND-OFFS IN TURN, kept and carried out. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type RotationView = {

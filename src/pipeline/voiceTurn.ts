@@ -30,11 +30,8 @@ export type VoiceTurnDeps = {
   readonly audio?: AudioFetcher | undefined;
 };
 
-/**
- * Fetch + transcribe, then let the pure decision stand. Never throws for an
- * expected failure: a provider outage is a refusal, not a crashed job that
- * pg-boss retries into the same wall three times.
- */
+/** Fetch + transcribe, then let the pure decision stand. Never throws for an expected failure: a provider outage is
+ * a refusal, not a crashed job that pg-boss retries into the same wall three times. */
 export async function hearVoiceNote(
   deps: VoiceTurnDeps,
   mediaId: string | null | undefined,

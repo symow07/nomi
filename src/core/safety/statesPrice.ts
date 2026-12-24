@@ -1,20 +1,6 @@
 import { asciiDigits, currencyBeside } from './numerals.js';
 
-/**
- * K5 — "PRICES GO TO ME": does this reply state a price?
- *
- * A business whose prices go to the owner has told Nomi no price, so no price
- * is sourced and the numeral guard refuses an invented one. But the guard
- * counts the CUSTOMER'S own figures as sourced — "is it $20?" answered "yes,
- * $20" would pass it — and that is exactly the answer this business asked not
- * to be given. So here any figure written as money is a price: a currency sign
- * or code beside it, in any currency, or a price word just before it. A reply
- * that states one is thrown away and the turn goes to the owner (turn.ts).
- *
- * Precision is the point, both ways: "we have 3 colours", "size 38", "open
- * from 9 to 6" state no price. `tests/parity/k5-prices-to-owner.test.ts` holds
- * the corpus; a new phrasing goes there with its reason. Pure.
- */
+/** "PRICES GO TO ME": does this reply state a price? */
 
 /** Words that make the figure after them a price, in the languages the safety checks read. */
 const PRICE_BEFORE = new RegExp([

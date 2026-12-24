@@ -3,11 +3,8 @@ import { t } from './say.js';
 import { esc } from './layout.js';
 import { pageHead, setNotice } from './settingsPage.js';
 
-/**
- * Jury fix I5 (IA-2, IA-M1; rule 144) — the owner switches Books on and off, from Settings › Books (and a door on
- * Today while it is off). Until now only the operator's tool could (tools/books-area.mjs). Off deletes nothing: the
- * books stay, unseen, and come back when it is turned on again (0176). The page says what Books is in one sentence.
- */
+/** Jury fix I5 (IA-2, IA-M1; rule 144) — the owner switches Books on and off, from Settings › Books (and a door on
+ * Today while it is off). */
 export const BOOKS_SWITCH_PATH = '/app/settings/books/switch';
 
 export function renderBooksSwitchPage(locale: Locale, on: boolean, invoice = false): string {

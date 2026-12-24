@@ -1,11 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from './client.js';
 
-/**
- * Homepage V9 (0253) — a trial request from the site, while sign-up is by invitation. The app reaches the table only
- * through `keep_site_request`; a request older than 180 days is dropped as the next is kept, and once a day
- * (`site_requests_forget`, the sign-up expiry job).
- */
+/** Homepage V9 (0253) — a trial request from the site, while sign-up is by invitation. */
 export type SiteRequest = {
   readonly email: string;
   readonly business: string;

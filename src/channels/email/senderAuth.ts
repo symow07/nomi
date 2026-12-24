@@ -1,16 +1,4 @@
-/**
- * R1 — WHO SENT IT, as the receiving server saw it.
- *
- * The From line is whatever the sender typed. What says it is true is the receiving server's own verdict, in its
- * Authentication-Results header (RFC 8601): DMARC passed for the From domain, or DKIM or SPF passed for a domain
- * aligned with it. Anything else — no verdict, a fail, a pass for some other domain — is not confirmed, and the
- * mail is held for a person instead of being taken as that address's words (pipeline/emailReply.ts,
- * channels/email/inboxReader.ts).
- *
- * Only the receiving server's own header counts: the topmost one, which it stamps last, and — where the server is
- * known (Gmail: `mx.google.com`) — only one that names it. A sender can write any header they like further down,
- * including one that claims a pass.
- */
+/** WHO SENT IT, as the receiving server saw it. */
 
 /** The receiving server Gmail names in its own verdict. */
 export const GMAIL_AUTHSERV = 'mx.google.com';
@@ -46,11 +34,7 @@ function results(header: string): { readonly authserv: string; readonly results:
   return { authserv, results: out };
 }
 
-/**
- * Whether the receiving server confirmed that `from` sent the mail. `headers`: every Authentication-Results value,
- * in the mail's own order (topmost first). `trusted`: the receiving server's name, when it is known; null takes
- * the topmost header as the receiving server's own (a provider's adapter that passes only its own verdict).
- */
+/** Whether the receiving server confirmed that `from` sent the mail. */
 export function senderConfirmed(headers: readonly string[], from: string, trusted: string | null): boolean {
   const top = headers[0];
   if (!top) return false;

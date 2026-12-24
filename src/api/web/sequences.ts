@@ -106,11 +106,8 @@ export async function archiveSequenceById(db: Db, businessIdRaw: string, id: str
   return (await withTenantTx(db, bid, (tx) => archiveSequence(tx, bid, id))) ? 'archived' : 'failed';
 }
 
-/**
- * "He has not answered — send it." Anyone signed in may say so, as anyone may
- * stop it: the words were already approved by her, and this releases one of
- * them to a man who has not written back, with the person's name on it.
- */
+/** "He has not answered — send it." Anyone signed in may say so, as anyone may stop it: the words were already
+ * approved by her, and this releases one of them to a man who has not written back, with the person's name on it. */
 export async function confirmFollowUpById(
   db: Db, businessIdRaw: string, enrollmentId: string, positionRaw: unknown, by: string,
 ): Promise<SequenceFlash> {

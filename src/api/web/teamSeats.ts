@@ -18,20 +18,6 @@ import { duration } from './reports.js';
 import { withZone, workspaceZone } from './zone.js';
 import * as show from './values.js';
 
-/**
- * TEAM SEATS (rule 172; the owner, 2026-12-12: "a team page where the owner … can see all of his team members and
- * their contributions … every team member gets a seat … each one of them has a profile").
- *
- * Two pages and a form:
- *   - Team (`/app/team`): everyone on the sales side, Nomi as a row of its own, and who does what. The owner and a
- *     team lead see every person's figures; anyone else sees their own figures and the others' profiles only (the
- *     owner's pick: a teammate's numbers are off by default).
- *   - A seat (`/app/team/:id`): the person's profile card, their figures, what they hold now and what they did.
- *   - Your profile (`/app/team/profile`): what you do, the languages you answer in, a photo.
- *
- * The rail always draws Team, a shop of one included: alone, the page shows the owner, Nomi and a way to add someone.
- */
-
 export const TEAM_PAGE = '/app/team';
 export const TEAM_PROFILE_PAGE = '/app/team/profile';
 export const seatHref = (id: string): string => `${TEAM_PAGE}/${encodeURIComponent(id)}`;

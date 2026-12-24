@@ -192,14 +192,7 @@ import { registerTeamRoutes } from './routesTeam.js';
 import { registerOperatorRoutes } from './routesOperator.js';
 
 
-/**
- * M9 — Command Center web app. Server-rendered pages over the EXISTING
- * engine: every route reads through existing repos and acts through existing
- * services. No second messaging system, no duplicated business logic. Mounted
- * on the same Fastify instance in both provider and deployment modes.
- *
- * M9.1 delivers the shell + owner authentication; sections fill in from M9.2.
- */
+/** Command Center web app. */
 
 export const COOKIE = 'yf_session';
 const LOCALE_COOKIE = 'yf_locale';
@@ -219,10 +212,8 @@ export type WebDeps = {
   readonly signupMode?: SignupMode;
   /** G1 — how many self-serve workspaces may exist (`SIGNUP_CAP`); absent: no cap. */
   readonly signupCap?: number | null;
-  /**
-   * The EU, the EEA and the UK (`EU_UK_SIGNUP`, src/core/legal/transfer.ts): true only once the owner has flipped it,
-   * counsel's checklist line cleared. Absent or false, a business there is held at sign-up.
-   */
+  /** The EU, the EEA and the UK (`EU_UK_SIGNUP`, src/core/legal/transfer.ts): true only once the owner has flipped
+   * it, counsel's checklist line cleared. */
   readonly euUkSignupOpen?: boolean;
   /**
    * A3 — the installation's own sender. With one, a code is e-mailed when an
@@ -231,55 +222,30 @@ export type WebDeps = {
    * product that demands a code it cannot send locks everyone out.
    */
   readonly systemMail?: SystemMail | null;
-  /**
-   * MAIL (decision 36) — the sender for mail strangers cause: sign-in codes and
-   * password-reset links. The dedicated HTTPS sender with its daily caps when
-   * one is set; absent, the installation's own (`systemMail`). The operator's
-   * and the legal contact's mail always stay on `systemMail`.
-   */
+  /** MAIL (decision 36) — the sender for mail strangers cause: sign-in codes and password-reset links. */
   readonly codeMail?: SystemMail | null;
-  /**
-   * BOT (decision 36) — the check the sign-up page draws and the route asks
-   * before anything is spent. Absent: none, and open sign-up reads as invite.
-   */
+  /** BOT (decision 36) — the check the sign-up page draws and the route asks before anything is spent. */
   readonly botCheck?: BotCheck | null;
   /** BOT (0114) — the database's limits on the door; absent (a test's app), only the process's own. */
   readonly signupGuard?: SignupGuard | null;
   readonly employeeName: string;
   /** Ignored since V1 step three (the assistant is named, never drawn); kept so callers need not change. */
   readonly avatar?: string;
-  /**
-   * D — how long the per-business facts (name, outreach area, setup count)
-   * are remembered between look-ups. A minute in production; a test that
-   * flips a switch and looks at once passes 0.
-   */
+  /** D — how long the per-business facts (name, outreach area, setup count) are remembered between look-ups. */
   readonly factsTtlMs?: number;
   readonly provider: string;
-  /**
-   * Whether the outbound worker runs here and some channel can carry a message.
-   * Absent, "a WhatsApp provider is selected" — the whole answer until
-   * 2026-09-17. A social-only installation (Page configured, number not yet)
-   * passes true while `provider` stays 'disabled'.
-   */
+  /** Whether the outbound worker runs here and some channel can carry a message. */
   readonly messagingEnabled?: boolean;
-  /**
-   * The address named on the legal pages (`LEGAL_CONTACT_EMAIL`). Absent, the
-   * pages say to write to the business from the account you used, which is
-   * always true; they never show a blank where an address should be.
-   */
+  /** The address named on the legal pages (`LEGAL_CONTACT_EMAIL`). Absent, the pages say to write to the business
+   * from the account you used, which is always true; they never show a blank where an address should be. */
   readonly legalContact?: string | null;
-  /**
-   * The person who runs Nomi until the company exists (`OPERATOR_PERSON`; the owner's decision at the Phase 4 gate,
-   * 2026-10-14): each legal page says so at its top, and that "we" on it means them. Absent, it names nobody.
-   */
+  /** The person who runs Nomi until the company exists (`OPERATOR_PERSON`; the owner's decision at the Phase 4
+   * gate, 2026-10-14): each legal page says so at its top, and that "we" on it means them. Absent, it names
+   * nobody. */
   readonly operatorPerson?: string | null;
-  /**
-   * Who processes a buyer's words, and where. The privacy page states it, so it
-   * is given the answer rather than repeating one — see core/legal/processors.
-   */
+  /** Who processes a buyer's words, and where. */
   readonly legalFacts?: LegalFacts;
-  /** M25 — the installation's real template capability, derived at boot.
-   *  Absent = 'none', the fail-closed answer. */
+  /** the installation's real template capability, derived at boot. */
   readonly templateState?: TemplateState;
   /**
    * The native-review gate on autonomy (core/conversation/disclosure.ts).
@@ -288,26 +254,17 @@ export type WebDeps = {
    * and says so in its setup — rather than the gate being loosened for tests.
    */
   readonly autonomyReleased?: () => boolean;
-  /**
-   * G11 — the address buyers reach this installation at. Absent, the owner is
-   * shown that a proof link cannot be sent yet rather than a path she would
-   * have to assemble a host for.
-   */
+  /** G11 — the address buyers reach this installation at. Absent, the owner is shown that a proof link cannot be
+   * sent yet rather than a path she would have to assemble a host for. */
   readonly publicBaseUrl?: string | null;
   /** Rule 182 — the Shopify app (its client ID) whose theme app embed carries the website chat; absent: none. */
   readonly shopifyEmbedApp?: string | null;
   /** Rule 194 — this installation's own Shopify app: a store connects with one button. Absent: the pasted ways only. */
   readonly shopifyApp?: ShopifyApp | null;
-  /**
-   * Phase 5 — the hosts that are the public site (`SITE_HOSTS`, parsed). On
-   * one of them `/` is the site and the app's addresses go to
-   * `publicBaseUrl`. Absent or empty, no host is the site.
-   */
+  /** the hosts that are the public site (`SITE_HOSTS`, parsed). */
   readonly siteHosts?: readonly string[];
-  /**
-   * M40.1 — the DNS lookup, injected so a test can drive it without the
-   * network and so the resolver stays out of the web layer.
-   */
+  /** the DNS lookup, injected so a test can drive it without the network and so the resolver stays out of the web
+   * layer. */
   readonly resolveDns: import('../../outbound/dns.js').DnsLookup;
   /**
    * The `include:` mechanism her SPF record must carry — the sending provider's
@@ -316,26 +273,16 @@ export type WebDeps = {
    * refuses. Absence of a confirmation is not one.
    */
   readonly sendingInclude?: string | null;
-  /**
-   * M40.2 — the sending provider's webhook secret. ABSENT MOUNTS NO WEBHOOK:
-   * an unverified endpoint that writes permanent suppressions is a way for
-   * anyone to remove her buyers one address at a time.
-   */
+  /** the sending provider's webhook secret. */
   readonly emailWebhookSecret?: string | null;
-  /**
-   * BILL (0117) — the payment provider: Stripe's client and its webhook secret,
-   * from STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. Absent: Billing says so,
-   * no card can be saved, and /hooks/stripe does not exist.
-   */
+  /** BILL (0117) — the payment provider: Stripe's client and its webhook secret, from STRIPE_SECRET_KEY and
+   * STRIPE_WEBHOOK_SECRET. */
   readonly stripe?: { readonly client: StripeClient; readonly webhookSecret: string } | null;
   readonly stripeConnect?: {readonly config:ConnectConfig;readonly client:ConnectClient}|null;
   readonly kickStripePayments?: (businessId:string)=>Promise<void>;
-  /**
-   * G3 — the WhatsApp number this installation is configured with (Meta's
-   * phone number id), or null when there is none. It is what "Connect this
-   * number" connects: taken from the host's validated configuration, never
-   * from anything a request supplies.
-   */
+  /** G3 — the WhatsApp number this installation is configured with (Meta's phone number id), or null when there is
+   * none. It is what "Connect this number" connects: taken from the host's validated configuration, never from
+   * anything a request supplies. */
   readonly connectableNumber?: string | null;
   readonly secureCookie: boolean;      // Secure flag (prod = true)
   /** S7 — the business's chat page (/chat/:key): its message, stored once and queued as a webhook's. Absent: no chat pages here. */
@@ -344,10 +291,7 @@ export type WebDeps = {
   readonly telegramBot?: { readonly username: string };
   /** Block G (0255) — Nomi's Telegram bot for the team's own groups, wherever this host has the bot (its public name). */
   readonly teamGroupsBot?: { readonly username: string };
-  /**
-   * The EXISTING outbound path (main.ts: boss.send(QUEUES.outbound, …)).
-   * 0080 — `asks`: the question the reply asks, stamped when it leaves.
-   */
+  /** The EXISTING outbound path (main.ts: boss.send(QUEUES.outbound, …)). */
   /** Audit batch 1 (B7) — in the decision's own transaction (`tx`): see `ApplyDeps.kickOutbound`. */
   readonly kickOutbound: (businessId: string, conversationId: string, reply: string, asks: PendingQuestion | null, notice: 'handoff' | 'opt_out' | null, tx: Tx, quoteId?: string | null) => Promise<void>;
   /** M16.1: the bare re-drive tick (boss.send(QUEUES.outbound, {businessId, conversationId}))
@@ -363,35 +307,24 @@ export type WebDeps = {
   readonly askAsCustomer?: (businessId: string, question: string) => Promise<AskAnswer>;
   /** Jury fix J4 — the free first look: pasted messages (and products) answered by the real turn, rolled back (src/pipeline/firstLook.ts). */
   readonly firstLook?: (businessId: string, input: { readonly messages: string; readonly products: string }) => Promise<FirstLookResult>;
-  /**
-   * C5 — the installation's CREDENTIAL_KEY, derived, so a connector key she
-   * pastes is encrypted before it touches a row. Absent: keys cannot be kept,
-   * and the prospects page says so rather than storing one in the clear.
-   */
+  /** C5 — the installation's CREDENTIAL_KEY, derived, so a connector key she pastes is encrypted before it touches
+   * a row. Absent: keys cannot be kept, and the prospects page says so rather than storing one in the clear. */
   readonly credentialKey?: Buffer;
   /** C5 — builds a prospect source from her key (Apollo in production). */
   readonly prospectSourceFor?: ProspectSourceFor;
-  /**
-   * C6 — this installation's OAuth apps, per provider. A provider with no client
-   * here shows "not set up here", never a Connect button that can only fail.
-   */
+  /** C6 — this installation's OAuth apps, per provider. A provider with no client here shows "not set up here",
+   * never a Connect button that can only fail. */
   readonly oauthClients?: OAuthClients;
   /** The address this installation's own mail server sends as, when it has one. */
   readonly smtpFrom?: string | null;
   /** C9 — the Instagram account and Page this installation can connect, if any. */
   readonly instagramAccountId?: string | null;
   readonly messengerPageId?: string | null;
-  /**
-   * C10 — Meta's login for a business to connect its OWN Page and Instagram.
-   * Absent, the Connect button posts the host's account (C9) or is absent.
-   */
+  /** Meta's login for a business to connect its OWN Page and Instagram. */
   readonly metaLogin?: MetaLogin | null;
   readonly metaCommentsConfigId?: string | null;
   readonly metaConnect?: MetaConnectDeps;
-  /**
-   * 0238 — the ads login (a second configuration, `ads_read` only) and the fetch it reads Meta with. Absent:
-   * ad spend is not offered, and every one of its routes refuses.
-   */
+  /** the ads login (a second configuration, `ads_read` only) and the fetch it reads Meta with. */
   readonly adsLogin?: AdsLogin | null;
   readonly adsFetch?: AdsFetch;
   /** 0215 — a business connects its own TikTok account (docs/guides/TIKTOK-CHANNEL.md, surface A), where this host has the app. */
@@ -413,40 +346,19 @@ export type WebDeps = {
   readonly xeroClient?: XeroClient;
   /** D9 — the installation's Intuit client (wired only once the privacy page names Intuit, D18); absent, QuickBooks is not offered. */
   readonly qboClient?: QboClient;
-  /**
-   * Rule 202 — how Nomi reaches a shop's own Yonyou (its token and gateway calls) and Kingdee (a public-internet
-   * post). Each is wired only once the privacy page names it and its variable is set (YONYOU_BOOKS, KINGDEE_BOOKS);
-   * absent, Settings does not offer it.
-   */
+  /** how Nomi reaches a shop's own Yonyou (its token and gateway calls) and Kingdee (a public-internet post). */
   readonly chinaLedgers?: { readonly yonyou?: YonyouDeps; readonly kingdee?: { readonly post: PublicPost } };
-  /**
-   * G13 — ask the worker to answer words a person typed for a voice note. The
-   * models live in the worker; this hands it the job, and everything after is
-   * the ordinary turn.
-   */
+  /** ask the worker to answer words a person typed for a voice note. */
   readonly kickAnswer?: (
     businessId: string, conversationId: string, messageId: string, text: string,
   ) => Promise<void>;
-  /**
-   * G13 — the channel's audio fetcher, so the owner can PLAY the note she is
-   * being asked to correct. Absent (no provider configured) → nothing to play,
-   * and the page says so.
-   */
+  /** the channel's audio fetcher, so the owner can PLAY the note she is being asked to correct. */
   readonly audio?: import('../../channels/whatsapp/media.js').AudioFetcher;
   /** WA — the business's own number's fetcher, when it connected one. */
   readonly audioFor?: (businessId: string) => Promise<import('../../channels/whatsapp/media.js').AudioFetcher | undefined>;
-  /**
-   * P3 — Practice: a practice message joins the inbound queue, on the
-   * workspace's own copy, like a customer's. Absent → Practice can be read,
-   * and nothing typed there is answered (the page is not offered to write in).
-   */
+  /** Practice: a practice message joins the inbound queue, on the workspace's own copy, like a customer's. */
   readonly enqueueInbound?: (job: InboundJob) => Promise<void>;
-  /**
-   * M37 — reads a photographed price sheet. ABSENT IS A LEGITIMATE STATE:
-   * without it, photographing a page refuses honestly and says so, while
-   * everything else — including image MATCHING, which is a different port —
-   * keeps working.
-   */
+  /** reads a photographed price sheet. */
   readonly pageTranscriber?: PageTranscriber;
   /** D6 — a receipt, invoice or bill read for the books; absent, the owner drafts by hand. */
   readonly documentReader?: DocumentReader;
@@ -480,40 +392,18 @@ export type WebDeps = {
   readonly push?: PushOut | null;
   /** CH4 — where Nomi stands with Meta (`META_APP_REVIEW`); absent: the panel is not drawn. */
   readonly metaReview?: MetaReview | null;
-  /**
-   * The warmth run, phase 9 (V1-006) — the component gallery is served at all:
-   * a page for whoever builds the product, walked by the screenshots tool on a
-   * local instance (`COMPONENT_GALLERY=on`, which the run-nomi smoke script
-   * sets). Absent or false — every normal installation — it is no page.
-   */
+  /** The warmth run, phase 9 (V1-006) — the component gallery is served at all: a page for whoever builds the
+   * product, walked by the screenshots tool on a local instance (`COMPONENT_GALLERY=on`, which the run-nomi smoke
+   * script sets). */
   readonly componentGallery?: boolean;
   /** The Split Today preview (`SPLIT_TODAY=on`): Today drawn as the Sales and Books panels. Off, Today is what it was. */
   readonly splitToday?: boolean;
-  /**
-   * CC-10 — where a crashed page is written down (`app_errors`, and the
-   * operator's e-mail). Absent, a crash is only logged, as before.
-   */
+  /** CC-10 — where a crashed page is written down (`app_errors`, and the operator's e-mail). */
   readonly reportError?: ReportError;
   /** Rule 195 — the commit this process runs (`RAILWAY_GIT_COMMIT_SHA`), for the operator console. Absent: not deployed from git. */
   readonly runningCommit?: string | null;
 };
 
-/**
- * NOTHING IS PUBLIC EXCEPT WHAT IS DECLARED HERE.
- *
- * ONE list, in the module that registers the routes. It used to be two — a
- * `PUBLIC` array inside `tests/integration/public-routes.test.ts` and another
- * inside `tools/list-routes.mjs`, which `verify-remote.sh` uses to probe a
- * deployed host. M40.2 added two public routes, updated the first copy, and the
- * DEPLOY failed on the second: the remote check reported `/u` answering a
- * stranger with a 404 where it wanted a redirect.
- *
- * That is the transcription defect this repo keeps paying for, and the fix is
- * the same one every time. Both consumers now read this.
- *
- * Every entry is an argument, not an exception. Adding one is a decision about
- * what a stranger may reach.
- */
 export const PUBLIC_ROUTES: readonly {
   readonly method: 'GET' | 'POST'; readonly url: string; readonly why: string;
 }[] = [
@@ -646,14 +536,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   const sessionOf = (req: FastifyRequest): OwnerSession | null =>
     codec.verify(parseCookies(req.headers.cookie)[COOKIE], Date.now());
 
-  /**
-   * M47 — WHO is this request, for the four things only the owner may do.
-   *
-   * A session signed before this milestone carries no person, and that is
-   * read as the OWNER — which is what it could only have been when the access
-   * code was a single owner. Nobody is logged out by a deploy, and nobody is
-   * silently demoted either.
-   */
+  /** WHO is this request, for the four things only the owner may do. */
   const personOf = (s: OwnerSession): Person =>
     s.person ?? { id: 'owner', name: 'Owner', isOwner: true };
 
@@ -692,11 +575,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     return s;
   };
 
-  /**
-   * G9a — one cookie writer, for any cookie, by NAME. It used to write only
-   * the session cookie; a second secret-bearing cookie deserves the same
-   * flags, not a hand-copied set that forgets `Secure` in production.
-   */
+  /** one cookie writer, for any cookie, by NAME. */
   const writeCookie = (
     reply: FastifyReply, name: string, value: string, o: { readonly path: string; readonly maxAgeSec: number },
   ) => {
@@ -707,18 +586,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   const setCookie = (reply: FastifyReply, token: string, maxAgeSec: number) =>
     writeCookie(reply, COOKIE, token, { path: '/', maxAgeSec });
 
-  /**
-   * A1 + D5 — the one sentence after a POST, and where it now travels.
-   *
-   * `flashTo` replaces `reply.redirect(`${path}?flash=${t(locale, key)}`)` at
-   * every route that ends in a notice. It carries the KEY, not the sentence,
-   * in a signed cookie rather than the address bar — the reasons are in
-   * `flash.ts`. It returns whatever `reply.redirect` returns, so a caller that
-   * wrote `return reply.redirect(…)` keeps writing `return flashTo(…)`.
-   *
-   * `takeFlash` is the other half: read once, clear, translate in the locale
-   * of the page being DRAWN rather than the one that posted.
-   */
+  /** A1 + D5 — the one sentence after a POST, and where it now travels. */
   const noticeOnNextPage = (
     reply: FastifyReply, key: MessageKey | readonly FlashPart[], params?: Record<string, string | number>, undo?: string, door?: FlashDoor,
   ): void => {
@@ -789,11 +657,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     };
   })();
   const PERSON_ID =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  /**
-   * R4 (Intuit's App Assessment, item 9) — NOTHING IS KEPT BY A BROWSER OR A PROXY unless its route says so: an
-   * answer without its own cache-control is `no-store` (never merely no-cache or private). Where the deployment is
-   * served over HTTPS (secure cookies), browsers are told to keep to it (HSTS, a year; subdomains not claimed).
-   */
+  /** R4 (Intuit's App Assessment, item 9) — NOTHING IS KEPT BY A BROWSER OR A PROXY unless its route says so: an
+   * answer without its own cache-control is `no-store` (never merely no-cache or private). */
   app.addHook('onSend', async (_req, reply, payload) => {
     if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     if (deps.secureCookie && !reply.hasHeader('strict-transport-security')) reply.header('strict-transport-security', 'max-age=31536000');
@@ -869,9 +734,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     return reply.redirect(`/app/business${u.slice(LEGACY_BUSINESS.length)}`,
       req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
   });
-  // No page posts to these two any more. An old link lands on the page where each lives now (rule 104: the time zone
-  // on Hours and closures, the currency on Currency; and a stranger, from there, on the door). An old form saves
-  // nothing and is not posted again: 303, not 308.
+  // No page posts to these two any more.
   app.addHook('onRequest', async (req, reply) => {
     const path = req.url.split('?')[0];
     if (path !== '/app/settings/zone' && path !== '/app/settings/currency') return;
@@ -897,16 +760,11 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
    * saved (`/app/settings` evicts).
    */
   const facts = makeNameCache<WorkspaceFacts & { readonly business: string | null; readonly exportTrade?: boolean }>(deps.factsTtlMs);
-  /**
-   * B0 (0177) — the signed-in person, for the DATABASE: every tenant transaction from here to the reply says who is
-   * asking (`app.viewer_id`), and the database shows an accountant no row of the sales side, whatever a route forgets.
-   * Callback-style and before the facts hook, for the reason above: the handler, and every hook after this one, run
-   * inside it.
-   */
-  /**
-   * B11 (0262) — the paid calls a page or a post makes are noted in a scope of its own, and written with the spend it
-   * records, split by kind of call and model (src/llm/meter.ts). Callback-style, first, for the reason above.
-   */
+  /** B0 (0177) — the signed-in person, for the DATABASE: every tenant transaction from here to the reply says who
+   * is asking (`app.viewer_id`), and the database shows an accountant no row of the sales side, whatever a route
+   * forgets. */
+  /** B11 (0262) — the paid calls a page or a post makes are noted in a scope of its own, and written with the spend
+   * it records, split by kind of call and model (src/llm/meter.ts). */
   app.addHook('preHandler', (req, _reply, done) => {
     if (!req.url.startsWith('/app')) return done();
     metered(done);
@@ -971,12 +829,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     );
   });
 
-  /**
-   * D — the outreach area answers only where it is switched on. Hidden means
-   * no route, not only no link: a page still reachable by URL is still
-   * shipped. Runs after the facts hook, inside its scope; the answer is the
-   * same not-found page as any wrong address.
-   */
+  /** D — the outreach area answers only where it is switched on. */
   app.addHook('preHandler', async (req, reply) => {
     // A stranger is not told what exists here: the route answers with the same
     // login redirect as every other address.
@@ -1008,12 +861,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     if (exportRoute ? !tradesForExport(b.kind) : !keepsMoroccanBooks(b)) return reply.callNotFound();
   });
 
-  /**
-   * A5 (decision 12) — THE BOOKS' THREE ROLES, at every route. A books route (`BOOKS_ROUTES`) is reached only by
-   * whom `booksMay` lets do its action: the owner all, the accountant see and export, staff nothing. And an
-   * ACCOUNTANT reaches the books and nothing else: any other page sends them to the books, any other write is
-   * refused. tests/integration/books-roles.test.ts walks every route the app registers against this.
-   */
+  /** A5 (decision 12) — THE BOOKS' THREE ROLES, at every route. */
   app.addHook('preHandler', async (req, reply) => {
     if (req.is404) return;
     if (!req.url.startsWith('/app')) return;
@@ -1022,9 +870,6 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const who = personOf(s);
     const route = req.routeOptions.url;
     // A6 (0176) — where the books are off, they are not there: not found, as the outreach area is.
-    // B18 — except to an accountant, whose every page leads to the books: a 404 there was a loop with no way out.
-    // They land on the books' home, which says the books are off (`renderBooksOff`), and keep their own sign-in.
-    // Jury fix I5 (rule 144): the switch itself answers with the books off — it is how an owner turns them on.
     if ((req.url.startsWith('/app/books') || req.url.split('?')[0]==='/app/settings/books' || req.url.startsWith('/app/settings/books/')) && req.url.split('?')[0] !== BOOKS_SWITCH_PATH && !booksShown()) {
       if (who.kind !== 'accountant') return reply.callNotFound();
       if (req.method === 'GET' && route === '/app/books') return;
@@ -1038,8 +883,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         who.kind === 'accountant' ? 'books.flash.postIsOwners' : 'staff.booksNotYours');
     }
     if (who.kind !== 'accountant' || ACCOUNTANT_ALSO.has(`${req.method} ${route}`)) return;
-    // Rule 121 — the accountant is told why they are on the books instead of the page they opened. The home link
-    // (`/app`) refuses nothing: the books are their home, so it goes there without a word.
+    // the accountant is told why they are on the books instead of the page they opened.
     if (req.method === 'HEAD' || (req.method === 'GET' && req.url.split('?')[0] === '/app')) return reply.redirect('/app/books');
     if (req.method === 'GET') return flashTo(reply, '/app/books', 'books.flash.accountantPage');
     return flashTo(reply, '/app/books', 'books.flash.onlyBooks');
@@ -1088,11 +932,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   const localeOf = (req: FastifyRequest): Locale =>
     resolveLocale(parseCookies(req.headers.cookie)[LOCALE_COOKIE], req.headers['accept-language'] ?? null);
 
-  /**
-   * Render a full page: fills locale + path + avatar from the request/deps.
-   * CC-26 — `live` is the page's live region (`liveRegion`), for the pages
-   * that watch for something new while they are open.
-   */
+  /** Render a full page: fills locale + path + avatar from the request/deps. */
   /** The Split rail's foot: who is signed in. */
   // The owner, 2026-11-30: the face opens a profile bubble (who, their own pages, Log out), not Settings.
   const splitRail = (person: { readonly id: string; readonly name: string }, locale: Locale, path: string | null = null): { readonly me: string } => ({
@@ -1147,9 +987,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     if (!wantsHtml(req)) {
       return reply.code(404).send({ message: `Route ${req.method}:${req.url} not found`, error: 'Not Found', statusCode: 404 });
     }
-    // Phase 9 (V1-007) — a signed-in owner who mistyped an /app address stays
-    // in the workspace: the shell, the rail, a way back. It showed the
-    // signed-out door page ("Your digital employee's workspace", no rail).
+    // Phase 9 (V1-007) — a signed-in owner who mistyped an /app address stays in the workspace: the shell, the
+    // rail, a way back. It showed the signed-out door page ("Your digital employee's workspace", no rail).
     const signedIn = sessionOf(req);
     if (signedIn && (req.url === '/app' || req.url.startsWith('/app/'))) {
       const locale = localeOf(req);
@@ -1163,9 +1002,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   });
 
   app.setErrorHandler(async (err: FastifyError, req, reply) => {
-    // A refusal the code MEANT — a 4xx a route threw on purpose, a body over
-    // the limit, a malformed multipart — is the framework's answer to give.
-    // Only a genuine fault becomes the page that admits nothing.
+    // A refusal the code MEANT — a 4xx a route threw on purpose, a body over the limit, a malformed multipart — is
+    // the framework's answer to give.
     const status = err.statusCode ?? 500;
     if (status < 500) return reply.code(status).send(err);
     // One reference, in the log beside the reason and on the page without it.
@@ -1179,12 +1017,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
       .send(errorPage({ locale: localeOf(req), path: req.url, kind: 'crash', reference, signedIn: Boolean(sessionOf(req)), site: siteOf(req) }));
   });
 
-  /**
-   * G9a — an owner-only PAGE. Only the POSTs were gated, so the pages behind
-   * them — her floor, her people and the form that issues a way in — opened
-   * for anyone signed in. Same predicate, same sentence as the POST gate,
-   * sent back to where the page is reached from.
-   */
+  /** an owner-only PAGE. */
   const ownerPage = (
     action: OwnerOnlyAction, active: string, back: string,
     render: (s: OwnerSession, req: FastifyRequest, reply: FastifyReply, locale: Locale) => Promise<string> | string,
@@ -1198,19 +1031,13 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     );
   };
 
-  /**
-   * G10 — would a message she sends to this buyer LEAVE? The same facts the
-   * send gate reads, asked when she presses the button, because the gate runs
-   * later in the worker and cannot answer her in time. Since G10 it includes
-   * the buyer's own 24-hour window.
-   */
+  /** G10 — would a message she sends to this buyer LEAVE? The same facts the send gate reads, asked when she
+   * presses the button, because the gate runs later in the worker and cannot answer her in time. Since G10 it
+   * includes the buyer's own 24-hour window. */
   const ownerSendVerdict = async (bid: BusinessId, conversationId: string, opts: { readonly notice?: boolean } = {}) =>
     (await ownerSendWindow(bid, conversationId, opts)).verdict;
-  /**
-   * WA-S — the same answer, and whether it goes as the reopening template: on
-   * WhatsApp, after the customer's 24 hours, a business with the template
-   * APPROVED may still answer — the template goes, the words wait in the box.
-   */
+  /** WA-S — the same answer, and whether it goes as the reopening template: on WhatsApp, after the customer's 24
+   * hours, a business with the template APPROVED may still answer — the template goes, the words wait in the box. */
   const ownerSendWindow = async (bid: BusinessId, conversationId: string, opts: { readonly notice?: boolean } = {}) => {
     /**
      * 0135 — the buyer said stop on this channel. Until they write again,
@@ -1247,10 +1074,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     return { verdict, reopening: verdict === 'ok' && windowAction === 'send_template' && reopen !== null };
   };
 
-  /**
-   * Wrap an authed page: verify session or redirect to /login. A render hands
-   * back its body — or its body and, CC-26, the live region it watches with.
-   */
+  /** Wrap an authed page: verify session or redirect to /login. */
   type Drawn = string | { readonly bodyHtml: string; readonly live?: string; readonly title?: string; readonly wide?: boolean; readonly split?: { readonly me: string } };
   const authed = (active: string, render: (s: OwnerSession, req: FastifyRequest, locale: Locale, reply: FastifyReply) => Promise<Drawn> | Drawn) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
@@ -1287,18 +1111,11 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
       .flatMap((key) => { const v = value(key); return v === undefined ? [] : [[key, v]]; })) as Partial<Record<'q'|'label'|'client'|'state'|'after'|'before'|'conversation'|'from'|(typeof CUSTOMER_FILTER_KEYS)[number], string>>;
   };
   // Presentation context only: the command still authorises its own record and keeps its original endpoint.
-  // With no field, retain the exact legacy redirect (including conversation-origin order navigation).
   const customerActionHref = (req: FastifyRequest, path: string): string => {
     const from = (req.body as {from?:unknown} | undefined)?.from;
     return typeof from === 'string' ? `${path}?from=${encodeURIComponent(customerReturnHref(from))}` : path;
   };
 
-  /**
-   * PHASE 6 OF THE UI REBUILD (2026-10-02) — a form sent back: the same page
-   * (status 400), the refusal under the field it is about, and what was typed
-   * still in the form. Which field each refusal is about; any other refusal
-   * stays a notice after a redirect, as before.
-   */
   const FIELD_OF: Readonly<Record<string, string>> = {
     'forbidden.flash.empty': 'term', 'forbidden.flash.duplicate': 'term',
     'rate.flash.missing': 'rate', 'rate.flash.not_a_number': 'rate', 'rate.flash.ambiguous': 'rate', 'rate.flash.not_positive': 'rate', 'rate.flash.same_currency': 'rate',
@@ -1317,13 +1134,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     for (const [k, v] of Object.entries(values)) if (typeof v === 'string') typed[k] = v;
     return { values: typed, field, text: t(locale, key as MessageKey) };
   };
-  /**
-   * The warmth run, phase 9 (w4-settings-a-24) — a form sent back is a PAGE,
-   * drawn from a POST: the request's look-up reads the rail's count for a GET
-   * only, so it is read here, as fresh as any page's. Without it the rail lost
-   * its waiting count, and with it the live check (`data-rail`) that brings the
-   * marker and the toast while the owner corrects the form.
-   */
+  /** The warmth run, phase 9 (w4-settings-a-24) — a form sent back is a PAGE, drawn from a POST: the request's
+   * look-up reads the rail's count for a GET only, so it is read here, as fresh as any page's. */
   const sentBack = async (req: FastifyRequest, reply: FastifyReply, active: string, bodyHtml: string) => {
     const s = sessionOf(req);
     const bid = s ? parseBusinessId(s.businessId) : null;
@@ -1355,17 +1167,12 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     webPush: Boolean(deps.push),
   };
 
-  // G1 — open sign-up asks every new address for a code, so it needs the
-  // installation's own sender: without one, open reads as closed. BOT — and a
-  // bot check before the code: without one, invite.
+  // open sign-up asks every new address for a code, so it needs the installation's own sender: without one, open
+  // reads as closed.
   const codeMail = deps.codeMail ?? deps.systemMail ?? null;
   const botCheck = deps.botCheck ?? null;
-  /**
-   * BOT (0114) — the operator's switch in the database, read on every request,
-   * so closing sign-up takes effect at once, without a deploy. A read that
-   * fails leaves the deployment's SIGNUP_MODE: it opens nothing the database
-   * would not also have to write (a code, a workspace).
-   */
+  /** BOT (0114) — the operator's switch in the database, read on every request, so closing sign-up takes effect at
+   * once, without a deploy. */
   const signupModeNow = async (): Promise<SignupMode> => {
     const set = await signupModeSet(deps.db).catch(() => null);
     return signupModeInForce(set, deps.signupMode ?? 'invite', { mail: Boolean(codeMail), botCheck: Boolean(botCheck) });
@@ -1378,25 +1185,13 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   };
   // The second line of defence; the first is the per-login lock in the database.
   const loginThrottle = makeThrottle({ max: 20, windowMs: 5 * 60_000 });
-  /**
-   * Audit batch 3 (B11, 2026-10-30) — FIVE WRONG TRIES LOCK AN ADDRESS FOR THE CALLER WHO MADE THEM, whether or not it
-   * signs in here. The lock answered 429 only for a real login (an unknown address kept answering 401), so five tries
-   * told anyone which addresses exist — and any stranger could lock the owner out for fifteen minutes. Counted per
-   * caller and address, in memory, the same for every address: "locked" says nothing about the address, and binds
-   * only the caller who earned it.
-   */
   const signInFailures = makeThrottle({ max: 5, windowMs: 15 * 60_000 });
-  /**
-   * PWR — the door can e-mail a link only where the installation sends system
-   * mail, and (PWR2) knows its own address: the link in the mail must be
-   * whole, and it is never built from the request's Host header, which the
-   * asker writes.
-   */
+  /** PWR — the door can e-mail a link only where the installation sends system mail, and (PWR2) knows its own
+   * address: the link in the mail must be whole, and it is never built from the request's Host header, which the
+   * asker writes. */
   const recoveryOn = Boolean(codeMail) && Boolean(deps.publicBaseUrl);
-  /**
-   * PWR2 — "Forgot your password?" is on the door wherever it leads somewhere:
-   * a link by e-mail, or else the page that says who sets a new password.
-   */
+  /** PWR2 — "Forgot your password?" is on the door wherever it leads somewhere: a link by e-mail, or else the page
+   * that says who sets a new password. */
   const forgotOnDoor = recoveryOn || Boolean(deps.legalContact);
   const signupThrottle = makeThrottle({ max: 5, windowMs: 60 * 60_000 });
   const callerOf = (req: FastifyRequest): string => callerKey(req.headers['x-forwarded-for'], req.ip);
@@ -1408,11 +1203,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     if (deps.secureCookie) flags.push('Secure');
     reply.header('set-cookie', `${LOCALE_COOKIE}=${l}; ${flags.join('; ')}`);
   };
-  /**
-   * Opens a session. `pv` is WHICH password it was opened with (S1) — read
-   * back from the row, so a later change can end this session by no longer
-   * matching it. An access code has no password and passes none.
-   */
+  /** Opens a session. */
   const passwordVersionOf = async (businessId: string, personId: string): Promise<number | undefined> => {
     const bid = parseBusinessId(businessId);
     if (!bid.ok) return undefined;
@@ -1433,15 +1224,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     return r.rows[0] ? { name: r.rows[0].name } : {};
   };
 
-  /**
-   * One file, streamed as an attachment.
-   *
-   * THE THROTTLE IS PER BUSINESS, not per caller: six links on a page that a
-   * browser may prefetch, against six queries that each read a whole table.
-   * The budget is generous enough that pressing every link twice is fine and
-   * tight enough that a loop is not. In memory, so it does not survive a
-   * restart — it is a brake on a hammering loop, not a quota anybody is owed.
-   */
+  /** One file, streamed as an attachment. */
   const exportThrottle = makeThrottle({ max: 30, windowMs: 10 * 60_000 });
   /** A request id as the form carries it; anything else never reaches the query. */
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1462,8 +1245,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         identifier:!!v.ein||!!v.companyNumber||v.moroccanIds,money:m.filter(x=>x.marked||x.byRule).length};});
   function xeroReady(): boolean { return Boolean(deps.xeroClient && deps.publicBaseUrl && deps.credentialKey); }
   function qboReady(): boolean { return Boolean(deps.qboClient && deps.publicBaseUrl && deps.credentialKey); }
-  // Asked three times a minute by every open tab: its request lines would bury
-  // the log. A fault is still written (an error is above `warn`).
+  // Asked three times a minute by every open tab: its request lines would bury the log.
   const quiet = { logLevel: 'warn' } as const;
 
   /**
@@ -1487,38 +1269,20 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     return `invoice.flash.${r.outcome}` as MessageKey;
   };
 
-  // ── M9.4 Channel Center: connection state over the existing channel layer ──
-  // Two questions that were one until 2026-09-17. `whatsappConfigured` is about
-  // the NUMBER: its lifecycle, activation, the Connect button, the test action.
-  // `messagingEnabled` is about the WORKER: whether anything queued from these
-  // pages leaves. A social-only installation answers no to the first and yes to
-  // the second; one flag for both told her messaging was off while buyers were
-  // writing to her Page.
   const whatsappConfigured = deps.provider !== 'disabled';
   const messagingEnabled = deps.messagingEnabled ?? whatsappConfigured;
-  // G3 — connect the number the HOST is configured with. Owner-only under the
-  // same decision as activation: it is the step that lets buyers' messages in.
-  // The number is never read from the form.
-  /**
-   * C9 — connect the Page or the Instagram account buyers write to. Owner-only,
-   * on the same list as activating messaging: it decides whose conversations
-   * land in this factory's inbox. The account comes from the host's settings,
-   * never from the form.
-   */
-  /**
-   * The installation's own WhatsApp number, Page and Instagram account, set in the host's settings, are the
-   * installation's own workspace's. Any other workspace connects its own (Embedded Signup, the Meta login) and is
-   * neither offered these nor able to claim them. Before the IDOR audit (2026-10-08), any workspace's owner could
-   * press Connect on them, and that number's or Page's customers would then have reached that workspace.
-   */
+  // G3 — connect the number the HOST is configured with. Owner-only under the same decision as activation: it is
+  // the step that lets buyers' messages in. The number is never read from the form.
+  /** C9 — connect the Page or the Instagram account buyers write to. Owner-only, on the same list as activating
+   * messaging: it decides whose conversations land in this factory's inbox. The account comes from the host's
+   * settings, never from the form. */
+  /** The installation's own WhatsApp number, Page and Instagram account, set in the host's settings, are the
+   * installation's own workspace's. */
   const hostChannels = (businessId: string) => hostChannelsFor(businessId, deps.businessId,
     { number: deps.connectableNumber ?? null, instagram: deps.instagramAccountId ?? null, messenger: deps.messengerPageId ?? null });
 
-  /**
-   * C9 / C10 — which inbound channels this host can offer, and which she
-   * connected. One builder, read by the Channels page and by My business
-   * (Phase 4b), so the two can never state a channel differently.
-   */
+  /** C9 / C10 — which inbound channels this host can offer, and which she connected. One builder, read by the
+   * Channels page and by My business (Phase 4b), so the two can never state a channel differently. */
   const inboundLinks = async (businessId: string): Promise<Map<OutreachChannel, InboundLink>> => {
     const linked = await metaLinkStatus(deps.db, businessId);
     // C10 — the login is offered whenever this installation has one; a Page she
@@ -1562,20 +1326,15 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     ]);
   };
 
-  // ── Nomi Phase E · My factory ──────────────────────────────────────────────
-  // One calm page over the EXISTING profile / products / claims / channel read
-  // models. Read-only by design: every change still happens on the surface that
-  // owns it, so there is exactly one place that writes each thing.
-  // Phase 4b (CC-11) — every channel this installation offers, as /app/channels states it.
+  // ── Nomi Phase E · My factory ────────────────────────────────────────────── One calm page over the EXISTING
+  // profile / products / claims / channel read models.
   const businessOffer = async (businessId: string) => ({
     inbound: await inboundLinks(businessId),
     mailConnectable: Object.values(mailConnectable(deps.oauthClients ?? {}, deps.publicBaseUrl ?? null)).some(Boolean),
   });
-  /**
-   * The settings overhaul (rule 104) — Settings › Assistant › Promises and words: the certifications and the price
-   * promises (My business's own view) and, as a section, the words to avoid (`forbiddenSection`; `kept` when adding
-   * a word was refused).
-   */
+  /** The settings overhaul (rule 104) — Settings › Assistant › Promises and words: the certifications and the price
+   * promises (My business's own view) and, as a section, the words to avoid (`forbiddenSection`; `kept` when
+   * adding a word was refused). */
   const WORDS = `${BUSINESS_SCREEN_PATH.promises}#words`;
   const promisesBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, kept: Kept | null = null): Promise<string> => {
     const [view, words, forms] = await Promise.all([
@@ -1599,10 +1358,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     const from = ((req.body ?? {}) as Record<string, unknown>)['from'];
     return typeof from === 'string' ? productReturnHref(from) : undefined;
   };
-  /**
-   * Rule 104 — How you sell as the owner sees it: the questions, and (only where the workspace keeps export settings)
-   * the payment and delivery terms and the sample policy as its sections, with the page's one Save.
-   */
+  /** How you sell as the owner sees it: the questions, and (only where the workspace keeps export settings) the
+   * payment and delivery terms and the sample policy as its sections, with the page's one Save. */
   const sellingBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, kept: Kept | null = null): Promise<string> => {
     const v = await loadHub(deps.db, s.businessId);
     if (!v) return '';
@@ -1629,12 +1386,8 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
       gaps: ops.gaps.slice(0, 5).map((g) => ({ question: g.question, count: g.count })),
     };
   };
-  /**
-   * G7 — new connections stopped by the operator (`connections_off`); KS6 —
-   * or this workspace's first connection waits for the operator's approval
-   * (0115). Both connect routes ask this one question; a failure to read it
-   * reads as stopped. Null: nothing stands in the way.
-   */
+  /** new connections stopped by the operator (`connections_off`); KS6 — or this workspace's first connection waits
+   * for the operator's approval (0115). */
   const connectionRefusal = async (businessIdRaw: string): Promise<MessageKey | null> => {
     const b = parseBusinessId(businessIdRaw);
     if (!b.ok) return 'connect.flash.paused';
@@ -1688,21 +1441,16 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
         return { channelStatus: ch.status, activated: ch.activated };
       })()),
     });
-    // M20.5: invariant violations on this factory's REAL rows are an engine
-    // defect, so they surface here — beside the build version — and nowhere the
-    // owner is asked to act. The findings from the same run stay in My factory.
+    // M20.5: invariant violations on this factory's REAL rows are an engine defect, so they surface here — beside
+    // the build version — and nowhere the owner is asked to act.
     const rehearsal = await loadFactoryRehearsal(deps.db, s.businessId);
-    // M29 follow-up — price rules the old importer fabricated. Operator-only:
-    // the owner cannot fix it and did not cause it. Zero on any factory
-    // provisioned after M29, which is the point.
+    // M29 follow-up — price rules the old importer fabricated. Operator-only: the owner cannot fix it and did not
+    // cause it. Zero on any factory provisioned after M29, which is the point.
     const unauthored = await countUnauthoredPriceRules(deps.db, s.businessId);
     return { deployment, meta, rehearsal, templateState: deps.templateState ?? 'none', unauthoredPriceRules: unauthored };
   }
 
-  /**
-   * Rule 104 — Business profile as it is drawn: the profile and, as its last section, the kind, the country and the
-   * website. `o` is a refused save: what was typed, and each refusal under its field.
-   */
+  /** Business profile as it is drawn: the profile and, as its last section, the kind, the country and the website. */
   const profileBody = async (s: OwnerSession, locale: Locale, flash: Flash | null, o: {
     readonly setup?: boolean; readonly draft?: Parameters<typeof renderProfile>[3]; readonly errors?: Parameters<typeof renderProfile>[4];
     readonly ids?: Parameters<typeof renderProfile>[8]; readonly kind?: { readonly view: BusinessKindView; readonly kept: Kept | null };

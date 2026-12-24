@@ -157,8 +157,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     }
     // B3 — Google Sheets, where this installation has its client: the owner's door to connect, or the connection.
     const sheetsConn = deps.credentialKey ? await withTenantTx(deps.db, bid.value, (tx) => loadConnection(tx, deps.credentialKey!, bid.value, 'sheets')) : null;
-    // B5 — a connected system no read has reached for two days is said, with the day it last answered.
-    // 0212 / 0213 — a grant Nomi no longer uses that its system has not confirmed given back, said under its system.
+    // a connected system no read has reached for two days is said, with the day it last answered.
     const stale = deps.credentialKey ? await withTenantTx(deps.db, bid.value, (tx) => staleGrants(tx, null, bid.value)) : [];
     const staleOf = (system: 'xero' | 'quickbooks' | 'sheets') => stale.filter((g) => g.system === system).map((g) => g.staleSince);
     const sheets = { offered: sheetsReady(), connection: sheetsConn, silent: sheetsConn ? silentSince(sheetsConn, new Date()) : null, stale: staleOf('sheets') };
@@ -341,10 +340,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     if (system === 'sheets') return flashTo(reply, '/app/settings/books/connections#sheets', r.reason === 'unreachable' ? 'books.flash.notReachable' : 'books.flash.connectAgain');
     return flashTo(reply, '/app/settings/books/connections#odoo', 'books.flash.odooNotRead', { why: t(locale, `books.connection.${r.reason}` as MessageKey, { system: 'Odoo' }) });
   };
-  /**
-   * C4 — WRITING BACK: the books to the spreadsheet, Nomi's posted entries to Odoo. A conflict is shown and waits —
-   * the page lists it and nothing is written over anything (src/books/writeBack.ts).
-   */
+  /** WRITING BACK: the books to the spreadsheet, Nomi's posted entries to Odoo. */
   const answerWrite = (req: FastifyRequest, reply: FastifyReply, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks' | ChinaLedger, r: WriteResult) => {
     const locale = localeOf(req);
     const back = `/app/settings/books/connections#${system}`;
@@ -402,13 +398,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     }));
     return flashTo(reply, '/app/settings/books/connections#odoo', 'books.flash.odooConnected');
   });
-  /**
-   * Rule 202 — THE SHOP'S OWN YONYOU AND KINGDEE (docs/guides/BOOKS-CHINA-LEDGERS.md). Offered only where this
-   * installation switched one on, which the boot refuses until the privacy page names it (recipients.ts). Connect: the
-   * keys the shop's administrator made there, tried before anything is saved, each wrong one said. Read in: the chart,
-   * customers, suppliers and vouchers, whole each time, through the same read-in. Write: Nomi's posted entries saved
-   * there as vouchers, unaudited, for the shop's accountant. Disconnecting makes Nomi forget the key.
-   */
+  /** THE SHOP'S OWN YONYOU AND KINGDEE (docs/guides/BOOKS-CHINA-LEDGERS.md). */
   for (const system of CHINA_LEDGERS) {
     const back = `/app/settings/books/connections#${system}`;
     const name = CHINA_LEDGER_NAME[system];
@@ -490,11 +480,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     }
     return flashTo(reply, `/app/settings/books/connections#${system}`, 'books.flash.taxStartSaved', { system: system === 'xero' ? 'Xero' : 'Odoo' });
   });
-  /**
-   * C1 (item 3) — ENTRIES BY HAND. The list and each entry are the books' to see (the accountant too); drafting,
-   * posting, discarding and reversing are the owner's. Every rule is the database's: these routes ask, and say its
-   * refusal in the owner's words.
-   */
+  /** C1 (item 3) — ENTRIES BY HAND. */
   const entryRefusedWhy = (locale: Locale, r: EntryRefusal) =>
     t(locale, `books.entry.refused.${r.reason}` as MessageKey, { detail: r.detail ?? '' });
   const entryPaper=async(req:FastifyRequest,bid:BusinessId,entryId:string|null)=>{
@@ -714,11 +700,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const s=sessionOf(req);if(!s)return reply.redirect('/login');if(!bidOf(s))return reply.callNotFound();
     return reply.redirect('/app/books',302);
   });
-  /**
-   * ACCOUNTS (rule 104): the posting accounts are chosen by search (the chart written once on the page), the accounts
-   * that hold money are a short list whose rows act at once, the chart has its own page. A refusal draws the same
-   * page again with everything typed kept and the reason under its field.
-   */
+  /** ACCOUNTS (rule 104): the posting accounts are chosen by search (the chart written once on the page), the
+   * accounts that hold money are a short list whose rows act at once, the chart has its own page. */
   const accountsPage=async(req:FastifyRequest,reply:FastifyReply,bid:BusinessId,status:number,draft:AccountsDraft|null)=>{
     const locale=localeOf(req);
     const c=await withTenantTx(deps.db,bid,async(tx)=>({choices:await entryChoices(tx,bid),accounts:await booksAccountsOf(tx,bid),money:await moneyAccountChoices(tx,bid)}));const where=await kindAndCountryOf(bid);
@@ -743,8 +726,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const s=sessionOf(req);if(!s)return reply.redirect('/login');const bid=bidOf(s);if(!bid)return reply.callNotFound();const locale=localeOf(req);const where=await kindAndCountryOf(bid);
     return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'booksArea.reports'),active:'settings',bodyHtml:renderBooksReportsHome(locale,false,keepsMoroccanBooks(where))}));
   });
-  // The settings overhaul (rule 104): "Advanced" was a page of two links. Entries and Trial balance are items of the
-  // books' sidebar now ("For your accountant"), and this address opens the first of them.
+  // The settings overhaul (rule 104): "Advanced" was a page of two links.
   app.get('/app/books/advanced',async(req,reply)=>{
     const s=sessionOf(req);if(!s)return reply.redirect('/login');if(!bidOf(s))return reply.callNotFound();
     return reply.redirect('/app/books/advanced/entries',302);
@@ -756,8 +738,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const str = (k: string) => (typeof f[k] === 'string' ? (f[k] as string) : '');
     const c = await withTenantTx(deps.db, bid, (tx) => entryChoices(tx, bid));
     const journal = c.journals.some((r) => r.id === str('salesJournal')) ? str('salesJournal') : null;
-    // A search field sends the account's number and name (an older form, its id): `picked` reads both. Words that
-    // match no account are refused under their field, and nothing is saved.
+    // A search field sends the account's number and name (an older form, its id): `picked` reads both.
     const options = c.accounts.map(accountOption);
     const chosen = Object.fromEntries(POSTING_FIELDS.map(([name]) => [name, picked(options, str(name))] as const));
     const errors = Object.fromEntries(POSTING_FIELDS.filter(([name]) => chosen[name] === undefined).map(([name]) => [name, t(localeOf(req), 'setBooks.acc.unknown')] as const));
@@ -770,11 +751,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       fxLossAccountId: id('fxLoss'), fxGainAccountId: id('fxGain') }));
     return flashTo(reply, '/app/settings/books/accounts', 'books.flash.accountsSaved');
   });
-  /**
-   * 0226 — INVOICES TO CUSTOMERS: the workspace's one switch (`books_settings.invoice_sending`). The owner's alone
-   * (`booksMay 'post'`): sending a document to a customer is going live with it, so staff and the accountant read the
-   * page and change nothing.
-   */
+  /** INVOICES TO CUSTOMERS: the workspace's one switch (`books_settings.invoice_sending`). */
   /**
    * Jury fix I5 (IA-2, IA-M1; rule 144) — the owner turns Books on or off (`businesses.books_area`, 0176). Off deletes
    * nothing. Only the owner: anyone else is not shown the page (with the books off, an accountant is sent to the books'
@@ -872,11 +849,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     // The address carries when it changed (?v=…): a new logo is a new address, so this one may be kept a long time.
     return reply.type(logo.type).header('cache-control', 'private, max-age=31536000, immutable').header('x-content-type-options', 'nosniff').send(logo.bytes);
   });
-  /**
-   * C2 (item 5) — INVOICES AND PAYMENTS. The list and each invoice are the books' to see; drafting, issuing,
-   * discarding, recording a payment and adding a customer are the owner's. The numbers and every rule are the
-   * database's (0184); these routes ask, and say a refusal in the owner's words.
-   */
+  /** C2 (item 5) — INVOICES AND PAYMENTS. */
   const invoiceChoices = (bid: BusinessId) => withTenantTx(deps.db, bid, async (tx) => {
     const c = await entryChoices(tx, bid);
     const a = await booksAccountsOf(tx, bid);
@@ -938,10 +911,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderNewInvoice(locale, c, c.parties.some((p) => p.id === party) ? { party } : {}, [], booksToday(), null, invoiceContext(req))}` }));
   });
   /** A new invoice's draft, or (0216 (a)) a draft saved over. */
-  /**
-   * The invoice form as posted, read ONCE for both of its uses: Save (below) and the total's preview (F18). The same
-   * checks in the same order, so a form the preview can total is a form Save's own checks accept, line for line.
-   */
+  /** The invoice form as posted, read ONCE for both of its uses: Save (below) and the total's preview (F18). */
   const readInvoiceForm = async (req: FastifyRequest, bid: BusinessId, locale: Locale, preview = false) => {
     const values: Record<string, string> = {};
     for (const [k, v] of Object.entries((req.body ?? {}) as Record<string, unknown>)) if (typeof v === 'string') values[k] = v.slice(0, k === 'terms' ? 1100 : 300);
@@ -1073,11 +1043,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return reply.type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.draft.editTitle'), active: 'settings',
       bodyHtml: renderNewInvoice(locale, await invoiceChoices(bid), v, [], booksToday(), id, { ...invoiceContext(req), ...(savedTotal ? { savedTotal } : {}) }) }));
   });
-  /**
-   * Jury fix I4 (DESIGN-M5) — WHAT THE CUSTOMER RECEIVES: the invoice as its PDF, a draft marked as one. Read by anyone
-   * who may read the books; nothing is sent. Where the PDF cannot be drawn (a script its font lacks, too many lines),
-   * the page says so instead.
-   */
+  /** Jury fix I4 (DESIGN-M5) — WHAT THE CUSTOMER RECEIVES: the invoice as its PDF, a draft marked as one. Read by
+   * anyone who may read the books; nothing is sent. Where the PDF cannot be drawn (a script its font lacks, too
+   * many lines), the page says so instead. */
   app.get('/app/books/invoices/:id/document.pdf', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -1110,10 +1078,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return reply.type('text/html; charset=utf-8').send(page(req, { title: got.v.key ?? t(locale, 'books.entry.state.draft'), active: 'settings',
       bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderInvoice(locale, personOf(s), got.v, got.pay, booksToday(), {...invoiceContext(req), issuer:await loadBusinessProfile(deps.db,s.businessId), logo:await withTenantTx(deps.db,bid,(tx)=>invoiceLogoStamp(tx,bid)), ...(got.sending ? { sending: got.sending } : {})})}${renderInvoicePaymentDoor(id,locale,booksMay(personOf(s),'post'),!['draft','discarded'].includes(got.v.status),got.paymentLinks,got.links)}` }));
   });
-  /**
-   * 0226 — SEND THE INVOICE from its page (the owner's alone): the same one path as from the conversation
-   * (`sendInvoiceFrom`, below), the owner told the outcome on the invoice's page.
-   */
+  /** SEND THE INVOICE from its page (the owner's alone): the same one path as from the conversation
+   * (`sendInvoiceFrom`, below), the owner told the outcome on the invoice's page. */
   app.post('/app/books/invoices/:id/send', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -1183,10 +1149,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     return reply.code(code).type('text/html; charset=utf-8').send(page(req, { title: t(locale, 'books.credit.new', { invoice: got.v.key }), active: 'settings',
       bodyHtml: `${flashBanner(takeFlash(req, reply))}${renderNewCreditNote(locale, creditInvoiceOf(got.v), got.lines, values, problems, booksToday(), editing?.id ?? null, invoiceContext(req))}` }));
   };
-  /**
-   * F20 — A CREDIT NOTE'S FORM, READ ONCE: Save and the running total read it here, the same way. Its day, its reason,
-   * and each invoice line's quantity given back (qtyN) and price lowered (redN, 0216).
-   */
+  /** A CREDIT NOTE'S FORM, READ ONCE: Save and the running total read it here, the same way. */
   function readCreditForm(body: unknown, locale: Locale): { values: Record<string, string>; problems: string[]; reason: string; issueDate: string; lines: CreditLineInput[] } {
     const f = (body ?? {}) as Record<string, unknown>;
     const values: Record<string, string> = {};
@@ -1311,15 +1274,10 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const ok = await withTenantTx(deps.db, bid, (tx) => discardCreditNote(tx, bid, id));
     return flashTo(reply, invoiceDestination(req,`/app/books/credit-notes/${id}`), ok ? 'books.flash.creditDiscarded' : 'books.flash.invoiceRefused', ok ? undefined : { why: t(localeOf(req), 'books.entry.refused.not_a_draft') });
   });
-  /**
-   * C3 (item 4) — RECONCILIATION. The page is the books' to see; reading a statement in, matching and undoing a match
-   * are the owner's. A match is made only here, by a person: the rule only suggests.
-   */
+  /** C3 (item 4) — RECONCILIATION. */
   const bankAccountOf = (raw: unknown, accounts: readonly { id: string }[]) => (typeof raw === 'string' && accounts.some((a) => a.id === raw) ? raw : null);
-  /**
-   * D2 (0189) — CLOSING THE BOOKS: the page is the books' to see (the accountant's too); locking, reopening, opening
-   * and closing a year are the owner's, and the database refuses anyone else.
-   */
+  /** D2 (0189) — CLOSING THE BOOKS: the page is the books' to see (the accountant's too); locking, reopening,
+   * opening and closing a year are the owner's, and the database refuses anyone else. */
   const closeWhy = (locale: Locale, r: CloseRefusal) => {
     if (r.reason === 'not_clear') {
       const [item, n] = (r.detail ?? ':').split(':');
@@ -1409,9 +1367,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const locale = localeOf(req); const str = closeForm(req);
     if (!isDayStr(str('day'))) return flashTo(reply, '/app/books/year-end', 'books.flash.closeRefused', { why: t(locale, 'books.entry.problem.date') });
     const length = str('length') === 'quarter' ? 'quarter' : 'month';
-    // A start day in a month that is locked the moment the books begin (Avis 24's periods, rule 144) would leave the
-    // starting balances nowhere to go: a locked month is never written (the owner, 2026-12-09). Refused whole — the
-    // start is rolled back — with the plain way out: the first open month.
+    // A start day in a month that is locked the moment the books begin (Avis 24's periods, rule 144) would leave
+    // the starting balances nowhere to go: a locked month is never written (the owner, 2026-12-09).
     const LOCKED = Symbol('locked');
     const out = await withTenantTx(deps.db, bid, async (tx) => {
       const r = await startBooks(tx, bid, str('day'), length, personOf(s).id);
@@ -1458,10 +1415,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     });
     return closeBack(reply, out, 'books.flash.yearClosed', {}, locale);
   });
-  /**
-   * D3 (item 2) — THE ACCOUNTANT PACK for a period: the trial balance, the journal, the general ledger and the tax
-   * by code, one workbook; each sheet prints whose books, the period, when and by what, and its page numbers.
-   */
+  /** D3 (item 2) — THE ACCOUNTANT PACK for a period: the trial balance, the journal, the general ledger and the tax
+   * by code, one workbook; each sheet prints whose books, the period, when and by what, and its page numbers. */
   app.get('/app/books/pack.xlsx', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -1501,10 +1456,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
       .header('content-disposition', `attachment; filename="accountant-pack-${got.period.from}-${got.period.to}.xlsx"`)
       .header('cache-control', 'no-store').send(file);
   });
-  /**
-   * D6 (item 7; 0191) — THE BOOKS' PAPERS: kept sealed in the workspace's residency (A4), read on request where a reader
-   * is configured (each read one of the day's photo reads), and drafted from — once, by the owner, never posted here.
-   */
+  /** D6 (item 7; 0191) — THE BOOKS' PAPERS: kept sealed in the workspace's residency (A4), read on request where a
+   * reader is configured (each read one of the day's photo reads), and drafted from — once, by the owner, never
+   * posted here. */
   const PAPER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
   type PaperType = (typeof PAPER_TYPES)[number];
   const looksLike = (b: Buffer, mt: PaperType) => mt === 'application/pdf' ? b.subarray(0, 5).toString('latin1') === '%PDF-'
@@ -1536,10 +1490,9 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
           notes: [t(locale, 'adSpend.prefill.estimated', { platform: place, month: offer.month, amount: ((m) => (m ? show.money(locale, m) : `${offer.currency} ${offer.amount}`))(moneyFromRow(offer.amount, offer.currency)) }),
             ...(sameCurrency ? [] : [t(locale, 'adSpend.prefill.otherCurrency', { currency: offer.currency, books: choices.bookCurrency })])] };
       }
-      // F23 fix — "Record it as a cost" from a bank line nothing matched: the form filled from the line's own date,
-      // words and amount, paid from its account, so the bill's entry is matched to the line as it is recorded (Block 5).
-      // Only money out, only a line still open, only from an account the bill can be paid from; anything else is the
-      // plain form. The owner's only.
+      // F23 fix — "Record it as a cost" from a bank line nothing matched: the form filled from the line's own
+      // date, words and amount, paid from its account, so the bill's entry is matched to the line as it is
+      // recorded (Block 5).
       const q = req.query as { bankLine?: unknown; account?: unknown; seen?: unknown };
       const uuidOf = (x: unknown) => (typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x) ? x : null);
       const bankLine = !ads && booksMay(personOf(s), 'post') ? uuidOf(q.bankLine) : null;
@@ -1603,9 +1556,8 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     // refused, never read as "none" (a garbled tax code would otherwise post the bill untaxed).
     if (['supplier', 'tax', 'category', 'account', 'payFrom'].some((k) => str(k) !== '' && uuid(k) === null))
       return flashTo(reply, ads ? `/app/books/spending?ads=${encodeURIComponent(`${ads.month}.${ads.platform}`)}#bill` : billForm, 'booksSpending.flash.billRefused', { why: t(locale, 'booksSpending.refused.choices') });
-    // Block 5 — the line must be this workspace's, on that account: a line it does not hold (another workspace's, or
-    // gone) makes this a plain bill, back to Spending, never a redirect to a bank page that is not there. A line that was
-    // matched while the form was open is refused: its money is already in the books, and a bill would count it twice.
+    // Block 5 — the line must be this workspace's, on that account: a line it does not hold (another workspace's,
+    // or gone) makes this a plain bill, back to Spending, never a redirect to a bank page that is not there.
     let backToLine = false;
     const out = await withTenantTx(deps.db, got.bid, async (tx) => {
       const line = fromBank ? await lineForBill(tx, got.bid, fromBank.account, fromBank.line, seenIn) : null;
@@ -1879,12 +1831,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const out = await withTenantTx(deps.db, bid, (tx) => applyCgncChart(tx, bid));
     return flashTo(reply, '/app/settings/books/accounts#chart', 'books.flash.chartApplied', { accounts: out.accounts, journals: out.journals });
   });
-  /**
-   * 0225 (Block 2 PR 1) — THE COUNTRY PAGE: one subject, one Save. Choosing the country loads its pack (the chart, the
-   * tax codes, the identifier, the retention the page says); the first financial year and the period length are
-   * written once, here, where none exist (`books_start()` is the database's one-time choice); a country change after
-   * anything is posted is refused in one sentence, and nothing else is written then. Roles: BOOKS_ROUTES (the owner's).
-   */
+  /** 0225 (Block 2 PR 1) — THE COUNTRY PAGE: one subject, one Save. */
   const countryPage = async (req: FastifyRequest, reply: FastifyReply, bid: BusinessId, status: number, form: CountryForm | null) => {
     const locale = localeOf(req);
     const v = await withTenantTx(deps.db, bid, async (tx) => ({ view: await countryBooksOf(tx, bid), states: await salesTaxesOf(tx, bid, booksToday()),
@@ -2025,10 +1972,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     await withTenantTx(deps.db, bid, (tx) => setMoneyAccounts(tx, bid, ids));
     return flashTo(reply, '/app/settings/books/accounts#money', 'books.flash.moneySaved');
   });
-  /**
-   * Rule 104 — the same ticks, one row at a time: "Add a bank or till" ticks one more account, a row's Remove unticks
-   * it. Each reads the ticks as they stand and saves the whole set through `setMoneyAccounts`, as the form above does.
-   */
+  /** the same ticks, one row at a time: "Add a bank or till" ticks one more account, a row's Remove unticks it. */
   app.post('/app/books/accounts/money/add', async (req, reply) => {
     const s = sessionOf(req); if (!s) return reply.redirect('/login');
     const bid = bidOf(s); if (!bid) return reply.callNotFound();
@@ -2488,8 +2432,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !deps.credentialKey) return flashTo(reply, '/app/settings/books/connections#xero', 'books.flash.xeroNotOffered');
     const conn = await withTenantTx(deps.db, bid.value, (tx) => loadConnection(tx, deps.credentialKey!, bid.value, 'xero'));
-    // Revoking the refresh token removes Nomi's connection in Xero too. 0212 — not confirmed (or Xero not offered here
-    // any more, so nothing could ask), the grant is a stale one: said, and tried again every hour.
+    // Revoking the refresh token removes Nomi's connection in Xero too.
     const gaveBack = !conn?.grant ? undefined : xeroReady() ? await xeroConnector(xeroDeps(), 'MAD').revoke(conn.grant) : 'not_given_back' as const;
     await withTenantTx(deps.db, bid.value, (tx) => disconnectSystem(tx, bid.value, 'xero', personOf(s).id, gaveBack));
     if (gaveBack === 'not_given_back') return flashTo(reply, '/app/settings/books/connections#xero', 'books.flash.disconnectedStale', { system: 'Xero' });

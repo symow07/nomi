@@ -18,11 +18,8 @@ import type {
 
 /** Round to cents. Floating point must never leak into a quoted price. */
 
-/**
- * 0081 — the quantity to price when the customer named none (a photo with no
- * caption, a rehearsal probe): the minimum she stated, or where her prices
- * start when she stated none. Never an invented minimum.
- */
+/** 0081 — the quantity to price when the customer named none (a photo with no caption, a rehearsal probe): the
+ * minimum she stated, or where her prices start when she stated none. Never an invented minimum. */
 export function startingQuantity(product: Pick<Product, 'moq'>, tiers: readonly Pick<PriceTier, 'minQty'>[]): number {
   if (product.moq !== null) return product.moq;
   return tiers.length === 0 ? 1 : Math.max(1, Math.min(...tiers.map((t) => t.minQty)));
@@ -60,14 +57,7 @@ function matches(rule: NegotiationRule, product: Product, qty: number, gross: Mo
  * however cleverly injected, can talk the system below the floor, because the
  * language model is never the thing deciding the price.
  */
-/**
- * M36 — does this price contradict one this buyer already has? Pure.
- *
- * Compares against the MOST RECENT prior quote rather than the cheapest ever
- * given: the buyer's expectation is set by the last thing they were told, and
- * comparing against an all-time low would refuse every legitimate recovery from
- * a one-off discount.
- */
+/** does this price contradict one this buyer already has? */
 export function contradictsHistory(
   priors: readonly PriorQuote[],
   quantity: number,
@@ -75,9 +65,8 @@ export function contradictsHistory(
 ): HistoryContradiction | null {
   const prior = [...priors].sort((a, b) => b.at.getTime() - a.at.getTime())[0];
   if (!prior) return null;
-  // The same or cheaper is never a contradiction. `compareMoney` refuses to
-  // order two currencies rather than comparing their bare amounts, so a prior
-  // quote in another currency cannot silently look cheap.
+  // The same or cheaper is never a contradiction. `compareMoney` refuses to order two currencies rather than
+  // comparing their bare amounts, so a prior quote in another currency cannot silently look cheap.
   if (!isAbove(unitPrice, prior.unitPrice)) return null;
 
   const how = quantity > prior.quantity ? 'higher_at_larger_quantity' : 'higher_same_quantity';
@@ -95,18 +84,10 @@ export function computeQuote(input: {
   policy: PricingPolicy | null;
   rules: readonly NegotiationRule[];
   quantity: number;
-  /**
-   * M36 — what this buyer was already quoted for THIS product. Absent means a
-   * new buyer, and a new buyer cannot be contradicted. Optional so every
-   * existing caller keeps its behaviour exactly.
-   */
+  /** M36 — what this buyer was already quoted for THIS product. Absent means a new buyer, and a new buyer cannot be
+   * contradicted. Optional so every existing caller keeps its behaviour exactly. */
   priorQuotes?: readonly PriorQuote[];
-  /**
-   * M44 — the days her factory is shut, as she stated them. Absent means she
-   * has stated none, which is not the same as "open": it is "she has not told
-   * us", and the lead time is quoted exactly as it always was. Adding a
-   * calendar of our own would be inventing her shutdown.
-   */
+  /** the days her factory is shut, as she stated them. */
   closures?: readonly FactoryClosure[];
   /** Today, injected — core is pure and owns no clock (ADR-0002). */
   now?: Date;
@@ -127,9 +108,8 @@ export function computeQuote(input: {
   const listUnit = tier.unitPrice;
   const gross = timesQuantity(listUnit, quantity);
 
-  // Apply negotiation rules in priority order. Discounts do not stack blindly:
-  // we take the single best discount, which is how humans actually negotiate and
-  // avoids "3% + 5% + 4%" silently giving away the margin.
+  // Apply negotiation rules in priority order. Discounts do not stack blindly: we take the single best discount,
+  // which is how humans actually negotiate and avoids "3% + 5% + 4%" silently giving away the margin.
   const applicable = rules
     .filter((r) => matches(r, product, quantity, gross))
     .sort((a, b) => a.priority - b.priority);
@@ -181,8 +161,7 @@ export function computeQuote(input: {
       discountPct = percentNumber(divDecimal(mulDecimal(subDecimal(listUnit.amount, unitPrice.amount), decimal('100')), listUnit.amount, 2));
       applied.push(`clamped_to_floor:${policy.floorPrice.amount}`);
     } else {
-      // ...but if even the list price is below the floor, the catalog is
-      // misconfigured. Refuse rather than quote a loss.
+      // ...but if even the list price is below the floor, the catalog is misconfigured.
       return err({ kind: 'below_floor', floorPrice: policy.floorPrice });
     }
   }

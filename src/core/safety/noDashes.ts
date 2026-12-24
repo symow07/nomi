@@ -1,20 +1,5 @@
-/**
- * NO DASHES IN WHAT A CUSTOMER READS (rule 180; the owner, 2026-12-14: "the -- in the texts, nomi should never use
- * them").
- *
- * A model writes "Thanks — happy to help" and "Sure -- which size?" out of habit; a seller typing on a phone does not.
- * Every reply the assistant gives a customer is made dash-free as the turn's last step (`computeTurn`), whoever wrote
- * it: the writer, a fixed sentence, a taught answer, a kept answer. The fixed sentences are written without one too,
- * so this is a net, not the source.
- *
- * What goes: the em dash (—), the en dash (–), the other long dashes (‒ ― ⸺ ⸻ ﹘ ︱ ︲) and two or more hyphens
- * ("--"). Each becomes the sentence's own mark: a comma between two parts ("Thanks — someone" → "Thanks, someone"),
- * the Chinese comma between Chinese words (谢谢——我们 → 谢谢，我们), the Arabic comma beside Arabic. A dash that starts a
- * line, ends one or stands before a full stop says nothing and is dropped.
- *
- * What stays: a single hyphen ("T-shirt", "-$1,200", "ZX-300", a date "2026-12-14"); a range of figures, whose dash
- * becomes a hyphen and keeps its meaning ("3–5 days" → "3-5 days"); and a web address, letter for letter. Pure; no I/O.
- */
+/** NO DASHES IN WHAT A CUSTOMER READS (rule 180; the owner, 2026-12-14: "the -- in the texts, nomi should never use
+ * them"). */
 
 /** Every dash a customer should not see. Two or more hyphens count as one. */
 const DASH = '(?:[\\u2012-\\u2015\\u2E3A\\u2E3B\\uFE58\\uFE31\\uFE32]+|-{2,})';

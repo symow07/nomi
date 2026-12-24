@@ -132,11 +132,8 @@ export function silentSince(c: { readonly state: string; readonly lastOkAt: stri
   return now.getTime() - since.getTime() >= SILENT_AFTER_MS ? since : null;
 }
 
-/**
- * B5 — the morning's read: every connected system of every workspace whose books are shown, one after the other,
- * as Nomi ("nomi" on the drafts it makes). Nothing here is the owner's to decide: entries arrive as drafts, a
- * problem reads nothing, a refusal is written down for the page to say.
- */
+/** the morning's read: every connected system of every workspace whose books are shown, one after the other, as
+ * Nomi ("nomi" on the drafts it makes). */
 export async function readEveryConnectedSystem(deps: ReadDeps): Promise<{ readonly read: number; readonly refused: number; readonly problems: number }> {
   // Rule 204 — no system is asked about a showcase's books.
   const due = await withoutShowcases(deps.db, (await sql<{ business_id: string; system: ConnectedSystem }>`

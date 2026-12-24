@@ -5,10 +5,9 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import type { NamesWanted } from '../../db/setup.js';
 import type { ScriptLanguage } from '../../core/onboard/scriptNames.js';
 
-/**
- * 2026-10-14 (the owner) — the products a buyer writing Chinese (or Arabic, or Russian) cannot find by name, said where
- * setting up is done: Getting started's products step, Home's next step, the list, the product's page. One wording.
- */
+/** 2026-10-14 (the owner) — the products a buyer writing Chinese (or Arabic, or Russian) cannot find by name, said
+ * where setting up is done: Getting started's products step, Home's next step, the list, the product's page. One
+ * wording. */
 export const languageCalled = (locale: Locale, lang: ScriptLanguage): string => {
   try {
     return new Intl.DisplayNames([locale], { type: 'language' }).of(lang) ?? lang;

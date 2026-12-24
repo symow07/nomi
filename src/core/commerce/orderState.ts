@@ -49,13 +49,7 @@ export type OrderState = (typeof ORDER_STATES)[number];
 export const isOrderState = (s: string): s is OrderState =>
   (ORDER_STATES as readonly string[]).includes(s);
 
-/**
- * G4 — what a BUYER can be told an order's state is. The four she records,
- * plus 'pending_confirmation': a state no one records any more but that the
- * 0034 backfill copied from orders created before the log existed. Such an
- * order used to be dropped by the lookup, so "where is my order?" fell through
- * to the model — which may say anything. It is reported as what it is.
- */
+/** what a BUYER can be told an order's state is. */
 export type ReportedOrderState = OrderState | 'pending_confirmation';
 
 export const isReportedOrderState = (s: string): s is ReportedOrderState =>
@@ -73,19 +67,14 @@ export type OrderUpdate = {
   readonly by: string;
 };
 
-/**
- * Did this buyer ask where his order is?
- *
- * Deterministic, for the same reason M45's matcher is: it decides whether a
- * REPLY is produced from a row rather than by a model, and that decision must
- * not vary between two identical messages.
- */
+/** Did this buyer ask where his order is? Deterministic, for the same reason M45's matcher is: it decides whether a
+ * REPLY is produced from a row rather than by a model, and that decision must not vary between two identical
+ * messages. */
 const STATUS_PHRASES: readonly string[] = [
   // English
   'where is my order', 'order status', 'status of my order', 'any update on my order',
   'when will it ship', 'has it shipped', 'shipping update', 'tracking number', 'tracking no',
-  // 中文
-  // B12 — not a bare 我的订单 ("my order"): since a question with nothing on record goes to a person, "delete my
+  // 中文 B12 — not a bare 我的订单 ("my order"): since a question with nothing on record goes to a person, "delete my
   // order and place a new one" must not read as one.
   '我的订单到', '我的订单呢', '我的订单怎么样', '订单进度', '发货了吗', '什么时候发货', '快递单号', '物流单号', '到哪了',
   // العربية
@@ -100,10 +89,8 @@ export function asksOrderStatus(text: string): boolean {
 /** B12 (0256) — after how many days a recorded stage is too old to tell a customer alone, unless the owner says. */
 export const ORDER_STALE_DAYS_DEFAULT = 7;
 
-/**
- * B12 — the stage was last set more than `days` days before `now`: the customer may be told something that stopped
- * being true, so a person answers instead. Exactly `days` days is still fresh.
- */
+/** the stage was last set more than `days` days before `now`: the customer may be told something that stopped being
+ * true, so a person answers instead. */
 export const orderStageStale = (at: Date, now: Date, days: number): boolean =>
   now.getTime() - at.getTime() > days * 86_400_000;
 
@@ -141,16 +128,7 @@ export function orderStatusDate(l: FixedLanguage, d: Date, zone: string): string
   return dateFormat(DATE_TAG[l], { timeZone: zone, month: 'short', day: 'numeric', weekday: 'short' }).format(d);
 }
 
-/**
- * What a buyer may be told: the state, the date she set it, and a tracking
- * reference if she pasted one. Nothing else.
- *
- * NO ESTIMATE APPEARS HERE and none can be added by the caller: this returns a
- * finished sentence rather than a context for a model to write around. The
- * numerals it contains are the date's own, and `guardNumerals` sees them
- * through the `allow` list the caller passes — which is exactly the digits of
- * this sentence and nothing more.
- */
+/** What a buyer may be told: the state, the date she set it, and a tracking reference if she pasted one. */
 export function orderStatusReply(input: {
   readonly reference: string;
   readonly update: Omit<OrderUpdate, 'state'> & { readonly state: ReportedOrderState };
@@ -165,9 +143,7 @@ export function orderStatusReply(input: {
   const tracking = update.trackingReference ? said.tracking(update.trackingReference) : '';
   const reply = said.line(reference, STATE_WORDS[l][update.state], when) + tracking;
 
-  // Every digit in the sentence, sourced. The reference and the tracking
-  // reference are strings she wrote; the date is the one she set. Nothing here
-  // is arithmetic, which is the point.
+  // Every digit in the sentence, sourced.
   const digits = (s: string): number[] =>
     [...s.matchAll(/\d[\d,]*(?:\.\d+)?/g)]
       .map((m) => Number(m[0].replace(/,/g, '')))

@@ -130,21 +130,15 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
    * could learn by trying to sign in anyway. The tenant is made by one definer
    * function (0055); this route cannot insert a business any other way.
    */
-  /*
-   * AGE — jury fix J1 (2026-12-07): the age is one tick, "I am 18 or older" (`adult`), refused by name when left
-   * empty. There is no number to change any more, so the day-long "told" cookie that held an under-age answer went
-   * with it (`yf_age_told`).
-   */
-  /**
-   * Phase 1 (0148) — TRIAL-ABUSE SCORING. This browser's sign-up cookie: a random id, kept 180 days, sent only to
-   * the sign-up form. It is how a second workspace from the same browser is seen; it is kept only as a one-way code.
-   */
+  // AGE — jury fix J1 (2026-12-07): the age is one tick, "I am 18 or older" (`adult`), refused by name when left
+  // empty. There is no number to change any more, so the day-long "told" cookie that held an under-age answer went
+  // with it (`yf_age_told`).
+  /** Phase 1 (0148) — TRIAL-ABUSE SCORING. This browser's sign-up cookie: a random id, kept 180 days, sent only to
+   * the sign-up form. It is how a second workspace from the same browser is seen; it is kept only as a one-way
+   * code. */
   const SIGNUP_COOKIE = 'yf_signup';
-  /**
-   * The score is one of the database's limits on the door, so it runs where they do: the production composition
-   * (`signupGuard`, main.ts). A test's app without them — one that signs many up from one address on purpose —
-   * is not scored, as it is not throttled.
-   */
+  /** The score is one of the database's limits on the door, so it runs where they do: the production composition
+   * (`signupGuard`, main.ts). */
   const scoring = Boolean(deps.signupGuard);
   const signupDeviceOf = (req: FastifyRequest): string | undefined => parseCookies(req.headers.cookie)[SIGNUP_COOKIE];
   const keepSignupDevice = (req: FastifyRequest, reply: FastifyReply): void => {
@@ -154,10 +148,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   /** A sign-up that scored high is refused, said plainly, with the way to a person — never a silent block. */
   const riskRefusal = (reply: FastifyReply, locale: Locale) =>
     html(reply, 403, signupPage({ locale, path: '/signup', mode: 'open', passwordMin: PASSWORD_MIN, contact: deps.legalContact ?? null, riskRefused: true }));
-  /**
-   * A business in the EU, the EEA or the UK waits until counsel confirms how its customers' data may leave
-   * (src/core/legal/transfer.ts): said plainly, with the way to a person, and nothing it typed is kept.
-   */
+  /** A business in the EU, the EEA or the UK waits until counsel confirms how its customers' data may leave
+   * (src/core/legal/transfer.ts): said plainly, with the way to a person, and nothing it typed is kept. */
   const transferHeld = (country: string): boolean => signupHeldForTransfer(country, deps.euUkSignupOpen === true);
   const transferRefusal = (reply: FastifyReply, locale: Locale, mode: SignupMode) =>
     html(reply, 403, signupPage({ locale, path: '/signup', mode, passwordMin: PASSWORD_MIN, contact: deps.legalContact ?? null, transferHeld: true }));
@@ -176,9 +168,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     const locale = localeOf(req);
     const signupMode = await signupModeNow();
     const b = (req.body ?? {}) as Record<string, string | undefined>;
-    // One name per box (`channel_whatsapp`), like the languages on her profile:
-    // this app's form reader keeps the LAST of a repeated name, so a shared
-    // name would silently keep one tick and drop the rest.
+    // One name per box (`channel_whatsapp`), like the languages on her profile: this app's form reader keeps the
+    // LAST of a repeated name, so a shared name would silently keep one tick and drop the rest.
     const raw = {
       factory: String(b['factory'] ?? ''), name: String(b['name'] ?? ''), email: String(b['email'] ?? ''),
       password: String(b['password'] ?? ''), invite: String(b['invite'] ?? ''),
@@ -216,9 +207,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       for (const [field, p] of Object.entries(v.problems) as [SignupField, SignupProblem][]) problems[field] = sentence(p);
       return again(400, { problems });
     }
-    // BOT — a person, not a script, before anything is spent: the provider's
-    // answer for the token the widget put in the form. Every mode, when the
-    // installation has a check; a provider that does not answer is a refusal.
+    // BOT — a person, not a script, before anything is spent: the provider's answer for the token the widget put
+    // in the form.
     if (botCheck && !(await botCheck.verify(String(b[BOT_CHECK_WIDGET[botCheck.provider].field] ?? ''), callerOf(req)))) {
       return again(400, { error: t(locale, 'signup.error.botcheck') });
     }
@@ -332,9 +322,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       const ok = password.length <= PASSWORD_MAX && await verifyPassword(password, login.passwordHash);
       await recordLoginAttempt(deps.db, login.loginId, ok).catch(() => undefined);
       if (!ok) return wrong();
-      // A3 — the password was right. From a browser we have not seen for THIS
-      // login, the address has to answer too. If the code cannot be sent she is
-      // let in: a sender that is down must not lock every owner out.
+      // A3 — the password was right. From a browser we have not seen for THIS login, the address has to answer
+      // too. If the code cannot be sent she is let in: a sender that is down must not lock every owner out.
       if (otpOn && !knownDevice) {
         const sent = await sendCode(reply, locale, email, 'device', null, login.loginId);
         if (sent === 'sent') return reply.redirect('/verify');
@@ -376,15 +365,9 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       const owner = await ownerPerson(deps.db, deps.businessId).catch(() => null);
       person = owner ?? { id: 'owner', name: 'Owner', isOwner: true };
     } else {
-      /**
-       * A STAFF CODE FAILS CLOSED, for the opposite reason: a code that cannot
-       * be verified must not be accepted. An unreachable database means nobody
-       * new gets in, which is the safe direction.
-       */
-      // A1 — a staff code names its OWN business (0055, person_for_code), so
-      // the people a second factory adds can sign in too. It is tried against
-      // the environment's business first, exactly as before, so nothing about
-      // the pilot's staff depends on the new lookup.
+      /** A STAFF CODE FAILS CLOSED, for the opposite reason: a code that cannot be verified must not be accepted. */
+      // a staff code names its OWN business (0055, person_for_code), so the people a second factory adds can sign
+      // in too.
       if (!loginThrottle.allow(callerOf(req), Date.now())) {
         return html(reply, 429, loginPage({ locale: localeOf(req), path: '/login', problem: 'slow', signupOpen: signupMode !== 'closed', signupMode, recoveryOn: forgotOnDoor }));
       }
@@ -403,18 +386,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     return signIn(reply, deps.businessId, person);
   });
 
-  /**
-   * 0078 — CHOOSE YOUR PASSWORD, from the link tools/add-login.mjs prints.
-   *
-   * Opening it spends nothing (a messenger drawing a preview fetches it too);
-   * saving spends it, once, and sets the password the same way a password
-   * change does. Then she signs in on the ordinary door with it — so a browser
-   * we have not seen still answers the e-mailed code (A3), and nothing here is
-   * a second way past it.
-   *
-   * The token is in the address, so these routes write no request line to the
-   * log (`warn`), and the page asks for no referrer to be sent onward.
-   */
+  /** CHOOSE YOUR PASSWORD, from the link tools/add-login.mjs prints. */
   const quietDoor = { logLevel: 'warn' } as const;
   const setupLinkOf = async (raw: unknown): Promise<{ token: string; email: string } | null> => {
     const token = typeof raw === 'string' ? raw.trim() : '';
@@ -429,12 +401,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       .send(setPasswordPage({ locale, path: '/login/set-password', passwordMin: PASSWORD_MIN,
         passwordMax: PASSWORD_MAX, link, problem, recoveryOn, contact: deps.legalContact ?? null }));
 
-  /**
-   * PWR2 — the link the page was opened with, held for this one address
-   * (HttpOnly, an hour), so that switching language — through `/locale`, which
-   * comes back here without the token — still finds it. The token itself stays
-   * out of everything the page links to. Spent or gone, it is forgotten.
-   */
+  /** PWR2 — the link the page was opened with, held for this one address (HttpOnly, an hour), so that switching
+   * language — through `/locale`, which comes back here without the token — still finds it. */
   const SETLINK_COOKIE = 'yf_setlink';
   const keepSetLink = (reply: FastifyReply, token: string | null) =>
     writeCookie(reply, SETLINK_COOKIE, token ?? '', { path: '/login/set-password', maxAgeSec: token ? 3600 : 0 });
@@ -474,9 +442,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     const email = await spendSetupLink(deps.db, setupTokenHash(link.token), await hashPassword(password)).catch(() => null);
     keepSetLink(reply, null);
     if (!email) return setPwPage(req, reply, 404, null);
-    // PWR2 — every other session of this login ends NOW: the password stamp it
-    // was opened with no longer matches, and this process forgets the answer it
-    // held for a minute (as a password change on Setup does).
+    // PWR2 — every other session of this login ends NOW: the password stamp it was opened with no longer matches,
+    // and this process forgets the answer it held for a minute (as a password change on Setup does).
     const who = await lookupLogin(deps.db, email).catch(() => null);
     if (who) liveness.evict(livenessKey(who.businessId, who.person.id));
     // PWR2 — and the address hears of it: if it was not the owner, they know
@@ -534,9 +501,6 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       const mailed = await codeMail!.send({
         to, locale, subject: mailT(locale, 'forgot.mail.subject'),
         // PWR2 — a mail is not a page: the catalogue's plain sentence (`mailT`).
-        // The address alone is isolated inside an Arabic sentence; the link
-        // stays bare on its own line — a mark around it would be taken into
-        // the address by a mail program that makes it a link, and spoil the token.
         text: mailT(locale, 'forgot.mail.body', { email: show.isolate(locale, to), link, minutes: RECOVERY_MINUTES }),
       }).catch(() => ({ ok: false as const, error: 'unreachable' }));
       // A fixed phrase per way tried — never the address, never the link.
@@ -562,11 +526,8 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   const DEVICE_COOKIE = 'yf_dev';
   const otpOn = Boolean(codeMail);
   const verifyThrottle = makeThrottle({ max: 30, windowMs: 10 * 60_000 });
-  /**
-   * BOT (0114) — a sign-up code to a company's own domain counts against that
-   * domain's hour; a public provider's address (one person each) does not.
-   * Without the composition's guard (a test's app), nothing is counted.
-   */
+  /** BOT (0114) — a sign-up code to a company's own domain counts against that domain's hour; a public provider's
+   * address (one person each) does not. */
   const domainAllows = async (email: string): Promise<boolean> => {
     const domain = limitedDomainOf(email);
     if (!deps.signupGuard || !domain) return true;

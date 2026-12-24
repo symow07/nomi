@@ -12,18 +12,7 @@ import { invoiceMentions, registryNameOf } from '../core/books/countryPacks.js';
 export const paperOf = (chosen: string | null, country: string | null): 'a4' | 'letter' =>
   chosen === 'a4' || chosen === 'letter' ? chosen : country === 'US' ? 'letter' : 'a4';
 
-/**
- * 0226 — INVOICES THAT GO OUT: the switch, what an invoice needs to be sent, and the record of each send.
- *
- * The switch is `books_settings.invoice_sending`, the owner's, off until turned on. Off: nothing is sent, no reminder
- * is due, and the order-confirmed reply promises no invoice (templates.ts). On: the owner can send an issued invoice
- * from its page or from the conversation, reminders go at +3 and +10 days (invoiceReminders.ts), and the reply says
- * the invoice comes next.
- *
- * An invoice reaches a customer only through the ORDER it was made from (`invoices.source_order_id`): the order names
- * the conversation, and the conversation its channel. An invoice typed by hand, with no order, has no conversation to
- * go in — the page says so.
- */
+/** INVOICES THAT GO OUT: the switch, what an invoice needs to be sent, and the record of each send. */
 
 export async function invoiceSendingOn(tx: Tx, businessId: BusinessId | string): Promise<boolean> {
   return (await sql<{ on: boolean }>`select invoice_sending as "on" from books_settings where business_id = ${businessId}::uuid`
@@ -139,10 +128,9 @@ export async function invoiceSendHistory(tx: Tx, businessId: BusinessId, invoice
   return { sends, reminders };
 }
 
-/**
- * The invoice as the PDF draws it (core/books/invoicePdf.ts): the business as the books print it on the invoice's
- * page (its name, postal address, ICE / IF / RC where held), the party as copied at issue, the lines and the totals.
- */
+/** The invoice as the PDF draws it (core/books/invoicePdf.ts): the business as the books print it on the invoice's
+ * page (its name, postal address, ICE / IF / RC where held), the party as copied at issue, the lines and the
+ * totals. */
 export async function invoicePdfViewOf(tx: Tx, businessId: BusinessId, invoiceId: string, today: string, o: { readonly draft?: boolean } = {}): Promise<InvoicePdfView | null> {
   const v = await loadInvoice(tx, businessId, invoiceId, today);
   if (!v || v.status === 'discarded') return null;

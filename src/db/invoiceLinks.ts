@@ -4,18 +4,7 @@ import type { BusinessId } from '../core/types/ids.js';
 import { mintToken } from './proofs.js';
 import { invoicePdfFilename } from '../core/books/invoicePdf.js';
 
-/**
- * 0226 — THE LINK A CHANNEL FETCHES AN INVOICE'S PDF FROM (`invoice_links`).
- *
- * Nothing of the document is stored: the page at `/inv/<token>/<key>.pdf` renders the invoice from its own rows each
- * time it is opened. The token is unguessable (32 random bytes, as the proforma link's), lives `INVOICE_LINK_DAYS`
- * and is resolved through one definer function that answers nothing for an unknown, expired or erased token alike.
- * One link is made per send: a provider fetches it within minutes, and a customer who kept the address can still
- * open it for two weeks.
- *
- * The file name ends the address so a provider that names a file after its path (Telegram) and the worker (which
- * reads it back for WhatsApp and e-mail) agree on it — the invoice's key, nothing else.
- */
+/** THE LINK A CHANNEL FETCHES AN INVOICE'S PDF FROM (`invoice_links`). */
 export const INVOICE_LINK_DAYS = 14;
 
 export async function makeInvoiceLink(

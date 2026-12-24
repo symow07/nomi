@@ -75,12 +75,9 @@ export async function recordOptOut(
   return (row?.asks ?? 1) > 1 ? 'asked_again' : 'recorded';
 }
 
-/**
- * What was already on its way to them, refused now — the gate would refuse it
- * at send time anyway, but only until they write again — and every reply still
- * waiting for the owner: approved later, it would answer someone who asked not
- * to be.
- */
+/** What was already on its way to them, refused now — the gate would refuse it at send time anyway, but only until
+ * they write again — and every reply still waiting for the owner: approved later, it would answer someone who
+ * asked not to be. */
 async function refuseWaiting(tx: Tx, businessId: BusinessId, conversationId: string, identity: string, now: Date): Promise<void> {
   const queued = (await sql<{ id: string; to_wa_id: string | null }>`
     select id::text as id, to_wa_id from outbound_messages
@@ -161,11 +158,8 @@ export async function standingOptOut(
   };
 }
 
-/**
- * The OWNER lifts it, on the buyer's page, because the buyer asked to hear from
- * the business again. On the audit trail with who and when; the row stays, as
- * the record that they once asked.
- */
+/** The OWNER lifts it, on the buyer's page, because the buyer asked to hear from the business again. On the audit
+ * trail with who and when; the row stays, as the record that they once asked. */
 export async function liftOptOut(
   tx: Tx, businessId: BusinessId,
   input: { readonly conversationId: string; readonly actor: string; readonly now: Date },
@@ -182,11 +176,8 @@ export async function liftOptOut(
   return 'lifted';
 }
 
-/**
- * The owner records one, having read a message the words did not settle (a
- * stop that also named a person, a bare "cancel"). The same record as the
- * buyer's own words make, marked as the owner's, and on the audit trail.
- */
+/** The owner records one, having read a message the words did not settle (a stop that also named a person, a bare
+ * "cancel"). The same record as the buyer's own words make, marked as the owner's, and on the audit trail. */
 export async function recordOwnersOptOut(
   tx: Tx, businessId: BusinessId,
   input: { readonly conversationId: string; readonly actor: string; readonly now: Date },

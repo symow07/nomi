@@ -8,12 +8,6 @@ import { QUESTION_MAX, type AskAnswer } from '../../pipeline/askAsCustomer.js';
 import { TITLE_MAX, type Procedure } from '../../core/owner/procedures.js';
 import { formatList } from '../../core/owner/i18n/format.js';
 
-/**
- * JURY FIX D9 (2026-12-04) — "Ask it as a customer" on the Knowledge page (AGENT-29, AGENT-M5): one line to type what
- * a customer might write, and below it, after asking, what the assistant would answer and where the answer came from
- * (the taught facts the reply used, the product it was about), or that it would come to the owner and why. The
- * reading is the real turn, rolled back (src/pipeline/askAsCustomer.ts): nothing is sent or kept.
- */
 export const ASK_PATH = '/app/assistant/knowledge/ask';
 export const TOPICS_PATH = '/app/assistant/knowledge/to-you';
 
@@ -49,12 +43,8 @@ export function renderAskBox(locale: Locale, answer: AskAnswer | null): string {
   return `<section class="ak-ask" id="ask" aria-labelledby="ask-h"><h2 id="ask-h">${text('d9.ask.title')}</h2><p class="muted">${text('d9.ask.lede', { name })}</p>${form}${shown}</section>`;
 }
 
-/**
- * JURY FIX D9 (AGENT-M8) — the topics that always come to the owner ("always give me complaints, wholesale and custom
- * orders"). A topic is a procedure of one step, the hand-off (rule 100): the analyser is already given every live
- * procedure's title and says which one a message starts, and a hand-off step is the `procedure_handoff` signal, set
- * before any writer. So no new table, no new signal and no prompt change: a topic is only a simpler way to write one.
- */
+/** JURY FIX D9 (AGENT-M8) — the topics that always come to the owner ("always give me complaints, wholesale and
+ * custom orders"). */
 export const TOPIC_STEP = 'Hand it to me';
 export const isTopic = (p: Procedure): boolean => p.steps.length === 1 && p.steps[0]!.kind === 'handoff';
 

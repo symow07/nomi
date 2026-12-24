@@ -53,11 +53,8 @@ export const defaultAlertChannel = (whatsappDefault: boolean): AlertChannel => (
 
 /** What can carry a notification to this person now. E-mail is the floor, wherever there is an address to send to. */
 export type AlertWays = {
-  /**
-   * Phase 9 of the warmth run (w4-settings-a-02) — this person has an address
-   * e-mail can go to (their sign-in). Absent: yes. Without one, e-mail is no
-   * floor: nothing is said to carry what it cannot.
-   */
+  /** Phase 9 of the warmth run (w4-settings-a-02) — this person has an address e-mail can go to (their sign-in).
+   * Absent: yes. Without one, e-mail is no floor: nothing is said to carry what it cannot. */
   readonly email?: boolean;
   /** The owner's WhatsApp path is reachable, and this person is the owner (the alert number is the owner's). */
   readonly whatsapp: boolean;

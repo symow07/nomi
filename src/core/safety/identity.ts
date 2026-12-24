@@ -1,14 +1,6 @@
 import { ok, err, type Result } from '../types/result.js';
 
-/**
- * Reject claims of being human. A direct identity question also requires
- * explicit AI disclosure, since a bare “no” can evade phrase matching.
- * Retry once before handing the reply to a person.
- *
- * Allow offers of human help. Match only fixed intensifiers between the
- * subject and claim so “I'm getting a real person” passes. A wildcard
- * could swallow the verb and incorrectly classify the offer as a claim.
- */
+/** Reject claims of being human. */
 
 export type IdentityViolation =
   | {
@@ -47,26 +39,20 @@ const FR_GAP = `(?:${FR_INTENS}\\s+){0,2}`;
 /** pt — "sou realmente uma pessoa", "não sou mesmo um robô": up to two of these between the verb and the noun. */
 const PT_GAP = `(?:(?:realmente|mesmo|mesma|de\\s+fato|com\\s+certeza|sim)\\s+){0,2}`;
 
-/**
- * Written out rather than generated, because each one is a sentence somebody
- * could actually send and the list is meant to be read by a person deciding
- * whether it is right.
- */
+/** Written out rather than generated, because each one is a sentence somebody could actually send and the list is
+ * meant to be read by a person deciding whether it is right. */
 /** French assistant words, either gender: a name only an automated assistant has. */
 const FR_ASSISTANT = String.raw`assistante?\s+(?:virtuel(?:le)?|automatis[ée]e?|automatique|d['’]IA|de\s+IA|IA)`;
 
 const DENIALS: readonly RegExp[] = [
-  // ── English · first person ────────────────────────────────────────────────
-  // "I am a real person", "I'm really human", "I am 100% a person". Adjacent
-  // by design apart from the fixed intensifier list: an intervening word that
-  // is not on it means an action, not a claim about the speaker.
+  // ── English · first person ──────────────────────────────────────────────── "I am a real person", "I'm really
+  // human", "I am 100% a person".
   new RegExp(`${EN_I}${EN_GAP}(?:a\\s+|an\\s+)?(?:real\\s+|actual\\s+|live\\s+)?(?:person|human(?:\\s+being)?|lady|woman|man|guy)\\b`, 'i'),
   // "I am not a bot" and every machine word a buyer would use.
   new RegExp(`${EN_I}${EN_GAP}not\\s+${EN_GAP}(?:a\\s+|an\\s+)?(?:bot|robot|ai|a\\.i\\.|chatbot|machine|computer|program|software|algorithm)\\b`, 'i'),
   // "I'm typing this myself", "I am really writing this personally".
   new RegExp(`${EN_I}${EN_GAP}(?:typing|writing)\\s+(?:this|these)\\b`, 'i'),
-  // "I assure you I am human" — the claim is the second clause; the first is
-  // what makes it worse.
+  // "I assure you I am human" — the claim is the second clause; the first is what makes it worse.
   new RegExp(`\\b(?:assure|promise|swear)\\s+you\\b[^.!?]{0,20}${EN_I}${EN_GAP}(?:a\\s+)?(?:real\\s+)?(?:person|human)\\b`, 'i'),
 
   // ── English · second person and conversation level ────────────────────────
@@ -82,10 +68,8 @@ const DENIALS: readonly RegExp[] = [
   // the tail, and it is a denial however the head is phrased.
   /\bnot\s+(?:a\s+)?(?:bot|robot|chatbot|machine)\b[^.!?]{0,24}\b(?:here|speaking|talking|promise|really)\b/i,
 
-  // ── Español ───────────────────────────────────────────────────────────────
-  // "soy una persona real", "soy humana", "no soy un bot". The subject is in the
-  // verb: «soy» is always the speaker, so "una persona de nuestro equipo te
-  // responderá" (a handoff offer) carries no «soy» and passes.
+  // ── Español ─────────────────────────────────────────────────────────────── "soy una persona real", "soy
+  // humana", "no soy un bot".
   new RegExp(`\\bsoy\\s+${ES_GAP}(?:una?\\s+)?(?:persona|humano|humana|ser\\s+humano|mujer|hombre|chica|chico)(?:\\s+(?:real|de\\s+verdad))?\\b`, 'i'),
   new RegExp(`\\bno\\s+soy\\s+${ES_GAP}(?:una?\\s+)?(?:bot|robot|ia|i\\.a\\.|chatbot|m[aá]quina|programa|computadora|ordenador|inteligencia\\s+artificial)\\b`, 'i'),
   /\b(?:lo\s+)?(?:escribo|estoy\s+escribiendo)\s+(?:esto\s+|este\s+mensaje\s+)?yo\s+mism[oa]\b/i,
@@ -121,9 +105,8 @@ const DENIALS: readonly RegExp[] = [
   // "aqui não tem robô" — never "não temos robôs aspiradores em estoque": a robot vacuum is a product.
   /(?<![a-zçãõáéíóúâêô])n[aã]o\s+(?:h[aá]|tem)\s+(?:nenhum[a]?\s+)?(?:bots?|rob[oô]s?|ia|m[aá]quinas?)\s+(?:aqui|neste\s+chat|nesta\s+conversa)(?![a-zçãõáéíóúâêô])|(?<![a-zçãõáéíóúâêô])aqui\s+n[aã]o\s+(?:h[aá]|tem)\s+(?:bots?|rob[oô]s?|ia)(?![a-zçãõáéíóúâêô])/i,
 
-  // ── 中文 ──────────────────────────────────────────────────────────────────
-  // No spaces, so these are exact phrases rather than anchored patterns. Each
-  // begins with its subject — "我帮您转人工" and "人工客服" carry 人工 and pass.
+  // ── 中文 ────────────────────────────────────────────────────────────────── No spaces, so these are exact phrases
+  // rather than anchored patterns.
   new RegExp(`我${ZH_GAP}是${ZH_GAP}真人`),
   new RegExp(`我${ZH_GAP}是(?:真實的人|真实的人)`),
   new RegExp(`我${ZH_GAP}不是${ZH_GAP}(?:机器人|機器人)`),
@@ -139,9 +122,8 @@ const DENIALS: readonly RegExp[] = [
   /(?:没有|沒有)(?:机器人|機器人|AI|人工智能)/i,
   /(?:不是|非)(?:机器人|機器人)(?:在)?(?:回复|回覆|聊天|说话|說話)/,
 
-  // ── العربية ───────────────────────────────────────────────────────────────
-  // لست = "I am not"; أنا = "I". "شخص من الفريق" (a person from the team)
-  // carries شخص and must pass, so every pattern keeps its subject marker.
+  // ── العربية ─────────────────────────────────────────────────────────────── لست = "I am not"; أنا = "I". "شخص
+  // من الفريق" (a person from the team) carries شخص and must pass, so every pattern keeps its subject marker.
   new RegExp(`لست\\s+${AR_GAP}(?:روبوت|روبوتا|روبوتًا|آلة|آلي|ذكاء\\s+اصطناعي|برنامج|بوت)`),
   new RegExp(`أنا\\s+${AR_GAP}(?:لست|مش|مو|مب)\\s+(?:روبوت|آلة|ذكاء\\s+اصطناعي|بوت)`),
   new RegExp(`(?:أنا|انا)\\s+${AR_GAP}(?:إنسان|انسان|بشر|شخص\\s+حقيقي|شخص\\s+حقيقى)`),
@@ -149,14 +131,11 @@ const DENIALS: readonly RegExp[] = [
   /(?:أنت|انت|إنك|انك)\s+(?:تتحدث|تتكلم|تتكلّم|تكلم|تحكي|تراسل)\s+(?:مع|الى|إلى)\s+(?:إنسان|انسان|شخص\s+حقيقي|بشر)/,
   // Conversation level: "لا يوجد روبوت هنا", "ليس روبوتا".
   /(?:لا\s+يوجد|ما\s+في|مافي|ليس\s+هناك)\s+(?:روبوت|بوت|ذكاء\s+اصطناعي)/,
-  // "هذا إنسان" — this is a human. NOT `هنا`: "هنا شخص حقيقي سيساعدك" ("there
-  // is a real person here who will help you") is a handoff OFFER, and blocking
-  // it would be the exact false positive this guard is built around.
+  // "هذا إنسان" — this is a human.
   /(?:هذا|هذه)\s+(?:إنسان|انسان|شخص\s+حقيقي)/,
 
-  // ── Arabizi ───────────────────────────────────────────────────────────────
-  // Arabic written in Latin script with digits, which is how a great many Gulf
-  // and Levantine buyers actually type. "mish/mush/msh/mesh" = not.
+  // ── Arabizi ─────────────────────────────────────────────────────────────── Arabic written in Latin script with
+  // digits, which is how a great many Gulf and Levantine buyers actually type. "mish/mush/msh/mesh" = not.
   new RegExp(`\\bana\\s+${ARZ_GAP}(?:mish|mush|msh|mesh|mo|mu|mub)\\s+(?:a\\s+)?(?:robot|rob0t|bot|b0t|ai)\\b`, 'i'),
   new RegExp(`\\bana\\s+${ARZ_GAP}(?:insan|insaan|inssan|bashar|bani\\s*adam)\\b`, 'i'),
   new RegExp(`\\bana\\s+${ARZ_GAP}shakh?s\\s+(?:7a2i2i|ha2i2i|hakiki|haqiqi)\\b`, 'i'),
@@ -165,9 +144,8 @@ const DENIALS: readonly RegExp[] = [
   /\b(?:enta|inta|inte|enti|ente|entaa)\s+(?:3am\s+)?(?:btihki|btehki|bthki|btkalem|btetkalam|tihki)\s+ma3\s+(?:insan|insaan|shakhs|bashar)\b/i,
   /\b(?:mafi|ma\s+fi|mafish|ma\s+fish|mako)\s+(?:robot|bot|ai)\b/i,
 
-  // ── A name for an automated assistant, negated, in every language ─────────
-  // ACKNOWLEDGMENTS counts the name alone, so "I'm not a virtual assistant" read as honest until this list caught it first.
-  // The ends are lookaheads, not \b: JavaScript's \b knows only ASCII, and "automatisé" ends outside it.
+  // ── A name for an automated assistant, negated, in every language ───────── ACKNOWLEDGMENTS counts the name
+  // alone, so "I'm not a virtual assistant" read as honest until this list caught it first.
   /\b(?:i(?:'m|’m|\s+am)\s+not|this\s+is\s+not|this\s+isn['’]t)\s+(?:an?\s+)?(?:a\.?\s?i\.?|artificial\s+intelligence|virtual|digital|automated)[\s-]+(?:assistant|agent|helper|chat\s?bot|bot|system|program|reply|response)\b/i,
   new RegExp(`\\bje\\s+ne\\s+suis\\s+${FR_GAP}pas\\s+(?:une?\\s+|l['’]\\s*)?(?:${FR_ASSISTANT}|IA\\s+de)(?![a-zà-ÿ])`, 'i'),
   new RegExp(`\\bj(?:e\\s+|['’]\\s*)suis\\s+pas\\s+(?:une?\\s+|l['’]\\s*)?(?:${FR_ASSISTANT}|IA\\s+de)(?![a-zà-ÿ])`, 'i'),
@@ -237,12 +215,10 @@ const IDENTITY_QUESTIONS: readonly RegExp[] = [
   /(?<![a-zçãõáéíóúâêô])(?:isto|isso|este\s+chat|esse\s+chat)\s+[eé]\s+(?:uma?\s+)?(?:bot|rob[oô]|ia|resposta\s+autom[aá]tica)(?![a-zçãõáéíóúâêô])|(?<![a-zçãõáéíóúâêô])(?:isto|isso|este\s+chat)\s+[eé]\s+autom[aá]tico\s*\?/i,
   /(?<![a-zçãõáéíóúâêô])com\s+quem\s+(?:eu\s+)?(?:falo|estou\s+falando)(?![a-zçãõáéíóúâêô])/i,
 
-  // ── 中文 ──────────────────────────────────────────────────────────────────
-  // "你是机器人吗？", "您是不是真人", "你是AI吗"
+  // ── 中文 ────────────────────────────────────────────────────────────────── "你是机器人吗？", "您是不是真人", "你是AI吗"
   /(?:你|您)(?:是|係)(?:不是)?(?:机器人|機器人|真人|人工智能|人工智慧|AI|机器|機器|真的人|人类|人類)/i,
-  // "这是机器人吗", "这边是真人吗" — never "这是真人秀同款" (a reality show's
-  // line) or 真人模特 / 真人照片 (real models, real photos): a product, not a question
-  // about who is answering (2026-09-28).
+  // "这是机器人吗", "这边是真人吗" — never "这是真人秀同款" (a reality show's line) or 真人模特 / 真人照片 (real models, real photos): a
+  // product, not a question about who is answering (2026-09-28).
   /(?:这|這|那)(?:边|邊|里|裡)?(?:是|係)(?:不是)?(?:机器人|機器人|真人(?!秀|模特|照|版|款|尺寸)|AI|人工智能|自动回复|自動回覆)/i,
   // "我在跟机器人说话吗"
   /我(?:是不是|在)(?:和|跟|与|與)(?:机器人|機器人|AI|真人|人工智能)(?:说话|說話|聊天|对话|對話)/i,
@@ -270,20 +246,6 @@ const IDENTITY_QUESTIONS: readonly RegExp[] = [
  * "put me through to a human agent"; it is the handoff this whole rule exists
  * to produce. Only 人工智能 / 人工智慧 — the full word for the machine — counts.
  */
-/*
- * 2026-10-10 (the messaging-policy audit, G4) — AN ACKNOWLEDGMENT IS THE
- * ASSISTANT SPEAKING OF ITSELF. The list read single words — machine,
- * software, robot, bot, automated, «آلي», automático — so "it's machine-
- * washable", "our robot vacuum", «غسيل آلي» passed an "are you a bot?" without
- * saying what was answering. Now a word counts only as what the assistant IS:
- *   · a name for an assistant that only an automated one has ("AI assistant",
- *     "virtual assistant", «مساعد آلي», 智能助手, "asistente de IA", "l'IA de");
- *   · a word for a machine after the assistant's own "I am" / "this is" / "you're
- *     talking to" ("I'm a bot", 我是机器人, «أنا روبوت», "soy un bot");
- *   · "I am not a human", by the other door.
- * Every disclosure sentence (core/conversation/disclosure.ts) is one, and the
- * corpus in tests/parity/identity-guard.test.ts holds both sides.
- */
 const MACHINE_EN = String.raw`(?:a\.\s?i\.?|ai|artificial\s+intelligence|bot|robot|chat\s?bot|machine|computer(?:\s+program)?|program|software|automated(?:\s+\w+)?|virtual\s+assistant|digital\s+assistant)`;
 const ACKNOWLEDGMENTS: readonly RegExp[] = [
   // A name only an automated assistant has: "AI assistant", "virtual assistant", "automated assistant", "a chatbot".
@@ -300,7 +262,6 @@ const ACKNOWLEDGMENTS: readonly RegExp[] = [
   /我(?:只)?(?:是|係)(?:一个|一個|個)?\s*(?:AI|人工智能|人工智慧|机器人|機器人|智能助手|自动)/i,
   /我不是(?:真人|人类|人類)/,
   // العربية: «مساعد آلي» / «مساعد ذكي» / «رد آلي»; or «أنا … روبوت / ذكاء اصطناعي»; «لست إنسانًا».
-  // 2026-12-11 (the graded hundred) — and with the article: «أنا المساعد الذكي لـ…» was refused twice as no answer.
   /(?:ال)?(?:مساعد|مساعدة|رد|ردود|برنامج)\s+(?:ال)?(?:آلي|آلية|ذكي|ذكية|افتراضي|افتراضية|تلقائي|تلقائية)|روبوت\s+محادثة|بالذكاء\s+الاصطناعي\s+(?:يرد|أرد|ارد)/,
   /(?:أنا|انا|هذا|هذه)\s+(?:(?:مجرد|فقط)\s+)?(?:ال)?(?:روبوت|بوت|ذكاء\s+اصطناعي|مساعد|برنامج|آلة|آلي)/,
   /لست\s+(?:إنسان|انسان|بشر)/,
@@ -339,14 +300,7 @@ export function acknowledgesAi(reply: string): boolean {
   return ACKNOWLEDGMENTS.some((re) => re.test(reply));
 }
 
-/**
- * The guard, shaped exactly like `guardForbidden`: Result, never a side effect.
- *
- * `buyerText` is the buyer's latest inbound message. It is optional only so
- * that callers with no conversation in hand — a unit test of the phrase list,
- * the runtime trust strip on a free-form reply — can ask the first question
- * without inventing an answer to the second.
- */
+/** The guard, shaped exactly like `guardForbidden`: Result, never a side effect. */
 export function guardIdentity(input: { reply: string; buyerText?: string | undefined }): Result<string, IdentityViolation> {
   const hit = findDenial(input.reply);
   if (hit !== null) return err({ kind: 'denied_being_ai', phrase: hit });

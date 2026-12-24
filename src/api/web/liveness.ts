@@ -2,20 +2,7 @@ import { sql } from 'kysely';
 import { type Db, withTenantTx } from '../../db/client.js';
 import type { BusinessId } from '../../core/types/ids.js';
 
-/**
- * S1 — is the person behind this session still someone who works here?
- *
- * The session is a signed cookie with no store behind it (session.ts), which
- * is why a deploy logs nobody out — and also why, until now, REMOVING someone
- * logged nobody out either: the cookie kept verifying for up to seven days, and
- * nothing looked at `people.archived_at`. Someone who left could read and
- * answer buyers for a week.
- *
- * So every workspace request asks, at most once a minute per person, whether
- * the row is still live — and the answer is dropped at once, in this process,
- * when she removes someone or changes a password, so the common case is
- * immediate rather than "within a minute".
- */
+/** is the person behind this session still someone who works here? */
 export type Liveness = {
   /** The person is not archived and the business is active. */
   readonly live: boolean;
@@ -23,13 +10,7 @@ export type Liveness = {
   readonly passwordChangedAt: number | null;
 };
 
-/**
- * A4 — and the asking is recorded. This runs at most once a minute per person
- * (the cache in front of it), so "last seen" costs one small update a minute
- * for someone who is working and nothing for someone who is not. `touch` is off
- * where the question is asked for another reason (reading which password a new
- * session was opened with): that is not the person being here.
- */
+/** and the asking is recorded. */
 export async function readLiveness(db: Db, businessId: BusinessId, personId: string, touch = false): Promise<Liveness> {
   return withTenantTx(db, businessId, async (tx) => {
     if (touch) {

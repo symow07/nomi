@@ -1,12 +1,5 @@
-/**
- * 0165 — WHAT THE MODEL'S HEALTH IS, from what real calls said (the owner,
- * 2026-10-15: "it must make a real call and report what actually happened —
- * answering, slow, or not answering — not just billing refusals").
- *
- * Pure: the rules only. The calls are made in src/pipeline/modelHealth.ts and
- * written to `model_checks`; `/health` and the heartbeat read them through
- * `healthOfModel`.
- */
+/** WHAT THE MODEL'S HEALTH IS, from what real calls said (the owner, 2026-10-15: "it must make a real call and
+ * report what actually happened — answering, slow, or not answering — not just billing refusals"). */
 
 export type ModelState = 'answering' | 'slow' | 'not_answering';
 /** What `/health` says of one provider. `unknown`: no real call said anything recently. */
@@ -25,11 +18,7 @@ export type CallOutcome =
   | { readonly ok: true; readonly ms: number }
   | { readonly ok: false; readonly ms: number; readonly failure: string; readonly status: number | null };
 
-/**
- * Does this failure say anything about the PROVIDER? A timeout, a refusal, an
- * overload, a rate limit, a dead key, a server error or no connection at all
- * do. A 400 does not: that was our request, and the provider answered it.
- */
+/** Does this failure say anything about the PROVIDER? */
 export function failureCounts(o: CallOutcome): boolean {
   if (o.ok) return true;
   if (o.failure === 'other') return o.status === null || o.status >= 500;
@@ -76,10 +65,8 @@ export function healthOfModel(row: ModelCheckRow | null, refusing: boolean, now:
 /** Can a reply be written? Answering or slow; anything else is a failed heartbeat. */
 export const modelServes = (v: ModelView): boolean => v === 'answering' || v === 'slow';
 
-/**
- * 0166 — who writes replies now: the primary while it answers; the fallback while the primary does not, failing
- * over is switched on and the fallback answers; nobody otherwise. The heartbeat fails only on `none`.
- */
+/** who writes replies now: the primary while it answers; the fallback while the primary does not, failing over is
+ * switched on and the fallback answers; nobody otherwise. */
 export type Serving = 'primary' | 'fallback' | 'none';
 export function servingOf(primary: ModelView, fallback: ModelView | 'off', fallbackOn: boolean): Serving {
   if (modelServes(primary)) return 'primary';

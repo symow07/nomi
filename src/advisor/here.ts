@@ -107,10 +107,8 @@ export const HERE_FOR_MODEL: Readonly<Record<HereKind, string>> = {
   setup: 'getting started',
 };
 
-/**
- * The catalogue entry whose read gives a page's own facts, with the period it is read for; absent: the page's name
- * alone (the advisor reads nothing of Books, Settings or Help). A page about one record names its record by its id.
- */
+/** The catalogue entry whose read gives a page's own facts, with the period it is read for; absent: the page's name
+ * alone (the advisor reads nothing of Books, Settings or Help). */
 export const HERE_FACTS: Readonly<Partial<Record<HereKind, { readonly entry: string; readonly period?: 'today' | 'week' | 'month' }>>> = {
   today: { entry: 'B10', period: 'today' },
   inbox: { entry: 'B1' },

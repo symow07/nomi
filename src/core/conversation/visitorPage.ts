@@ -41,10 +41,8 @@ export function pathLabel(path: string): string {
   return path.replace(/[^A-Za-z0-9/._~%-]/g, '').slice(0, 200) || '/';
 }
 
-/**
- * The words of an address that may name a product, for a catalogue search: "/products/rose-lip-oil?variant=4" →
- * "rose lip oil". Null when the address names none (the home page, a cart, a policy page, `/collections/all`).
- */
+/** The words of an address that may name a product, for a catalogue search: "/products/rose-lip-oil?variant=4" →
+ * "rose lip oil". */
 export function productWords(path: string): string | null {
   const clean = path.split(/[?#]/)[0] ?? '';
   if (NOT_A_PRODUCT.test(clean)) return null;

@@ -69,15 +69,13 @@ export type ReadCtx = {
   readonly locale: Locale;
   readonly now: Date;
   readonly params: Params;
-  /**
-   * Block G (0255) — a staff group without money on: no amount is put in a line (a customer's spend, an order's total,
-   * an order waiting's value). The entries that are all money are never asked there (src/teamGroups/access.ts).
-   */
+  /** Block G (0255) — a staff group without money on: no amount is put in a line (a customer's spend, an order's
+   * total, an order waiting's value). The entries that are all money are never asked there
+   * (src/teamGroups/access.ts). */
   readonly withoutMoney?: boolean;
-  /**
-   * H1 (jury fix) — the question in the asker's own words, for the two reads that search by it (what the business's
-   * knowledge says, what was told customers before). Never a source of facts: it only chooses which records are read.
-   */
+  /** H1 (jury fix) — the question in the asker's own words, for the two reads that search by it (what the
+   * business's knowledge says, what was told customers before). Never a source of facts: it only chooses which
+   * records are read. */
   readonly question?: string;
   /**
    * Rule 189 — the page Copilot was opened over (src/advisor/here.ts), and the one record it is about, read by
@@ -110,20 +108,15 @@ export type Sheet = {
   readonly noneParams?: Readonly<Record<string, string>>;
   /** The customers' and products' names these lines carry — the only names an answer may use. */
   readonly names: readonly string[];
-  /**
-   * The customers these lines name, by id (0130, docs/architecture/ADVISOR-MEMORY.md §2): a kept turn is linked to each
-   * (`advisor_turn_subjects`), so a customer's erasure finds every turn that names them. Every customer a
-   * line names is here; tests/integration/advisor-subjects.test.ts holds it for every entry that names any.
-   */
+  /** The customers these lines name, by id (0130, docs/architecture/ADVISOR-MEMORY.md §2): a kept turn is linked to
+   * each (`advisor_turn_subjects`), so a customer's erasure finds every turn that names them. */
   readonly subjects: readonly string[];
   /** Figures every answer must carry, or it is not shown (B8: the median, the replies measured, the unanswered). */
   readonly must?: readonly string[];
   /** The page that shows the same thing. */
   readonly door?: Door;
-  /**
-   * The same facts as a picture (src/advisor/picture.ts; the owner, 2026-11-26): every figure and name in it is in
-   * `lines`. Drawn by the page for the answer just given; never kept, never the model's.
-   */
+  /** The same facts as a picture (src/advisor/picture.ts; the owner, 2026-11-26): every figure and name in it is in
+   * `lines`. Drawn by the page for the answer just given; never kept, never the model's. */
   readonly picture?: Picture;
   /** H1 (jury fix) — the records the lines came from, each a link inside this workspace. */
   readonly sources?: readonly Source[];
@@ -287,10 +280,7 @@ const nothing = (none: MessageKey, noneParams?: Record<string, string>, door?: D
 /** At most `n` lines of a list, then how many more there are. */
 const cap = (ctx: ReadCtx, lines: readonly string[], n = 15): string[] =>
   lines.length > n ? [...lines.slice(0, n), L(ctx, 'advisor.k.more', { n: count(ctx, lines.length - n) })] : [...lines];
-/**
- * The rows `cap` gives a line to: the first `n`. A customer counted only in "…and N more" is not named by the
- * sheet, so they are not one of its subjects; every customer whose line is shown is.
- */
+/** The rows `cap` gives a line to: the first `n`. */
 const shown = <T>(rows: readonly T[], n = 15): readonly T[] => rows.slice(0, n);
 
 /** The period asked about, else the entry's own; and where it starts, in the workspace's zone. */
@@ -555,14 +545,6 @@ async function conversations(ctx: ReadCtx): Promise<Sheet> {
     L(ctx, 'advisor.k.inbound', { n: count(ctx, r.activity.inbound) })], [], resultsDoor(range));
 }
 
-/**
- * B10 — WHERE THINGS STAND (the owner, 2026-11-26: the picture of "the current state" of the business). Nothing new
- * is defined here: Results' own figures for the period (`loadAnalytics`: customers in conversation, prices sent,
- * confirmed orders), and two of the Inbox's own that stand NOW, each said as what it is — orders waiting for the
- * owner's OK (`order_proposals.state = 'pending'`, D3's) and customers quiet since a price (`readAttention`'s
- * "quote", C2's, 3 to 30 days). The picture joins them in the order they happen; it is not a funnel, and no box is
- * a share of another (they count different things, and each line says which).
- */
 async function standing(ctx: ReadCtx): Promise<Sheet> {
   const range = rangeOf(ctx, 'week');
   const r = await results(ctx, range);
@@ -736,10 +718,7 @@ const entryLine = (ctx: ReadCtx, e: CalendarEntry): string => {
   const what = entryWhat(ctx, e);
   return L(ctx, e.detail.overdue ? 'advisor.k.datedOverdue' : 'advisor.k.dated', { when: e.allDay ? show.dayMonth(ctx.locale, e.day) : when(ctx, e.at), what });
 };
-/**
- * Whether an entry's line names its customer: its kind's sentence has a `{name}`. An order's says only its
- * reference, a closure and the owner's own date name nobody.
- */
+/** Whether an entry's line names its customer: its kind's sentence has a `{name}`. */
 const namesBuyer = (ctx: ReadCtx, e: CalendarEntry): boolean =>
   ((messages[ctx.locale] as Record<string, string>)[`advisor.k.cal.${e.kind}`] ?? '').includes('{name}');
 const datedSheet = (ctx: ReadCtx, entries: readonly CalendarEntry[], none: MessageKey, door: Door = CALENDAR, n = 12): Sheet =>
@@ -747,10 +726,7 @@ const datedSheet = (ctx: ReadCtx, entries: readonly CalendarEntry[], none: Messa
     : sheet(cap(ctx, entries.map((e) => entryLine(ctx, e)), n), entries.map((e) => e.buyer?.name ?? ''), door,
       { subjects: shown(entries, n).filter((e) => namesBuyer(ctx, e)).map((e) => e.buyer?.id) });
 
-/**
- * E1 — the same entries on the days they fall: the seven days from today. An entry from before today (a reply
- * owed, a promise) stands on today, with its own dated line, so nothing the lines say is left off the picture.
- */
+/** the same entries on the days they fall: the seven days from today. */
 const WEEK_ITEMS = 12;
 async function weekPicture(ctx: ReadCtx, entries: readonly CalendarEntry[]): Promise<Picture> {
   const today = dayKey(ctx.now, await ro(ctx, (tx) => zoneOf(tx, ctx.businessId)));
@@ -1113,11 +1089,7 @@ async function edits(ctx: ReadCtx): Promise<Sheet> {
   return sheet([periodSince(ctx, range, r.since), L(ctx, 'advisor.k.edits', { n: count(ctx, r.employee.edits) })], [], resultsDoor(range));
 }
 
-/**
- * G5 — the questions without taught knowledge (`loadKnowledgeOps`). It names nobody, but it quotes customers'
- * own words: everyone who asked a question shown is one of its subjects (`askers`), so a customer's erasure
- * finds a kept turn that quotes them.
- */
+/** the questions without taught knowledge (`loadKnowledgeOps`). */
 async function gaps(ctx: ReadCtx): Promise<Sheet> {
   const range = rangeOf(ctx, 'month');
   // The owner's own test questions are left out at the source (loadKnowledgeOps, the advisor batch).
@@ -1277,10 +1249,8 @@ async function toldBefore(ctx: ReadCtx): Promise<Sheet> {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Rule 189 — the one record the page is about (a conversation's customer, a customer, a product, an order), read in
- * this workspace only (row security): an id from another workspace, or one of the owner's own tests, finds nothing.
- */
+/** the one record the page is about (a conversation's customer, a customer, a product, an order), read in this
+ * workspace only (row security): an id from another workspace, or one of the owner's own tests, finds nothing. */
 export async function hereFocus(ctx: Omit<ReadCtx, 'params'>, here: Here | null | undefined): Promise<Focus> {
   const id = here?.id;
   if (!here || !id || !UUID_RE.test(id)) return NO_FOCUS;
@@ -1311,12 +1281,7 @@ export async function hereFocus(ctx: Omit<ReadCtx, 'params'>, here: Here | null 
   });
 }
 
-/**
- * P1 — WHICH PAGE THIS IS, AND WHAT IS ON IT (rule 189). The page's name, then the facts of the read that shows the
- * same thing (`HERE_FACTS`: the Inbox's "needs you" on the Inbox, the product count and list on Products, one
- * customer's card on their record…), as they are now. A page the advisor reads nothing of (Books, Settings, Help) is
- * its name alone. Opened over no page it knows: its fixed sentence.
- */
+/** WHICH PAGE THIS IS, AND WHAT IS ON IT (rule 189). */
 async function pageNow(ctx: ReadCtx): Promise<Sheet> {
   const here = ctx.here;
   if (!here) return nothing('here.none');

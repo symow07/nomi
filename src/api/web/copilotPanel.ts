@@ -6,12 +6,6 @@ import { t } from './say.js';
 import * as show from './values.js';
 import { markDetail, copilotMark } from '../../core/owner/brand.js';
 
-/**
- * THE COPILOT PANE (the owner, 2026-11-29: "there should be no customer" in it; "the Copilot … is just a snip from the
- * actual Copilot page"). One pane, Copilot alone: the customer's facts are their card and their page, opened from their
- * face and name in the head. Its mark is Copilot's own character (the owner, 2026-12-09), not Nomi's seal: Nomi is the one who
- * answers customers. The small orb is still drawn under an answer and on the door, and stays hidden (the owner, 2026-12-01).
- */
 export function renderConversationTools(conversationId: string, locale: Locale): string {
   const href = `/app/inbox/${encodeURIComponent(conversationId)}/copilot`;
   return `<aside class="conversation-tools" id="conversation-tools" data-conversation-tools data-copilot-url="${href}" aria-label="${esc(t(locale, 'inbox.tools.ask'))}">

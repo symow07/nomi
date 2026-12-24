@@ -4,10 +4,8 @@ import type { BusinessId } from '../core/types/ids.js';
 import type { HelpdeskLine } from '../core/channel/helpdesk.js';
 import { loadHandoffBrief, type HandoffBrief } from './handoffBrief.js';
 
-/**
- * Rule 182 (0284) — what one hand-off sends the shop's outside helpdesk, and the conversation a reply names (the address
- * itself is on the website chat's look: db/webChatLook.ts).
- */
+/** Rule 182 (0284) — what one hand-off sends the shop's outside helpdesk, and the conversation a reply names (the
+ * address itself is on the website chat's look: db/webChatLook.ts). */
 export type HelpdeskCase = {
   readonly helpdesk: string;
   readonly shop: string;
@@ -19,10 +17,8 @@ export type HelpdeskCase = {
 
 const LINES = 30;
 
-/**
- * The case one hand-off sends, or null: not the website chat, no helpdesk set, still not handed (or taken back by the
- * assistant), or already sent since the newest hand-off (one mail per hand-off, however often the job runs).
- */
+/** The case one hand-off sends, or null: not the website chat, no helpdesk set, still not handed (or taken back by
+ * the assistant), or already sent since the newest hand-off (one mail per hand-off, however often the job runs). */
 export async function helpdeskCase(tx: Tx, businessId: BusinessId, conversationId: string): Promise<HelpdeskCase | null> {
   const head = (await sql<{ helpdesk: string | null; shop: string; customer: string | null; locale: string; assigned: string | null; due: boolean }>`
     select l.helpdesk, b.name as shop, cl.display_name as customer, b.owner_locale as locale, c.assigned_to as assigned,

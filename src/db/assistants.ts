@@ -6,10 +6,8 @@ import { parseLocale } from '../core/owner/i18n/locale.js';
 import { planLimits } from './billing.js';
 import { assistantFor, type Assistant, type AssistantChannel, type AssistantRole, type ValidAssistant, type VoiceEmoji, type VoiceLength, type VoiceTone } from '../core/owner/assistants.js';
 
-/**
- * A5 — the business's assistants. Every function takes the tenant transaction,
- * so row-level security scopes it and the caller decides what happens together.
- */
+/** A5 — the business's assistants. Every function takes the tenant transaction, so row-level security scopes it and
+ * the caller decides what happens together. */
 
 type Row = { id: string; name: string; role: AssistantRole; note: string | null; channels: string[]; is_default: boolean; tone: VoiceTone; length: VoiceLength; emoji: VoiceEmoji };
 const toAssistant = (r: Row): Assistant => ({
@@ -26,22 +24,16 @@ export async function listAssistants(tx: Tx, businessId: BusinessId): Promise<re
   return r.rows.map(toAssistant);
 }
 
-/**
- * The default assistant, made the first time it is needed — carrying the name
- * this business's employee always had in its own language, so an account that
- * never adds a second one sees no difference. Safe to call concurrently: the
- * partial unique index lets one insert win and the rest read it.
- */
+/** The default assistant, made the first time it is needed — carrying the name this business's employee always had
+ * in its own language, so an account that never adds a second one sees no difference. */
 export async function ensureDefaultAssistant(tx: Tx, businessId: BusinessId, nameIfNew?: string): Promise<Assistant> {
   const read = async () => (await sql<Row>`
     select id::text as id, name, role, note, channels, is_default, tone, length, emoji from assistants
      where business_id = ${businessId}::uuid and is_default and archived_at is null limit 1`.execute(tx)).rows[0];
   const existing = await read();
   if (existing) return toAssistant(existing);
-  // The name she has been READING: the caller's page language when there is
-  // one, else the language the business's alerts are written in.
-  // The language the business signed up in decides what she is first called.
-  // One moment, one decision; from here the row is the only source of it.
+  // The name she has been READING: the caller's page language when there is one, else the language the business's
+  // alerts are written in.
   let name = nameIfNew?.trim();
   if (!name) {
     const b = (await sql<{ owner_locale: string | null }>`
@@ -56,11 +48,7 @@ export async function ensureDefaultAssistant(tx: Tx, businessId: BusinessId, nam
   return toAssistant(made);
 }
 
-/**
- * Who answers a conversation starting on this channel. Null when the business
- * has no assistant rows yet: the conversation is then "the default's", as every
- * conversation before 0059 is, and nothing is created on a buyer's message.
- */
+/** Who answers a conversation starting on this channel. */
 export async function assistantIdForChannel(tx: Tx, businessId: BusinessId, channel: string): Promise<string | null> {
   return assistantFor(await listAssistants(tx, businessId), channel)?.id ?? null;
 }
@@ -138,21 +126,13 @@ export async function archiveAssistant(tx: Tx, businessId: BusinessId, id: strin
  */
 export const chosenName = (a: 'a') => sql.raw(`${a}.name`);
 
-/**
- * A5.2 — the name a page about the WHOLE business says: the main assistant's,
- * once the owner has confirmed it (see `chosenName`). Null otherwise.
- */
+/** A5.2 — the name a page about the WHOLE business says: the main assistant's, once the owner has confirmed it (see
+ * `chosenName`). Null otherwise. */
 export async function mainAssistantName(tx: Tx, businessId: BusinessId): Promise<string | null> {
   return (await mainAssistant(tx, businessId)).name;
 }
 
-/**
- * The same look-up, and HOW MANY there are — because the nav asks a different
- * question from every other surface. A menu entry reading as one person's name
- * is right for a business with one assistant and wrong for a business with
- * four; that entry says "Team" instead. Counted in the same round trip the
- * name already costs, and cached together with it.
- */
+/** The same look-up, and HOW MANY there are — because the nav asks a different question from every other surface. */
 export async function mainAssistant(
   tx: Tx, businessId: BusinessId,
 ): Promise<{ readonly name: string | null; readonly several: boolean }> {
@@ -165,11 +145,8 @@ export async function mainAssistant(
   return { name: r.rows[0]?.name ?? null, several: (r.rows[0]?.n ?? 0) > 1 };
 }
 
-/**
- * The name a page or an alert about ONE conversation says: its own assistant's
- * — archived or not, because a conversation she held still names her — else
- * the main one's.
- */
+/** The name a page or an alert about ONE conversation says: its own assistant's — archived or not, because a
+ * conversation she held still names her — else the main one's. */
 export async function assistantNameOfConversation(tx: Tx, businessId: BusinessId, conversationId: string): Promise<string | null> {
   const r = await sql<{ name: string | null }>`
     select (select ${chosenName('a')} from assistants a where a.id = c.assistant_id) as name

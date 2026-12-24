@@ -10,11 +10,8 @@ import { handoffReply, replyWhen } from '../core/conversation/handoffWhen.js';
 import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.js';
 import { parseWeek } from '../core/owner/week.js';
 
-/**
- * Once the daily allowance runs out, use a fixed reply on the transition to
- * human support. Never send it after an opt-out or deletion request, in an
- * unreleased or unknown language, or without any required disclosure.
- */
+/** Once the daily allowance runs out, use a fixed reply on the transition to human support. Never send it after an
+ * opt-out or deletion request, in an unreleased or unknown language, or without any required disclosure. */
 export async function allowanceHandoffLine(
   tx: Tx,
   tenant: ReturnType<typeof tenantRepos>,

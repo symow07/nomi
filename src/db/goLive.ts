@@ -44,10 +44,8 @@ export type GoLiveStep = { readonly key: GoLiveStepKey; readonly state: GoLiveSt
 export type GoLiveFacts = Readonly<Record<Exclude<GoLiveStepKey, 'outside'>, boolean>> & {
   /** The operator's own checks (a backup that restored, the keys changed): never the owner's to do. */
   readonly outside: boolean;
-  /**
-   * PR 507 review — no number may be messaged yet: Start refuses (`no_allowlist`), so the Start step is not done, opens
-   * the page where the first number is added, and the list is never "All ready".
-   */
+  /** PR 507 review — no number may be messaged yet: Start refuses (`no_allowlist`), so the Start step is not done,
+   * opens the page where the first number is added, and the list is never "All ready". */
   readonly numbersNeeded?: boolean;
   /** Jury fix D7 (SELLER-9) — factory certifications are a step only for a factory. Absent: asked. */
   readonly certsAsked?: boolean;

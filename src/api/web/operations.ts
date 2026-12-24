@@ -26,16 +26,7 @@ import * as show from './values.js';
 import { agentMark } from './agentMark.js';
 
 
-/**
- * M16.2a — the Operations read model. A READ-ONLY composition layer that answers
- * "what needs my attention today?" from data other systems already own. It
- * writes nothing, invents nothing, and duplicates no existing loader:
- *   - knowledge gaps/activity → REUSE loadKnowledgeOps (M14)
- *   - channel status          → REUSE loadChannels (M9.4)
- *   - ownership mapping        → REUSE ownershipOf (M16.1)
- * The remaining numbers are plain COUNT(*) over the real queue tables (drafts,
- * conversations, turns). No scores, no percentages, no confidence, no ranking.
- */
+/** the Operations read model. */
 
 export type { Range } from './knowledge-insights.js';
 const RANGE_UNIT: Record<Range, 'day' | 'week' | 'month'> = { today: 'day', week: 'week', month: 'month' };
@@ -56,32 +47,17 @@ export type OperationsSnapshot = {
      * while a refused message left a buyer waiting on a reply nobody sent.
      */
     readonly blockedMessages: number;
-    /**
-     * 0076 — buyers who asked, in a message, for their data to be deleted, and
-     * are waiting for the owner's decision. Leads the list: it is a request the
-     * owner answers to, and it does not go away by handing a conversation back.
-     * Absent (a snapshot built before 0076) is none.
-     */
+    /** buyers who asked, in a message, for their data to be deleted, and are waiting for the owner's decision. */
     readonly deletionAsks?: number;
     /** D4 (0147) — requests waiting more than 60 days, noted or recorded and not carried out: flagged on Today. Absent is none. */
     readonly deletionAsksLong?: number;
-    /**
-     * 0080 — orders customers said yes to, waiting for the owner's tap. Leads
-     * the list: nothing was confirmed or sent until the owner decides. Absent
-     * (a snapshot built before 0080) is none.
-     */
+    /** orders customers said yes to, waiting for the owner's tap. */
     readonly ordersWaiting?: number;
   };
   /** What the employee did in the range. */
   readonly activity: {
-    /**
-     * Customers answered: conversations in which a reply the assistant wrote
-     * went out in the range — sent alone, or approved or edited by the owner.
-     * The warmth run, phase 9 (V1-011): the same sent rows Today's hero counts
-     * (`today.ts` `readHandled`) and Results' replies are copies of, so the
-     * three pages count the same replies. It counted conversations with a
-     * processed turn, which a drafted reply nobody sent also has.
-     */
+    /** Customers answered: conversations in which a reply the assistant wrote went out in the range — sent alone,
+     * or approved or edited by the owner. */
     readonly handled: number;
     readonly draftsCreated: number;
     readonly corrections: number;        // drafts the owner edited before sending
@@ -96,11 +72,7 @@ export type OperationsSnapshot = {
     readonly status: string;
     /** WhatsApp's provider — what the number runs on, 'disabled' without one. */
     readonly provider: string;
-    /**
-     * Whether messages are being sent and received here at all. Absent, it is
-     * read off `provider`, which was the whole answer until a Page could be
-     * connected without a number (2026-09-17).
-     */
+    /** Whether messages are being sent and received here at all. */
     readonly live?: boolean;
   };
   /**
@@ -123,17 +95,11 @@ export type OperationsSnapshot = {
   readonly assistantStoppedAt?: Date | null;
   /** 0071 — ops has paused sending (the kill switch); absent = not paused. */
   readonly opsSilenced?: boolean;
-  /**
-   * 0128 — the model provider refuses for billing: Nomi's own account with it
-   * is out of credit, so no reply can be written. Absent = it answers. Only
-   * the fact: the figures and the provider's words are the operator's.
-   */
+  /** the model provider refuses for billing: Nomi's own account with it is out of credit, so no reply can be
+   * written. */
   readonly providerRefusing?: boolean;
-  /**
-   * R5 — supervision after promotion: spot checks waiting for the owner, and
-   * the capabilities the system stepped back on its own in the last seven
-   * days and that still wait. Absent is none.
-   */
+  /** R5 — supervision after promotion: spot checks waiting for the owner, and the capabilities the system stepped
+   * back on its own in the last seven days and that still wait. Absent is none. */
   readonly supervision?: { readonly spotChecks: number; readonly demoted: readonly string[] };
 };
 
@@ -158,11 +124,8 @@ const EMPTY = (range: Range, provider: string, live = provider !== 'disabled'): 
   hasAttention: false,
 });
 
-/**
- * G19 — one rule, in `core/budget.ts`, asked here the way the send gate asks it.
- * Anything below her soft-warn line is silence: a warning she sees every day is
- * a warning she stops reading.
- */
+/** G19 — one rule, in `core/budget.ts`, asked here the way the send gate asks it. Anything below her soft-warn line
+ * is silence: a warning she sees every day is a warning she stops reading. */
 const budgetOf = (a: Allowance, now: Date): OperationsSnapshot['budget'] => {
   // KS5 — the installation's breaker holds a beta workspace as its own cap would.
   if (a.breaker) return { pctUsed: 100, stops: true, reached: true, renewsAt: allowanceRenewsAt(now) };
@@ -353,10 +316,8 @@ export const needsOwnerAttention = (s: OperationsSnapshot): boolean =>
   ATTENTION_PRIORITY.some((k) => attentionCount(s, k) > 0);
 
 
-/**
- * What Today says before anything else — every notice that sending is held, every door to what waits for the owner —
- * one definition, drawn by Today and by the Split Today preview, so neither can lose one.
- */
+/** What Today says before anything else — every notice that sending is held, every door to what waits for the owner
+ * — one definition, drawn by Today and by the Split Today preview, so neither can lose one. */
 export function homeParts(
   s: OperationsSnapshot, locale: Locale, today: TodayData,
   /** "Worth your attention" — the insight lines, bare, joined to the first zone. */
@@ -373,13 +334,11 @@ export function homeParts(
   // assistant" whenever the installation's messaging was off, while every
   // other page said the channel was connected.
   const reachable = today.sending.length > 0;
-  // 0070, 0071, G3 — while the assistant is stopped, silenced or out of its
-  // allowance, nothing it writes goes out: nothing may say it is answering.
-  // 0128 — nor while the model provider refuses for billing: nothing new is written.
+  // 0070, 0071, G3 — while the assistant is stopped, silenced or out of its allowance, nothing it writes goes out:
+  // nothing may say it is answering.
   const holding = Boolean(s.assistantStoppedAt || s.opsSilenced || (s.budget?.reached && s.budget.stops) || s.providerRefusing);
 
-  // 0070 — stopped on every channel: said first in the band, with the two ways
-  // forward (who is waiting; where Start is).
+  // stopped on every channel: said first in the band, with the two ways forward (who is waiting; where Start is).
   const stopped = s.assistantStoppedAt
     ? `<div class="tw-note">
         <p class="tw-note-t">${esc(t(locale, 'today.stopped.title', { name }))}</p>
@@ -395,11 +354,8 @@ export function homeParts(
         <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'today.stopped.waiting'))}</div>
       </div>`
     : '';
-  // 0128 — the model provider refuses for billing: said first, plainly, in the
-  // owner's words — Nomi's own account ran out, nothing was sent, Nomi's team
-  // was told, nothing to pay — with the one way forward (who is waiting). It
-  // goes as soon as the provider answers again; the reason stays on each
-  // conversation it touched.
+  // the model provider refuses for billing: said first, plainly, in the owner's words — Nomi's own account ran
+  // out, nothing was sent, Nomi's team was told, nothing to pay — with the one way forward (who is waiting).
   const refusing = s.providerRefusing
     ? `<div class="tw-note" id="provider-billing" role="status">
         <p class="tw-note-t">${esc(t(locale, 'today.providerBilling.title', { name }))}</p>
@@ -407,9 +363,8 @@ export function homeParts(
         <div class="doors">${deeper('/app/inbox?filter=pending', t(locale, 'today.stopped.waiting'))}</div>
       </div>`
     : '';
-  // G19 — the ceiling she set, before it stops her rather than after. A
-  // notice, never attention. G3 — used up, and the cap holds: new messages
-  // wait for her, and when that ends.
+  // G19 — the ceiling she set, before it stops her rather than after. A notice, never attention. G3 — used up, and
+  // the cap holds: new messages wait for her, and when that ends.
   const budget = !s.budget ? ''
     : s.budget.reached && s.budget.stops
       ? `<p class="tw-note muted">${esc(t(locale, 'today.budget.reached', { name, time: show.time(locale, s.budget.renewsAt) }))}</p>`
@@ -447,9 +402,8 @@ export function homeParts(
   const waitingHere = ownerWaiting(s, today);
   const worth = lead !== '';
   const quietNow = waitingHere === 0 && !worth;
-  // M22 (F-01) — "all caught up" only where customers can reach the assistant:
-  // with messaging off nothing has been achieved, and the page says so plainly.
-  // Phase 9 (w4-today-setup-09) — said once: the title, then what the assistant does.
+  // M22 (F-01) — "all caught up" only where customers can reach the assistant: with messaging off nothing has been
+  // achieved, and the page says so plainly.
   const calm = live && reachable;
   // The home run — nothing waiting: one calm line, never a headline, so the schedule and the wins take the eye.
   const head = quietNow

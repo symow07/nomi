@@ -83,11 +83,7 @@ export type InboxReadDeps = {
   readonly seen?: Map<string, InboxSeen>;
   /** Addresses that are hers besides the mailbox's own (aliases such as no-reply@…). */
   readonly ownAddresses?: readonly string[];
-  /**
-   * Rule 182 — the shop's helpdesk answering a website-chat hand-off (pipeline/helpdesk.ts). Asked first for a mail
-   * whose subject carries a helpdesk reference; anything but 'not_helpdesk' means it was the helpdesk's and is not
-   * recorded as a customer's mail. Looked at before the "a machine wrote it" skip: helpdesks mark their own mail so.
-   */
+  /** the shop's helpdesk answering a website-chat hand-off (pipeline/helpdesk.ts). */
   readonly helpdesk?: (mail: { readonly from: string; readonly subject: string; readonly text: string; readonly confirmed: boolean }) => Promise<string>;
 };
 
@@ -197,8 +193,7 @@ export async function readNewMail(deps: InboxReadDeps, businessId: BusinessId): 
     done(gmailId);
     newest = Math.max(newest, mail.receivedAt.getTime());
   }
-  // The whole list dealt with: seen up to when it was asked for, as an empty one is. Left at the last mail, a quiet
-  // mailbox stayed the longest unread, and three of them took every minute from all the others (`inboxes_to_read`).
+  // The whole list dealt with: seen up to when it was asked for, as an empty one is.
   if (finished) newest = Math.max(newest, listedAt);
   if (newest > (account.inboxReadAt?.getTime() ?? 0)) {
     await withTenantTx(deps.db, businessId, (tx) => markInboxRead(tx, account.id, new Date(newest)));
@@ -206,17 +201,8 @@ export async function readNewMail(deps: InboxReadDeps, businessId: BusinessId): 
   return { outcome: 'read', recorded, skipped };
 }
 
-/**
- * The buyer's mail becomes a message on his e-mail conversation, and a turn is
- * queued for it — exactly what a webhook does for a WhatsApp message, in one
- * transaction: the row and the job, or neither.
- *
- * R1 (0132) — only when Google confirmed the sender (senderAuth.ts). A mail whose
- * From line Google could not confirm may be anyone's: it is kept on that
- * address's conversation, marked, and handed to a person — no consent is
- * recorded, nothing about the address is updated, and no turn is queued, so
- * nothing is drafted or sent to the address it names.
- */
+/** The buyer's mail becomes a message on his e-mail conversation, and a turn is queued for it — exactly what a
+ * webhook does for a WhatsApp message, in one transaction: the row and the job, or neither. */
 async function recordInboundMail(deps: InboxReadDeps, businessId: BusinessId, mail: ReadMail): Promise<'recorded' | 'held' | 'duplicate'> {
   const externalId = `email:${mail.messageId}`;
   const confirmed = senderConfirmed(mail.authResults, mail.from, GMAIL_AUTHSERV);

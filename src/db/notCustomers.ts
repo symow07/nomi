@@ -27,11 +27,7 @@ export async function notCustomerOf(tx: Tx, conversationId: string): Promise<Not
   return notCustomerKindOf(r?.k ?? null);
 }
 
-/**
- * Set the conversation's sender aside (a kind) or bring them back (null). Marking also lets go of what waited for
- * them: their pending drafts are rejected, so nothing drafted for a newsletter can still be sent. Returns false when
- * nothing changed (already so, or no such conversation in this workspace).
- */
+/** Set the conversation's sender aside (a kind) or bring them back (null). */
 export async function markNotCustomer(tx: Tx, businessId: BusinessId | string, conversationId: string,
   kind: NotCustomerKind | null, by: string): Promise<boolean> {
   const client = (await sql<{ id: string }>`
@@ -49,11 +45,7 @@ export async function markNotCustomer(tx: Tx, businessId: BusinessId | string, c
   return changed;
 }
 
-/**
- * Is the conversation's sender set aside? Asked at the start of a turn, before anything else, and again just before the
- * turn commits. That second asking (`lock`) holds the customer row FOR SHARE until the turn's transaction ends, so a
- * mark made meanwhile waits for the turn, then rejects the draft it wrote; and a mark made first is seen here.
- */
+/** Is the conversation's sender set aside? */
 export async function senderNotCustomer(tx: Tx, conversationId: string, lock = false): Promise<boolean> {
   if (!lock) return (await notCustomerOf(tx, conversationId)) !== null;
   const r = (await sql<{ k: string | null }>`

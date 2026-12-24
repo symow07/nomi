@@ -1,11 +1,7 @@
 import { sql } from 'kysely';
 import type { Db } from './client.js';
 
-/**
- * MAIL (0112) — the daily caps on mail strangers cause, asked before each
- * send. Defaults hold one installation well inside a sender's quota; the
- * operator may set others (MAIL_CAP_CODES_A_DAY, MAIL_CAP_ALERTS_A_DAY).
- */
+/** MAIL (0112) — the daily caps on mail strangers cause, asked before each send. */
 export type MailKind = 'code' | 'alert';
 export type MailClaim = 'ok' | 'address_cap' | 'installation_cap';
 export type MailCaps = { readonly perAddress: number; readonly installation: number };

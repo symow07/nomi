@@ -32,11 +32,8 @@
 export const UNREADABLE_KINDS = ['document', 'video', 'location', 'contacts', 'shared_post', 'story_mention', 'story_reply', 'photo', 'voice', 'other'] as const;
 export type UnreadableKind = (typeof UNREADABLE_KINDS)[number];
 
-/**
- * G10c — everything the timeline can NAME without showing its contents: the
- * files she cannot read, and a photo or voice note she was not allowed to
- * open because the number is not on the owner's pilot list.
- */
+/** everything the timeline can NAME without showing its contents: the files she cannot read, and a photo or voice
+ * note she was not allowed to open because the number is not on the owner's pilot list. */
 export const RECEIVED_KINDS = UNREADABLE_KINDS;
 export type ReceivedKind = (typeof RECEIVED_KINDS)[number];
 

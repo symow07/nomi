@@ -25,11 +25,7 @@ export type InvoiceData = {
   readonly leadTimeDays: number | null;
   readonly paymentTermsZh: string;           // from business policy, owner-set
   readonly paymentTermsEn: string;
-  /**
-   * M45/G15 — the sample he already paid for, coming off this first order
-   * because she said it would. Absent when she credits nothing, when this is
-   * not his first order, or when he asked for no sample.
-   */
+  /** M45/G15 — the sample he already paid for, coming off this first order because she said it would. */
   readonly sampleCredit?: Money | null;
 };
 

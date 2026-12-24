@@ -39,10 +39,8 @@ export async function setFieldInUse(tx: Tx, businessId: string, id: string, inUs
     .execute(tx)).numAffectedRows ?? 0n) > 0n;
 }
 
-/**
- * A form's custom values for one kind of row (`<prefix><key>` in the form), checked as the database checks them:
- * each a value its field takes, every required one there. What is wrong is named by the field's label.
- */
+/** A form's custom values for one kind of row (`<prefix><key>` in the form), checked as the database checks them:
+ * each a value its field takes, every required one there. */
 export function customFromForm(fields: readonly BooksField[], applies: BooksField['appliesTo'], form: Readonly<Record<string, string>>, prefix: string):
   { readonly values: CustomValues; readonly wrong: readonly { readonly label: string; readonly why: 'bad_field_value' | 'required_field' }[] } {
   const values: Record<string, string> = {};

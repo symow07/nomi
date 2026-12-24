@@ -123,8 +123,7 @@ export function checkPhrasing(text: string, o: CheckInput): CheckResult {
   }
   const gendered = GENDERED[o.locale];
   if (gendered?.test(said)) return { ok: false, why: 'a gendered pronoun' };
-  // Arabic: when the facts name a customer, no he / she / they standing alone (with و or ف before it). The
-  // copula over a figure ("عدد الطلبات هو") is fine where no one is named.
+  // Arabic: when the facts name a customer, no he / she / they standing alone (with و or ف before it).
   if (o.locale === 'ar' && o.names.some((x) => x.trim().length >= 2) && /(?:^|[\s،:.؛])[وف]?(?:هو|هي|هما|هم|هن)(?=[\s،:.؛]|$)/u.test(said)) {
     return { ok: false, why: 'a gendered pronoun' };
   }

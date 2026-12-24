@@ -88,11 +88,7 @@ export function appManifest(): string {
   });
 }
 
-/**
- * What the shell's head carries so a phone can install it (its colours are in the manifest). Rule 191: the
- * iPhone reads none of the manifest's words, so it is told here that Nomi opens full screen, under the name
- * "Nomi", with the phone's own light status bar (Android reads its bar's colour from the manifest).
- */
+/** What the shell's head carries so a phone can install it (its colours are in the manifest). */
 export const INSTALL_LINKS = `<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">`
   + `<meta name="mobile-web-app-capable" content="yes">`
   + `<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nomi">`

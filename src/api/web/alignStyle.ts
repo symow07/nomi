@@ -1,7 +1,6 @@
-/**
- * The alignment audit, bundle 2 (the owner, 2026-12-09: "all"). Small corrections that put a page's parts on one
- * edge or one line; each names the finding it closes. Loaded last in the split sheet, so it wins over the area sheets.
- */
+/** The alignment audit, bundle 2 (the owner, 2026-12-09: "all"). Small corrections that put a page's parts on one
+ * edge or one line; each names the finding it closes. Loaded last in the split sheet, so it wins over the area
+ * sheets. */
 import { iconImage, iconMask } from './icons.js';
 import { EMPTY_TILE } from './stateBlockStyle.js';
 

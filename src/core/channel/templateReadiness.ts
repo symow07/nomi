@@ -11,12 +11,8 @@ export type TemplateReadiness = {
   readonly state: TemplateState;
   /** Can a conversation be re-opened after the 24-hour window closes? */
   readonly canReopenWindow: boolean;
-  /**
-   * True while the ONLY thing standing between the product and re-engagement is
-   * an approval nobody in this repository can grant. Being explicit about this
-   * is the point: it is not a bug, not a missing feature, and not something a
-   * deploy fixes.
-   */
+  /** True while the ONLY thing standing between the product and re-engagement is an approval nobody in this
+   * repository can grant. */
   readonly awaitingExternalApproval: boolean;
 };
 
@@ -74,19 +70,7 @@ export function parseApprovedTemplates(raw: string | undefined): readonly string
   return raw.split(',').map((s) => s.trim()).filter((s) => s !== '');
 }
 
-/**
- * The single place an approved template enters the send path.
- *
- * M25 replaced the literal with `templateState(...)`, resolved once at the
- * composition root and threaded into `channelStore`. `sendPlan` returns
- * `send_template` the moment that state is 'approved', `gateOutbound` reports
- * `viaTemplate`, and `window_needs_owner` becomes reachable — gate unchanged,
- * nothing else to edit.
- *
- * Returned as data rather than written only in a comment so a test can pin it:
- * if the entry point moves, the test fails instead of the documentation
- * quietly going stale.
- */
+/** The single place an approved template enters the send path. */
 export const TEMPLATE_ENTRY_POINT = {
   file: 'src/db/channels.ts',
   symbol: 'channelStore.load',

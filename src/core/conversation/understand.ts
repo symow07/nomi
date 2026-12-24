@@ -77,10 +77,7 @@ export function detectLanguage(text: string): string | null {
 
 /* ── quantity ───────────────────────────────────────────────────────────── */
 
-/**
- * The words a customer counts pieces with, in every language this file reads (a regular-expression alternation). The
- * approval card's reading (`src/core/owner/reading.ts`) reads the same words, so "3 items" is a quantity there too.
- */
+/** The words a customer counts pieces with, in every language this file reads (a regular-expression alternation). */
 export const PIECE_WORDS = 'pcs?|pieces?|piece|units?|items?|pzs?|piezas?|unidades|pièces?|stück|adet|buah|个|件|只|条|قطعة|قطع|حبة|حبات|وحدة';
 
 const UNITS: readonly (readonly [RegExp, string])[] = [
@@ -89,11 +86,8 @@ const UNITS: readonly (readonly [RegExp, string])[] = [
   [/^(dozens?|dz|打|دزينة)$/i, 'dozen'], [/^(pairs?|双|زوج)$/i, 'pairs'],
   [/^(rolls?|卷)$/i, 'rolls'], [/^(meters?|metres?|m|米|متر)$/i, 'm'], [/^(kgs?|kilos?|公斤|كيلو)$/i, 'kg'],
 ];
-/**
- * Words that make the number beside them something other than a quantity.
- * CUR — every currency a workspace can sell in, by its code and its name:
- * "500 rupees" and "150 reais" are prices, never 500 or 150 of something.
- */
+/** Words that make the number beside them something other than a quantity. CUR — every currency a workspace can
+ * sell in, by its code and its name: "500 rupees" and "150 reais" are prices, never 500 or 150 of something. */
 const NOT_A_QUANTITY = /^(usd|dollars?|eur|euros?|rmb|cny|yuan|元|块|aed|sar|dirhams?|riyals?|mad|brl|reais|mxn|pesos|inr|rupees?|idr|rupiah|درهم|دراهم|ريال|روبية|%|percent|cm|mm|inch(es)?|in|oz|ml|l|g|gsm|days?|weeks?|months?|年|月|天|يوم|أيام)$/i;
 /** CUR — a currency written before a figure: "$", "₹", "Rp", "Rs.", "R$", "AED 120". */
 const PRICE_BEFORE = /(?:[$€¥£₹￥]|(?<![\p{L}])(?:rp|rs|aed|sar|inr|idr|brl|mxn|usd|cny|rmb)\.?)\s?$/iu;
@@ -109,8 +103,7 @@ const toNumber = (raw: string, suffix: string | undefined): number => {
 };
 
 export function extractQuantity(text: string): { value: number; unit: string } | null {
-  // A number, an optional k/万 multiplier, and the word after it. `k` multiplies
-  // only when it stands alone: the k of "kg" and "kilos" does not.
+  // A number, an optional k/万 multiplier, and the word after it.
   const re = /(?<![\w.$€¥£])(\d{1,3}(?:[,\s ]\d{3})+|\d+(?:\.\d+)?)\s*(k(?!\p{L})|万|千)?\s*([\p{L}%]+)?/giu;
   const plain: number[] = [];
   for (const m of text.matchAll(re)) {
@@ -147,11 +140,8 @@ const COMPLAINT = new RegExp([
   'reembolso', 'dañado', 'roto', 'defectuoso', 'nunca llegó', 'queja', 'estafa',
 ].join('|'), 'i');
 
-/**
- * "What happens IF the goods arrive damaged?" asks about a policy; it is not a
- * complaint, and treating it as one would hand a good lead to a person for
- * nothing. A question about a case that has not happened is not a grievance.
- */
+/** "What happens IF the goods arrive damaged?" asks about a policy; it is not a complaint, and treating it as one
+ * would hand a good lead to a person for nothing. */
 const HYPOTHETICAL = /\b(if|in case|what happens|what if|suppose|would you|do you|policy|guarantee|warranty)\b|如果|万一|要是|إذا|لو |في حال|\bsi\b|au cas où|en caso/i;
 
 export const soundsLikeComplaint = (text: string): boolean => COMPLAINT.test(text) && !HYPOTHETICAL.test(text);
@@ -167,14 +157,7 @@ const HEDGE = /\b(i think|maybe|perhaps|not sure|something like|similar to|kind 
 /** Sure enough that the buyer need not be asked — the rules' own threshold. */
 export const SURE = 0.9;
 
-/**
- * How much of a product's NAME the buyer wrote. A search score is diluted by
- * everything else in her sentence — "I want 10000 canvas tote bags" scores 0.33
- * against "Canvas Tote Bag 38x40cm" — but every word of the name is there, and
- * that is what a person would go by. Sizes and codes in the name are ignored;
- * a plural is its singular; Chinese, which has no spaces, is matched by pairs
- * of characters.
- */
+/** How much of a product's NAME the buyer wrote. */
 export function nameCoverage(text: string, name: string): { readonly covered: number; readonly words: number } {
   const lower = text.toLowerCase();
   if (/[\u4e00-\u9fff]/.test(name)) {
@@ -207,9 +190,8 @@ export function pickProduct(
   const whole = named.filter((n) => n.cov.covered >= 0.99 && n.cov.words >= 2);
   if (whole.length === 1) return found(whole[0]!.c.productId, 0.95);
 
-  // 3. A clear leader in the search — but a score alone is never "sure": the
-  //    two labelled sets disagree about what a 0.9 means, and asking a buyer to
-  //    confirm costs one message while a wrong product costs the conversation.
+  // 3. A clear leader in the search — but a score alone is never "sure": the two labelled sets disagree about what
+  // a 0.9 means, and asking a buyer to confirm costs one message while a wrong product costs the conversation.
   const sorted = [...candidates].sort((a, b) => b.relevance - a.relevance);
   const [first, second] = sorted;
   if (first && first.relevance >= PRODUCT_MIN_RELEVANCE && first.relevance - (second?.relevance ?? 0) >= PRODUCT_MIN_LEAD) {
@@ -232,11 +214,7 @@ export function pickProduct(
 
 const GREETING_ONLY = /^\s*(hi+|hello+|hey+|good (morning|afternoon|evening)|salam|السلام عليكم|مرحبا|اهلا|أهلا|你好|您好|在吗|bonjour|salut|hola|buenas|olá|ciao|hallo|merhaba)[\s!.,?؟。！]*$/i;
 
-/**
- * The stage that follows from what is known — the ladder the model is told to
- * use. A bare greeting is the only thing that leaves a conversation at the
- * door; anything else she said is something to clarify.
- */
+/** The stage that follows from what is known — the ladder the model is told to use. */
 export function stageFor(known: {
   readonly greetingOnly: boolean; readonly product: boolean; readonly sure: boolean; readonly quantity: boolean;
 }): Phase {

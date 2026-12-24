@@ -167,17 +167,13 @@ import { mailUnseenReplies, WEB_CHAT_MAIL_AFTER_S, type WebChatMailJob } from '.
 import { sendHelpdeskCase, takeHelpdeskReply, type HelpdeskJob } from './pipeline/helpdesk.js';
 import { helpdeskSigner } from './channels/email/helpdeskRef.js';
 
-/**
- * Compose the web app, channel ingress, workers and outbound delivery.
- * Resolve WhatsApp tenants from registered channel credentials. Never
- * accept a business ID from the incoming webhook body.
- */
+/** Compose the web app, channel ingress, workers and outbound delivery. Resolve WhatsApp tenants from registered
+ * channel credentials. Never accept a business ID from the incoming webhook body. */
 
 /** ── Env: validate names and shapes; never print values ─────────────────── */
 
-/** 'disabled' = deployment mode: full stack up, no messaging surface —
- * for hosting the service before provider onboarding completes. Unset
- * WHATSAPP_PROVIDER means 'disabled'; an unknown value is still an error. */
+/** 'disabled' = deployment mode: full stack up, no messaging surface — for hosting the service before provider
+ * onboarding completes. */
 export type WhatsAppProvider = 'meta' | '360dialog' | 'disabled';
 
 export type ProdConfig = {
@@ -186,12 +182,7 @@ export type ProdConfig = {
   ANTHROPIC_API_KEY: string;
   WEBHOOK_VERIFY_TOKEN: string;
   CREDENTIAL_KEY: string;
-  /**
-   * The address on the public privacy and deletion pages. `validateEnv` REQUIRES
-   * it — those pages promise a way to write in — but the type leaves it optional
-   * so a test that composes a config by hand is not forced to carry the whole
-   * boot's checklist. The boot is where the rule lives; the type is not a rule.
-   */
+  /** The address on the public privacy and deletion pages. */
   LEGAL_CONTACT_EMAIL?: string;
   PORT: number;
   // 360dialog (present iff provider === '360dialog')
@@ -204,9 +195,7 @@ export type ProdConfig = {
   META_WHATSAPP_BUSINESS_ACCOUNT_ID?: string;
   META_APP_SECRET?: string;
   META_GRAPH_API_VERSION: string;
-  // G2b — speech-to-text, the one media setting that is not the channel's own
-  // credential. Optional in every mode: absent, voice notes are refused with
-  // `audio_unheard` and the owner is told why.
+  // speech-to-text, the one media setting that is not the channel's own credential.
   TRANSCRIBE_API_KEY?: string;
   TRANSCRIBE_BASE_URL?: string;
   /**
@@ -216,22 +205,12 @@ export type ProdConfig = {
    * phone, and it must not be sent over anything a network can read.
    */
   PUBLIC_BASE_URL?: string;
-  /**
-   * Rule 182 — the client ID of the Shopify app that carries the website chat's theme app embed
-   * (integrations/shopify-theme). Optional: absent, the Shopify steps say to paste the line by hand, as before.
-   */
+  /** the client ID of the Shopify app that carries the website chat's theme app embed (integrations/shopify-theme). */
   SHOPIFY_EMBED_APP?: string;
-  /**
-   * Phase 5 — the hosts that are the public site (`nomidoes.com,
-   * www.nomidoes.com`). Optional: absent, no host is the site and `/` is the
-   * door everywhere, as before. Plain host names, comma-separated.
-   */
+  /** the hosts that are the public site (`nomidoes.com, www.nomidoes.com`). */
   SITE_HOSTS?: string;
-  /**
-   * CC-10 — the uptime heartbeat's address (a Healthchecks.io check). Optional:
-   * absent, nothing is pinged and the boot says so once. A secret-ish token —
-   * whoever has it can mark the check up — so it is never logged.
-   */
+  /** CC-10 — the uptime heartbeat's address (a Healthchecks.io check). Optional: absent, nothing is pinged and the
+   * boot says so once. A secret-ish token — whoever has it can mark the check up — so it is never logged. */
   HEALTH_PING_URL?: string;
   /**
    * The person who runs Nomi until the company exists (the owner's decision at the Phase 4 gate, 2026-10-14): named
@@ -274,18 +253,16 @@ const D360_SHAPES: Record<string, Shape> = {
   D360_BASE_URL: (v) => v.startsWith('https://'),
   WEBHOOK_SECRET: (v) => v.length >= 32,
 };
-// M17.2: the Meta shapes are defined ONCE in core, so this fail-closed boot
-// check and the owner-facing readiness page can never disagree about what
-// "correctly configured" means.
+// M17.2: the Meta shapes are defined ONCE in core, so this fail-closed boot check and the owner-facing readiness
+// page can never disagree about what "correctly configured" means.
 const META_SHAPES: Record<string, Shape> = {
   META_WHATSAPP_ACCESS_TOKEN: META_SHAPE.accessToken,
   META_WHATSAPP_PHONE_NUMBER_ID: META_SHAPE.phoneNumberId,
   META_WHATSAPP_BUSINESS_ACCOUNT_ID: META_SHAPE.businessAccountId,
   META_APP_SECRET: META_SHAPE.appSecret,
 };
-// G2b — checked only when set. Absent is a real state (she refuses voice notes
-// and says why); malformed is not, and must fail at boot rather than at the
-// first voice note a buyer sends.
+// G2b — checked only when set. Absent is a real state (she refuses voice notes and says why); malformed is not,
+// and must fail at boot rather than at the first voice note a buyer sends.
 const OPTIONAL_SHAPES: Record<string, Shape> = {
   TRANSCRIBE_API_KEY: (v) => v.length >= 20,
   TRANSCRIBE_BASE_URL: (v) => v.startsWith('https://'),
@@ -486,18 +463,12 @@ export type Production = {
   close(): Promise<void>;
 };
 
-/**
- * PILOT_BUSINESS_ID's default: the demo's business, which exists only in a
- * seeded development database (M23 — production refuses to boot on it).
- */
+/** PILOT_BUSINESS_ID's default: the demo's business, which exists only in a seeded development database (M23 —
+ * production refuses to boot on it). */
 const DEMO_PILOT_BUSINESS_ID = 'de300000-0000-4000-8000-0000000000b1';
 
-/**
- * CH7 — the caption of the shop's own post, with the token a customer's name
- * is looked up with: the workspace's OWN Page token when it connected one, the
- * installation's otherwise (only the pilot's accounts route there). A token
- * that needs attention reads nothing.
- */
+/** CH7 — the caption of the shop's own post, with the token a customer's name is looked up with: the workspace's
+ * OWN Page token when it connected one, the installation's otherwise (only the pilot's accounts route there). */
 function postCaptionReader(cfg: {
   readonly credentialKey: Buffer;
   readonly envToken: string | null;
@@ -516,11 +487,7 @@ function postCaptionReader(cfg: {
   };
 }
 
-/**
- * WA — a business's own WhatsApp number fetches its own photos and voice
- * notes, with its own token. Null when it has none, or the token needs
- * attention: the installation's fetchers serve, as before.
- */
+/** WA — a business's own WhatsApp number fetches its own photos and voice notes, with its own token. */
 function ownMediaReader(cfg: {
   readonly credentialKey: Buffer; readonly appSecret: string; readonly graphVersion: string;
   readonly fetchImpl?: FetchLike | undefined;
@@ -551,37 +518,24 @@ export async function buildProduction(
     systemMail?: SystemMail;
     /** BOT — tests only: a check that answers without calling a provider. */
     botCheck?: BotCheck;
-    /**
-     * BOT — tests only: the database's limits on the door. Absent is
-     * production's (SIGNUP_GUARD); null, none — for a file that signs many
-     * workspaces up from one address within the hour. The limits themselves
-     * are held by tests/integration/bot-check.test.ts, on production's.
-     */
+    /** BOT — tests only: the database's limits on the door. */
     signupGuard?: SignupGuard | null;
     /** BILL — tests only: Stripe's client with the network a recorder, and its webhook secret. */
     stripe?: { readonly client: StripeClient; readonly webhookSecret: string };
     stripeConnect?: {readonly config:ConnectConfig;readonly client:ConnectClient}|null;
-    /**
-     * G2b — the transcriber and media fetchers, beside `adapter` and for the
-     * same reason: a test that swaps the provider must also swap where media
-     * comes from, or a simulated voice note would be fetched from Meta.
-     */
+    /** the transcriber and media fetchers, beside `adapter` and for the same reason: a test that swaps the provider
+     * must also swap where media comes from, or a simulated voice note would be fetched from Meta. */
     media?: MediaPorts;
     /** B2 (0268) — tests only: the meanings' provider (null: none). Production reads it from the environment (`embeddingsFrom`). */
     embeddings?: import('./llm/embed.js').EmbeddingProvider | null;
     /** G2b — model ports, tests only; production builds them from the key. */
     models?: Parameters<typeof startWorker>[2];
-    /**
-     * S6 — tests only: survey sentences as if a reader had signed them. Production never passes it: a sentence is
-     * signed in src/core/conversation/survey.ts, by name, in the commit that names the reader.
-     */
+    /** S6 — tests only: survey sentences as if a reader had signed them. Production never passes it: a sentence is
+     * signed in src/core/conversation/survey.ts, by name, in the commit that names the reader. */
     surveySigned?: SurveySigned;
     /** S7 — tests only: Telegram's Bot API, instead of the network. */
     telegramFetch?: TelegramFetch;
-    /**
-     * 0215 — tests only: TikTok's developer app and its API, instead of the environment and the network. Production
-     * reads TIKTOK_* only once the privacy page names TikTok (D18); tests stand in a fake here.
-     */
+    /** tests only: TikTok's developer app and its API, instead of the environment and the network. */
     tiktok?: { readonly app: TikTokApp; readonly fetch: TikTokFetch };
     /** Rule 201 — tests only: TikTok Shop's Partner Center app and its API, instead of the environment and the network. */
     tiktokShop?: { readonly app: TikTokShopApp; readonly fetch: TikTokShopFetch };
@@ -599,26 +553,14 @@ export async function buildProduction(
     advisorModel?: import('./llm/ports.js').AdvisorModel;
     /** Block G — tests only: the staff groups' model. */
     teamGroupModel?: import('./llm/ports.js').TeamGroupModel;
-    /**
-     * The pre-pilot walkthrough only: as if the AI disclosure had passed native
-     * review. Production never passes it — there is no environment variable
-     * for this, on purpose: an escape hatch on this gate would be typed at
-     * 2 a.m. from a terminal history.
-     */
+    /** The pre-pilot walkthrough only: as if the AI disclosure had passed native review. Production never passes it
+     * — there is no environment variable for this, on purpose: an escape hatch on this gate would be typed at 2
+     * a.m. from a terminal history. */
     autonomyReleased?: () => boolean;
-    /**
-     * C4.a — the mail transport, tests only. Absent is production's own
-     * (C6): `accountMailTransport`, bound to each job's business, sending
-     * through the mailbox she connected and refusing when there is none. A test
-     * passes the recording fake so it can assert the subject, the recipient
-     * and the unsubscribe headers rather than only that something was called.
-     */
+    /** C4.a — the mail transport, tests only. */
     mailTransport?: MailTransport;
-    /**
-     * The fetch the Instagram and Messenger adapters call Meta with — tests
-     * only, so a name lookup or a send never leaves the process. Production
-     * uses the platform fetch.
-     */
+    /** The fetch the Instagram and Messenger adapters call Meta with — tests only, so a name lookup or a send never
+     * leaves the process. */
     metaFetch?: MetaFetch;
     /** WA — Meta's WhatsApp API as a test sees it: a business's own number sends and fetches through this. */
     whatsappFetch?: FetchLike;
@@ -638,9 +580,8 @@ export async function buildProduction(
   // and the Command Center plays back through the same fetcher. Built once, so
   // a test that injects its own cannot end up with the web app using another.
   const mediaPorts: MediaPorts = {
-    // CH7 — the shop's own post, read with its own Page token: before the
-    // given ports, so a test's own media ports still have it, and a test's
-    // own `postCaption` wins.
+    // CH7 — the shop's own post, read with its own Page token: before the given ports, so a test's own media ports
+    // still have it, and a test's own `postCaption` wins.
     postCaption: postCaptionReader({
       credentialKey: deriveKey(cfg.CREDENTIAL_KEY),
       envToken: process.env['META_PAGE_ACCESS_TOKEN']?.trim() || null,
@@ -674,8 +615,7 @@ export async function buildProduction(
   if (retired) console.log('CREDENTIAL_KEY_PREVIOUS is set: tokens sealed with the old key are still opened until tools/rekey.mjs re-seals them. Remove it afterwards (docs/operations/SECRET-ROTATION.md).');
   const { db, boss, errors, watch, health, modelClient, ownKeys, primaryModel } = await startWorker({
     DATABASE_URL: cfg.DATABASE_URL, ANTHROPIC_API_KEY: cfg.ANTHROPIC_API_KEY,
-    // G11 — the worker mints the proof link a quote carries, so it needs the
-    // address as much as the web app does.
+    // the worker mints the proof link a quote carries, so it needs the address as much as the web app does.
     ...(cfg.PUBLIC_BASE_URL ? { PUBLIC_BASE_URL: cfg.PUBLIC_BASE_URL } : {}),
     // CC-10 — whoever runs this installation hears of its errors.
     PILOT_BUSINESS_ID: process.env['PILOT_BUSINESS_ID'] ?? DEMO_PILOT_BUSINESS_ID,
@@ -696,10 +636,7 @@ export async function buildProduction(
   // and tests (which connect as the admin role on purpose) are unaffected.
   await assertSafeRuntimeRole(db, { production: process.env['NODE_ENV'] === 'production' });
 
-  // Release hardening — refuse to serve on a STALE schema. `select 1` succeeds
-  // on the old schema, so a version gap used to deploy green and only surface
-  // when the send path touched a column that was not there yet. Ahead is fine
-  // (migrations are additive, ADR-0007) — that is what keeps rollback safe.
+  // Release hardening — refuse to serve on a STALE schema.
   await assertSchemaCurrent(db, { production: process.env['NODE_ENV'] === 'production' });
 
   // J3 (0263) — the trial's clock waits for Meta: Instagram and Messenger start it from the day Meta approved Nomi's
@@ -713,13 +650,7 @@ export async function buildProduction(
     (e: unknown) => { console.error('know-how: the vault could not be brought up to date:', loggableMessage(e instanceof Error ? e.message : String(e))); },
   );
 
-  // M23 — WHOSE factory is this? PILOT_BUSINESS_ID decides which business every
-  // owner surface reads, and it defaults to the DEMO id, which exists only in a
-  // seeded development database. On live production the sole business was the
-  // practice sandbox, so the owner was going to land on an absent tenant (loud:
-  // the first product dies on a foreign key) or inside the sandbox itself
-  // (silent: it all works, into the space whose reset archives conversations).
-  // Neither shows on /health. Refuse, as with role and schema.
+  // WHOSE factory is this?
   const PILOT_BUSINESS_ID = process.env['PILOT_BUSINESS_ID'] ?? DEMO_PILOT_BUSINESS_ID;
   const SANDBOX_ID = process.env['SANDBOX_BUSINESS_ID'] ?? SANDBOX_BUSINESS_ID;
   await assertPilotTenant(db, {
@@ -728,14 +659,7 @@ export async function buildProduction(
     production: process.env['NODE_ENV'] === 'production',
   });
 
-  /**
-   * 0128 — BILLING RESILIENCE: the model provider's account, in both modes
-   * (Practice runs turns in deployment mode too). Every five minutes: while it
-   * refuses for billing, one small call asks whether it answers again, the
-   * operator's escalating alert goes when due, and the end is told. Every hour,
-   * where the provider has a balance to read (DeepSeek): the low-balance steps.
-   * Each run is a few rows read when nothing is wrong (src/pipeline/providerWatch.ts).
-   */
+  /** BILLING RESILIENCE: the model provider's account, in both modes (Practice runs turns in deployment mode too). */
   await boss.schedule(QUEUES.provider, '*/5 * * * *', {});
   // 0165 — and every five minutes, the smallest real call to the model, timed: what /health says (modelHealth.ts).
   await boss.work(QUEUES.provider, async () => { await health.check(); await watch.sweep(); });
@@ -756,20 +680,8 @@ export async function buildProduction(
     });
   } else await boss.unschedule(QUEUES.meanings).catch(() => undefined);
 
-  // /health is the one route both modes share. providerStatus reports the
-  // messaging surface; db is probed live; the worker infra is up in both modes.
-  //
-  // 0128 / 0165 — and `model` says what the last REAL call to the model provider
-  // said (src/pipeline/modelHealth.ts: a check every five minutes, and every
-  // call the app makes): 'answering', 'slow', 'not_answering' (with
-  // `model_reason`), 'refusing' while it refuses for billing, 'unknown' when
-  // nothing checked in the last twelve minutes. It said 'answering' through a
-  // whole day on which every call timed out (2026-10-15). Still a 200:
-  // the app serves, the owner answers by hand, and Railway reads /health only
-  // to let a deploy go live ("Railway does not monitor the healthcheck endpoint
-  // after the deployment has gone live", docs.railway.com/reference/healthchecks)
-  // — a 503 here would block the very deploy that might fix it. The heartbeat
-  // reads this field and pings its /fail (src/worker/heartbeat.ts).
+  // /health is the one route both modes share. providerStatus reports the messaging surface; db is probed live;
+  // the worker infra is up in both modes.
   const mountHealth = (a: FastifyInstance, providerStatus: 'active' | 'disabled') => {
     a.get('/health', async (_req, reply) => {
       let dbOk = false;
@@ -790,11 +702,7 @@ export async function buildProduction(
     });
   };
 
-  // M9 Command Center: owner-facing web control surface over the existing
-  // engine, behind owner login. Mounted in both modes so the owner can manage
-  // products/employee/etc. even before messaging is live.
-  // Owner login: explicit OWNER_ACCESS_CODE, else generated (logged once by
-  // the CLI so the founder can grab it; set it in the host for stability).
+  // M9 Command Center: owner-facing web control surface over the existing engine, behind owner login.
   const ownerAccessCode = process.env['OWNER_ACCESS_CODE'] || randomBytes(4).toString('hex');
   // M25 — the installation's REAL template capability, resolved once. A template
   // is approved by Meta, not by us, and we must not call Meta to find out — so
@@ -803,20 +711,12 @@ export async function buildProduction(
   // One derivation of the web session secret: the Command Center signs its
   // cookies with it and C4.a's unsubscribe tokens are keyed from it, and two
   // copies of that line would be two secrets the day one of them is edited.
-  /**
-   * Her own mail server, when the host configured one. It TAKES PRECEDENCE over
-   * a connected mailbox: an operator who set SMTP_* said which server this
-   * installation sends through, and silently preferring a mailbox somebody
-   * connected months ago would send her mail from an address she did not choose
-   * today. Unset, this is null and the mailbox path (C6) is what runs.
-   */
+  /** Her own mail server, when the host configured one. */
   const smtpConfig = smtpConfigFrom(process.env);
   // A3 — mail from the INSTALLATION (sign-in codes), never a business's outreach.
   const systemSmtp = systemSmtpConfigFrom(process.env);
-  // The operator's connected mailbox first (HTTPS — works where the host blocks
-  // SMTP, as Railway's Hobby plan does), then SMTP. Only the mailbox the
-  // operator NAMED as SYSTEM_SMTP_USER, and only in the operator's own workspace.
-  // Rule 169 — Nomi's own mail leaves as a letter beside its text; the seal is the PNG the app serves.
+  // The operator's connected mailbox first (HTTPS — works where the host blocks SMTP, as Railway's Hobby plan
+  // does), then SMTP.
   const letterHome = cfg.PUBLIC_BASE_URL ? cfg.PUBLIC_BASE_URL.replace(/\/$/, '') : null;
   const lettered = (m: SystemMail): SystemMail => asLetters(m, { sealUrl: letterHome ? `${letterHome}/assets/mail-seal.png` : null, home: letterHome ? `${letterHome}/app` : null });
   const systemMail: SystemMail | null = overrides?.systemMail ?? (systemSmtp ? lettered(firstThatSends([
@@ -842,17 +742,9 @@ export async function buildProduction(
   // Jury fix C0 — the operator's alerts: the operator's mailbox first, then the dedicated sender (capped as alerts).
   const operatorMail: SystemMail | null = overrides?.systemMail ? systemMail
     : operatorAlertMail(systemMail, dedicatedConfig && dedicatedMail && alertMail ? { name: MAIL_PROVIDER_NAMES[dedicatedConfig.provider], mailer: alertMail } : null);
-  /**
-   * BOT (decision 36) — a bot check before any sign-up code is sent, from three
-   * variables or none. Without one, open sign-up reads as invite (in the app,
-   * on every request, whichever switch asked for open); the boot says so.
-   */
+  /** BOT (decision 36) — a bot check before any sign-up code is sent, from three variables or none. */
   const botCheck = overrides?.botCheck ?? (() => { const c = botCheckConfigFrom(process.env); return c ? botCheckFrom(c) : null; })();
-  /**
-   * BILL (0117) — Stripe, from STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, both
-   * or none. Unset (today): Billing says payments are not set up, no card is
-   * taken, nothing is charged, and nobody is held for it.
-   */
+  /** BILL (0117) — Stripe, from STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, both or none. */
   const stripe = overrides?.stripe ?? (() => {
     const c = stripeConfigFrom(process.env);
     return c ? { client: stripeClient(c), webhookSecret: c.webhookSecret } : null;
@@ -861,15 +753,7 @@ export async function buildProduction(
   if (!botCheck && signupModeFrom(process.env['SIGNUP_MODE']) === 'open') {
     console.warn('SIGNUP_MODE=open needs a bot check (BOT_CHECK_PROVIDER, BOT_CHECK_SITE_KEY, BOT_CHECK_SECRET): until one is set, sign-up reads as invite.');
   }
-  /**
-   * C9 — Instagram and Messenger, when this installation has a Page.
-   *
-   * Both ride the Meta app that WhatsApp already uses: the same app secret
-   * signs their webhooks, and one Page access token authorises the Page and the
-   * Instagram account connected to it. Absent, they are simply not built, and
-   * the channels page says they are not connected — the same honest absence as
-   * a missing mail app.
-   */
+  /** Instagram and Messenger, when this installation has a Page. */
   const pageToken = process.env['META_PAGE_ACCESS_TOKEN']?.trim();
   const pageId = process.env['META_PAGE_ID']?.trim();
   const igAccountId = process.env['META_IG_ACCOUNT_ID']?.trim();
@@ -922,9 +806,8 @@ export async function buildProduction(
   const socialIngress: Partial<Record<'instagram' | 'messenger', ChannelAdapter>> =
     socialSecret && (metaLogin !== null || Object.keys(metaMessaging).length > 0)
       ? {
-        // With no account in the environment these verify and parse only: a
-        // send through them would be refused by Meta, and nothing routes a
-        // send here — `adaptersFor` answers with the business's own account.
+        // With no account in the environment these verify and parse only: a send through them would be refused by
+        // Meta, and nothing routes a send here — `adaptersFor` answers with the business's own account.
         instagram: metaMessaging.instagram ?? instagramAdapter({
           pageId: '', accessToken: '', appSecret: socialSecret, graphVersion: cfg.META_GRAPH_API_VERSION, fetchImpl: metaFetch,
         }),
@@ -934,24 +817,16 @@ export async function buildProduction(
       }
       : {};
 
-  /**
-   * S7 — Telegram: Nomi's one bot for every business (the owner's choice, 2026-10-22), from the environment, and only
-   * while the privacy page names Telegram (D18). A business turns it on and shares its own start link.
-   */
+  /** S7 — Telegram: Nomi's one bot for every business (the owner's choice, 2026-10-22), from the environment, and
+   * only while the privacy page names Telegram (D18). A business turns it on and shares its own start link. */
   const telegramBot = recipientNamed('telegram') ? telegramFrom(process.env, overrides?.telegramFetch) : null;
-  /**
-   * 0215 — TikTok direct messages (docs/guides/TIKTOK-CHANNEL.md, surface A): the installation's developer app, from the
-   * environment, and only while the privacy page names TikTok (D18). Each business connects its own account; the app's
-   * secret checks every delivery to /webhook/tiktok.
-   */
+  /** TikTok direct messages (docs/guides/TIKTOK-CHANNEL.md, surface A): the installation's developer app, from the
+   * environment, and only while the privacy page names TikTok (D18). */
   const tiktokApp: TikTokApp | null = overrides?.tiktok?.app ?? (recipientNamed('tiktok') ? tiktokAppFrom(process.env) : null);
   const tiktokFetch: TikTokFetch = overrides?.tiktok?.fetch ?? (fetch as unknown as TikTokFetch);
   const tiktokIngress = tiktokApp ? tiktokIngressAdapter(tiktokApp.appSecret) : null;
-  /**
-   * Rule 201 — TikTok Shop chat (docs/guides/TIKTOK-CHANNEL.md, surface B): the installation's Partner Center app, from
-   * the environment, and only while the privacy page names TikTok Shop (D18). Each business connects its own shop; the
-   * app's key and secret check every delivery to /webhook/tiktok-shop.
-   */
+  /** TikTok Shop chat (docs/guides/TIKTOK-CHANNEL.md, surface B): the installation's Partner Center app, from the
+   * environment, and only while the privacy page names TikTok Shop (D18). */
   const tiktokShopApp: TikTokShopApp | null = overrides?.tiktokShop?.app ?? (recipientNamed('tiktokShop') ? tiktokShopAppFrom(process.env) : null);
   const tiktokShopFetch: TikTokShopFetch = overrides?.tiktokShop?.fetch ?? (fetch as unknown as TikTokShopFetch);
   const tiktokShopIngress = tiktokShopApp ? tiktokShopIngressAdapter(tiktokShopApp) : null;
@@ -966,11 +841,7 @@ export async function buildProduction(
   ];
 
   const webSessionSecret = createHmac('sha256', cfg.CREDENTIAL_KEY).update('yf-web-session').digest('hex');
-  /**
-   * C6 — this installation's own OAuth apps. Each provider needs BOTH its id and
-   * its secret; half a pair is not configured, and says so at boot rather than
-   * sending her to a provider page that will refuse the app.
-   */
+  /** this installation's own OAuth apps. */
   const oauthClients = oauthClientsFrom(process.env);
   /**
    * PWR2 — what a mailbox send needs, made HERE, before the deployment-mode
@@ -982,9 +853,8 @@ export async function buildProduction(
    */
   const credentialKey = deriveKey(cfg.CREDENTIAL_KEY);
   const oauthFetch = fetch as unknown as OAuthFetch;
-  // Rule 202 — a shop's own Yonyou (calls only to Yonyou's own https hosts, yonyouOwn) and Kingdee (the public-internet
-  // post: never a private address). Each wired only once the privacy page names it AND its switch (YONYOU_BOOKS /
-  // KINGDEE_BOOKS) is set; until named, D18 refuses the switch at boot.
+  // a shop's own Yonyou (calls only to Yonyou's own https hosts, yonyouOwn) and Kingdee (the public-internet post:
+  // never a private address).
   const chinaLedgersOf = () => {
     const yonyou = recipientNamed('yonyou') && process.env['YONYOU_BOOKS']?.trim() ? { yonyou: { fetch: oauthFetch } } : {};
     const kingdee = recipientNamed('kingdee') && process.env['KINGDEE_BOOKS']?.trim() ? { kingdee: { post: publicPost } } : {};
@@ -1024,9 +894,7 @@ export async function buildProduction(
   if (legalFacts.processor.country === null) {
     console.warn(`Model provider ${legalFacts.processor.name} is not a host this build can name a country for — the privacy page will not state where messages are processed.`);
   }
-  // M37 — the page reader, wired at the production entrypoint. A feature whose
-  // tests pass is not built; a feature a route reaches is. Absent key → absent
-  // port → the photo path refuses and says so, which is the designed state.
+  // the page reader, wired at the production entrypoint.
   const pageTranscriber = anthropicPageTranscriber(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
   // D6 — a receipt, invoice or bill read for the books, on the same provider (a draft at most, never posted).
   const documentReader = anthropicDocumentReader(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
@@ -1072,8 +940,7 @@ export async function buildProduction(
   // A4 (0174) — where the workspaces' papers live: DOCUMENT_STORES, read once. A map that cannot be read stops the boot
   // here, by name, rather than refusing the first upload later.
   const documentStores = documentStoresFrom(process.env, credentialKey);
-  // G5b — phone alerts: the installation's VAPID pair (pasted by the operator),
-  // and the way out to a push service. Unset: no phone alerts, and the page says so.
+  // phone alerts: the installation's VAPID pair (pasted by the operator), and the way out to a push service.
   const vapid = vapidFrom(process.env);
   if (!vapid) console.warn('Phone alerts are off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set (docs/operations/env-checklist.md).');
   const pushOut = vapid ? {
@@ -1130,15 +997,13 @@ export async function buildProduction(
       ...(overrides?.autonomyReleased ? { autonomyReleased: overrides.autonomyReleased } : {}),
       // G11 — so the owner's copy of a proof link is one she can send.
       publicBaseUrl: cfg.PUBLIC_BASE_URL ?? null,
-      // Rule 182 — the Shopify app whose theme embed carries the website chat, where this installation has one. Rule 194:
-      // one Shopify app does both (the owner, 2026-12-15), so without SHOPIFY_EMBED_APP it is the connecting app.
+      // the Shopify app whose theme embed carries the website chat, where this installation has one.
       shopifyEmbedApp: cfg.SHOPIFY_EMBED_APP ?? shopifyAppFrom(process.env)?.clientId ?? null,
       // Rule 194 — this installation's own Shopify app: connecting a store is one button. Absent, the pasted ways.
       shopifyApp: overrides?.shopifyApp !== undefined ? overrides.shopifyApp : shopifyAppFrom(process.env),
       // Phase 5 — which hosts are the public site (nomidoes.com).
       siteHosts: parseSiteHosts(cfg.SITE_HOSTS),
-      // G13 — the same fetcher the worker hears with, so she can play a note.
-      // Rule 167 — and a Telegram, Instagram or Messenger note by its channel's handle.
+      // the same fetcher the worker hears with, so she can play a note.
       ...(routeChannelMedia(mediaPorts.channel?.audio, mediaPorts.audio) ? { audio: routeChannelMedia(mediaPorts.channel?.audio, mediaPorts.audio)! } : {}),
       // CC-10 — a crashed page is written down, and the operator hears of it.
       reportError: errors.report,
@@ -1159,11 +1024,9 @@ export async function buildProduction(
     // confirm authorisation and says so, which refuses rather than assumes.
     resolveDns: resolveSendingRecords,
     sendingInclude: process.env['SENDING_SPF_INCLUDE'] ?? null,
-    // M40.2 — absent mounts no webhook, exactly as an absent WhatsApp provider
-    // mounts none. There is nothing to verify a caller with.
+    // absent mounts no webhook, exactly as an absent WhatsApp provider mounts none.
     emailWebhookSecret: process.env['EMAIL_WEBHOOK_SECRET'] ?? null,
-    // G3 — the number "Connect this number" connects, from the validated
-    // config. Only Meta names one; without it the page shows the guide.
+    // the number "Connect this number" connects, from the validated config.
     connectableNumber: cfg.provider === 'meta' ? (cfg.META_WHATSAPP_PHONE_NUMBER_ID ?? null) : null,
     // C5 — her connector keys are encrypted with the same key as every other
     // credential; Apollo is built from her key per request, never held.
@@ -1229,10 +1092,9 @@ export async function buildProduction(
       // Rule 195 — the commit the operator console shows as running.
       runningCommit: process.env['RAILWAY_GIT_COMMIT_SHA']?.trim() || null,
       legalFacts,
-      // The mark is the default; an operator who sets EMPLOYEE_AVATAR still gets
-      // their emoji, unchanged. The small cut, because the header avatar is 30px.
-      // V1 step three — no face in the header: the assistant is named, never drawn.
-      // EMPLOYEE_AVATAR is no longer read.
+      // The mark is the default; an operator who sets EMPLOYEE_AVATAR still gets their emoji, unchanged. The small
+      // cut, because the header avatar is 30px. V1 step three — no face in the header: the assistant is named,
+      // never drawn. EMPLOYEE_AVATAR is no longer read.
 
       provider: cfg.provider,
       // Whether anything queued from these pages will leave: the outbound
@@ -1253,9 +1115,8 @@ export async function buildProduction(
           notice === 'opt_out' || notice === 'handoff' ? notice : null, true, null, false, quoteId ?? null);
         await boss.send(QUEUES.outbound, { businessId, conversationId }, { singletonKey: conversationId, db: txDatabase(tx) });
       },
-      // M16.1: bare re-drive tick — delivers an owner takeover reply through the
-      // SAME outbound worker (no second send path).
-      // 0230 — a check's job, from the route that staged the change.
+      // M16.1: bare re-drive tick — delivers an owner takeover reply through the SAME outbound worker (no second
+      // send path).
       kickCaseCheck: async (businessId, checkId) => { await boss.send(QUEUES.caseChecks, { businessId, checkId }); },
       suggestReply: (businessId, conversationId) => {
         const b = parseBusinessId(businessId);
@@ -1323,9 +1184,8 @@ export async function buildProduction(
     },
   });
 
-  // Outbound drive: consumes both reply jobs (from turn effects) and bare
-  // re-drive ticks (from status webhooks / wait-recheck).
-  // 0080 — `asks`: the question the reply asks, written on its outbound row.
+  // Outbound drive: consumes both reply jobs (from turn effects) and bare re-drive ticks (from status webhooks /
+  // wait-recheck).
   type DriveJob = { businessId: string; conversationId: string; reply?: string; asks?: PendingQuestion | null; notice?: 'handoff' | 'opt_out' | null; approved?: boolean;
     /** 0224 — the quote whose figure a turn's reply carries, if any (set with `reply`). */
     quoteId?: string | null };
@@ -1388,10 +1248,9 @@ export async function buildProduction(
             if (commentId) await boss.send(QUEUES.instagramCommentPublic,
               { businessId: businessId.value, commentId }, { db: txDatabase(tx) });
           }
-          // The practice customer's phone is the page: a reply accepted is a reply
-          // delivered. Recorded through the receipt path a status webhook takes, so
-          // the next reply is not held for a receipt that could never come (the
-          // sequencer waits up to 90 s for one on Instagram).
+          // The practice customer's phone is the page: a reply accepted is a reply delivered. Recorded through the
+          // receipt path a status webhook takes, so the next reply is not held for a receipt that could never come
+          // (the sequencer waits up to 90 s for one on Instagram).
           if (first.practice) {
             for (const e of fx) if (e.kind === 'sent') await store.reconcileStatus(e.providerMessageId, 'delivered', null);
           }
@@ -1417,12 +1276,8 @@ export async function buildProduction(
       }
     };
 
-  /**
-   * P6 — PRACTICE IS NOT KEPT (0089): once a day, every copy's practice
-   * conversations quiet for thirty days are erased — a customer's words put
-   * there through "Try it" must not outlive a deletion request by long. In
-   * both modes: Practice runs with no channel configured, too.
-   */
+  /** PRACTICE IS NOT KEPT (0089): once a day, every copy's practice conversations quiet for thirty days are erased
+   * — a customer's words put there through "Try it" must not outlive a deletion request by long. */
   const erasePracticeDaily = async (): Promise<void> => {
     // Fixed owner words become drafts, in either mode. No sender or model is passed to this job.
     await boss.schedule(QUEUES.followUpDrafts, '* * * * *', {});
@@ -1479,9 +1334,7 @@ export async function buildProduction(
       if (moved > 0) console.log(`[books] periods: ${moved} lock(s) moved on to keep two current periods open`);
     });
     // 0227 (Block 2 PR 3) — every morning, each workspace with a recurring cost due by its own today gets the cost
-    // PROPOSED on the Spending page (`spending_proposals`), once per due day; the owner posts or skips it. Nothing posts here.
-    // 0230 (Block 3 PR 3) — one job per check: the saved cases run against a staged change before it goes live, each
-    // in a rolled-back transaction, each paid for; the owner keeps or reverts on the check's page.
+    // PROPOSED on the Spending page (`spending_proposals`), once per due day; the owner posts or skips it.
     const checkAnalyzer = overrides?.models?.analyzer ?? anthropicAnalyzer(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
     const checkWriter = overrides?.models?.replyWriter ?? anthropicReplyWriter(modelClient(watch.observe), llm.model, requestExtrasFor(llm));
     await boss.work(QUEUES.caseChecks, async ([job]: { data: { businessId?: string; checkId?: string } }[]) => {
@@ -1550,8 +1403,7 @@ export async function buildProduction(
       }
       if (due.length > 0) console.log(`[books] stale grants: ${given} given back, ${left} still open there, ${ended} live connection(s) ended with one`);
     });
-    // D1 (0137) — a sign-up never finished is not kept: its form and address go an hour after its code
-    // expired. In both modes: sign-up runs with no channel configured, too.
+    // D1 (0137) — a sign-up never finished is not kept: its form and address go an hour after its code expired.
     await boss.schedule(QUEUES.signupExpiry, '45 3 * * *', {});
     await boss.work(QUEUES.signupExpiry, async () => {
       const n = Number((await sql<{ n: string }>`select login_codes_forget()::text as n`.execute(db)).rows[0]?.n ?? 0);
@@ -1588,12 +1440,7 @@ export async function buildProduction(
     });
   }else await boss.unschedule(QUEUES.stripePayments).catch(()=>undefined);
 
-  // DEPLOYMENT MODE: full stack up, NO messaging surface. No adapter, no
-  // webhook routes — for hosting before ANY channel is configured. An override
-  // adapter (tests) always takes the messaging path so composition stays
-  // covered. The outbound worker runs for Practice (P3): a copy's replies reach
-  // the practice adapter; anything else queued here is refused
-  // `channel_unavailable`, where the owner sees it, since nothing can carry it.
+  // DEPLOYMENT MODE: full stack up, NO messaging surface.
   if (channelsHere.length === 0) {
     await boss.work<DriveJob>(QUEUES.outbound, OUTBOUND_POLL, driveOutbound(async () => ({})));
     await erasePracticeDaily();
@@ -1604,11 +1451,7 @@ export async function buildProduction(
     return finalize(app);
   }
 
-  // WhatsApp, when a provider is selected. Absent — the Page configured, the
-  // number not yet — nothing here stands in for it: the outbound worker refuses
-  // a WhatsApp row as `channel_unavailable`, owner alerts have nowhere to go,
-  // and `/webhook/whatsapp` is not mounted. The same honest absence as e-mail
-  // with no mailbox, rather than a stub that answers for a channel it is not.
+  // WhatsApp, when a provider is selected.
   const adapter: ChannelAdapter | undefined = overrides?.adapter ?? (cfg.provider === 'meta'
     ? metaAdapter({
         accessToken: cfg.META_WHATSAPP_ACCESS_TOKEN!,
@@ -1622,14 +1465,7 @@ export async function buildProduction(
         })
       : undefined);
 
-  /**
-   * Tenant from the channel credential — NEVER from the payload.
-   *
-   * C9 — by CHANNEL as well as by account id: one Meta app carries WhatsApp,
-   * Instagram and the Page, and the same number-shaped id could in principle
-   * exist on two of them. The credential row says which business owns which
-   * account on which channel, and nothing else is trusted.
-   */
+  /** Tenant from the channel credential — NEVER from the payload. */
   async function resolveTenant(accountId: string, channel = 'whatsapp'): Promise<BusinessId | null> {
     const r = await sql<{ business_id: string }>`
       select business_id from resolve_tenant(${channel}, ${accountId})
@@ -1651,9 +1487,7 @@ export async function buildProduction(
    * her verified domain. The recording fake that stood here until C6 said `ok` to
    * mail that went nowhere; tests still pass one in as `overrides.mailTransport`.
    */
-  // A3 — built here, where its parts exist; called only when a code is mailed.
-  // Its parts (`credentialKey`, `oauthFetch`, `tokenCache`, `mailSenders`) are
-  // made above the deployment-mode return — see PWR2 there.
+  // built here, where its parts exist; called only when a code is mailed.
   function systemMailboxTransport(): MailTransport {
     const operator = parseBusinessId(PILOT_BUSINESS_ID);
     if (!operator.ok || !systemSmtp) {
@@ -1744,12 +1578,7 @@ export async function buildProduction(
    */
   const installationNumber = cfg.provider === 'meta' ? (cfg.META_WHATSAPP_PHONE_NUMBER_ID ?? null) : null;
 
-  /**
-   * 0215 — the TikTok adapter for ONE business, from the account it connected itself. The grant is opened for the
-   * send and renewed first when its access token has under five minutes left; a renewed grant is kept at once, whole,
-   * before it is used. A grant TikTok refuses (a renewal, or a send it calls a dead token) is recorded once, so the page
-   * asks the owner to connect again — and an account that needs her sends nothing: `channel_unavailable`.
-   */
+  /** the TikTok adapter for ONE business, from the account it connected itself. */
   const tiktokAdapterFor = (businessId: BusinessId, account: TikTokAccount | null): Partial<Record<string, ChannelAdapter | undefined>> => {
     if (!account || !tiktokApp) return { tiktok: undefined };
     if (account.needsAttention) return { tiktok: undefined };
@@ -1833,25 +1662,19 @@ export async function buildProduction(
     return (channel: string): ChannelAdapter | undefined => byChannel[channel];
   };
 
-  /**
-   * C4.a — RFC 8058 headers, minted per message from the same signing key the
-   * unsubscribe page reads with, for the business the mail is sent for. Empty
-   * when this installation has no public address to send anyone to, which is a
-   * refusal rather than a mail without a way out (`no_unsubscribe`).
-   */
+  /** C4.a — RFC 8058 headers, minted per message from the same signing key the unsubscribe page reads with, for the
+   * business the mail is sent for. */
   const mailHeadersFor = (businessId: BusinessId) => (
     row: { readonly to: string }, opts: { readonly locale: Locale },
   ): MailEnvelope => {
     if (!cfg.PUBLIC_BASE_URL) return { headers: {}, tag: null };
     const token = mintUnsubscribe(webSessionSecret, {
-      // The BUYER's language, resolved by the store from his own client row: the
-      // page behind this link is the one thing in her mail he reads that she did
-      // not write, and it is no use to him in a language he does not read.
+      // The BUYER's language, resolved by the store from his own client row: the page behind this link is the one
+      // thing in her mail he reads that she did not write, and it is no use to him in a language he does not read.
       businessId, channel: 'email', identity: row.to, locale: opts.locale,
     });
-    // C4.c — the same token as the provider's event tag, so a bounce or a
-    // complaint about this mail resolves to this business and this address.
-    // 0133 — the same address, for the link a person can see in a marketing e-mail's footer.
+    // C4.c — the same token as the provider's event tag, so a bounce or a complaint about this mail resolves to
+    // this business and this address.
     const unsubscribeUrl = `${cfg.PUBLIC_BASE_URL.replace(/\/$/, '')}/u?t=${encodeURIComponent(token)}`;
     return { headers: unsubscribeHeaders(unsubscribeUrl), tag: token, unsubscribeUrl };
   };
@@ -1891,10 +1714,8 @@ export async function buildProduction(
     };
   }));
 
-  /**
-   * Rule 179 (0283) — a reply on the website chat the customer did not see goes by e-mail from the shop's own mailbox
-   * (the owner, 2026-12-14). Still being written to: looked at again once the quiet time has passed.
-   */
+  /** Rule 179 (0283) — a reply on the website chat the customer did not see goes by e-mail from the shop's own
+   * mailbox (the owner, 2026-12-14). Still being written to: looked at again once the quiet time has passed. */
   await boss.work<WebChatMailJob>(QUEUES.webChatMail, async ([job]: { data: WebChatMailJob }[]) => {
     if (!job) return;
     const bid = parseBusinessId(job.data.businessId);
@@ -1911,10 +1732,8 @@ export async function buildProduction(
     }
   });
 
-  /**
-   * Rule 182 (0284) — a website-chat hand-off, mailed to the shop's helpdesk from the shop's own mailbox (queued by the
-   * worker once the hand-off commits). Once per hand-off; a failed send is retried by the queue.
-   */
+  /** Rule 182 (0284) — a website-chat hand-off, mailed to the shop's helpdesk from the shop's own mailbox (queued
+   * by the worker once the hand-off commits). Once per hand-off; a failed send is retried by the queue. */
   await boss.work<HelpdeskJob>(QUEUES.helpdesk, async ([job]: { data: HelpdeskJob }[]) => {
     if (!job) return;
     const bid = parseBusinessId(job.data.businessId);
@@ -1960,10 +1779,8 @@ export async function buildProduction(
    */
   const sequenceDeps = {
     db, now: () => new Date(), templateState: TEMPLATE_STATE,
-    // Her mail leaves through her own mailbox (C6), and a buyer's answer lands
-    // there, unread by this product: no follow-up goes without a person
-    // confirming he has not answered. True only for a transport whose replies
-    // reach /hooks/email/inbound — none is wired in production today.
+    // Her mail leaves through her own mailbox (C6), and a buyer's answer lands there, unread by this product: no
+    // follow-up goes without a person confirming he has not answered.
     repliesObservable: false,
     kickDrive: async (businessId: string, conversationId: string) => {
       await boss.send(QUEUES.outbound, { businessId, conversationId }, { singletonKey: conversationId });
@@ -2009,9 +1826,8 @@ export async function buildProduction(
     let inboxesRead = 0;
     for (const tenant of tenants) {
       if (spent()) return;
-      // Her domain check lapses after a week by design; the clock looks again
-      // before it does. Its failure must not cost the minute's sends — and
-      // cannot authorise one: a lookup that fails records `missing`.
+      // Her domain check lapses after a week by design; the clock looks again before it does. Its failure must not
+      // cost the minute's sends — and cannot authorise one: a lookup that fails records `missing`.
       if (lookedUp < DOMAIN_CHECKS_PER_SWEEP) {
         const r = await refreshDomainCheckIfDue({
           db, resolveDns: resolveSendingRecords, sendingInclude: process.env['SENDING_SPF_INCLUDE'] ?? null,
@@ -2023,10 +1839,9 @@ export async function buildProduction(
         .catch((e: unknown) => { console.warn('[sequences]', loggableMessage(e instanceof Error ? e.message : String(e))); void errors.report(e, `worker:${QUEUES.sequences}`, { businessId: tenant }); });
     }
 
-    /**
-     * S6 (0202) — THE SURVEYS DUE, in every workspace that has one: each asked (an automated message, held by the send
-     * gate like a follow-up) or set aside with its reason, in that workspace's own transaction; then sent like any reply.
-     */
+    /** S6 (0202) — THE SURVEYS DUE, in every workspace that has one: each asked (an automated message, held by the
+     * send gate like a follow-up) or set aside with its reason, in that workspace's own transaction; then sent
+     * like any reply. */
     const surveying = spent() ? [] : await surveyBusinessesDue(db).catch(() => [] as readonly string[]);
     for (const id of surveying) {
       if (spent()) return;
@@ -2107,9 +1922,7 @@ export async function buildProduction(
     if (r.tried > 0) console.log(`[notify] ${r.tried} undelivered alert(s) tried again; ${r.delivered} delivered`);
   });
 
-  // CH3 — a reply the owner typed in Instagram's or Messenger's own app. Our
-  // own echoes are recognised by Nomi's Meta app id, or by the id our send
-  // recorded (src/pipeline/echo.ts).
+  // CH3 — a reply the owner typed in Instagram's or Messenger's own app.
   const ourMetaAppIds = [...new Set([metaLogin?.appId, process.env['META_SOCIAL_APP_ID']?.trim()]
     .filter((x): x is string => !!x))];
   await boss.work<EchoJob>(QUEUES.echo, async ([job]: { data: EchoJob }[]) => {
@@ -2159,15 +1972,7 @@ export async function buildProduction(
       { singletonKey: 'deletion_due', singletonSeconds: 24 * 3600 });
   });
 
-  /**
-   * D4 (the owner's decision, 2026-10-12; 0147) — A DELETION REQUEST NOBODY
-   * ANSWERS IS CHASED, NEVER CARRIED OUT. Once a day: every request waiting for
-   * an owner (noted from a message, or recorded and not done) is claimed at its
-   * furthest step due, once — reminded at 7 and 30 days (the owner's alert,
-   * e-mail always), flagged in the app at 60 (Today and the customer's page read
-   * the age). Every chase is recorded (`deletion_chases`); the business, the
-   * controller, decides — Nomi deletes nothing on its own.
-   */
+  /** D4 (the owner's decision, 2026-10-12; 0147) — A DELETION REQUEST NOBODY ANSWERS IS CHASED, NEVER CARRIED OUT. */
   await boss.schedule(QUEUES.deletionChase, '15 7 * * *', {});
   await boss.work(QUEUES.deletionChase, async () => {
     const due = (await sql<{ business_id: string; step: string }>`
@@ -2208,12 +2013,8 @@ export async function buildProduction(
     }
   });
 
-  /**
-   * Block 4.3 (0231) — WHAT NOMI DID FOR YOU, by e-mail, once a month: OFF unless the operator sets
-   * MONTH_REPORT_MAIL=on. Every fifteen minutes each workspace whose 1st has reached 08:00 (outside the owner's quiet
-   * hours) is claimed once for the month just ended, and its owner gets the month by the capped owner-mail sender.
-   * Off, the schedule is taken away, so a schedule left by an earlier deploy does not queue jobs nobody works.
-   */
+  /** Block 4.3 (0231) — WHAT NOMI DID FOR YOU, by e-mail, once a month: OFF unless the operator sets
+   * MONTH_REPORT_MAIL=on. */
   if (monthMailOn(process.env)) {
     await boss.schedule(QUEUES.monthReports, '*/15 * * * *', {});
     await boss.work(QUEUES.monthReports, async () => {
@@ -2224,17 +2025,11 @@ export async function buildProduction(
     await boss.unschedule(QUEUES.monthReports).catch(() => undefined);
   }
 
-  /**
-   * CEIL — every hour, Meta's error rate per workspace (0085): the operator is
-   * told of any workspace over the line (src/core/ops/metaErrors.ts), by e-mail
-   * always, at most once in six hours — the next hour's check would repeat it.
-   */
-  /**
-   * THE WARMTH RUN (0123) — customers' photos, fetched in the background: a
-   * handful every ten minutes, each with its business's own Page token. A
-   * business whose Page needs attention is not asked (`faces_due` leaves it
-   * out); a look that fails is tried again later, and a kept photo stays.
-   */
+  /** CEIL — every hour, Meta's error rate per workspace (0085): the operator is told of any workspace over the line
+   * (src/core/ops/metaErrors.ts), by e-mail always, at most once in six hours — the next hour's check would repeat
+   * it. */
+  /** THE WARMTH RUN (0123) — customers' photos, fetched in the background: a handful every ten minutes, each with
+   * its business's own Page token. */
   await boss.schedule(QUEUES.faces, '*/10 * * * *', {});
   await boss.work(QUEUES.faces, async () => {
     const r = await fetchFaces({
@@ -2253,15 +2048,11 @@ export async function buildProduction(
     if (r.looked > 0) console.warn(`[faces] looked at ${r.looked}, kept ${r.kept}`);
   });
 
-  /**
-   * Block P (0244) — the same person, linked: rows never looked at, or with an order since, are linked to what an exact
-   * phone or e-mail proves (the owner's decision, 2026-11-29: "auto-link with Undo"); a hint becomes a suggestion.
-   * Nothing moves when rows are linked, so a run that is late or skipped costs nothing but the wait.
-   */
-  /**
-   * Block G (0255) — the assistant in the team's own Telegram groups: each message to the bot, and the minute's sweep
-   * (sessions past their three hours, reminders due). Only where this host has Nomi's Telegram bot.
-   */
+  /** Block P (0244) — the same person, linked: rows never looked at, or with an order since, are linked to what an
+   * exact phone or e-mail proves (the owner's decision, 2026-11-29: "auto-link with Undo"); a hint becomes a
+   * suggestion. */
+  /** Block G (0255) — the assistant in the team's own Telegram groups: each message to the bot, and the minute's
+   * sweep (sessions past their three hours, reminders due). */
   if (telegramBot) {
     const groupPorts: GroupPorts = {
       db, advisorDb, advisorModel, model: teamGroupModel, api: telegramBot.groupApi,
@@ -2325,13 +2116,7 @@ export async function buildProduction(
     console.log('Deploy watch: off — this process was not deployed from git (no RAILWAY_GIT_COMMIT_SHA).');
   }
 
-  /**
-   * CC-10 — no error waits for ever behind the hourly limit. At most six error
-   * alerts leave in an hour; one owed while the hour is full is held and
-   * counted in the next alert. When the flood has stopped there may be no
-   * next one, so every five minutes the oldest held error gets the alert it
-   * was owed, once the hour has room (src/db/appErrors.ts).
-   */
+  /** CC-10 — no error waits for ever behind the hourly limit. */
   await erasePracticeDaily();
 
   // G1 — the operator's list of the last day's sign-ups, once a day.
@@ -2342,9 +2127,8 @@ export async function buildProduction(
     await sendAlert(boss, digest satisfies NotifyJob, { singletonKey: 'signup_digest', singletonSeconds: 23 * 3600 });
   });
 
-  // G3 — every five minutes: an owner whose workspace crossed 80% or 100% of
-  // today's allowance is told, once a day per line (the claim keeps the count).
-  // R5 — and an owner whose assistant stepped back on its own is told, once.
+  // every five minutes: an owner whose workspace crossed 80% or 100% of today's allowance is told, once a day per
+  // line (the claim keeps the count).
   await boss.schedule(QUEUES.allowance, '*/5 * * * *', {});
   await boss.work(QUEUES.allowance, async () => {
     // KS5 — and the operator, once a day, when the installation passes its ceiling.
@@ -2354,7 +2138,6 @@ export async function buildProduction(
     // 0246 — and each customer past a plan's count, told to Stripe's meter once.
     if (stripe) await extraCustomersSweep(db, stripe.client).catch((e: unknown) => console.warn(`[billing] further customers: ${loggableMessage(e instanceof Error ? e.message : String(e))}`));
     // KS6 — and each decision on a first connection, told to its owner once.
-    // 0217 — a failed backup run, told within five minutes; and every mailbox whose grant died, told to its owner once.
     for (const job of [...await allowanceAlerts(db, new Date()), ...await demotionAlerts(db), ...(breaker ? [breaker] : []), ...await connectionDecisionAlerts(db), ...await billingAlerts(db),
       ...await backupFailureAlerts(db, PILOT_BUSINESS_ID), ...await mailboxAlerts(db),
       // Rule 192 — a workspace's own key that started failing, told to its owner once.
@@ -2390,10 +2173,8 @@ export async function buildProduction(
     await errors.releaseHeld();
   });
 
-  // The provider that carried THIS channel's event: Meta for the Page and
-  // Instagram, whichever was selected for WhatsApp. It was the WhatsApp
-  // adapter's for every channel, which on a 360dialog installation would have
-  // recorded an Instagram message as theirs.
+  // The provider that carried THIS channel's event: Meta for the Page and Instagram, whichever was selected for
+  // WhatsApp.
   const inboundAdapters: Record<string, ChannelAdapter> = Object.fromEntries(
     [...(adapter ? [adapter] : []), ...Object.values(socialIngress), ...(telegramBot ? [telegramBot.adapter] : []),
       ...(tiktokIngress ? [tiktokIngress] : []), ...(tiktokShopIngress ? [tiktokShopIngress] : [])].map((a) => [a.kind, a]),
@@ -2414,8 +2195,7 @@ export async function buildProduction(
     if (channel !== 'instagram' && channel !== 'messenger') return null;
     const known = await withTenantTx(db, bid, (tx) => knownClientName(tx, channel, e.waId));
     if (known) return known;
-    // C10 — with the business's OWN Page token when it connected one; the
-    // environment's account otherwise.
+    // with the business's OWN Page token when it connected one; the environment's account otherwise.
     const account = await withTenantTx(db, bid, (tx) => liveMetaAccount(tx, bid));
     const token = account && !account.needsAttention ? metaAccountToken(account, credentialKey) : null;
     const ask = token
@@ -2437,9 +2217,8 @@ export async function buildProduction(
   const persistEvent = async (e: ChannelEvent, rawPayload: unknown, channel: string): Promise<'new' | 'duplicate'> => {
       const bid = await resolveTenant(e.phoneNumberId, channel);
       if (!bid) return 'duplicate';   // unknown credential: ack, never process
-      // D4 (2026-10-12) — a frozen workspace (its subscription lapsed) receives nothing: the event is
-      // acknowledged and dropped, never stored, and no turn runs. The channel stays connected, so renewing
-      // resumes at once.
+      // D4 (2026-10-12) — a frozen workspace (its subscription lapsed) receives nothing: the event is acknowledged
+      // and dropped, never stored, and no turn runs.
       if (await withTenantTx(db, bid, (tx) => billingHeld(tx))) return 'duplicate';
       if (e.kind === 'comment') {
         if (channel !== 'instagram') return 'duplicate';
@@ -2486,10 +2265,9 @@ export async function buildProduction(
              set last_inbound_at = ${e.occurredAt}, last_webhook_at = now(), updated_at = now()
            where business_id = ${bid} and kind = ${channel}
         `.execute(tx);
-        // G10b — the 24-hour window is THIS buyer's. It lived on the channel
-        // row, which any buyer's message moved, so one chatty buyer kept a
-        // silent one's window open and Meta rejected what the gate allowed.
-        // `greatest`, because webhooks can arrive out of order.
+        // G10b — the 24-hour window is THIS buyer's. It lived on the channel row, which any buyer's message moved,
+        // so one chatty buyer kept a silent one's window open and Meta rejected what the gate allowed. `greatest`,
+        // because webhooks can arrive out of order.
         await sql`
           update client_channels
              set last_inbound_at = greatest(coalesce(last_inbound_at, '-infinity'::timestamptz), ${e.occurredAt})
@@ -2498,9 +2276,8 @@ export async function buildProduction(
         await enqueueInbound(boss, {
           businessId: bid, conversationId: conv.conversationId,
           messageId: e.eventId, text: e.text ?? '',
-          // M34 — the parser has captured these since M3; nothing carried them
-          // past the webhook until now, which is why a voice note arrived as
-          // empty text and was answered as though nothing had been said.
+          // the parser has captured these since M3; nothing carried them past the webhook until now, which is why
+          // a voice note arrived as empty text and was answered as though nothing had been said.
           messageType: e.messageType, mediaId: e.mediaId,
           // G2c — what it WAS, so an unreadable message reaches a person by name.
           received: e.received,
@@ -2512,9 +2289,7 @@ export async function buildProduction(
           ...(e.replyToMid ? { replyToMid: e.replyToMid } : {}),
         }, inTx);
       } else if (e.kind === 'echo') {
-        // CH3 — read a little later, so a send of ours has written its id first. 0215 — TikTok's echoes too: a message
-        // the owner typed in TikTok's app or on the web is the owner answering (messaging.ts names the sources).
-        // Rule 201 — and TikTok Shop's: a message the shop's team typed in Seller Center.
+        // CH3 — read a little later, so a send of ours has written its id first.
         if (channel !== 'instagram' && channel !== 'messenger' && channel !== 'tiktok' && channel !== 'tiktok_shop') return;
         await boss.send(QUEUES.echo, {
           businessId: bid, channel, mid: e.eventId, customer: e.waId, account: e.phoneNumberId,
@@ -2530,26 +2305,15 @@ export async function buildProduction(
       }
     };
 
-  /**
-   * S7 — the chat page's message: stored once and queued exactly as a webhook's. A page switched off, or a frozen
-   * workspace, takes nothing (`persistEvent` answers 'duplicate' for both, as it does a webhook's).
-   */
+  /** the chat page's message: stored once and queued exactly as a webhook's. */
   ingestWebChat = async (e: InboundMessageEvent): Promise<'new' | 'duplicate' | 'refused'> => {
     const page = await resolveTenant(e.phoneNumberId, 'web_chat');
     if (!page || await withTenantTx(db, page, (tx) => billingHeld(tx))) return 'refused';
     return persistEvent(e, { text: e.text }, 'web_chat');
   };
 
-  /**
-   * S7 — which business a Telegram message is for. "/start <code>" (the business's own link) ties the chat to that
-   * business — a handle there, and the newest, so it is the one written to — and is not itself a message. Anything
-   * else goes to the business the chat started last, while it has Telegram on; a chat that started none, to nobody.
-   *
-   * The start is answered by the greeting where its sentence is signed in the buyer's language (greeting.ts), with
-   * the AI disclosure in front — the first message nobody approved (rule 3) — and through the send gate like any of
-   * the assistant's messages. Unsigned, or with no assistant's name to disclose, nothing is said: a known gap waiting
-   * on the signature, not a decision.
-   */
+  /** which business a Telegram message is for. "/start <code>" (the business's own link) ties the chat to that
+   * business — a handle there, and the newest, so it is the one written to — and is not itself a message. */
   const routeTelegram = async (e: InboundMessageEvent): Promise<ChannelEvent | null> => {
     const text = (e.text ?? '').trim();
     const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);
@@ -2642,9 +2406,8 @@ if (isMain) {
   if (generated.length) {
     console.error(`generated internal secrets (values in .env, never logged): ${generated.join(', ')}`);
   }
-  // Before the database, before validateEnv: a generated CREDENTIAL_KEY means
-  // the stored credentials are already orphaned, and every further step makes
-  // it worse. Refuse in production; warn elsewhere.
+  // Before the database, before validateEnv: a generated CREDENTIAL_KEY means the stored credentials are already
+  // orphaned, and every further step makes it worse.
   assertStableCredentialKey(generated, { production: process.env['NODE_ENV'] === 'production' });
   const v = validateEnv(process.env);
   if (!v.ok) {

@@ -94,8 +94,7 @@ export function renderSwitchboard(o: {
  */
 export type BoardTools = Readonly<Record<'shopify' | 'catalogue' | 'stripe' | 'xero' | 'quickbooks' | 'odoo' | 'sheets', BoardState>>;
 
-/** The tools as the board draws them: only those that can be connected here. A page that is the owner's alone is the
- * owner's door alone. */
+/** The tools as the board draws them: only those that can be connected here. */
 export function toolNodes(tools: BoardTools | null, locale: Locale, viewer: Viewer): readonly BoardNode[] {
   const owner = viewer.isOwner;
   const text = (s: BoardState): string => t(locale, s === 'on' ? 'connect.state.connected' : 'connect.state.notConnected');

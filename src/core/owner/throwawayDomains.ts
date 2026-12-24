@@ -1,11 +1,3 @@
-/**
- * Phase 1 (the owner's roadmap, 2026-10-13) — THROWAWAY MAILBOXES: services that hand anyone a fresh address for
- * minutes or days, with no account. An address there says nothing about a business, and it is the easiest way to
- * take a second free trial. Bundled, so the check asks no outside service. A sign-up from one is not refused: it
- * counts towards the score (core/owner/signupRisk.ts), and alone it asks for a card.
- *
- * A subdomain of a listed domain counts as the domain (`x.mailinator.com`).
- */
 export const THROWAWAY_DOMAINS: ReadonlySet<string> = new Set([
   '10minutemail.com', '10minutemail.net', '10minmail.com', '20minutemail.com', '33mail.com',
   'anonbox.net', 'anonymbox.com', 'armyspy.com', 'binkmail.com', 'bobmail.info', 'burnermail.io',

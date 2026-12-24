@@ -20,10 +20,7 @@ import { gateOutreach, type OutreachInput, type OutreachRefusal } from './gate.j
  * Pure per ADR-0002: no clock but the `now` it is handed.
  */
 
-/**
- * Every way an enrolment ends other than finishing. The newest migration's CHECK
- * holds exactly this list (0051), and a parity test compares the two.
- */
+/** Every way an enrolment ends other than finishing. */
 export const SEQUENCE_STOPS = [
   'replied',             // he wrote back — a person answers now, not a schedule
   'unsubscribed',        // } a suppression, by its own reason: she is told which
@@ -42,15 +39,8 @@ export const SEQUENCE_STOPS = [
 ] as const;
 export type SequenceStop = (typeof SEQUENCE_STOPS)[number];
 
-/**
- * How long a step may be HELD BACK — by her cap, or by a domain check that has
- * lapsed — before the sequence stops instead of waiting.
- *
- * A follow-up that means "a few days after my first mail" means nothing three
- * weeks later. Waiting a day for tomorrow's quota is right; waiting forever is a
- * sequence nobody is watching that will one day fire into a conversation that
- * has moved on.
- */
+/** How long a step may be HELD BACK — by her cap, or by a domain check that has lapsed — before the sequence stops
+ * instead of waiting. */
 export const MAX_HOLD_DAYS = 7;
 
 /** What became of the step before this one. */
@@ -121,11 +111,7 @@ export function dueAfter(from: Date, delayDays: number): Date {
   return new Date(from.getTime() + delayDays * DAY_MS);
 }
 
-/**
- * What each outreach refusal means for a sequence. A mapped type over the
- * gate's own vocabulary, so a sixth refusal added there fails to compile here
- * until someone decides whether it stops a sequence or holds it.
- */
+/** What each outreach refusal means for a sequence. */
 const ON_REFUSAL: { readonly [R in OutreachRefusal]: SequenceStop | 'hold_cap' | 'hold_domain' } = {
   // E-mail is the only channel a sequence runs on and it has one requirement,
   // so this can only be the domain check.
@@ -182,9 +168,8 @@ export function decideStep(input: StepInput): StepDecision {
   if (input.now.getTime() < input.nextDueAt.getTime()) {
     return { kind: 'wait', until: input.nextDueAt, why: 'not_due' };
   }
-  // Due, and the one before has not been accepted yet. Checked AFTER the due
-  // date, so the hour it waits can only ever delay a step, never bring one
-  // forward: the scheduler writes this `until` over `next_due_at`.
+  // Due, and the one before has not been accepted yet. Checked AFTER the due date, so the hour it waits can only
+  // ever delay a step, never bring one forward: the scheduler writes this `until` over `next_due_at`.
   if (input.previous === 'pending') {
     return { kind: 'wait', until: new Date(input.now.getTime() + HOUR_MS), why: 'previous_pending' };
   }

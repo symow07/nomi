@@ -31,11 +31,8 @@ export type ErrorContext = {
   readonly route?: string | null;
 };
 
-/**
- * The one call every failure path makes. It never rejects and never throws
- * into its caller: an error while recording an error is logged, not recorded,
- * so it cannot loop.
- */
+/** The one call every failure path makes. It never rejects and never throws into its caller: an error while
+ * recording an error is logged, not recorded, so it cannot loop. */
 export type ReportError = (err: unknown, where: ErrorWhere, context?: ErrorContext) => Promise<void>;
 
 /** A fingerprint is alerted when first seen, then again only if it recurs this long after its last alert. */
@@ -45,11 +42,8 @@ export const ALERTS_PER_HOUR = 6;
 /** What is kept of an error's message, after redaction. */
 export const MESSAGE_MAX = 500;
 
-/**
- * Is an alert owed for this fingerprint now? Not while it is already held for
- * one; yes when it has never been alerted; otherwise only once six hours have
- * passed since the last alert.
- */
+/** Is an alert owed for this fingerprint now? Not while it is already held for one; yes when it has never been
+ * alerted; otherwise only once six hours have passed since the last alert. */
 export function alertOwed(
   row: { readonly lastAlertedAt: Date | null; readonly heldAt: Date | null }, now: Date,
 ): boolean {
@@ -97,17 +91,8 @@ export function describeThrown(err: unknown): Thrown {
   return { name, message, stack: typeof e.stack === 'string' ? e.stack : null, code };
 }
 
-/**
- * The first frame of a stack that lies inside this repository — outside
- * `node_modules`, outside Node's own code — as `src/api/web/app.ts:619`.
- *
- * The line is kept on purpose: two errors of one kind thrown from two places
- * are two things to fix. A deploy that moves the line makes a recurring error
- * "new" again, which is one alert, and says the deploy did not fix it.
- *
- * Frames arrive as plain paths or as `file://` URLs (ESM), percent-encoded —
- * this checkout's own path has a space and a curly apostrophe in it.
- */
+/** The first frame of a stack that lies inside this repository — outside `node_modules`, outside Node's own code —
+ * as `src/api/web/app.ts:619`. */
 export function firstRepoFrame(stack: string | null, root: string): string | null {
   if (!stack) return null;
   const base = root.replace(/\/+$/, '');
@@ -124,13 +109,7 @@ export function firstRepoFrame(stack: string | null, root: string): string | nul
   return null;
 }
 
-/**
- * A message with what changes from one occurrence to the next taken out — ids,
- * numbers, quoted values. It stands in for the stack frame when there is none:
- * an error the database raised carries no frame of ours, and without this every
- * one of them in a queue would be the same row, and a new one would be silent
- * for six hours behind an old one.
- */
+/** A message with what changes from one occurrence to the next taken out — ids, numbers, quoted values. */
 export function messageShape(message: string): string {
   return message
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>')

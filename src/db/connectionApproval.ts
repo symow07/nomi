@@ -31,11 +31,8 @@ export async function askApproval(tx: Tx, page: string, by: string): Promise<'as
   return r === 'asked' || r === 'approved' || r === 'refused' ? r : 'waiting';
 }
 
-/**
- * What stands between this workspace and connecting a channel: nothing, the
- * operator's stop (G7, `connections_off`), or the approval it has not had yet.
- * Both connect routes — the Page and WhatsApp — ask this one question.
- */
+/** What stands between this workspace and connecting a channel: nothing, the operator's stop (G7,
+ * `connections_off`), or the approval it has not had yet. */
 export type ConnectionGate = 'open' | 'stopped' | 'approval' | 'card';
 export async function connectionGate(tx: Tx, businessId: string): Promise<ConnectionGate> {
   if (await connectionsPaused(tx, businessId)) return 'stopped';

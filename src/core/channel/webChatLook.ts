@@ -61,10 +61,8 @@ const oneLine = (raw: unknown): string => (typeof raw === 'string' ? raw.replace
 
 export type LookRefusal = 'greetingTooLong' | 'questionTooLong' | 'siteNotAddress' | 'helpdeskNotAddress';
 
-/**
- * The look from the owner's form. Too long or not an address is refused (said at its field), never cut.
- * The site's address is read as https; the hosts it allows are its own name, with and without "www.".
- */
+/** The look from the owner's form. Too long or not an address is refused (said at its field), never cut. The site's
+ * address is read as https; the hosts it allows are its own name, with and without "www.". */
 export function readLookForm(body: Readonly<Record<string, unknown>>): { readonly ok: true; readonly look: Omit<WebChatLook, 'platform' | 'checkedAt' | 'checkFound'> } | { readonly ok: false; readonly why: LookRefusal } {
   const greeting = oneLine(body['greeting']);
   if (greeting.length > GREETING_MAX) return { ok: false, why: 'greetingTooLong' };
@@ -114,10 +112,7 @@ export function readSiteAddress(raw: string): { readonly url: string; readonly h
   return { url: `https://${host}`, hosts: [bare, `www.${bare}`] };
 }
 
-/**
- * What a site's home page is built with, read from its own markup; and whether the chat's line is on it. Read from
- * the page's words only: nothing is run.
- */
+/** What a site's home page is built with, read from its own markup; and whether the chat's line is on it. */
 export function readSitePage(html: string, key: string): { readonly platform: Platform; readonly found: boolean } {
   const h = html.toLowerCase();
   const platform: Platform =

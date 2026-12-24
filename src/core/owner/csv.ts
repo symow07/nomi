@@ -44,16 +44,12 @@ const STARTS_A_FORMULA = /^[=+\-@\t\r]/;
 /** What a spreadsheet would read as a number anyway, so it needs no apostrophe. */
 const IS_A_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-/**
- * One cell, quoted only where it must be. `null` and `undefined` are the EMPTY
- * cell, never the word "null": a buyer with no name has no name, and a file
- * that says `null` teaches the owner to read it as a value.
- */
+/** One cell, quoted only where it must be. `null` and `undefined` are the EMPTY cell, never the word "null": a
+ * buyer with no name has no name, and a file that says `null` teaches the owner to read it as a value. */
 export function csvCell(v: Cell, d: CsvDialect = RFC4180): string {
   if (v === null || v === undefined) return '';
-  // An instant is written as ISO-8601 in UTC: unambiguous, sortable as text,
-  // and the one format every spreadsheet and every script agrees on. A local
-  // rendering would need a zone this product does not ask her for.
+  // An instant is written as ISO-8601 in UTC: unambiguous, sortable as text, and the one format every spreadsheet
+  // and every script agrees on.
   const raw = v instanceof Date ? v.toISOString() : String(v);
   const safe = STARTS_A_FORMULA.test(raw) && !IS_A_NUMBER.test(raw) ? `'${raw}` : raw;
   const local = d.decimal === ',' && (typeof v === 'number' || PLAIN_DECIMAL.test(safe)) ? safe.replace('.', ',') : safe;
@@ -63,11 +59,7 @@ export function csvCell(v: Cell, d: CsvDialect = RFC4180): string {
 /** One row. */
 export const csvRow = (cells: readonly Cell[], d: CsvDialect = RFC4180): string => cells.map((c) => csvCell(c, d)).join(d.sep);
 
-/**
- * A header and its rows, CRLF-separated as the format says. No trailing
- * newline decision is left to the caller: a file that ends without one reads
- * as truncated to some tools, so it always ends with one.
- */
+/** A header and its rows, CRLF-separated as the format says. */
 export function csvRows(header: readonly string[], rows: Iterable<readonly Cell[]>, d: CsvDialect = RFC4180): string {
   const out = [csvRow(header, d)];
   for (const r of rows) out.push(csvRow(r, d));
@@ -81,10 +73,7 @@ export const CSV_BOM = '﻿';
 export const csvFile = (header: readonly string[], rows: Iterable<readonly Cell[]>, d: CsvDialect = RFC4180): string =>
   CSV_BOM + csvRows(header, rows, d);
 
-/**
- * A filename a browser and three operating systems will all accept, and that
- * says what is inside without naming the business — the header travels in
- * plain text through every proxy between here and her laptop.
- */
+/** A filename a browser and three operating systems will all accept, and that says what is inside without naming
+ * the business — the header travels in plain text through every proxy between here and her laptop. */
 export const csvFilename = (subject: string, on: Date): string =>
   `nomi-${subject}-${on.toISOString().slice(0, 10)}.csv`;

@@ -225,11 +225,7 @@ function contactImportRoutes(app: FastifyInstance, io: ContactImportIO): void {
   });
 }
 
-/**
- * The scope the routes live in: its own urlencoded parser (repeated `rows`), everything else inherited. As the e-mail
- * webhooks do it (app.ts): Fastify refuses a second parser for a type the chain already handles, so the inherited one
- * is removed first, in this scope only.
- */
+/** The scope the routes live in: its own urlencoded parser (repeated `rows`), everything else inherited. */
 export function contactImportScope(app: FastifyInstance, io: ContactImportIO): void {
   void app.register(async (scope) => {
     scope.removeContentTypeParser('application/x-www-form-urlencoded');

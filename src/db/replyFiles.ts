@@ -44,10 +44,8 @@ const EXTENSION: Readonly<Record<ReplyFileType, string>> = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a',
 };
 
-/**
- * The name the customer's app shows: the uploaded name's own letters, digits, dots and dashes (anything else becomes
- * a dash), ending in what the bytes are. A name with nothing left is "file"; a voice message is always "voice-message".
- */
+/** The name the customer's app shows: the uploaded name's own letters, digits, dots and dashes (anything else
+ * becomes a dash), ending in what the bytes are. */
 export function replyFileName(given: string | null | undefined, type: ReplyFileType): string {
   const ext = EXTENSION[type];
   if (type.startsWith('audio/')) return `voice-message.${ext}`;

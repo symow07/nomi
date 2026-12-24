@@ -154,10 +154,8 @@ export async function contactMatches(tx: Tx, businessId: BusinessId, phones: rea
   return out;
 }
 
-/**
- * Jury fix G5 — the customers already on record for a file's rows: by phone (above), and for a row with no phone, by
- * e-mail (`clients.email`, case set aside). An e-mail hit is filed under `email:` and the address (`matchKey`).
- */
+/** Jury fix G5 — the customers already on record for a file's rows: by phone (above), and for a row with no phone,
+ * by e-mail (`clients.email`, case set aside). */
 async function rowMatches(tx: Tx, businessId: BusinessId, rows: readonly ContactRowRead[]): Promise<ReadonlyMap<string, readonly ExistingCustomer[]>> {
   const out = new Map(await contactMatches(tx, businessId, candidatePhones(rows)));
   const handles = rows.flatMap(({ verdict }) => {
@@ -201,12 +199,7 @@ export async function previewContactImport(tx: Tx, businessId: BusinessId, id: s
   return contactsPreview(imp.id, rows, await rowMatches(tx, businessId, rows), imp.selected);
 }
 
-/**
- * ADD: the ticked rows that are still nobody's number become customers; the kept file goes. Null when the file is not
- * there (added already, discarded, expired, another workspace's) or has no phone column. `'none_ticked'` when there are
- * rows to add and none of them is ticked: nothing is written and the file stays, so the owner can tick some (a file
- * whose every row is a customer already, or refused, is still added: its matches count). Counts only on the audit.
- */
+/** ADD: the ticked rows that are still nobody's number become customers; the kept file goes. */
 export async function confirmContactImport(tx: Tx, businessId: BusinessId, id: string,
   input: { readonly selected: readonly number[]; readonly actor: string }): Promise<ContactImportConfirmResult | 'none_ticked' | null> {
   await lockNewCustomers(tx, businessId);
@@ -276,10 +269,7 @@ export async function discardContactImport(tx: Tx, id: string): Promise<boolean>
   return (await sql<{ gone: boolean }>`select contact_import_discard(${id}::uuid) as gone`.execute(tx)).rows[0]?.gone === true;
 }
 
-/**
- * The hourly job: every kept file older than seven days, in every workspace, removed. Returns how many. The cut-off is
- * the database's own clock: the function takes no time, so no caller can reach a younger file.
- */
+/** The hourly job: every kept file older than seven days, in every workspace, removed. */
 export async function expireContactImports(db: Db): Promise<number> {
   return Number((await sql<{ n: string }>`select expire_contact_imports() as n`.execute(db)).rows[0]?.n ?? 0);
 }

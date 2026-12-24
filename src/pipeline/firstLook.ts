@@ -62,11 +62,7 @@ export function messagesOf(raw: unknown): string[] {
     .map((m) => m.replace(/\s+/g, ' ').trim()).filter((m) => m.length > 0);
 }
 
-/**
- * The product lines worth using: each with its price, and none that reads as a question. The live check
- * (2026-12-08) pasted the customer messages into this box too, and "Can I get a discount if I buy 20?" came in as a
- * product priced 20; a line with no price answers no price question, so it is not counted either.
- */
+/** The product lines worth using: each with its price, and none that reads as a question. */
 export function productsOf(text: string, currency: Currency): readonly ExtractedProduct[] {
   return parsePriceLines(text.slice(0, PRODUCTS_MAX), currency)
     .filter((p) => p.price !== null && !/[?？؟]/u.test(p.name)).slice(0, 50);

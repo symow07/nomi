@@ -14,11 +14,7 @@ import { flashBanner, type Flash } from './flash.js';
 import { GO } from './icons.js';
 import { rowSwitch } from './settingsPage.js';
 
-/**
- * Corrections archive the old product knowledge row and add an owner correction.
- * Certifications grant permission to make claims, so they belong in claims_policy.
- * Show them here, but keep editing in the business settings.
- */
+/** Corrections archive the old product knowledge row and add an owner correction. */
 
 /** Where the certifications are switched on and off: My business › What you promise customers. */
 export const CERTS_HOME = '/app/assistant/promises';
@@ -156,11 +152,8 @@ export async function archiveKnowledge(db: Db, businessIdRaw: string, id: string
   return { code: 'archived' };
 }
 
-/**
- * Phase 5 — Undo: an archived fact is one the assistant knows again — unless
- * it was archived by a correction (a newer version names it), which is not
- * this button's to reverse. The product it belongs to, for the way back.
- */
+/** Undo: an archived fact is one the assistant knows again — unless it was archived by a correction (a newer
+ * version names it), which is not this button's to reverse. */
 export async function restoreKnowledge(
   db: Db, businessIdRaw: string, id: string,
 ): Promise<{ code: 'restored' | 'invalid'; productId: string | null }> {
@@ -204,12 +197,8 @@ function kindSelect(l: Locale, kinds: readonly KnowledgeKind[], selected = ''): 
   return `<select name="kind" id="teach-kind">${kinds.map((k) => `<option value="${k}"${k===selected?' selected':''}>${esc(kindLabel(l, k))}</option>`).join('')}</select>`;
 }
 
-/**
- * The warmth run, phase 9 (w4-products-knowledge-14) — a name inside a
- * sentence: "Turn on food-safe materials…", "Activer marquage CE…" — never a
- * capital in the middle of a question. A name that starts with an initialism
- * ("CE marking", "BPA free", "ISO 9001…") keeps its capitals.
- */
+/** The warmth run, phase 9 (w4-products-knowledge-14) — a name inside a sentence: "Turn on food-safe materials…",
+ * "Activer marquage CE…" — never a capital in the middle of a question. */
 const inSentence = (l: Locale, name: string): string =>
   // Only a first word that is one capital and then small letters is lowered: "RoHS compliance" is an initialism too
   // (it read "roHS compliance" in the question), like "CE marking".
@@ -236,10 +225,8 @@ export function certTable(l: Locale, certs: readonly string[], n: number): strin
   }).join('')}</tbody></table>`;
 }
 
-/**
- * The certifications on this page and a product's: which are on, said once, and
- * the door to the one place they are switched (w4-products-knowledge-02).
- */
+/** The certifications on this page and a product's: which are on, said once, and the door to the one place they are
+ * switched (w4-products-knowledge-02). */
 function certsSaid(locale: Locale, certs: readonly string[]): string {
   const on = CERT_KEYS.filter((k) => certs.includes(k)).map((k) => claimName(locale, k));
   return `<p class="fdesc">${esc(on.length ? t(locale, 'knowledge.cert.onHere', { list: formatList(locale, on) }) : t(locale, 'knowledge.cert.noneHere'))}</p>`;
@@ -263,10 +250,8 @@ export function renderKnowledgeIndex(data: KnowledgeIndex, locale: Locale, prefi
   const biz = data.business.map((i) => itemCard(i, locale, null,'',options.from??'')).join('');
   // UI Block 6 (F30) — the facts list is rows; its teach form is the action at the top of the page (assistantKnowledge.ts).
   if(options.only==='facts')return data.business.length?`<ul class="ak-rows ak-facts">${data.business.map((i)=>factRow(i,locale,options.from??'')).join('')}</ul>`:'';
-  // CC-20 — no title of its own: this is the second half of the knowledge page,
-  // under the one <h1> the page's first half draws (`renderKnowledgeOps`), which
-  // carries this page's lede too. It printed the same title a second time.
-  // w4-products-knowledge-04 — the list is called what its own page is called: Products.
+  // CC-20 — no title of its own: this is the second half of the knowledge page, under the one <h1> the page's
+  // first half draws (`renderKnowledgeOps`), which carries this page's lede too.
   return `
     <div class="block"><h2>${esc(t(locale, 'nav.products'))}</h2>${products}</div>
     <div class="block"><h2>${esc(t(locale, 'knowledge.business'))}</h2>
@@ -290,11 +275,9 @@ function itemCard(i: KItem, locale: Locale, productId: string | null, usageHtml 
   </div>`;
 }
 
-/**
- * UI Block 6 (F30) — a taught fact as one row of the facts list: what it says, then its type, where it came from and
- * that it is in use, each named (the names are the list's column heads on a wide screen, the row's own words on a
- * phone). Change or archive is the same disclosure, the same two forms, as the card's.
- */
+/** UI Block 6 (F30) — a taught fact as one row of the facts list: what it says, then its type, where it came from
+ * and that it is in use, each named (the names are the list's column heads on a wide screen, the row's own words
+ * on a phone). */
 export function factRow(i: KItem, locale: Locale, from = ''): string {
   const cell = (k: MessageKey, v: string, cls = '') => `<span class="ak-cell${cls}"><span class="ak-k">${esc(t(locale, k))}</span> <span class="ak-v">${v}</span></span>`;
   return `<li class="ak-row ak-fact" id="fact-${esc(i.id)}"><div class="ak-main"><b class="ak-name"><bdi>${esc(i.label)}</bdi></b><p class="kc">${esc(show.isolateFigures(locale, i.content))}</p></div>${
@@ -322,10 +305,8 @@ function changeFact(i: KItem, locale: Locale, productId: string | null, from: st
 /** UI Block 6 (F30) — the business's own teach form (business kinds), for the list's action at the top. */
 export const businessTeachForm = (locale: Locale, prefill = '', from = ''): string => teachForm(locale, '', prefill, BUSINESS_KINDS, from);
 
-/**
- * Phase 9 (V1-363, V1-368, V1-377) — the teach form is the product's own form:
- * each field's name is its label, in the page's size, attached to the field.
- */
+/** Phase 9 (V1-363, V1-368, V1-377) — the teach form is the product's own form: each field's name is its label, in
+ * the page's size, attached to the field. */
 function teachForm(locale: Locale, productId: string, prefill = '', kinds: readonly KnowledgeKind[] = KINDS, from = '', attempted?:{kind:string;content:string}): string {
   return `<form method="post" action="/app/knowledge/teach" class="pform teach" id="teach">
     ${from?`<input type="hidden" name="from" value="${esc(assistantReturnHref(from))}">`: ''}

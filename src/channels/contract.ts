@@ -1,12 +1,6 @@
 import type { ChannelEvent } from './whatsapp/parse.js';
 
-/**
- * M3 — The channel contract: the minimum boundary that keeps provider
- * concepts out of the product. WhatsApp/360dialog is the only real
- * implementation; the contract exists so a provider swap (or a second
- * channel) replaces one adapter, not the product. Deliberately small —
- * multi-provider support is NOT built now (ADR-0012 feature gate).
- */
+/** The channel contract: the minimum boundary that keeps provider concepts out of the product. */
 
 export type ChannelKind =
   | 'whatsapp'
@@ -18,53 +12,33 @@ export type SendResult =
   | { readonly ok: true; readonly providerMessageId: string; readonly recipientId?: string }
   | {
       readonly ok: false; readonly retryable: boolean; readonly error: string;
-      /**
-       * Audit batch 1 (B5) — the provider may have accepted it: no answer in time, the connection lost after the
+      /** Audit batch 1 (B5) — the provider may have accepted it: no answer in time, the connection lost after the
        * request was written, or a yes that named no message. Never retried; the row stops and a person decides
-       * (0052, `sendFailure.ts`).
-       */
+       * (0052, `sendFailure.ts`). */
       readonly uncertain?: true;
     };
 
-/**
- * M26 — a picture, with the words that go with it.
- *
- * `caption` is ordinary reply text and is guarded exactly like any other reply:
- * it passes through the numeral and claims guards upstream, and reaches here
- * already approved. The URL is not free text — it is one of the owner's own
- * `product_images.url` rows, so a picture a buyer receives is always one the
- * owner uploaded.
- */
+/** a picture, with the words that go with it. */
 export type OutboundMedia = {
   readonly url: string;
   readonly caption: string;
 };
 
-/**
- * 0226 — a FILE, with the words that go with it: an invoice as a PDF. The address is one Nomi serves (the worker
- * refuses any other, F1); `filename` is what the customer's app shows and saves it as. `caption` is ordinary text
- * and may be empty: Meta's attachments carry none.
- */
+/** a FILE, with the words that go with it: an invoice as a PDF. */
 export type OutboundDocument = {
   readonly url: string;
   readonly filename: string;
   readonly caption: string;
 };
 
-/**
- * Part B (5.3) — ONE item of the business's own WhatsApp catalogue, as a single-product message (interactive
- * `product`, no header, no body). Both ids are what Meta accepted for that item; the worker hands an adapter this
- * only after the send gate allowed the row and the item still matches what Meta holds.
- */
+/** Part B (5.3) — ONE item of the business's own WhatsApp catalogue, as a single-product message (interactive
+ * `product`, no header, no body). */
 export type OutboundProduct = {
   readonly catalogId: string;
   readonly retailerId: string;
 };
 
-/**
- * 0247 — a VOICE MESSAGE a person recorded, by the address Nomi serves it at (the worker refuses any other, F1).
- * It carries no words: what is said is in the recording.
- */
+/** a VOICE MESSAGE a person recorded, by the address Nomi serves it at (the worker refuses any other, F1). */
 export type OutboundAudio = {
   readonly url: string;
 };
@@ -95,25 +69,11 @@ export type MailMessage = {
   readonly subject: string;
   readonly text: string;
   readonly headers: Readonly<Record<string, string>>;
-  /**
-   * C4.c — THE SIGNED TOKEN A PROVIDER MUST ECHO ON EVERY EVENT about this mail.
-   *
-   * M40.2's bounce and complaint webhook finds the tenant and the address from
-   * a signed `tag` on each event, and nothing handed a transport one: the token
-   * lived only inside the List-Unsubscribe URL. So no real provider could ever
-   * have echoed it, and every bounce would have been dropped as unsigned. A
-   * transport attaches this as the provider's own message metadata (SES message
-   * tags, Postmark metadata, a Mailgun variable) so its events carry it back.
-   * Null only where the installation has no signing context, and then the mail
-   * carries no unsubscribe link either and is refused before it gets here.
-   */
+  /** C4.c — THE SIGNED TOKEN A PROVIDER MUST ECHO ON EVERY EVENT about this mail. */
   readonly tag: string | null;
   /** 0226 — files attached to the mail (an invoice as a PDF). Absent or empty: a plain-text mail, as every mail was. */
   readonly attachments?: readonly MailAttachment[];
-  /**
-   * Rule 169 — the same mail drawn as a letter (Nomi's own mail only: `SystemMail`). Absent: text alone, as every
-   * business's mail stays. Present: the mail carries both, the text first, so a client that shows no HTML loses nothing.
-   */
+  /** the same mail drawn as a letter (Nomi's own mail only: `SystemMail`). */
   readonly html?: string;
 };
 
@@ -142,10 +102,8 @@ export interface ChannelAdapter {
    * and the web chat carry none; e-mail attaches the bytes through `sendMail` instead.
    */
   sendDocument?(to: string, document: OutboundDocument): Promise<SendResult>;
-  /**
-   * 0247 — a voice message. Optional like `sendMedia`: an adapter that cannot carry one says so by omission, and the
-   * worker refuses the row (`media_unsupported`). The web chat and e-mail carry none.
-   */
+  /** 0247 — a voice message. Optional like `sendMedia`: an adapter that cannot carry one says so by omission, and
+   * the worker refuses the row (`media_unsupported`). The web chat and e-mail carry none. */
   sendAudio?(to: string, audio: OutboundAudio): Promise<SendResult>;
   /**
    * Part B (5.3) — a product card. Optional like `sendMedia`: an adapter that cannot carry one says so by omission,
@@ -153,10 +111,7 @@ export interface ChannelAdapter {
    * text is not the card the owner chose.
    */
   sendProduct?(to: string, product: OutboundProduct): Promise<SendResult>;
-  /**
-   * WA-S — an approved WhatsApp message template (the only way to write after
-   * the 24-hour window closed). Optional: only WhatsApp has templates.
-   */
+  /** WA-S — an approved WhatsApp message template (the only way to write after the 24-hour window closed). */
   sendTemplate?(to: string, template: { readonly name: string; readonly language: string; readonly params: readonly string[] }): Promise<SendResult>;
   /**
    * C4.a — optional for the same reason `sendMedia` is: an adapter that cannot

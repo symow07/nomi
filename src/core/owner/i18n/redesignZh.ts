@@ -1,10 +1,3 @@
-/**
- * The redesign's words in Chinese (2026-12-04). `REDESIGN_EN` was shared into every locale as an English
- * fallback until translations were commissioned; these are they. Spread LAST into the ZH table in
- * `messages.ts`, so a word here replaces the English one. A key left out still falls back to English
- * (`tests/parity/redesign-translated.test.ts` names the few that may).
- */
-
 // Typed loosely on purpose: some English keys are built by a helper (plural forms) and are not in REDESIGN_EN's type.
 // The test named above holds every key here to one that English has, and its placeholders to English's.
 export const REDESIGN_ZH: Readonly<Record<string, string>> = {

@@ -1,11 +1,3 @@
-/**
- * The page's width is used (the owner, 2026-12-09: "most of the informations cover only half of the page and the rest is
- * just empty"). Inside the page column the prose and form measures were 62ch and 40ch, so a form, a report or a
- * description stopped near the middle and left the right half bare. On a page they now run to the column's edge; the
- * product's dialogs, sheets and notices keep the measures they were drawn at. Forms of several short fields set them two
- * to a row, as the admin pages of the large commerce and support products do, so a form is not one long thin column.
- * Loaded last in the split sheet.
- */
 import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
 
 export const WIDTH_CSS = `

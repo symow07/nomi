@@ -40,10 +40,8 @@ export async function stopProformaLink(tx: Tx, businessId: BusinessId, orderId: 
     returning id::text as id`.execute(tx)).rows.length > 0;
 }
 
-/**
- * Public: the token to its workspace and order, through the one definer function, which returns nothing of the
- * order. Null for every failure alike — unknown, turned off, erased — so the page is no oracle.
- */
+/** Public: the token to its workspace and order, through the one definer function, which returns nothing of the
+ * order. */
 export async function resolveProforma(db: Db, token: string): Promise<{ businessId: string; orderId: string } | null> {
   if (token.length < 32) return null;
   const r = (await sql<{ business_id: string; order_id: string }>`

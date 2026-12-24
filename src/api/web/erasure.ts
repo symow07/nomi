@@ -10,25 +10,6 @@ import type { SamePersonRecord } from '../../db/samePerson.js';
 import * as show from './values.js';
 import { mailedLedgerLine } from '../../db/erasureMail.js';
 
-/**
- * 0126 — THE OWNER DELETES; IT IS GONE (the owner's direction, 2026-10-04).
- *
- * "Keep a customer's conversations while the workspace is active, and delete
- * them when the customer asks, or when the workspace closes." Until now the
- * owner recorded a request and Nomi's operator erased it by hand within 30
- * days. Now the owner's one act IS the erasure: `eraseCustomerNow` records the
- * request (or takes the one already open, or the one noted from their
- * message) and calls `erase_customer`, the database's own erasure, in ONE
- * transaction; `closeWorkspace` calls `close_workspace`. The app role still
- * holds no DELETE on any table (G20): both are definer functions that take the
- * workspace from the transaction, check that the person is its owner, and
- * carry out exactly the contract tools/erase-buyer.mjs and
- * tools/erase-workspace.mjs carry out — they call the same functions.
- *
- * Every refusal leaves nothing changed, the request included: the transaction
- * is one. Nothing is sent to the customer, here or anywhere (rule 18).
- */
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The erasure's own count of what stayed, for the owner's notice — over every row of the same person (D3, 0139). */
@@ -64,11 +45,7 @@ const BUSY = new Set(['NE002', '55P03', '40P01', '40001']);
 const codeOf = (e: unknown): string | null => (e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : null);
 const sum = (m: unknown): number => Object.values((m ?? {}) as Record<string, unknown>).reduce<number>((a, n) => a + Number(n), 0);
 
-/**
- * The customer of this conversation, deleted now. `note` says how and when
- * they asked, and is needed only when nothing was noted from their message and
- * no request is open.
- */
+/** The customer of this conversation, deleted now. */
 export async function eraseCustomerNow(
   db: Db, businessIdRaw: string, conversationId: string, note: string | null, actor: string,
 ): Promise<EraseOutcome> {
@@ -107,12 +84,8 @@ export type CloseOutcome =
   | { readonly outcome: 'name_wrong' | 'protected' | 'paid' | 'not_owner' | 'busy' | 'books_first' | 'papers_first' }
   | { readonly outcome: 'refused'; readonly error: unknown };
 
-/**
- * The whole workspace, erased now: its customers and their conversations,
- * products, orders, what it was taught, every login. `typedName` is the
- * workspace's own name, typed: the database compares it, as it compares who
- * is asking. The caller refuses the installation's own workspace first.
- */
+/** The whole workspace, erased now: its customers and their conversations, products, orders, what it was taught,
+ * every login. */
 export async function closeWorkspace(db: Db, businessIdRaw: string, typedName: string, actor: string): Promise<CloseOutcome> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok) return { outcome: 'protected' };
@@ -137,11 +110,8 @@ export async function closeWorkspace(db: Db, businessIdRaw: string, typedName: s
   }
 }
 
-/**
- * The operator's mail after an erasure: the ledger's lines, ids only, one JSON
- * line each — what tools/replay-erasures.mjs --ledger reads. A customer who was
- * several customer rows (D3, 0139) has a line per row, all needed after a restore.
- */
+/** The operator's mail after an erasure: the ledger's lines, ids only, one JSON line each — what
+ * tools/replay-erasures.mjs --ledger reads. */
 export function erasureNotice(kind: 'customer' | 'workspace', lines: readonly Record<string, unknown>[]): { subject: string; text: string } {
   const business = String(lines[0]?.['business_id'] ?? '');
   const json = (lines.length ? lines : [{}]).map((l) => JSON.stringify(mailedLedgerLine(l))).join('\n');
@@ -204,11 +174,8 @@ export function renderCloseAsk(locale: Locale, typedName: string, businessName: 
     </form>`;
 }
 
-/**
- * Where an owner lands after closing: signed out, on a public page with
- * nothing to fetch (the legal pages' shell), saying what happened. It names
- * no workspace — the session that knew it is gone.
- */
+/** Where an owner lands after closing: signed out, on a public page with nothing to fetch (the legal pages' shell),
+ * saying what happened. */
 export function renderClosed(locale: Locale, home = '/site'): string {
   return publicFrame({
     locale, title: `${t(locale, 'closed.title')} · Nomi`, extraCss: PUBLIC_TOP_CSS,

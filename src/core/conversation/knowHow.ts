@@ -84,11 +84,8 @@ const FILLER: Readonly<Record<FixedLanguage, readonly string[]>> = {
 /** The words of a message, folded; Chinese as its characters. */
 const tokensOf = (folded: string): string[] => folded.split(' ').flatMap((w) => (DENSE.test(w) ? [...w] : [w])).filter(Boolean);
 
-/**
- * WITH EVERY PROVIDER DOWN: the vault's own words for a message that is nothing but a moment needing no fact, in the
- * customer's language, or null. Null whenever the message holds a figure, a question the moment does not ask, or any
- * word that is neither the moment's phrase nor a filler.
- */
+/** WITH EVERY PROVIDER DOWN: the vault's own words for a message that is nothing but a moment needing no fact, in
+ * the customer's language, or null. */
 export function knowHowSay(text: string, language: string | null | undefined, vault: readonly KnowHowEntry[] = KNOW_HOW_VAULT): { readonly entry: KnowHowEntry; readonly text: string } | null {
   const head = (language ?? '').slice(0, 2).toLowerCase();
   if (!(FIXED_LANGUAGES as readonly string[]).includes(head)) return null;
@@ -111,10 +108,8 @@ export function knowHowSay(text: string, language: string | null | undefined, va
   return { entry, text: ways[n % ways.length]! };
 }
 
-/**
- * The customer's language with no model: the small words when they leave no doubt, else a moment's phrase that only
- * one language says and that is the whole message ("bonjour", "obrigada", "gracias"). Null when neither tells.
- */
+/** The customer's language with no model: the small words when they leave no doubt, else a moment's phrase that
+ * only one language says and that is the whole message ("bonjour", "obrigada", "gracias"). */
 export function offlineLanguage(text: string, vault: readonly KnowHowEntry[] = KNOW_HOW_VAULT): string | null {
   const words = wordsAloneLanguage(text);
   if (words !== null) return words;

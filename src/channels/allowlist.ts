@@ -39,8 +39,7 @@ async function audit(
   `.execute(tx);
 }
 
-/** Add (or un-archive) a number. Normalized before storage so the owner's
- *  "+971 50 …" and WhatsApp's "97150…" are the same row. */
+/** Add (or un-archive) a number. */
 export async function addToAllowlist(
   db: Db, businessId: BusinessId, rawPhone: string, label: string | null, actor: string,
 ): Promise<AllowlistResult> {
@@ -107,13 +106,8 @@ export async function activeAllowlistCount(db: Db, businessId: BusinessId): Prom
     `.execute(tx).then((r) => r.rows[0]!.n));
 }
 
-/**
- * The question the send gate needs answered, inside the caller's transaction:
- * "is this recipient allowed right now?" An unparseable number is NOT allowed —
- * never fall open. The number the owner typed and the id WhatsApp gives are the
- * same entry in either of their forms (`phoneVariants`: Mexico's "1", Brazil's
- * ninth digit).
- */
+/** The question the send gate needs answered, inside the caller's transaction: "is this recipient allowed right
+ * now?" An unparseable number is NOT allowed — never fall open. */
 export async function isAllowlisted(tx: Tx, businessId: BusinessId, rawPhone: string | null): Promise<boolean> {
   const phone = normalizePhone(rawPhone);
   if (!phone) return false;

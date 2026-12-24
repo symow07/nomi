@@ -4,19 +4,6 @@ import { brandSvg, logoColourVars } from '../web/brandLogos.js';
 import { markSmall } from '../../core/owner/brand.js';
 import { SITE_SALE } from './facts.js';
 
-/**
- * THE SITE'S SCENES (rule 183; the owner, 2026-12-14: "there are a bunch of screenshots, and most of them aren't useful
- * … this is the kind of presentation that I want for Nomi, not thousands of screenshots"). In place of full pictures of
- * the app, a few calm scenes drawn in the app's own look, each telling one thing: only the parts of the app that idea
- * needs, at the app's own sizes, on the seal's magentas. No device around them, no cursor, no invented figure: the
- * people, products and prices are the demo shop's (Halden Studio, `facts.ts`).
- *
- * A scene that plays sits inside a `data-loop` (the site's one script, `siteScript.ts`): its parts carry the same
- * marks as the rest of the site (`data-grow`, `data-out`, `data-on`). Without the script, or under reduced motion, a
- * scene shows its last moment, whole: the parts marked `scp` are the moments before it, shown only while it plays.
- * The whole scene is one picture to a screen reader, described by its `aria-label`.
- */
-
 const S = SITE_SALE;
 const $ = (n: number): string => `$${n}`;
 
@@ -32,12 +19,7 @@ const rail = (here: 'inbox' | 'books'): string => {
   return `<span class="rl"><span class="rm">${markSmall(26, null)}</span>${at('home-2', false)}${at('inbox', here === 'inbox')}${at('users-group-rounded', false)}${at('box', false)}${at('notebook-minimalistic', here === 'books')}${at('chart-2', false)}</span>`;
 };
 
-/**
- * ONE SALE, BOTH SIDES (Home, "The rest of that sale"). Nomi's Inbox on the left, the customer's own chat on the right,
- * the same words on each. On the sixteen-second clock of the steps under it: the reply waits for your Send, goes out as
- * written and reaches Emma; her yes comes back on both sides; it becomes an order that waits for your tap; confirming
- * it drafts the invoice in Books.
- */
+/** ONE SALE, BOTH SIDES (Home, "The rest of that sale"). */
 export function sceneSale(mark: string): string {
   const reply = `I can’t go as low as ${$(S.asked)}, but for two I can do ${$(S.offered)} each, so ${$(S.total)} for both. Does that work for you?`;
   const first = 'Hi! Is the linen shirt still in sand, size M?';
@@ -86,10 +68,7 @@ const INV = `F-${new Date().getUTCFullYear()}-0004`;
 const money = (n: number): string => `$${n.toFixed(2)}`;
 const tick = solarSvg('tk', 'check-circle', 14);
 
-/**
- * THE ORDER AND ITS INVOICE (Home's books, the Books page). The confirmed order beside the invoice it drafted, made out
- * to the customer who ordered (rule 142), for you to check and issue.
- */
+/** THE ORDER AND ITS INVOICE (Home's books, the Books page). */
 export function sceneInvoice(): string {
   const label = `Emma Clarke’s order, confirmed: two linen shirts, sand, size M, at ${$(S.offered)} each, ${$(S.total)}. `
     + `Beside it, the invoice it drafted in Books, made out to Emma Clarke for ${money(S.total)}, waiting for you to check and issue it.`;
@@ -150,10 +129,8 @@ export function sceneRead(mark: string): string {
 </div></figure>`;
 }
 
-/**
- * FROM A YES TO MONEY IN (Orders page), playing on a twelve-second clock: the order waits for your tap, then is
- * confirmed; its invoice is drafted, then issued; the payment link waits, then is paid.
- */
+/** FROM A YES TO MONEY IN (Orders page), playing on a twelve-second clock: the order waits for your tap, then is
+ * confirmed; its invoice is drafted, then issued; the payment link waits, then is paid. */
 export function sceneMoney(): string {
   const card = (n: string, title: string, line: string, before: string, after: string, at: number, end = 12): string =>
     `<li class="win fc2"><small>${n}</small><b>${esc(title)}</b><span>${esc(line)}</span><span class="os"><span class="w scp" data-on="0 ${at}">${esc(before)}</span><span class="k" data-on="${at} ${end}">${tick}${esc(after)}</span></span></li>`;
@@ -188,10 +165,7 @@ ${who('G', 'Grace Miller', 'messenger', 'An order waits for your tap')}</ul><sma
 </div></figure>`;
 }
 
-/**
- * The scenes' rules. The app's own sizes (14 and 15 pixel text, 12 pixel corners) on the site's paper, and the stage
- * in the seal's magentas. No "%": the stage's room is lengths and fractions.
- */
+/** The scenes' rules. */
 export const SCENES_CSS = `
 .sc{margin:0 auto;max-width:1200px;${logoColourVars()}}
 .sc .sc-lg,.sc .lg{flex:none}

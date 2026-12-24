@@ -202,13 +202,7 @@ export async function updateStep(
   return Number(r.numAffectedRows ?? 0) > 0 ? 'saved' : 'not_draft';
 }
 
-/**
- * Her approval — of exactly the words she read.
- *
- * `for update` on the sequence first, so a step edit in flight either commits
- * before this reads the steps (and the fingerprint then refuses) or waits on the
- * trigger's `for share` and is refused as an edit to an approved sequence.
- */
+/** Her approval — of exactly the words she read. */
 export async function approveSequence(
   tx: Tx, businessId: BusinessId, sequenceId: string,
   input: { readonly by: string; readonly fingerprint: string },
@@ -225,11 +219,7 @@ export async function approveSequence(
   return 'approved';
 }
 
-/**
- * ARCHIVE, NEVER ERASE — and everyone still on it stops, in the same
- * transaction. The scheduler would stop them on its next look anyway; doing it
- * here means the page she lands on already says so.
- */
+/** ARCHIVE, NEVER ERASE — and everyone still on it stops, in the same transaction. */
 export async function archiveSequence(
   tx: Tx, businessId: BusinessId, sequenceId: string,
 ): Promise<boolean> {
@@ -242,10 +232,7 @@ export async function archiveSequence(
   return true;
 }
 
-/**
- * A buyer starts receiving an approved sequence. The first step falls due after
- * its own delay; `step_due_since` starts at the same moment.
- */
+/** A buyer starts receiving an approved sequence. */
 export async function insertEnrollment(
   tx: Tx, businessId: BusinessId, sequenceId: string,
   input: { readonly identity: string; readonly by: string; readonly firstDueAt: Date },
@@ -293,11 +280,8 @@ export type StepFacts = {
   readonly previous: PreviousStep;
 };
 
-/**
- * `for update skip locked`: two sweeps — two processes during a deploy, or a
- * slow minute overlapping the next — never work the same enrolment at once. The
- * one that finds it locked moves on; the other finishes it.
- */
+/** `for update skip locked`: two sweeps — two processes during a deploy, or a slow minute overlapping the next —
+ * never work the same enrolment at once. */
 export async function lockStepFacts(
   tx: Tx, businessId: BusinessId, enrollmentId: string,
 ): Promise<StepFacts | null> {
@@ -322,9 +306,7 @@ export async function lockStepFacts(
     select position, delay_days, subject, body from sequence_steps
      where sequence_id = ${e.sequence_id}::uuid order by position`.execute(tx)).rows;
 
-  // ANY message from him since he was enrolled, on any thread of any client
-  // this tenant holds his address on. C4.c is what makes an e-mail reply land;
-  // until then this still sees a reply that reached her some other way.
+  // ANY message from him since he was enrolled, on any thread of any client this tenant holds his address on.
   const replied = (await sql<{ yes: boolean }>`
     select exists (
       select 1 from client_channels cc
@@ -369,11 +351,8 @@ export async function lockStepFacts(
   };
 }
 
-/**
- * The key that makes a step queue at most once. Returns false when it already
- * exists — a retried job, or a sweep that lost a race it should not have been
- * able to enter — and the caller then queues nothing.
- */
+/** The key that makes a step queue at most once. Returns false when it already exists — a retried job, or a sweep
+ * that lost a race it should not have been able to enter — and the caller then queues nothing. */
 export async function claimSend(
   tx: Tx, businessId: BusinessId, enrollmentId: string, position: number,
 ): Promise<boolean> {
@@ -421,12 +400,7 @@ export async function deferEnrollment(tx: Tx, enrollmentId: string, until: Date)
              where id = ${enrollmentId}::uuid`.execute(tx);
 }
 
-/**
- * The follow-up is due and replies cannot be seen: it waits for a person. The
- * wait starts once (`coalesce`), and the sweep looks again tomorrow — nothing
- * about the answer can change except a person pressing a button, which
- * `confirmFollowUp` makes due at once.
- */
+/** The follow-up is due and replies cannot be seen: it waits for a person. */
 export async function markAwaitingConfirmation(tx: Tx, enrollmentId: string, now: Date): Promise<void> {
   await sql`update sequence_enrollments
                set awaiting_confirmation_since = coalesce(awaiting_confirmation_since, ${now}),
@@ -434,10 +408,8 @@ export async function markAwaitingConfirmation(tx: Tx, enrollmentId: string, now
              where id = ${enrollmentId}::uuid`.execute(tx);
 }
 
-/**
- * "He has not answered — send it." Only for the step actually waiting, so a
- * stale page cannot release a follow-up nobody has looked at yet.
- */
+/** "He has not answered — send it." Only for the step actually waiting, so a stale page cannot release a follow-up
+ * nobody has looked at yet. */
 export async function confirmFollowUp(
   tx: Tx, businessId: BusinessId, enrollmentId: string, position: number, by: string,
 ): Promise<boolean> {

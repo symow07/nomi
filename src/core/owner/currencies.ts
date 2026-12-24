@@ -3,21 +3,6 @@ import type { Locale } from './i18n/locale.js';
 import { type Currency, CURRENCIES, parseCurrency } from '../types/money.js';
 import { numberFormat } from './intl.js';
 
-/**
- * CUR (the owner's decision, 2026-09-30) — ONE CURRENCY PER WORKSPACE, chosen
- * at sign-up. USD (and ￥ beside it) for everyone was a leftover of the export
- * positioning.
- *
- * The money each country's shops count in, for the countries whose money is on
- * the first list (decision 19): a country here is given its currency without
- * being asked; any other is asked which of the list it sells in (sign-up comes
- * back with the question, like any missing answer). The owner can change it on
- * the profile page until the first price is set — after that every figure in
- * the workspace is in it, and nothing converts.
- *
- * Countries that use the US dollar as their own money are listed with it.
- * Pure: no I/O.
- */
 const OWN: Readonly<Record<string, Currency>> = {
   US: 'USD', PR: 'USD', GU: 'USD', VI: 'USD', AS: 'USD', MP: 'USD', UM: 'USD', EC: 'USD', SV: 'USD', PA: 'USD',
   TL: 'USD', FM: 'USD', MH: 'USD', PW: 'USD', BQ: 'USD', TC: 'USD', VG: 'USD', IO: 'USD',
@@ -34,11 +19,8 @@ const OWN: Readonly<Record<string, Currency>> = {
 export const currencyOfCountry = (country: string | null | undefined): Currency | null =>
   country ? OWN[canonicalCountry(country.trim().toUpperCase())] ?? null : null;
 
-/**
- * The currency a sign-up gives a workspace: the country's own, or the one the
- * owner picked from the list when the country's money is not on it; null when
- * the owner must still be asked.
- */
+/** The currency a sign-up gives a workspace: the country's own, or the one the owner picked from the list when the
+ * country's money is not on it; null when the owner must still be asked. */
 export function currencyForSignup(country: string, picked: string | null | undefined): Currency | null {
   return currencyOfCountry(country) ?? (picked ? parseCurrency(picked.trim().toUpperCase()) : null);
 }

@@ -1,13 +1,6 @@
 import { markDetail } from '../../core/owner/brand.js';
 import { esc } from '../web/layout.js';
 
-/**
- * The multi-page site (the owner, 2026-12-04: "like intercom they have different pages that it explains each feature").
- * Ten pages under one bar: Home, five pages for the sales assistant, Books, Channels, Pricing, What stays yours, and
- * Help (every page's questions in one place). Each page has one address on the site host (`/inbox`) and the same page
- * under `/site` on any host (`/site/inbox`), the preview, marked noindex.
- */
-
 export type SitePageSlug = 'inbox' | 'replies' | 'control' | 'orders' | 'copilot' | 'books' | 'channels' | 'pricing' | 'trust' | 'help';
 export type SitePage = { readonly slug: SitePageSlug; readonly name: string; readonly line: string };
 

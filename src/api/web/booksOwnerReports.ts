@@ -8,19 +8,15 @@ import { booksMoney, booksDay } from './booksOverview.js';
 import { icon } from './icons.js';
 import { SPANS, AGE_BUCKETS, pickQuery, vatBoxes, type PeriodPick, type Made, type Money, type Tax, type Customers, type Unpaid } from '../../db/booksOwnerReports.js';
 
-/**
- * REPORTS IN THE OWNER'S WORDS (Block 2 PR 5) — one page shape for five reports: the period switch (this month, this
- * quarter, this year), the figures (`dl.ba-money`, the home's own), the rows behind them (`ul.rows`), a download. The
- * accountant's pages are untouched. No new CSS: the Books area's classes only.
- */
+/** REPORTS IN THE OWNER'S WORDS (Block 2 PR 5) — one page shape for five reports: the period switch (this month,
+ * this quarter, this year), the figures (`dl.ba-money`, the home's own), the rows behind them (`ul.rows`), a
+ * download. */
 export type OwnerReportKind = 'made' | 'money' | 'tax' | 'customers' | 'unpaid';
 export const OWNER_REPORT_KINDS: readonly OwnerReportKind[] = ['made', 'money', 'tax', 'customers', 'unpaid'];
 export type OwnerReport = { kind: 'made'; data: Made; before?: Made } | { kind: 'money'; data: Money; before?: Money } | { kind: 'tax'; data: Tax } | { kind: 'customers'; data: Customers; before?: Customers } | { kind: 'unpaid'; data: Unpaid };
 
-/**
- * Jury fix I10 (BOOKS-14, BOOKS-M3; rule 144) — each figure beside the same figure for the period before
- * (`periodBefore`): "Before" and the earlier dates, so the owner sees whether the business grew.
- */
+/** Jury fix I10 (BOOKS-14, BOOKS-M3; rule 144) — each figure beside the same figure for the period before
+ * (`periodBefore`): "Before" and the earlier dates, so the owner sees whether the business grew. */
 function compared(locale: Locale, before: { readonly period: { readonly from: string; readonly to: string } } | undefined, figures: readonly [MessageKey, Decimal][], cur: string): string {
   if (!before) return '';
   return `<h2 class="ba-compare-title">${say(locale, 'ownerReport.before')}</h2>${periodLine(locale, before.period.from, before.period.to)}<dl class="ba-money ba-compare">${figures.map(([k, v]) => metric(locale, k, v, cur)).join('')}</dl>`;
@@ -32,10 +28,9 @@ const metric = (locale: Locale, key: MessageKey, v: Decimal, cur: string) => `<d
 const entryHref = (id: string, from: string) => `/app/books/advanced/entries/${encodeURIComponent(id)}?from=${encodeURIComponent(from)}`;
 const title = (kind: OwnerReportKind): MessageKey => `ownerReport.${kind}` as MessageKey;
 
-/**
- * The period switch: this and last month, quarter and year, then any two days (jury fix I1, BOOKS-2: a closed quarter
- * can be read after it ends). The two days are a small GET form, so the address carries them and the download follows.
- */
+/** The period switch: this and last month, quarter and year, then any two days (jury fix I1, BOOKS-2: a closed
+ * quarter can be read after it ends). The two days are a small GET form, so the address carries them and the
+ * download follows. */
 function spanSwitch(locale: Locale, kind: OwnerReportKind, pick: PeriodPick, from: string, to: string): string {
   const current = 'span' in pick ? pick.span : null;
   return `<nav class="ba-actions" aria-label="${say(locale, 'booksReport.filters')}">${SPANS.map((s) => `<a href="/app/books/reports/${kind}?period=${s}"${s === current ? ' aria-current="page"' : ''}>${say(locale, `ownerReport.span.${s}` as MessageKey)}</a>`).join('')}</nav>`

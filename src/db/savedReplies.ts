@@ -3,11 +3,9 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { savedReplyProblem, type SavedReplyTexts } from '../core/owner/savedReplies.js';
 
-/**
- * S1 (Phase 5, item 18; 0195) — the workspace's saved replies, read and kept. Nothing here sends: a saved reply's
- * words reach a buyer only from a reply box, by the owner's own reply (src/outbound/ownerReply.ts). Archived, never
- * deleted (G20).
- */
+/** S1 (Phase 5, item 18; 0195) — the workspace's saved replies, read and kept. Nothing here sends: a saved reply's
+ * words reach a buyer only from a reply box, by the owner's own reply (src/outbound/ownerReply.ts). Archived,
+ * never deleted (G20). */
 export type SavedReply = {
   readonly id: string; readonly title: string; readonly texts: SavedReplyTexts;
   readonly archived: boolean; readonly updatedAt: string;

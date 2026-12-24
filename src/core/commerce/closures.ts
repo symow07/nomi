@@ -120,13 +120,7 @@ export function blockingClosure(input: {
 
 export type ClosureError = 'label_missing' | 'from_missing' | 'to_missing' | 'not_a_date' | 'ends_before_starts';
 
-/**
- * What she typed into the two date boxes.
- *
- * No opinion about how long a closure may be or how far ahead it may sit: a
- * six-week shutdown next March is her business, and a band would be this module
- * knowing something about her factory that it does not know.
- */
+/** What she typed into the two date boxes. */
 export function validateClosure(input: {
   readonly label: string | null | undefined;
   readonly from: string | null | undefined;
@@ -147,38 +141,17 @@ export function validateClosure(input: {
   return { ok: true, value: { label: label.slice(0, 80), from, to } };
 }
 
-/**
- * A `date` column, as either driver representation, at UTC midnight.
- *
- * node-postgres parses a bare `date` into a JS Date at LOCAL midnight, so a row
- * reading 2027-02-05 arrives as 2027-02-04T23:00:00Z in a UTC+1 process — and
- * `toISOString().slice(0,10)` then reports the day before. A closure shifted by
- * one day is a promise that lands on the first day the factory is shut.
- *
- * So the calendar parts are read in the driver's own frame and re-anchored to
- * UTC midnight, and a plain string (some drivers, and every JSON round-trip) is
- * read as the date it plainly is.
- */
 export function closureDate(v: unknown): Date {
   if (v instanceof Date) {
     return new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()));
   }
   const parsed = parseYmd(String(v).slice(0, 10));
-  // A row that reached the database passed the column's own `date` type, so an
-  // unparseable one here means the driver handed back something new. Epoch is
-  // the loud answer: it blocks nothing and matches nothing, rather than
-  // quietly becoming today.
+  // A row that reached the database passed the column's own `date` type, so an unparseable one here means the
+  // driver handed back something new.
   return parsed ?? new Date(0);
 }
 
-/**
- * "YYYY-MM-DD" at UTC midnight, or null.
- *
- * Constructed from parts and checked for round-trip rather than parsed from a
- * string: `Date.UTC(2027, 1, 30)` silently becomes the 2nd of March, and a
- * closure that moved a month would block the wrong window while looking
- * perfectly valid.
- */
+/** "YYYY-MM-DD" at UTC midnight, or null. */
 function parseYmd(raw: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   if (!m) return null;

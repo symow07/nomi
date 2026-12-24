@@ -43,11 +43,8 @@ type RelStatus =
   | { readonly t: 'awaiting' } | { readonly t: 'order'; readonly s: string } | { readonly t: 'closed' }
   | { readonly t: 'quoted' } | { readonly t: 'phase'; readonly s: string } | { readonly t: 'talking' };
 
-/**
- * The first `n` characters — counted as characters, so an emoji is never cut
- * in half — and, Phase 9 (V1-274), cut where a word ends: "…the LED string li…"
- * stopped mid-word with half the row empty.
- */
+/** The first `n` characters — counted as characters, so an emoji is never cut in half — and, Phase 9 (V1-274), cut
+ * where a word ends: "…the LED string li…" stopped mid-word with half the row empty. */
 const truncate = (s: string, n: number): string => {
   const chars = Array.from(s);
   if (chars.length <= n) return s;
@@ -122,32 +119,18 @@ export type CustomerFile = {
     readonly order: { readonly id?: string; readonly count?: number; readonly status: string; readonly reference: string; readonly qty: number; readonly total: Money | null } | null;
     readonly corrections: readonly string[];   // capability codes
   };
-  /**
-   * CC-02a — this buyer's latest deletion request, if any. Optional so a
-   * fixture without one reads as a buyer who never asked.
-   */
+  /** CC-02a — this buyer's latest deletion request, if any. Optional so a fixture without one reads as a buyer who
+   * never asked. */
   readonly deletion?: BuyerDeletionState | null;
-  /**
-   * 0076 — a request noted from this buyer's message, waiting for the owner.
-   * Optional so a fixture without one reads as nothing waiting.
-   */
+  /** a request noted from this buyer's message, waiting for the owner. */
   readonly deletionAsk?: WaitingAsk | null;
-  /**
-   * 0135 — they asked, on this conversation's channel, not to be messaged.
-   * Optional so a fixture without one reads as nothing standing.
-   */
+  /** they asked, on this conversation's channel, not to be messaged. */
   readonly optOut?: StandingOptOut | null;
-  /**
-   * D3 (0139) — the same person's other customer rows here (a shared phone
-   * number or e-mail address), which deleting this customer deletes too.
-   * Optional so a fixture without one reads as nobody else.
-   */
+  /** D3 (0139) — the same person's other customer rows here (a shared phone number or e-mail address), which
+   * deleting this customer deletes too. */
   readonly samePerson?: readonly SamePersonRecord[];
-  /**
-   * The fix wave (w4-conversation-19) — their face (the photo's version, else
-   * their initial) and what they spent and ordered (`customerValues`, the one
-   * definition, as the card and the strip read it). Optional for fixtures.
-   */
+  /** The fix wave (w4-conversation-19) — their face (the photo's version, else their initial) and what they spent
+   * and ordered (`customerValues`, the one definition, as the card and the strip read it). */
   readonly customer?: { readonly clientId: string; readonly photo: string | null; readonly value: CustomerValue } | null;
 };
 
@@ -207,9 +190,8 @@ export async function loadCustomerFile(db: Db, businessIdRaw: string, conversati
       select quantity, unit_price_usd, total_usd, currency from quotes
        where conversation_id = ${conversationId} order by created_at desc limit 1`.execute(tx)).rows[0];
 
-    // G4 — the buyer's latest order, wherever it was confirmed: confirming
-    // closes a conversation, so the order he asks about later lives in an
-    // earlier one.
+    // the buyer's latest order, wherever it was confirmed: confirming closes a conversation, so the order he asks
+    // about later lives in an earlier one.
     const orderRow = (await sql<{ id: string; count: number; status: string; order_reference: string; quantity: number; total_value_usd: string | null; currency: string }>`
       select o.id::text as id, count(*) over ()::int as count, o.status, o.order_reference, o.quantity, o.total_value_usd, o.currency from orders o
        where o.client_id = ${head.client_id}::uuid
@@ -235,11 +217,7 @@ export async function loadCustomerFile(db: Db, businessIdRaw: string, conversati
     // Relationship timeline — neutral milestone kinds; renderer localizes.
     const timeline: Milestone[] = [];
 
-    // CC-25 — the NEWEST sixty. This read the oldest sixty, so past sixty
-    // messages "recent" was months-old words beside this week's quotes, and
-    // the newest words were missing. Put back in time order before the
-    // (stable) sort below, so two lines in one millisecond keep theirs. The
-    // whole transcript, paged, is the conversation page, one door away below.
+    // CC-25 — the NEWEST sixty.
     (await sql<{ direction: string; input_type: string; text_content: string | null; sent_at: Date | null }>`
       select direction, input_type, text_content, sent_at from messages
        where conversation_id = ${conversationId} order by sent_at desc, id desc limit 60`.execute(tx)).rows.reverse().forEach((m) => {
@@ -425,13 +403,8 @@ export async function renameBuyer(
  * the owner's note of how and when — it is the record of the asking, and
  * their own message is among what goes.
  */
-/**
- * 0135 — they asked not to be messaged, on this channel: since when, what that
- * means, and the one way it ends — the OWNER, because the customer asked to
- * hear from the business again. A sales assistant sees it and whose call it is.
- * Not standing: anyone looking after them may record one, for a message that
- * asked to stop and was not caught (it only ever stops sending).
- */
+/** they asked not to be messaged, on this channel: since when, what that means, and the one way it ends — the
+ * OWNER, because the customer asked to hear from the business again. */
 function optOutSection(f: CustomerFile, locale: Locale, viewer: Viewer, returnHref?: string): string {
   const o = f.optOut ?? null;
   const here = `/app/conversations/${encodeURIComponent(f.conversationId)}`;
@@ -456,10 +429,7 @@ function optOutSection(f: CustomerFile, locale: Locale, viewer: Viewer, returnHr
   </div>`;
 }
 
-/**
- * D3 (0139) — before deleting: the same person's other customer rows, by name
- * and channel, which go too. Nothing when there are none.
- */
+/** D3 (0139) — before deleting: the same person's other customer rows, by name and channel, which go too. */
 export function samePersonLine(locale: Locale, others: readonly SamePersonRecord[]): string {
   if (others.length === 0) return '';
   const each = others.map((o) => {
@@ -473,11 +443,8 @@ export function samePersonLine(locale: Locale, others: readonly SamePersonRecord
   return `<p class="muted" id="same-person">${esc(before)}${formatList(locale, each)}${esc(after)}</p>`;
 }
 
-/**
- * D7 (the data-protection audit, 2026-10-12) — a copy of what is kept about
- * them, for when they ask: one file, every row of the same person. The owner's
- * (`data_rights`), like deleting; a sales assistant sees nothing here.
- */
+/** D7 (the data-protection audit, 2026-10-12) — a copy of what is kept about them, for when they ask: one file,
+ * every row of the same person. The owner's (`data_rights`), like deleting; a sales assistant sees nothing here. */
 function copySection(f: CustomerFile, locale: Locale, viewer: Viewer): string {
   if (!viewer.isOwner) return '';
   const here = `/app/conversations/${encodeURIComponent(f.conversationId)}`;
@@ -592,8 +559,7 @@ function contextRows(f: CustomerFile, locale: Locale, embedded: boolean): string
       `${t(locale, 'product.detail.total')} ${show.money(locale, ctx.latestQuote.total)}`,
     ].map((x) => `<bdi class="fig">${esc(x)}</bdi>`).join(' · ')}</div></div>` : '',
     ctx.order ? `<div class="cx"><div class="cx-l">${esc(t(locale, embedded ? 'customers.latestCustomerOrder' : 'conv.ctx.order'))}</div><div>${
-      // G4 — the reference opens the order, so what she tells a buyer who asks
-      // after it is one tap away.
+      // the reference opens the order, so what she tells a buyer who asks after it is one tap away.
       ctx.order.id ? `<a href="/app/orders/${encodeURIComponent(ctx.order.id)}">${esc(show.orderNumber(locale, ctx.order.reference))}</a>` : esc(show.orderNumber(locale, ctx.order.reference))
     } · ${esc(orderStatusName(locale, ctx.order.status))}${ctx.order.total !== null ? ` · ${esc(show.money(locale, ctx.order.total))}` : ''}</div></div>` : '',
     ctx.corrections.length ? `<div class="cx"><div class="cx-l">${esc(t(locale, 'conv.ctx.corrections'))}</div><div>${esc(formatList(locale, ctx.corrections.map((c) => capabilityName(locale, c))))}</div></div>` : '',
@@ -612,11 +578,9 @@ export function renderRecordFacts(f: CustomerFile, factsHtml: string, locale: Lo
     factsHtml ? `<div class="ca-facts">${factsHtml}</div>` : ''}</section>`;
 }
 
-/**
- * Rule 168 (2026-12-11) — the customer record keeps one fold of the conversation's file: contact and privacy (asked
- * not to be written to, a copy of their data, deleting it). Rare acts, and the irreversible one, so folded; open when
- * something there waits.
- */
+/** Rule 168 (2026-12-11) — the customer record keeps one fold of the conversation's file: contact and privacy
+ * (asked not to be written to, a copy of their data, deleting it). Rare acts, and the irreversible one, so folded;
+ * open when something there waits. */
 export function renderRecordPrivacy(f: CustomerFile, locale: Locale, now: Date, viewer: Viewer = OWNER_VIEW, returnHref?: string): string {
   return `<details class="record-section rc-privacy" id="record-privacy"${f.deletionAsk || f.deletion?.state === 'open' || f.optOut ? ' open' : ''}><summary>${esc(t(locale, 'record.privacy'))}</summary>${optOutSection(f, locale, viewer, returnHref)}${copySection(f, locale, viewer)}${deletionSection(f, locale, viewer, now)}</details>`;
 }

@@ -14,19 +14,7 @@ import { deeper, esc } from './layout.js';
 import { listOfNames, type InboundLink } from './channels.js';
 import * as show from './values.js';
 
-/**
- * C6 · M50 — every account she links, in one place, each honest about itself.
- *
- * A READ MODEL THAT HOLDS MORE THAN ONE ACCOUNT. The page read one WhatsApp
- * channel; it now reads a list, and each row answers the same three questions
- * whatever it is: is it connected, as what, and what does connecting it let her
- * do. "Not connected" and "not set up here" are different rows with different
- * sentences — a Connect button for an app this installation has no client for
- * would be a button that can only fail.
- *
- * WhatsApp keeps its own card above: its lifecycle (connect, activate, test,
- * disconnect) is the pilot's, and this list does not repeat it.
- */
+/** every account she links, in one place, each honest about itself. */
 
 export type AccountsView = {
   /** The live sending mailbox, if any. */
@@ -45,11 +33,8 @@ export type AccountsView = {
   readonly apollo: KeyStatus;
 };
 
-/**
- * Which mail providers can be connected HERE: a client configured and a public
- * address to return to. One answer, read by this page and by My business
- * (Phase 4b), so a mailbox is never offered on one and missing on the other.
- */
+/** Which mail providers can be connected HERE: a client configured and a public address to return to. One answer,
+ * read by this page and by My business (Phase 4b), so a mailbox is never offered on one and missing on the other. */
 export const mailConnectable = (
   clients: OAuthClients, publicBaseUrl: string | null,
 ): Readonly<Record<OAuthProvider, boolean>> =>
@@ -79,30 +64,22 @@ export async function loadAccounts(
   };
 }
 
-/**
- * A sentence in her language with an address in it: the ADDRESS is isolated,
- * not the sentence — wrapped whole, an Arabic sentence around a Latin address
- * lays out in the wrong order (the company line's lesson, C5).
- */
+/** A sentence in her language with an address in it: the ADDRESS is isolated, not the sentence — wrapped whole, an
+ * Arabic sentence around a Latin address lays out in the wrong order (the company line's lesson, C5). */
 const withAddress = (locale: Locale, key: MessageKey, address: string): string =>
   esc(t(locale, key, { address: '\u0000' })).replace('\u0000', `<bdi>${esc(address)}</bdi>`);
 
 type Row = { readonly name: string; readonly tone: 'ok' | 'warn' | 'stop'; readonly state: string; readonly body: string };
 
-/**
- * Phase 9 — an account this installation cannot connect is not a row with a
- * developer's reason ("This installation has no app for it yet"): it is named
- * once, in one plain line, so the owner knows it exists and is not offered
- * here. Absent from the rows, it promises nothing.
- */
+/** an account this installation cannot connect is not a row with a developer's reason ("This installation has no
+ * app for it yet"): it is named once, in one plain line, so the owner knows it exists and is not offered here. */
 type Unavailable = { readonly unavailable: string };
 const isUnavailable = (r: Row | Unavailable): r is Unavailable => 'unavailable' in r;
 
 function mailRow(locale: Locale, v: AccountsView, provider: OAuthProvider, viewer: Viewer, disconnectHere = true): Row | Unavailable {
   const name = t(locale, `channel.platform.${provider}` as MessageKey);
   const mine = v.mail?.provider === provider ? v.mail : null;
-  // E1 — reading is a grant she makes on purpose: a box, unticked, beside the
-  // button. Google only, for now: that is the one reader built.
+  // reading is a grant she makes on purpose: a box, unticked, beside the button.
   const start = provider === 'google'
     ? `<form method="get" action="/app/connect/${provider}/start" class="pform">
         <label class="as-box"><input type="checkbox" name="read" value="1" /> <span>${esc(t(locale, 'connect.mail.read.tick'))}</span></label>
@@ -147,11 +124,8 @@ function mailRow(locale: Locale, v: AccountsView, provider: OAuthProvider, viewe
   };
 }
 
-/**
- * The installation's own mail server. Nothing to press: whoever runs the
- * installation set it, and she cannot change it from here — so the row says what
- * it is, and whether the address matches the domain she verified.
- */
+/** The installation's own mail server. Nothing to press: whoever runs the installation set it, and she cannot
+ * change it from here — so the row says what it is, and whether the address matches the domain she verified. */
 function smtpRow(locale: Locale, v: AccountsView): Row {
   const from = v.smtpFrom!;
   const offDomain = v.sendingDomain !== null && !from.endsWith(`@${v.sendingDomain}`);
@@ -164,19 +138,14 @@ function smtpRow(locale: Locale, v: AccountsView): Row {
   };
 }
 
-/**
- * C9 — what the host configured for the two channels buyers start, and which
- * of them she connected. The reach cards below read the same map; this list
- * must not answer differently.
- */
+/** C9 — what the host configured for the two channels buyers start, and which of them she connected. The reach
+ * cards below read the same map; this list must not answer differently. */
 export type InboundLinks = ReadonlyMap<OutreachChannel, InboundLink>;
 
 export function renderAccounts(
   v: AccountsView, locale: Locale, viewer: Viewer = OWNER_VIEW, inbound: InboundLinks = new Map(),
-  /**
-   * Phase 9 (w4-business-assistant-05) — on E-mail's own screen, the mail
-   * accounts only; Instagram's and Messenger's state is their screen's.
-   */
+  /** Phase 9 (w4-business-assistant-05) — on E-mail's own screen, the mail accounts only; Instagram's and
+   * Messenger's state is their screen's. */
   only?: 'mail',
 ): string {
   // Phase 9 (V1-434) — Apollo is not one of the owner's accounts customers
@@ -186,16 +155,8 @@ export function renderAccounts(
     // Rule 104 — on E-mail's own page Disconnect is in the page's danger zone, last.
     mailRow(locale, v, 'google', viewer, only !== 'mail'),
     mailRow(locale, v, 'microsoft', viewer, only !== 'mail'),
-    // M39 — what the platform permits, said as the registry says it: these two
-    // can only ever answer someone who wrote first. C9 made them connectable,
-    // and until 2026-09-17 this row went on saying "not connected" above a
-    // card that said "connected" — two answers on one page. The Connect button
-    // stays on the card below, where the rule it is subject to is explained;
-    // here is only the state, the same three states as the mail rows: no
-    // account configured on this host, configured and hers to connect, connected.
-    // Phase 9 (missed-20) — the row says the account's state, not the rule
-    // about writing first (its card below says that), and where to go next:
-    // the card below to connect it, the help page for what to check.
+    // what the platform permits, said as the registry says it: these two can only ever answer someone who wrote
+    // first.
     ...(only === 'mail' ? [] : ['instagram', 'messenger'] as const).map((ch): Row | Unavailable => {
       const link = inbound.get(ch);
       const here = CHANNEL_REGISTRY[ch].availableHere && link?.configured === true;

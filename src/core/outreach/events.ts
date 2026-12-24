@@ -32,12 +32,7 @@ export type ProviderEvent = {
   readonly detail?: string | null;
 };
 
-/**
- * The event types that mean "never write to this address again".
- *
- * Listed rather than pattern-matched: `/bounce/` would catch
- * `bounce.transient` and suppress a mailbox that was full for an hour.
- */
+/** The event types that mean "never write to this address again". */
 const COMPLAINT = ['complaint', 'spamcomplaint', 'spam_complaint', 'complained'];
 const UNSUBSCRIBE = ['unsubscribe', 'unsubscribed', 'list_unsubscribe'];
 const BOUNCE = ['bounce', 'bounced', 'hardbounce', 'hard_bounce', 'permanent_fail'];
@@ -48,9 +43,8 @@ export function suppressionFor(event: ProviderEvent): SuppressionReason | null {
   if (UNSUBSCRIBE.includes(type)) return 'unsubscribed';
   if (!BOUNCE.includes(type)) return null;
 
-  // A bounce the provider calls temporary, or does not classify at all, is not
-  // grounds for a permanent decision. Unknown is treated as soft, which is the
-  // fail-closed direction for an action that cannot be undone.
+  // A bounce the provider calls temporary, or does not classify at all, is not grounds for a permanent decision.
+  // Unknown is treated as soft, which is the fail-closed direction for an action that cannot be undone.
   if (type === 'hardbounce' || type === 'hard_bounce' || type === 'permanent_fail') return 'bounced';
   return event.permanent === true ? 'bounced' : null;
 }

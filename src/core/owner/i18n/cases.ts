@@ -1,8 +1,4 @@
-/**
- * Owner-facing "did teaching break anything?" presentation (Block 3 PR 3; 0230). Jury fix D14 (2026-12-04): renamed
- * "Did my change break anything?", under Teach, and written in all five languages (queued for a native read in
- * docs/product/NATIVE-REVIEW-UI.md).
- */
+/** Owner-facing "did teaching break anything?" presentation (Block 3 PR 3; 0230). */
 export const CASES_EN = {
   'cases.title': 'Did my change break anything?',
   'cases.lede': 'When you change a fact, a procedure, the voice or a price, the assistant first answers some of your customers\' past questions again with the change. Compare the answers, then keep the change or undo it. Nothing reaches a customer until you keep it.',

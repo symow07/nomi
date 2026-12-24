@@ -62,10 +62,8 @@ export interface Tenant {
   readonly drafts: DraftRepo;
   readonly knowledge: KnowledgeRepo;
   readonly proofs: ProofRepo;
-  /**
-   * Rule 153 (0272) — the answer bank: replies kept with the question they answered, said again when it comes back.
-   * Absent (fakes, tools that build a tenant by hand): nothing is looked up and nothing is kept.
-   */
+  /** Rule 153 (0272) — the answer bank: replies kept with the question they answered, said again when it comes
+   * back. Absent (fakes, tools that build a tenant by hand): nothing is looked up and nothing is kept. */
   readonly bank?: AnswerBankRepo;
   /** Rule 159 (0274) — counts the vault's uses for this workspace. Absent in stores built before the vault. */
   readonly knowHow?: KnowHowRepo;
@@ -77,14 +75,7 @@ export interface Tenant {
   orderStaleDays(): Promise<number>;
 }
 
-/**
- * G11 — the buyer's proof link, minted in the turn's own transaction.
- *
- * A quote written by this turn is not visible outside it until commit, so the
- * page that proves it could only ever be created afterwards, by the owner, by
- * hand. This port is how "every quote she sends carries a link" becomes true
- * of the turn rather than of a button.
- */
+/** the buyer's proof link, minted in the turn's own transaction. */
 export interface ProofRepo {
   /** Idempotent: one live token per quote. Null when the quote is not ours. */
   issue(quoteId: string): Promise<{ token: string } | null>;
@@ -97,10 +88,8 @@ export interface KnowHowRepo {
 
 /** Rule 153 (0272) — where a kept answer is found, and how everything is kept. */
 export interface AnswerBankRepo {
-  /**
-   * The kept answer in force closest to this question, under the same language, product, stage, first-or-not and
-   * priced-or-not. Only reusable rows (src/core/conversation/answerBank.ts says which).
-   */
+  /** The kept answer in force closest to this question, under the same language, product, stage, first-or-not and
+   * priced-or-not. */
   find(q: {
     readonly language: string; readonly productId: string | null; readonly phase: string; readonly first: boolean;
     readonly priced: boolean; readonly key: string; readonly meaning: readonly number[] | null;
@@ -125,26 +114,16 @@ export interface AnswerBankRepo {
   learnOwnerReplies(): Promise<number>;
 }
 
-/**
- * M34.6 — live ops_flags (migration 0014). Read-only by design: the app role
- * may select these rows and nothing more, so the employee can be silenced by
- * ops but can never silence — or un-silence — herself.
- */
+/** M34.6 — live ops_flags (migration 0014). Read-only by design: the app role may select these rows and nothing
+ * more, so the employee can be silenced by ops but can never silence — or un-silence — herself. */
 export interface OpsRepo {
   switches(): Promise<KillSwitches>;
-  /**
-   * Rule 149 — does this workspace's first reply sent alone open with the sentence saying it is an assistant? Off
-   * unless the operator set `disclose_first` (0271) for it or for everyone. Asked, the assistant always says it.
-   */
+  /** Rule 149 — does this workspace's first reply sent alone open with the sentence saying it is an assistant? Off
+   * unless the operator set `disclose_first` (0271) for it or for everyone. Asked, the assistant always says it. */
   disclosesFirst(): Promise<boolean>;
 }
 
-/**
- * product_knowledge (migration 0018): descriptive facts the employee answers
- * from. The turn only READS — it retrieves the identified product's active
- * rows + business-level, ranked by relevance then confidence tier. Teaching
- * and correcting live in the owner UI (src/api/web/knowledge.ts), not here.
- */
+/** product_knowledge (migration 0018): descriptive facts the employee answers from. */
 export interface KnowledgeRepo {
   /** B2 — `meaning`: the message's meaning (0268); absent or null, the facts are found by their words alone. */
   retrieve(input: { query: string; productId: string | null; k: number; meaning?: readonly number[] | null }): Promise<KnowledgeSnippet[]>;
@@ -165,39 +144,19 @@ export interface AutonomyRepo {
     readonly capability: string;
     readonly conversationId: string;
     readonly violations: number;
-    /**
-     * 0163 — the language the failed reply was kept in (two letters): the step back is narrowed to it. Null when
-     * nobody could tell the language: then the capability steps back everywhere, as before.
-     */
+    /** the language the failed reply was kept in (two letters): the step back is narrowed to it. */
     readonly language: string | null;
   }): Promise<{ readonly demoted: boolean; readonly action: string }>;
   /** 0163 — is this capability withdrawn in this language (two letters) until the owner chooses again? */
   withdrawnIn(capability: string, language: string): Promise<boolean>;
-  /**
-   * May a reply to a customer writing in this language go out alone? Only
-   * when that language's disclosure has been read by a native speaker — see
-   * DISCLOSURE_NATIVE_REVIEW (per language since 2026-09-30). False binds
-   * capabilities switched on before the rule existed too: the reply drafts.
-   */
+  /** May a reply to a customer writing in this language go out alone? */
   released(language: string | null | undefined): boolean;
-  /**
-   * G4 (0102) / R2 (0106) — how far this workspace's switch may go: 2 for one
-   * the operator made (or a pilot the operator opened); for one that signed
-   * itself up, the rung it has earned (0 nothing alone, 1 talks, 2 sells). A
-   * reply whose capability needs more drafts.
-   */
+  /** G4 (0102) / R2 (0106) — how far this workspace's switch may go: 2 for one the operator made (or a pilot the
+   * operator opened); for one that signed itself up, the rung it has earned (0 nothing alone, 1 talks, 2 sells). */
   earnedRung(): Promise<0 | 1 | 2>;
-  /**
-   * R3 (0107) — may this product's price go out alone? Only once the owner has
-   * sent one quote of it (a price change starts it again); always for a
-   * workspace the operator made.
-   */
+  /** R3 (0107) — may this product's price go out alone? */
   quoteVetted(productId: string): Promise<boolean>;
-  /**
-   * LG (0108) — may a reply in this language (two letters) go out alone? Only
-   * once five replies in it went out with the owner's approval, in a workspace
-   * that signed itself up; always where the operator made or opened it.
-   */
+  /** LG (0108) — may a reply in this language (two letters) go out alone? */
   languageProven(language: string): Promise<boolean>;
   /**
    * 0159 (the owner, 2026-10-14) — is this language (two letters) held out of THIS workspace? Signed for the product,
@@ -207,29 +166,19 @@ export interface AutonomyRepo {
   held(language: string): Promise<boolean>;
 }
 
-/**
- * drafts (migration 0009): a reply awaiting the owner. create() is the only
- * write the turn pipeline makes here; resolution lives in the applyOwnerCommand
- * service (src/pipeline/approve.ts) — the single approval path.
- */
+/** drafts (migration 0009): a reply awaiting the owner. create() is the only write the turn pipeline makes here;
+ * resolution lives in the applyOwnerCommand service (src/pipeline/approve.ts) — the single approval path. */
 export interface DraftRepo {
   create(input: {
     conversationId: ConversationId;
     capability: Capability;
     draftText: string;
-    /**
-     * An AI disclosure went to the buyer INSTEAD of this text, because he asked
-     * what he was talking to and it did not say. The approval path refuses to
-     * send it unchanged; editing it is untouched.
-     */
+    /** An AI disclosure went to the buyer INSTEAD of this text, because he asked what he was talking to and it did
+     * not say. */
     replacedByDisclosure?: boolean;
     /** Null for a fixed owner-written follow-up: no inbound or model turn is invented. */
     turnMessageId: string | null;
-    /**
-     * 0080 — the question this reply asks the customer, if any. It becomes the
-     * conversation's pending question only when the reply actually leaves
-     * (sent unchanged by the owner); a draft nobody sent asks nothing.
-     */
+    /** the question this reply asks the customer, if any. */
     asks?: PendingQuestion | null;
     /** 0135 — the line that answers a stop: approved unchanged, it reaches a buyer a person holds. */
     notice?: 'handoff' | 'opt_out' | null;
@@ -242,18 +191,11 @@ export interface ClientRepo {
   /** Persist a captured email so the view surfaces it on every later turn. */
   saveEmail(clientId: ClientId, email: string): Promise<void>;
   touchLastSeen(clientId: ClientId): Promise<void>;
-  /**
-   * G11 — the language the BUYER writes in, remembered on the client. The
-   * column has existed since the baseline and only the demo seed ever wrote
-   * it, so a buyer's own proof page fell back to English however he wrote.
-   */
+  /** the language the BUYER writes in, remembered on the client. */
   savePreferredLanguage(clientId: ClientId, language: string): Promise<void>;
 }
 
-/**
- * The replay/audit record (migration 0006). Every processed turn and every
- * computed quote is persisted with its full inputs — replay is the debugger.
- */
+/** The replay/audit record (migration 0006). */
 export interface AuditRepo {
   /**
    * M36 — every price this CLIENT was already given for this product, so the
@@ -314,28 +256,20 @@ export interface ConversationRepo {
   close(id: ConversationId): Promise<void>;
   /** A5.3 — who answers this conversation, and for which business. Null: no such conversation. */
   speaker(id: ConversationId): Promise<Speaker | null>;
-  /**
-   * This conversation has now been told it is talking to an AI. Its own write
-   * rather than a field of saveState, because it is decided AFTER the state is
-   * saved — at the moment the send/draft branch knows nobody is going to read
-   * the message before the buyer does.
-   */
+  /** This conversation has now been told it is talking to an AI. Its own write rather than a field of saveState,
+   * because it is decided AFTER the state is saved — at the moment the send/draft branch knows nobody is going to
+   * read the message before the buyer does. */
   markAiDisclosed(id: ConversationId, at: Date): Promise<void>;
-  /**
-   * Q1 — what was said before this turn, oldest first: the conversation's last
-   * `limit` messages, either side, leaving out the ones this turn answers
-   * (`excluding`, by external id) and duplicates.
-   */
+  /** what was said before this turn, oldest first: the conversation's last `limit` messages, either side, leaving
+   * out the ones this turn answers (`excluding`, by external id) and duplicates. */
   recentMessages(id: ConversationId, opts: { readonly limit: number; readonly excluding: readonly string[] }):
     Promise<readonly { readonly direction: 'inbound' | 'outbound'; readonly text: string }[]>;
 }
 
 export interface CatalogRepo {
   product(id: string): Promise<Product | null>;
-  /**
-   * PC (2026-10-04) — every active product's names and code, for the numeral
-   * guard's exemption by text (`catalogueWords`, core/safety/numerals.ts).
-   */
+  /** PC (2026-10-04) — every active product's names and code, for the numeral guard's exemption by text
+   * (`catalogueWords`, core/safety/numerals.ts). */
   productWords(): Promise<readonly ProductWords[]>;
   priceTiers(productId: string): Promise<PriceTier[]>;
   /** B3 (jury fix) — every unit price on the price list today, of every active product: what a taught price must match. */
@@ -344,35 +278,18 @@ export interface CatalogRepo {
   productOptions(productId: string): Promise<readonly ProductOption[]>;
   pricingPolicy(productId: string | null): Promise<PricingPolicy | null>;
   negotiationRules(): Promise<NegotiationRule[]>;
-  /**
-   * claims_policy rows — the claims guard's allowlist (default-deny). Jury fix D7c (0252): with a product, also the
-   * claims the owner said are true of that product (`product_claims`), allowed for it alone.
-   */
+  /** claims_policy rows — the claims guard's allowlist (default-deny). */
   claimsPolicy(productId?: string | null): Promise<AllowedClaim[]>;
-  /**
-   * M37.5 — terms this owner has forbidden her employee from saying to a buyer.
-   * Her list only; the immutable floor lives in core and is added there, so no
-   * row and no repo can remove it.
-   */
+  /** terms this owner has forbidden her employee from saying to a buyer. */
   forbiddenTerms(): Promise<readonly string[]>;
   /** 0229 — the owner's live procedures: a title the analyser matches, steps the writer does one per turn. */
   procedures(): Promise<readonly Procedure[]>;
-  /**
-   * M44 — the days her factory is shut, as SHE stated them. Empty means she
-   * has stated none, which is not "open all year": it is "she has not told
-   * us", and the lead time is quoted exactly as before.
-   */
+  /** the days her factory is shut, as SHE stated them. */
   factoryClosures(): Promise<readonly FactoryClosure[]>;
-  /**
-   * M45 — what she has said about samples, or null. Null is "she has not
-   * said", which is why a sample price cannot reach a reply: the numerals a
-   * reply may contain come from what she wrote down.
-   */
+  /** M45 — what she has said about samples, or null. Null is "she has not said", which is why a sample price cannot
+   * reach a reply: the numerals a reply may contain come from what she wrote down. */
   samplePolicy(): Promise<SamplePolicy | null>;
-  /**
-   * G6 — the terms she puts on a proforma, newest in force; null when she has
-   * stated none. Null is the answer, not a gap to fill.
-   */
+  /** the terms she puts on a proforma, newest in force; null when she has stated none. */
   tradeTerms(): Promise<TradeTerms | null>;
   /** K5 · RT — how the business sells: whether its prices go to the owner, and its kind. */
   selling(): Promise<SellingFacts>;
@@ -380,11 +297,7 @@ export interface CatalogRepo {
   substitutions(productId: string): Promise<SubstitutionRule[]>;
 }
 
-/**
- * K5 · RT — HOW THE BUSINESS SELLS, as the turn needs it. `pricesToOwner`:
- * the business states no price and every price question goes to the owner
- * (0094). `kind`: the kind of business sign-up recorded (RT reads it).
- */
+/** RT — HOW THE BUSINESS SELLS, as the turn needs it. */
 export type SellingFacts = {
   readonly pricesToOwner: boolean;
   readonly kind: string | null;
@@ -392,25 +305,15 @@ export type SellingFacts = {
   readonly quantityFirst: boolean;
 };
 
-/**
- * M45 — a buyer asked for a sample. One row per conversation.
- *
- * Recorded whatever the reply turned out to be: whether Nomi could answer
- * depends on the owner having stated a policy, but the REQUEST is a fact about
- * a buyer and she needs to see it either way. That is the point of the
- * milestone — a request that reaches her beats an automated flow built on
- * guesses about how she ships.
- */
+/** a buyer asked for a sample. */
 /**
  * 0076 — a buyer asked, in this conversation, for their data to be deleted.
  * Written the moment the hand-off fires (src/db/deletionAsks.ts), so the
  * request outlives the conversation being handed back. The reminder, never the
  * action: nothing is erased because of it and nobody else is told.
  */
-/**
- * 0135 — a buyer who says stop (src/db/optOuts.ts): recorded for them on the
- * conversation's channel, queued messages refused, waiting drafts superseded.
- */
+/** a buyer who says stop (src/db/optOuts.ts): recorded for them on the conversation's channel, queued messages
+ * refused, waiting drafts superseded. */
 export interface OptOutRepo {
   record(input: { readonly conversationId: ConversationId; readonly now: Date }): Promise<import('./optOuts.js').OptOutRecorded>;
 }
@@ -424,10 +327,7 @@ export interface DeletionAskRepo {
   }): Promise<import('./deletionAsks.js').DeletionAskNoted>;
 }
 
-/**
- * 0080 — what a customer said yes to, waiting for the owner's tap
- * (db/orderProposals.ts). A turn only ever PROPOSES; the order is the owner's.
- */
+/** what a customer said yes to, waiting for the owner's tap (db/orderProposals.ts). */
 export interface OrderProposalRepo {
   /** Idempotent: while one waits, a second "yes" is the same proposal (`fresh: false`). */
   propose(input: {

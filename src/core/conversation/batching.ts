@@ -34,11 +34,8 @@ export const DEFAULT_BATCH_CONFIG: BatchConfig = {
   maxFragments: 8,
 };
 
-/**
- * Rule 199 — on the website chat a visitor writes a whole thought and presses Enter, and is watching the window for
- * the answer: the 6 s quiet the messaging apps get (where people send fragments) is only a delay there. A web chat
- * message is answered at once; messages already waiting in the queue still join it (the worker's own check).
- */
+/** on the website chat a visitor writes a whole thought and presses Enter, and is watching the window for the
+ * answer: the 6 s quiet the messaging apps get (where people send fragments) is only a delay there. */
 export function batchConfigForChannel(config: BatchConfig, channel: string | null | undefined): BatchConfig {
   return channel === 'web_chat' ? { ...config, debounceMs: 0 } : config;
 }
@@ -58,10 +55,7 @@ export type BatchStats = {
   readonly burst: boolean;      // closed by a cap rather than by quiet
 };
 
-/**
- * Given the unprocessed fragments of one conversation, decide whether the
- * buyer is done talking. Deterministic in (fragments, now, config).
- */
+/** Given the unprocessed fragments of one conversation, decide whether the buyer is done talking. */
 export function decideBatch(
   fragments: readonly Fragment[],
   now: Date,
@@ -83,8 +77,7 @@ export function decideBatch(
   const tooMany = sorted.length >= config.maxFragments;
 
   if (!quietLongEnough && !windowExhausted && !tooMany) {
-    // Still typing. Re-check when the debounce would elapse or the window closes,
-    // whichever is sooner.
+    // Still typing. Re-check when the debounce would elapse or the window closes, whichever is sooner.
     const byDebounce = last.receivedAt.getTime() + config.debounceMs;
     const byWindow = first.receivedAt.getTime() + config.maxWindowMs;
     return { action: 'wait', checkAgainAt: new Date(Math.min(byDebounce, byWindow)) };

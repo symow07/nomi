@@ -8,47 +8,10 @@ import type { TemplateState } from '../core/channel/window.js';
 import type { BusinessId, ConversationId } from '../core/types/ids.js';
 
 /**
- * C4.a — SHE WRITES TO SOMEONE WHO HAS NOT WRITTEN TO HER.
- *
- * The first thing in this product that starts a conversation. Everything else
- * answers one: a buyer messages her, a conversation exists, a reply is queued
- * into it. Here there is no conversation and no inbound message, and the whole
- * difficulty is that absence — there is nothing to prove he wants to hear from
- * her except what she recorded before today.
- *
- * ── IT IS THE SAME SEND PATH, DELIBERATELY ────────────────────────────────
- *
- * This is `ownerReply` with a different origin, and that is the entire design:
- *
- *   writeFirst → enqueueOutboundRow(origin='outreach') → the outbound worker
- *   → the gate → the adapter for the row's channel → the mail transport
- *
- * No second sender, no "just this once" direct call to a provider. A first
- * message faces the send gate, the outreach gate, her daily cap and the
- * suppression list exactly as a sequence step will in C4.b — because they are
- * the same rows going through the same loop. That is what makes the refusals
- * visible on her conversation and countable against her day.
- *
- * ── THE CHECK HERE IS A COURTESY, NOT THE AUTHORITY ───────────────────────
- *
- * `gateOutreach` runs twice: here, so she is told NOW rather than discovering it
- * from a refusal card a minute later, and in the worker at send time, which is
- * the decision that counts. The precedent is `ownerSendVerdict` on her reply
- * box (M20.4) and the reason is the same: a suppression can arrive between her
- * pressing send and the row being sent, and only the later check can see it.
- * Both call the one function, so they cannot disagree about the same buyer.
- *
- * ── SHE IS THE AUTHOR, SO THERE IS NO DRAFT ───────────────────────────────
- *
- * Draft-first exists so her employee's words are approved before a buyer reads
- * them. These are her own words, typed by her, the way an owner reply is — a
- * draft of her own message for her own approval would be theatre.
- *
- * ── AND IT DOES NOT TAKE THE CONVERSATION OVER ────────────────────────────
- *
- * Ownership stays with her employee, so when he replies, the reply is answered
- * the way every other buyer's is. Writing the first line is not the same act as
- * holding the thread.
+ * Queue owner-authored first messages as outreach through the normal outbound worker.
+ * Check gateOutreach here for immediate feedback and again at send time, when suppression
+ * and daily limits may have changed. Never send directly through the provider.
+ * The owner needs no draft approval and starting a conversation leaves ownership unchanged.
  */
 
 export type WriteFirstDeps = {
@@ -132,9 +95,8 @@ export async function writeFirst(
     const rowId = await enqueueOutboundRow(
       tx, input.businessId, conv.conversationId, body, 'outreach', { subject },
     );
-    // Nothing to send to — and the client and conversation just created for
-    // him must not survive as an empty thread in her inbox. Thrown so the
-    // transaction rolls back rather than committing a person with no address.
+    // Nothing to send to — and the client and conversation just created for him must not survive as an empty
+    // thread in her inbox.
     if (rowId === null) throw new NoChannel();
 
     // Her name on the act, the subject on the row, and no message body in the

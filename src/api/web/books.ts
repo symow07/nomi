@@ -25,9 +25,7 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   {method:'GET',url:'/app/books/advanced/trial-balance',action:'see'},
   {method:'GET',url:'/app/books/year-end',action:'see'},
   {method:'GET',url:'/app/books/reports/fec',action:'see'},
-  // Block 2 PR 5 — the reports in the owner's words, and their spreadsheets. Listed by the addresses they are registered
-  // at (one per kind): the guard matches the route's own url, so a `:kind` pattern here matched none of them, and staff
-  // got an empty page while the accountant was sent away (the authorization audit's L1).
+  // Block 2 PR 5 — the reports in the owner's words, and their spreadsheets.
   ...OWNER_REPORT_KINDS.flatMap((kind) => [
     {method:'GET' as const,url:`/app/books/reports/${kind}`,action:'see' as const},
     {method:'GET' as const,url:`/app/books/reports/${kind}.xlsx`,action:'see' as const},
@@ -185,8 +183,7 @@ const BOOKS_ROUTES: readonly { readonly method: 'GET' | 'POST'; readonly url: st
   { method: 'POST', url: '/app/books/invoices/:id/payments', action: 'post' },
   { method: 'POST', url: '/app/books/parties', action: 'post' },
   // Jury fix I2 (0267) — the books' customers and suppliers: the lists and each record the books' to see (the
-  // accountant's too); starting one, changing, archiving and merging them the owner's. A new one's page names Sales
-  // customers, so it is the owner's.
+  // accountant's too); starting one, changing, archiving and merging them the owner's.
   { method: 'GET', url: '/app/books/customers', action: 'see' },
   { method: 'GET', url: '/app/books/suppliers', action: 'see' },
   { method: 'GET', url: '/app/books/customers/new', action: 'post' },
@@ -230,9 +227,7 @@ export const ACCOUNTANT_ALSO: ReadonlySet<string> = new Set([
 export const booksRouteOf = (method: string, url: string | undefined): (typeof BOOKS_ROUTES)[number] | null =>
   BOOKS_ROUTES.find((r) => r.method === method && r.url === url) ?? null;
 
-/**
- * Existing connector state, shared by the focused Books connections settings.
- */
+/** Existing connector state, shared by the focused Books connections settings. */
 export type BooksSystems = {
   readonly sheets: { readonly offered: boolean; readonly connection: BooksConnection | null; readonly silent?: Date | null; readonly stale?: readonly Date[] };
   readonly odoo?: { readonly offered: boolean; readonly connection: BooksConnection | null; readonly key: 'fine' | 'renew' | 'expired' | null; readonly silent?: Date | null };
@@ -439,11 +434,8 @@ function ledgerBlock(locale: Locale, system: Ledger, x: NonNullable<BooksSystems
     </div>`;
 }
 
-/**
- * B3 — Google Sheets on the books' home, the owner's: not set up on this installation (said, not hidden); a door to
- * connect; or the spreadsheet, a way to read it in, when it was last read, and a disconnect that asks first. A grant
- * that no longer works says why and offers to connect again — and the books here are unchanged.
- */
+/** Google Sheets on the books' home, the owner's: not set up on this installation (said, not hidden); a door to
+ * connect; or the spreadsheet, a way to read it in, when it was last read, and a disconnect that asks first. */
 function sheetsBlock(locale: Locale, s: BooksSystems['sheets']): string {
   const head = `<h2>${esc(t(locale, 'books.sheets.title'))}</h2><p>${esc(t(locale, 'books.sheets.explain'))}</p>`;
   const stale = staleLine(locale, 'sheets', t(locale, 'books.sheets.title'), s.stale);
@@ -472,14 +464,10 @@ function sheetsBlock(locale: Locale, s: BooksSystems['sheets']): string {
     </div>`;
 }
 
-/**
- * B2 — the Nomi workbook on the books' home: the copy for anyone who may export, and the way back in for whoever may
- * post. What comes back in arrives as drafts: the owner posts them, as every entry is posted.
- */
-/**
- * Jury fix E9 (rule 139) — the Nomi workbook, out and read in, is Books' own work: its page is under Books (/app/books/workbook),
- * no longer a section of the connections settings.
- */
+/** the Nomi workbook on the books' home: the copy for anyone who may export, and the way back in for whoever may
+ * post. */
+/** Jury fix E9 (rule 139) — the Nomi workbook, out and read in, is Books' own work: its page is under Books
+ * (/app/books/workbook), no longer a section of the connections settings. */
 export function renderWorkbookPage(locale: Locale, viewer: Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' }): string {
   return `<h1 class="page">${esc(t(locale, 'books.workbook.title'))}</h1>${workbookBlock(locale, viewer, false)}`;
 }
@@ -526,10 +514,8 @@ export function renderWorkbookRefused(locale: Locale, problems: readonly BooksPr
     <p><a class="deeper" href="/app/books#workbook">${esc(t(locale, 'books.workbook.again'))}</a></p>`;
 }
 
-/**
- * C0 (0181) — the taxes a system gave no start date, each with the day to confirm: the owner's, never Nomi's guess.
- * Until a day is confirmed, the tax counts from the day it was first read, and an earlier entry naming it waits.
- */
+/** C0 (0181) — the taxes a system gave no start date, each with the day to confirm: the owner's, never Nomi's
+ * guess. */
 export function taxStartForm(locale: Locale, system: 'odoo' | 'xero', taxes: readonly { readonly code: string; readonly label: string }[], dates:Readonly<Record<string,string>>={}, anchor='tax-start'): string {
   return `<div class="block" id="${esc(anchor)}">
       <h2>${esc(t(locale, 'books.taxStart.title'))}</h2>
@@ -541,10 +527,8 @@ export function taxStartForm(locale: Locale, system: 'odoo' | 'xero', taxes: rea
     </div>`;
 }
 
-/**
- * C4 — a write-back that waits: what in the spreadsheet Nomi has not read (the owner's own edits), or which of Nomi's
- * entries Odoo could not take and why. Nothing was written over anything; the owner decides, then writes again.
- */
+/** a write-back that waits: what in the spreadsheet Nomi has not read (the owner's own edits), or which of Nomi's
+ * entries Odoo could not take and why. */
 export function renderWriteConflicts(locale: Locale, system: 'sheets' | 'odoo' | 'xero' | 'quickbooks' | 'yonyou' | 'kingdee', r: {
   readonly sheets?: readonly { kind: string; key: string; how: 'changed' | 'removed' }[]; readonly odoo?: readonly { key: string; reason: string; detail: string }[]; readonly written: number;
 }): string {
@@ -557,10 +541,8 @@ export function renderWriteConflicts(locale: Locale, system: 'sheets' | 'odoo' |
     <p><a class="deeper" href="/app/books#${system}">${esc(t(locale, 'books.workbook.again'))}</a></p>`;
 }
 
-/**
- * B18 — THE BOOKS, SWITCHED OFF, as an accountant reads it: every page of theirs leads to the books, and a 404 there
- * left them going round with no way out. Said plainly, with what stays theirs: their sign-in (the rail's door).
- */
+/** THE BOOKS, SWITCHED OFF, as an accountant reads it: every page of theirs leads to the books, and a 404 there
+ * left them going round with no way out. */
 export function renderBooksOff(locale: Locale, business: string): string {
   return `<h1 class="page">${esc(t(locale, 'books.off.title'))}</h1>
     <p class="lede">${esc(t(locale, 'books.off.body', { business }))}</p>

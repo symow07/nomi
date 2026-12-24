@@ -10,10 +10,8 @@ import * as show from './values.js';
 import { shape } from './marks.js';
 import { numberFormat } from '../../core/owner/intl.js';
 
-/**
- * The shared setup facts in `db/setup.ts` determine every row's state and next action; how each step is done is three
- * lines of text (rule 81).
- */
+/** The shared setup facts in `db/setup.ts` determine every row's state and next action; how each step is done is
+ * three lines of text (rule 81). */
 export const CAPTIONS_PER_STEP = 3;
 
 /** D2 — the steps whose first caption names a menu path (the page leaves that line out: its door is beside it). */

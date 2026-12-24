@@ -1,7 +1,6 @@
-/**
- * Rule 158 (the owner, 2026-12-10) — the assistant's setup lives in the Settings window. These are the one line under
- * each of its rows on the Settings menu. Every line here is queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
- */
+/** Rule 158 (the owner, 2026-12-10) — the assistant's setup lives in the Settings window. These are the one line
+ * under each of its rows on the Settings menu. Every line here is queued for a native read
+ * (docs/product/NATIVE-REVIEW-UI.md). */
 export const ASSISTANT_SETTINGS_EN = {
   'settings.desc.goLive': 'What is left before it answers your customers, and the switch to stop it',
   'settings.desc.permissions': 'Which replies go out without you, and which wait for your OK',

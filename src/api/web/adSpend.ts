@@ -8,11 +8,8 @@ import { CHANNEL_OF, isNamedPlatform, monthDays, nextReadDue } from '../../core/
 import type { AdConnection, LastRead, MonthComparison } from '../../db/adSpend.js';
 import type { AdAccount } from '../../channels/meta/adSpend.js';
 
-/**
- * 0238 — the Results card: ad spend beside the orders from the same channel's conversations, one month, the
- * account's days. The owner's only; staff are told so and shown no figure. Nothing is drawn where the
- * installation has no ads login.
- */
+/** the Results card: ad spend beside the orders from the same channel's conversations, one month, the account's
+ * days. */
 
 export type AdSpendView =
   | { readonly kind: 'staff' }

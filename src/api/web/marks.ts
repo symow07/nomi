@@ -18,18 +18,12 @@
  * text message says — and are never drawn as text on a page.
  */
 
-/**
- * The shapes: the signals, the chore, and "you" (the owner's own act, in a
- * timeline). The icons run (2026-10-04) took the assistant's four-pointed
- * star out: the assistant is its slot (`agentMark`) or its name tag, never a
- * sparkle.
- */
+/** The shapes: the signals, the chore, and "you" (the owner's own act, in a timeline). The icons run (2026-10-04)
+ * took the assistant's four-pointed star out: the assistant is its slot (`agentMark`) or its name tag, never a
+ * sparkle. */
 export type Shape = 'ok' | 'waiting' | 'chore' | 'failed' | 'you';
 
-/**
- * Each figure on a 16-unit square, in one colour (the mask's alpha is all that
- * counts). Strokes are 2 units with round ends; "you" is filled.
- */
+/** Each figure on a 16-unit square, in one colour (the mask's alpha is all that counts). */
 const FIGURE: Readonly<Record<Shape, string>> = {
   ok: `<path d='M3.2 8.6l3.1 3.1 6.5-7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>`,
   // The identity system (2026-10-04): a customer waiting for you is the SOLID disc (the needs dot);
@@ -40,21 +34,12 @@ const FIGURE: Readonly<Record<Shape, string>> = {
   you: `<rect x='4' y='4' width='8' height='8' rx='1' fill='black'/>`,
 };
 
-/**
- * The figure as a stylesheet image. Written out, not percent-encoded: the
- * owner surface bans the percent sign, and a quoted data address may carry
- * the angle brackets and single quotes as they are.
- */
+/** The figure as a stylesheet image. */
 export const shapeUrl = (s: Shape): string =>
   `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>${FIGURE[s]}</svg>")`;
 
-/**
- * How a shape is drawn, element or `::before`: a box three quarters of the
- * text's size, sitting on the baseline (so it centres on the capitals; in a
- * flex row, centred), filled with the text's own colour through the figure.
- * `forced-color-adjust` keeps it in the text's colour when the system forces
- * its own. The figure itself is `shapeMask`.
- */
+/** How a shape is drawn, element or `::before`: a box three quarters of the text's size, sitting on the baseline
+ * (so it centres on the capitals; in a flex row, centred), filled with the text's own colour through the figure. */
 export const SHAPE_BOX = 'display:inline-block; flex:none; align-self:center; inline-size:0.75em; block-size:0.75em; vertical-align:-0.04em; '
   + 'background-color:currentColor; -webkit-mask-position:center; mask-position:center; -webkit-mask-size:contain; mask-size:contain; '
   + '-webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; forced-color-adjust:none;';

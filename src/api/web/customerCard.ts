@@ -20,12 +20,8 @@ export function customerValueNote(value: CustomerValue, locale: Locale): string 
   return notes.length ? `<p class="ca-value-note">${notes.map(esc).join(' ')}</p>` : '';
 }
 
-/**
- * The conversation a card was opened from: the page that asked for it, when
- * that is one of this site's conversation pages (`/app/inbox/:id`, its own
- * host). The sheet's fetch and a plain link both send it; a browser that sends
- * none gets the card as it always was. It only decides which door is drawn.
- */
+/** The conversation a card was opened from: the page that asked for it, when that is one of this site's
+ * conversation pages (`/app/inbox/:id`, its own host). */
 export function cardOpenedFrom(referer: string | undefined, host: string | undefined): string | null {
   if (!referer || !host) return null;
   try {
@@ -36,18 +32,6 @@ export function cardOpenedFrom(referer: string | undefined, host: string | undef
   } catch { return null; }
 }
 
-/**
- * Rule 148 (2026-12-09) — THE CUSTOMER PREVIEW, design A (the owner's pick): the card a face opens over any page.
- *
- *   - the head: their face with the channel they write on as a small mark, the name, then country · language;
- *   - their last words, in a quiet box, with when they wrote and — only when someone waits on a reply — how long;
- *   - three figures between hairlines: orders, spent, owed (owed only where the workspace keeps Books);
- *   - "Needs you" and their labels as one row of chips, a "+ Label" chip that opens their page at the labels;
- *   - one row of actions: the conversation (the black pill, the one primary), the full record, Copilot.
- *
- * Its own page (`/app/customers/:id/card`), fetched by the sheet; without script the face goes to the full record.
- * Opened from the very conversation it would open, the black pill is not drawn and the full record leads.
- */
 export function renderCustomerPreview(p: CustomerPreview, locale: Locale, now: Date, openedFrom: string | null = null): string {
   const c = p.selection.card;
   const name = c.name ?? t(locale, 'common.buyer');

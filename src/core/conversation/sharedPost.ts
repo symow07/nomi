@@ -73,21 +73,16 @@ export function matchCaption(caption: string | null | undefined, catalogue: read
   return ids.size === 0 ? { kind: 'none' } : { kind: 'several' };
 }
 
-/**
- * The line the turn reads: what the customer did, and the product's own
- * catalogue name. Marked in brackets like a photo's description — never
- * words in the customer's mouth. Not owner-facing copy.
- */
+/** The line the turn reads: what the customer did, and the product's own catalogue name. Marked in brackets like a
+ * photo's description — never words in the customer's mouth. Not owner-facing copy. */
 export function postLine(kind: PostKind, productName: string): string {
   return kind === 'story_reply'
     ? `[replied to your story about: ${productName}]`
     : `[shared your post about: ${productName}]`;
 }
 
-/**
- * 5.4 — the first DM after the owner's private reply to a comment, when which comment is certain and it named one
- * product: what the customer did, marked like CH7's line, never words in their mouth. Not owner-facing copy.
- */
+/** the first DM after the owner's private reply to a comment, when which comment is certain and it named one
+ * product: what the customer did, marked like CH7's line, never words in their mouth. */
 export function commentLine(productName: string): string {
   return `[commented on your post about: ${productName}]`;
 }

@@ -1,19 +1,5 @@
-/**
- * THE CONVERSATION'S DESK (the owner, 2026-11-30, with Intercom's inbox beside ours: "take ideas from it, don't copy it",
- * in Nomi's own magenta and blush). Linked after the polish pass, so it is the last word on what it touches:
- *
- *   1. Copilot is its own window. Beside a conversation it was a third column INSIDE the page's window, in another white;
- *      now the page's window ends, rounded, at the conversation's edge, and Copilot stands beside it on the ground as a
- *      card of its own, in the page's own white. Its corner holds one control, drawn as the pane it folds away.
- *   2. The head is a bar of its own, ruled off from the thread: the face (with a dot while the customer is writing), the
- *      name, the language they write in under it, where things stand in the middle, the tools at its end.
- *   3. A bubble carries its own time and receipt in its foot, and who spoke stands beside the last bubble of their run.
- *   4. An order named in a message is a chip.
- *   5. Copilot's answer is set out in parts, and what to ask next is one numbered box over the typing box.
- *   6. The owner's reply box is one card: where it goes, the words, and a bar at its foot with the tools and Send.
- *
- * The typing box's travelling light is the polish pass's and is not touched here. Motion: the no-preference block at the end.
- */
+/** THE CONVERSATION'S DESK (the owner, 2026-11-30, with Intercom's inbox beside ours: "take ideas from it, don't
+ * copy it", in Nomi's own magenta and blush). */
 const WS = '.owner-shell .conversation-workspace';
 const LIFT = '0 0 0 1px var(--color-border), 0 6px 20px -10px var(--color-rail-shadow)';
 /** The window's inset on the screen, top and bottom together (sectionsStyle.ts: the frame). */

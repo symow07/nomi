@@ -27,11 +27,8 @@ import type { BusinessProfile } from './settings.js';
 import { DOCUMENT_CHANNELS, type InvoiceSendHistory } from '../../db/invoiceSending.js';
 import * as show from './values.js';
 
-/**
- * C2 (Phase 5, item 5) — INVOICES ON THE PAGE: the list with each one's standing, one invoice with its lines, its
- * payments and what is still owed, and a new one. Issuing, discarding and recording a payment are the owner's; the
- * accountant sees all of it. An issued invoice offers no edit: what it says is what was issued.
- */
+/** C2 (Phase 5, item 5) — INVOICES ON THE PAGE: the list with each one's standing, one invoice with its lines, its
+ * payments and what is still owed, and a new one. */
 type Who = Viewer & { readonly kind?: 'team' | 'lead' | 'accountant' };
 const mayPost = (v: Who) => booksMay({ id: v.id ?? '', name: '', ...v }, 'post');
 const plainMoney = (locale: Locale, d: Decimal, currency: string): string => { const m = moneyFromRow(d, currency); return m ? show.money(locale, m) : d; };
@@ -80,10 +77,8 @@ function creditEffect(locale: Locale, inv: CreditInvoice, total: Decimal): strin
     : t(locale, 'booksCredit.effect', { invoice: inv.key, before: now, after: plainMoney(locale, after, inv.currency) }))}</p>`;
 }
 
-/**
- * 0226 — what the invoice's page knows about sending it: whether the workspace sends invoices from Nomi, the
- * conversation the order names (none for an invoice typed by hand) and its channel, and the sends and reminders so far.
- */
+/** what the invoice's page knows about sending it: whether the workspace sends invoices from Nomi, the conversation
+ * the order names (none for an invoice typed by hand) and its channel, and the sends and reminders so far. */
 export type InvoiceSendingView = {
   readonly on: boolean;
   readonly conversationId: string | null;
@@ -215,10 +210,8 @@ function paperHead(opts: BooksDocumentContext, title: string, meta: readonly (re
     meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl></div></header>`;
 }
 
-/**
- * F19 (UI correction, Block 5) — the owner's notes on where each party's details came from: the same words under the
- * same conditions as before, directly under the paper — the paper holds only what the customer reads.
- */
+/** F19 (UI correction, Block 5) — the owner's notes on where each party's details came from: the same words under
+ * the same conditions as before, directly under the paper — the paper holds only what the customer reads. */
 function documentNotes(locale: Locale, issuer: BooksDocumentContext['issuer'], issued: boolean, b: BilledTo): string {
   return `<section class="bd-notes" aria-label="${esc(t(locale, 'booksInvoice.notes'))}">${issuer ? `<p dir="auto">${esc(t(locale, issued ? 'booksDocs.currentIssuer' : 'booksDocs.currentIssuerDraft'))}</p>` : ''}<p dir="auto">${esc(t(locale, b.asIssued ? 'books.invoice.partyAtIssue' : 'books.invoice.partyTaken'))}</p></section>`;
 }
@@ -326,11 +319,8 @@ export function renderInvoice(locale: Locale, viewer: Who, v: InvoiceView, pay: 
     <p><a class="deeper" href="${esc(invoiceReturnHref(opts.returnHref))}">${esc(t(locale, 'books.invoices.title'))}</a></p></aside></div></section>`;
 }
 
-/**
- * Jury fix I9 (BOOKS-9, BOOKS-M11; rule 144) — an invoice in another currency is offered only where it can be posted:
- * the owner stated a rate from it into the books' currency (0173 refuses the posting otherwise). With none, the form
- * keeps the books' currency and says where a rate is stated.
- */
+/** Jury fix I9 (BOOKS-9, BOOKS-M11; rule 144) — an invoice in another currency is offered only where it can be
+ * posted: the owner stated a rate from it into the books' currency (0173 refuses the posting otherwise). */
 function currencyField(locale: Locale, c: InvoiceChoices, asked: string | undefined): string {
   const offered = c.rated === undefined ? [...CURRENCIES] : [c.bookCurrency, ...c.rated, ...(asked && asked !== c.bookCurrency && !c.rated.includes(asked) ? [asked] : [])];
   const chosen = asked ?? c.bookCurrency;
@@ -384,12 +374,6 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
   const v = (k: string) => esc(values[k] ?? '');
   const options = (rows: readonly { id: string; code: string; name?: string; label?: string }[], name: string, blank: boolean, fallback?: string | null) =>
     `${blank ? '<option value=""></option>' : ''}${rows.map((r) => `<option value="${esc(r.id)}"${(values[name] ?? fallback) === r.id ? ' selected' : ''}>${esc(r.code)} · ${esc(r.name ?? r.label ?? '')}</option>`).join('')}`;
-  /*
-   * THE UI CORRECTION (2026-11-13, audit F18) — the task in its own order: the customer first (and the way to add
-   * one, there, where it is needed), ONE item, "Add item" for each further one, the rarely-changed details on request,
-   * and the total beside Save. Every field the form had is still in it under the same name, so the save handler and
-   * its checks are untouched; an item or a detail that holds a value is drawn open, so nothing typed is ever hidden.
-   */
   const filled = (i: number) => ['label', 'quantity', 'price', 'product', 'discount'].some((k) => (values[`${k}${i}`] ?? '').trim() !== '');
   const count = formLines(values, INVOICE_FORM_LINES, 'label');
   const ownAccount = (i: number) => !!values[`account${i}`] && values[`account${i}`] !== c.salesAccountId;
@@ -424,8 +408,7 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
         ${customInputs(locale, c.fields ?? [], 'party', PARTY_CUSTOM, {})}
         <button class="btn" type="submit">${esc(t(locale, 'verb.add'))}</button>
       </form>`;
-  // Without the page's script this is what stands: a saved draft's figures, or the plain sentence. With it, the region is
-  // redrawn from the preview route as lines change (`data-total`, liveScript.ts) and read out politely.
+  // Without the page's script this is what stands: a saved draft's figures, or the plain sentence.
   const total = `<div class="bd-editor-total" data-total-out aria-live="polite">${opts.savedTotal
     ? renderInvoiceTotal(locale, opts.savedTotal, 'booksDocs.totalSaved')
     : `<p class="caption muted">${esc(t(locale,'booksDocs.totalOnSave'))}</p>`}</div>`;
@@ -463,10 +446,8 @@ export function renderNewInvoice(locale: Locale, c: InvoiceChoices, values: Read
     </form></section>`;
 }
 
-/**
- * C3 (Phase 5, item 4) — RECONCILIATION ON THE PAGE: a bank account, its statement read in from a file, each line
- * not matched yet with what the rule suggests, and each match a person made — with the way to undo it.
- */
+/** C3 (Phase 5, item 4) — RECONCILIATION ON THE PAGE: a bank account, its statement read in from a file, each line
+ * not matched yet with what the rule suggests, and each match a person made — with the way to undo it. */
 export function renderBank(locale: Locale, viewer: Who, c: {
   readonly accounts: readonly { id: string; code: string; name: string }[]; readonly accountId: string | null;
   readonly open: readonly import('../../db/bankStatements.js').OpenLine[]; readonly matched: readonly import('../../db/bankStatements.js').MatchedLine[];
@@ -518,22 +499,13 @@ export function renderBank(locale: Locale, viewer: Who, c: {
     <p><a class="deeper" href="/app/books">${esc(t(locale, 'books.workbook.again'))}</a></p></section>`;
 }
 
-/**
- * D1b (0188) — A CREDIT NOTE on the page: drafted from an issued invoice's lines (how much of each, never more than
- * is left), with its reason and its day; then issued — its number, its entry posted, never changed after.
- */
+/** D1b (0188) — A CREDIT NOTE on the page: drafted from an issued invoice's lines (how much of each, never more
+ * than is left), with its reason and its day; then issued — its number, its entry posted, never changed after. */
 export function renderNewCreditNote(locale: Locale, inv: CreditInvoice,
   lines: readonly CreditableLine[], values: Readonly<Record<string, string>>, problems: readonly string[], today: string, editing: string | null = null, opts: BooksDocumentContext = {}): string {
   const v = (k: string) => esc(values[k] ?? '');
   const invoiceHref = `/app/books/invoices/${esc(inv.id)}${documentReturnQuery(opts)}`;
   const unit = (d: Decimal) => { const m = moneyFromRow(d, inv.currency); return m ? show.exactMoney(locale, m) : esc(d); };
-  // F20 (UI correction, Block 5) — the editor says which invoice it is against and what is owed on it; the reason
-  // first; each line with what is left of it; the credit worked out beside Save as the lines change, and what it does
-  // to the invoice's balance. Every field keeps its name, so Save and its checks are the same.
-  // F20 fix (2026-11-20) — the page itself draws no figure: without the script a drawn total could not follow an edited
-  // quantity, so the page would show one total and Save store another. It says the total is worked out on Save (the
-  // draft shows it before Issue); with the script the form asks for its total as it opens (`data-total-now`) and again
-  // as the lines change.
   const total = `<div class="bd-editor-total" data-total-out aria-live="polite"><p class="caption muted">${esc(t(locale, 'booksDocs.totalOnSave'))}</p></div>`;
   return `<section class="book-doc-editor">${back(invoiceHref, t(locale, 'books.credit.against', { invoice: inv.key }))}<h1 class="page">${esc(editing ? t(locale, 'books.draft.editTitle') : t(locale, 'books.credit.new', { invoice: inv.key }))}</h1>
     <p class="lede">${esc(t(locale, 'books.credit.newLede'))}</p>

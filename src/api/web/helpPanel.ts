@@ -56,10 +56,9 @@ export type HelpIO = {
   readonly now?: () => number;
 };
 
-/**
- * The guides of a page, as the help question's topics: their English lines are the only facts it may use, and with
- * them the lines as the page shows them in `locale` — the only sentences the owner can be shown (src/advisor/help.ts).
- */
+/** The guides of a page, as the help question's topics: their English lines are the only facts it may use, and with
+ * them the lines as the page shows them in `locale` — the only sentences the owner can be shown
+ * (src/advisor/help.ts). */
 export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic[] => {
   const ids: GuideId[] = [...helpFor(path ?? '/app')];
   // The page's own guides first, then every other one, so a question about another page still finds its guide.
@@ -69,12 +68,6 @@ export const topicsFor = (path: string | null, locale: Locale = 'en'): HelpTopic
   }));
 };
 
-/**
- * H5 (jury fix) — Help's guides, asked by the one Copilot (advisor.ts `help`): a question its records' catalogue does
- * not know is answered here, in the guides' own lines as the page shows them, with the door to where it is done. A
- * guide that has no answer, or a failed call, leaves Copilot's own answer standing (`answer: null`); what was spent is
- * written down either way.
- */
 export const helpForCopilot = (model: AdvisorModel) =>
   async (question: string, locale: Locale, from: string | null): Promise<{ readonly answer: AdvisorAnswer | null; readonly spent: AdvisorSpent }> => {
     const r = await answerHelp(model, question, topicsFor(from, locale), locale);
@@ -174,12 +167,6 @@ export function renderHelp(locale: Locale, v: HelpView): string {
   </article>`;
 }
 
-/**
- * JURY FIX E6 (2026-12-07) — THE HELP HOME, `/app/help` (it was a 404: DESIGN-39, DESIGN-M10). The rail's Help opens
- * it: one search over every guide (title and lines, in the viewer's language and in English), every guide as a row
- * that opens (under the eight lessons, helpLessons.ts, rule 81), "What's new", and Copilot for a question no guide answers (the question box stays on each page's own
- * help, the "?", until thread H merges it into Copilot). A query opens the guides it found.
- */
 export const WHATS_NEW: readonly (readonly [day: string, key: MessageKey])[] = [
   ['2026-12-07', 'new.2026-12-07'], ['2026-12-04', 'new.2026-12-04'], ['2026-12-01', 'new.2026-12-01'], ['2026-11-30', 'new.2026-11-30'],
 ];

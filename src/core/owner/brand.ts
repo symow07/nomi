@@ -43,13 +43,6 @@ const DETAIL_COIN =
 const SMALL_SEAL =
   'M1 1h30v30H1zM3 3v26h26V3zM5 5h11v10h-3V8H8v7H5zM5 17h17v10h-3V20h-4v7h-3V20H8v7H5zM24 17h3v3h-3zM24 22h3v5h-3z';
 const SMALL_COIN = 'M17 10a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM20 8h4v4h-4z';
-/**
- * The favicon: the coin alone, on a 16 grid — the disc, one ring, the hole —
- * on a cream disc a pixel wider all round (the owner, 2026-11-04): wine alone
- * is lost on a dark tab bar, and the cream's rim is what gives it an edge there.
- * Crisp at 16 px and, doubled, at 32 (a tab on a sharp screen). The coin's
- * square rim is in the 32 px entry of `/favicon.ico` only.
- */
 const FAVICON_GROUND = 'M0 8a8 8 0 1 0 16 0a8 8 0 1 0-16 0z';
 const FAVICON_COIN = 'M1 8a7 7 0 1 0 14 0a7 7 0 1 0-14 0zM2.25 8a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0-11.5 0zM3.25 8a4.75 4.75 0 1 0 9.5 0a4.75 4.75 0 1 0-9.5 0zM5 5h6v6h-6z';
 
@@ -66,10 +59,7 @@ const svg = (grid: number, size: number, seal: string, coin: string, label: stri
   `><path fill="var(--color-brand)" fill-rule="evenodd" d="${seal}"/>` +
   `<path fill="var(--color-coin)" fill-rule="evenodd" d="${coin}"/></svg>`;
 
-/**
- * The detail cut — 40px and up. Pass `label: null` where adjacent text already
- * names the thing, so a screen reader does not read "Nomi" twice.
- */
+/** The detail cut — 40px and up. */
 export const markDetail = (size = 40, label: string | null = 'Nomi'): string =>
   svg(400, size, DETAIL_SEAL, DETAIL_COIN, label);
 
@@ -135,13 +125,6 @@ export function inkWashDataUri(): string {
   return `data:image/svg+xml;base64,${btoa(doc)}`;
 }
 
-/**
- * COPILOT'S CHARACTER (the owner, 2026-12-09: "a character for it … instead of the stars"; 2026-12-10: "exactly like the
- * image", "in a thin, round circle", "you can use the picture"). His own picture, cut to a circle
- * (`assets/brand/copilot.webp`): a faceless head and shoulders, a magenta ribbon folding over the head and down across
- * the shoulders. The stylesheet paints it (`.cm-pic`, from `copilotPicture.ts`) inside a thin ring in the ink of the
- * icons beside it, so the picture is sent once with the sheet. `size` is one of the sizes the sheet draws.
- */
 // The owner, 2026-12-11: "the icon on nomi should be the character that we created, not just a generic one".
 // So the same picture is Nomi wherever it acts: its messages, its drafts, its tag on a row, its line on a page.
 export type CopilotSize = 14 | 16 | 18 | 20 | 22 | 24 | 28 | 32;

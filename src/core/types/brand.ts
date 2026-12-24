@@ -1,9 +1,5 @@
-/**
- * Nominal typing. `string` is not a `BusinessId`.
- *
- * In a system where business_id IS the tenant boundary (ADR-0005), passing the
- * wrong id is a security bug, not a typo. Branding makes it a compile error.
- */
+/** Nominal typing. `string` is not a `BusinessId`. In a system where business_id IS the tenant boundary (ADR-0005),
+ * passing the wrong id is a security bug, not a typo. Branding makes it a compile error. */
 declare const BRAND: unique symbol;
 
 export type Brand<T, B extends string> = T & { readonly [BRAND]: B };

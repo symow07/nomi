@@ -74,11 +74,8 @@ export async function connectMetaChannel(
   });
 }
 
-/**
- * C10 — what her page shows for the two channels: which are connected, and
- * through which Page and Instagram account when she connected them herself
- * (a `meta_accounts` row), with the one thing that needs her if the token died.
- */
+/** what her page shows for the two channels: which are connected, and through which Page and Instagram account when
+ * she connected them herself (a `meta_accounts` row), with the one thing that needs her if the token died. */
 export type MetaLinkStatus = {
   readonly instagram: boolean;
   readonly messenger: boolean;

@@ -70,8 +70,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 201 — TikTok Shop's connect refusals
   'connect.tiktok_shop.flash.scopes_missing', 'connect.tiktok_shop.flash.no_shop', 'connect.tiktok_shop.flash.shop_taken',
   'connect.tiktok_shop.flash.unavailable', 'connect.tiktok_shop.flash.not_configured',
-  // HS — saved with no line ticked: nothing was written. D8 — saved, but the answer makes a promise that is off, so
-  // it is not sent (like `inbox.flash.sentNotLive`: recorded, nothing goes).
+  // HS — saved with no line ticked: nothing was written.
   'hs.flash.noneTicked', 'hs.flash.savedHeld', 'pr.d16.flash.tooLong', 'pr.b12.flash.badDays',
   // Jury fix D5 — a cut that would leave nothing, take a price with it, or find its words gone.
   'card.d5.flash.gone', 'card.d5.flash.empty', 'card.d5.flash.notClean', 'd7c.flash.gone',
@@ -84,8 +83,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   // Rule 104 (Currency) — the currency changed in the same Save a rate was typed for the old one: the rate was not set.
   'ws.flash.rateAgain',
   'account.flash.failed', 'account.flash.short', 'account.flash.wrong', 'allowlist.flash.invalid',
-  // 0080 — the order still waits, or was already decided; and like
-  // `inbox.flash.sentNotLive`, recorded but nothing sent.
+  // the order still waits, or was already decided; and like `inbox.flash.sentNotLive`, recorded but nothing sent.
   'order.flash.not_found', 'order.flash.already_decided', 'order.flash.incomplete',
   // A conversation that already holds an open order: the proposal waits (found by the authorization walk, 2026-11-12).
   'order.flash.order_open',
@@ -181,8 +179,7 @@ export const FLASH_REFUSALS: ReadonlySet<string> = new Set<MessageKey>([
   'juryG.customer.flash.exists', 'juryG.customer.flash.gone', 'juryG.customers.saved.flash.refused',
   'juryG.wa.flash.none', 'juryG.wa.flash.empty',
   'outreach.flash.failed', 'tgPage.flash.notSaved', 'people.flash.failed', 'people.flash.name_missing',
-  // Not a failure of hers — the product is not ready to offer it yet. Still
-  // a refusal in tone: she asked for something and did not get it.
+  // Not a failure of hers — the product is not ready to offer it yet.
   'autonomy.flash.notReleased',
   // G4 — a workspace that signed itself up has not earned sending alone yet.
   'autonomy.flash.notEarned',
@@ -360,9 +357,7 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'spotcheck.flash.ok', 'spotcheck.flash.problem', 'takeover.flash.handed', 'takeover.flash.resumed',
   'takeover.flash.sent', 'takeover.flash.sentBack', 'conv.notCustomer.flash.marked', 'conv.notCustomer.flash.back', 'takeover.flash.taken_over', 'terms.flash.saved', 'unsure.flash.again',
   'unsure.flash.left', 'voice.flash.answering', 'voice.flash.corrected',
-  // Practice cleared, the old one archived: it happened. Outside the `.flash.`
-  // family, so it went unclassified and was painted as a refusal — unseen at
-  // the bottom of the page until CC-25 landed the owner on it after Reset.
+  // Practice cleared, the old one archived: it happened.
   'sandbox.reset.done',
   // P3 — the practice message is on its way; the reply comes by the live line.
   'practice.sent',
@@ -370,16 +365,6 @@ export const FLASH_CONFIRMATIONS: ReadonlySet<string> = new Set<MessageKey>([
   'practice.flash.alone', 'practice.flash.levels', 'practice.flash.stopped', 'practice.flash.started',
 ]);
 
-/**
- * How a notice looks.
- *
- * A key in NEITHER list is drawn as a refusal, and that default is the whole
- * reason both lists are written out. Sentences reach this from outside the
- * `*.flash.*` family — `staff.notAllowed`, `activation.blocker.*`,
- * `refused.why.*`, `prospects.failure.*` — and every one of those is a refusal.
- * A new one that nobody classified is far likelier to be a refusal too, and the
- * cost of guessing wrong this way is a confirmation that looks stern, rather
- * than a refusal that looks like success. That is the trade D5 exists to make.
- */
+/** How a notice looks. */
 export const flashTone = (key: MessageKey): 'ok' | 'bad' =>
   FLASH_REFUSALS.has(key) ? 'bad' : FLASH_CONFIRMATIONS.has(key) ? 'ok' : 'bad';

@@ -65,8 +65,7 @@ export async function readOverviewInvoices(tx:Tx,businessId:string,today:string,
  return {...p,rows:p.rows.map(r=>({id:r.id,key:r.number===null?null:invoiceKey(r.year!,r.number),party:r.party,issueDate:r.issue_date,dueDate:r.due_date,currency:r.currency,label:r.label,total:decimal(r.total),credited:decimal(r.credited),paid:decimal(r.paid),status:statusOf(r.state,decimal(r.total),decimal(r.credited),decimal(r.paid),r.due_date,today)}))};
 }
 
-/** One document is one work item, classified by its latest reading. A fresh unlinked reading keeps
- * the existing per-reading draft option; older posted/discarded entries remain evidence, not its state. */
+/** One document is one work item, classified by its latest reading. */
 const paperSource=(businessId:string)=>sql`
  select d.id::text as id,d.name,d.media_type as "mediaType",d.created_at::date::text as "addedOn",r.outcome as "lastOutcome",
   case when r.outcome='read' then nullif(r.reading->>'supplierName','') end as "readSupplier",case when r.outcome='read' then nullif(r.reading->>'date','') end as "readDate",
@@ -210,10 +209,8 @@ export async function readOverviewCashEntries(tx:Tx,businessId:string,o:BooksOve
  return {...page,state:scope.state,rows:page.rows.map(r=>({...r,received:decimal(r.received),paidOut:decimal(r.paidOut)}))};
 }
 
-/**
- * Jury fix IA-M7 — what waits in Books, for the section sidebar's counts: overdue invoices, bank lines with no entry,
- * receipts and bills not yet in the books. The same three the Books home lists under "needs you", counted the same way.
- */
+/** Jury fix IA-M7 — what waits in Books, for the section sidebar's counts: overdue invoices, bank lines with no
+ * entry, receipts and bills not yet in the books. */
 export async function readBooksWaiting(tx:Tx,businessId:string,today:string):Promise<{readonly overdue:number;readonly unmatched:number;readonly papers:number}> {
  day(today);
  const overdue=(await sql<{n:number}>`select count(*)::int as n from (${datedInvoices(businessId,today)}) i where state='issued' and issue_date<=${today} and owed>0 and due_date<${today}`.execute(tx)).rows[0]!.n;

@@ -1,36 +1,9 @@
-/**
- * BOT (decision 36; KS1's second half) — A BOT CHECK BEFORE ANY CODE IS SENT.
- *
- * Every sign-up e-mails a code to the address typed, so a script that can post
- * the form can make Nomi mail any address it likes. MAIL's daily caps bound the
- * damage; this keeps scripts from posting at all. The check is a widget the
- * sign-up page draws (the provider's own script) and a token the route sends
- * back to the provider before anything else is spent.
- *
- * Two providers, chosen by the operator (BOT_CHECK_PROVIDER): Cloudflare
- * Turnstile and hCaptcha. Both take the same form-encoded request and answer
- * `{ "success": true|false }`. All three variables or none — a half-set check
- * is no check, and the boot says which part is missing. The secret is pasted
- * into Railway by the owner and travels only in the request's body.
- *
- * Without a check, open sign-up reads as invite (`signupModeInForce`): only a
- * stranger holding the operator's invitation can make Nomi send a code.
- *
- * FAILS CLOSED: a provider that does not answer within five seconds, answers
- * with an error, or answers anything but `success: true` is a refusal. The
- * page says to try again; nothing is sent.
- */
+/** BOT (decision 36; KS1's second half) — A BOT CHECK BEFORE ANY CODE IS SENT. */
 export const BOT_CHECK_PROVIDERS = ['turnstile', 'hcaptcha'] as const;
 export type BotCheckProvider = (typeof BOT_CHECK_PROVIDERS)[number];
 export type BotCheckConfig = { readonly provider: BotCheckProvider; readonly siteKey: string; readonly secret: string };
 
-/**
- * What the page needs to draw the widget, and the field its token arrives in.
- * `name` is the check as the privacy page names it (D7: the "who" list and the
- * cookie section say which check runs on the sign-up page, when one does). The
- * hosts the script and its frames load from are on the third-party allow-list
- * (thirdParty.ts), for the sign-up page alone.
- */
+/** What the page needs to draw the widget, and the field its token arrives in. */
 export const BOT_CHECK_WIDGET: Record<BotCheckProvider, { readonly name: string; readonly script: string; readonly className: string; readonly field: string; readonly verifyUrl: string }> = {
   turnstile: {
     name: 'Cloudflare Turnstile',
@@ -129,14 +102,6 @@ export function limitedDomainOf(email: string): string | null {
   return domain && !PUBLIC_MAIL_DOMAINS.has(domain) ? domain : null;
 }
 
-/**
- * BOT — the database's limits on the door, from the composition (main.ts).
- * Absent (a test's app), only the process's own limits hold, as before 0114.
- *
- *   attemptsPerCaller  sign-up forms per caller address an hour: the five the
- *                      process already allowed, now surviving a deploy and
- *                      shared by every process
- *   codesPerDomain     sign-up codes an hour to one company domain
- */
+/** BOT — the database's limits on the door, from the composition (main.ts). */
 export type SignupGuard = { readonly attemptsPerCaller: number; readonly codesPerDomain: number };
 export const SIGNUP_GUARD: SignupGuard = { attemptsPerCaller: 5, codesPerDomain: 10 };

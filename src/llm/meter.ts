@@ -1,19 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { CallKind } from '../core/owner/costReport.js';
 
-/**
- * Jury fix B11 (0262) — WHAT EACH PAID CALL WAS FOR, AND WHICH MODEL ANSWERED.
- *
- * `usage_ledger` sums a workspace's paid calls for the day. To split that sum by kind of call and by model, every
- * adapter notes its own call here (kind, the model that really answered, tokens), and `recordSpend` takes the notes
- * of the work it records and writes them to `usage_calls` in the same transaction. The notes live in the async scope
- * of the work that made the calls: a web request (a preHandler in src/api/web/app.ts) or a queued job (the wrapper every
- * `boss.work` handler goes through, src/worker/appErrors.ts). A call made outside any scope is not noted; it is still
- * on the ledger, and the operator's report shows it as "not split".
- *
- * `asKind` re-labels the calls made inside it: the replays of "Did my change break anything?" and "Ask it as a
- * customer" run the analyser and the writer, and are counted as replays.
- */
+/** Jury fix B11 (0262) — WHAT EACH PAID CALL WAS FOR, AND WHICH MODEL ANSWERED. */
 
 export type CallNote = {
   readonly kind: CallKind; readonly model: string; readonly calls: number;

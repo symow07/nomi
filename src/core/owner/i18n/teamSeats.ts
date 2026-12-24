@@ -1,9 +1,3 @@
-/**
- * Team seats (rule 172; the owner, 2026-12-12) — the Team page, each person's seat, and the profile they write.
- * A business's customer is a customer; the assistant is its name; nobody is gendered (the Arabic acts are verbal
- * nouns, so no verb says who did them as a man or a woman). Translations are Nomi's own, queued for a native read
- * in docs/product/NATIVE-REVIEW-UI.md.
- */
 type Forms = Record<string, string>;
 /** A counted phrase in every plural form (`tn`): a language fills the forms it does not use with its `other`. */
 const counted = (base: string, one: string, other: string, forms: Partial<Record<'zero' | 'two' | 'few' | 'many', string>> = {}): Forms => ({

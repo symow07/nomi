@@ -63,8 +63,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     writeCookie,
   } = kit;
 
-    // Jury fix E12: the assistant's pages moved under /app/assistant. Pages answer with a redirect (302, as every
-  // moved page here, `movedPage`), forms with 308 (method and fields kept), so a bookmark or a page drawn before the move still lands where it should.
+    // Jury fix E12: the assistant's pages moved under /app/assistant.
   for (const prefix of ASSISTANT_OLD_PREFIXES) for (const url of [prefix, `${prefix}/*`]) {
     app.route({ method: ['GET', 'HEAD', 'POST'], url, handler: async (req, reply) => {
       // A stranger is sent to log in, as from every other address (M35): where a page went is not told to them.
@@ -84,20 +83,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   // quote exists, which tells whoever is guessing that they guessed right and
   // were merely unauthorised. `loadProof` returns null for every failure so
   // this handler cannot accidentally distinguish them.
-  /**
-   * M40.2 — bounces and complaints, from the sending provider.
-   *
-   * MOUNTED ONLY WHEN CONFIGURED, exactly as the WhatsApp webhook is: without a
-   * shared secret there is nothing to verify a caller with, and an unverified
-   * endpoint that writes permanent suppressions is a way for anyone on the
-   * internet to remove her buyers one address at a time. Absent is 404.
-   *
-   * THE TENANT COMES FROM THE MESSAGE, NOT FROM THE URL. Each send carries the
-   * same signed token its unsubscribe link uses, the provider echoes it back on
-   * every event, and the webhook reads business, channel and address out of the
-   * signature. One mechanism, two uses — a second scheme for the same fact is
-   * a second thing to keep true.
-   */
+  /** bounces and complaints, from the sending provider. */
   if (deps.emailWebhookSecret) {
     /**
      * G14 — ITS OWN SCOPE, WITH ITS OWN PARSER.
@@ -114,16 +100,11 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
      * route is parsed, in either mode.
      */
     void app.register(async (scope) => {
-      // The inherited parser first: Fastify refuses to add a second one for a
-      // type already handled in the chain, and BOTH modes have one — the
-      // framework's own in deployment mode, the ingress app's in live mode.
+      // The inherited parser first: Fastify refuses to add a second one for a type already handled in the chain,
+      // and BOTH modes have one — the framework's own in deployment mode, the ingress app's in live mode.
       scope.removeContentTypeParser('application/json');
       scope.addContentTypeParser('application/json', { parseAs: 'string' }, (_r, body, done) => done(null, body));
-      /**
-       * The raw body, when its signature is good; null when it is not. ONE
-       * check for both e-mail routes: a second copy is where a timing-unsafe
-       * comparison or a re-serialised body would come back.
-       */
+      /** The raw body, when its signature is good; null when it is not. */
       const signedBody = (req: FastifyRequest): string | null => {
         const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
         const given = String(req.headers['x-webhook-signature'] ?? '');
@@ -163,9 +144,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       if (!Array.isArray(events)) return reply.code(200).send({ ok: true });
 
       for (const raw of events) {
-        // A provider that adds a null, a number or a string to the array must
-        // not take the endpoint down: a 500 makes it replay a batch that has
-        // already written permanent rows.
+        // A provider that adds a null, a number or a string to the array must not take the endpoint down: a 500
+        // makes it replay a batch that has already written permanent rows.
         if (typeof raw !== 'object' || raw === null) continue;
         const e = raw as { type?: unknown; permanent?: unknown; tag?: unknown; detail?: unknown };
         if (typeof e.type !== 'string' || typeof e.tag !== 'string') continue;
@@ -177,8 +157,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
           recipient: claim.identity,
           detail: typeof e.detail === 'string' ? e.detail : null,
         });
-        // An event we do not recognise, or a soft bounce, does NOTHING. The
-        // failure mode of guessing is a permanent suppression nobody asked for.
+        // An event we do not recognise, or a soft bounce, does NOTHING.
         if (!reason) continue;
         const bid = parseBusinessId(claim.businessId);
         if (!bid.ok) continue;
@@ -188,9 +167,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
         // keep receiving mail it asked to stop.
         const identity = normalizeIdentity(claim.channel, claim.identity);
         if (!identity.ok) continue;
-        // …and GUARDED, the way the unsubscribe page is: a tenant that no
-        // longer exists must not turn one bad row into a 500 the provider
-        // retries against rows that are already permanent.
+        // …and GUARDED, the way the unsubscribe page is: a tenant that no longer exists must not turn one bad row
+        // into a 500 the provider retries against rows that are already permanent.
         try {
           await withTenantTx(deps.db, bid.value, (tx) => suppressIdentityRow(tx, bid.value, {
             channel: claim.channel, identity: identity.value, reason,
@@ -198,9 +176,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
           }));
         } catch { continue; }
       }
-      // Always 200 once the signature is good: a provider that gets an error
-      // retries the batch, and a batch that half-succeeded would be replayed
-      // against rows that are already permanent.
+      // Always 200 once the signature is good: a provider that gets an error retries the batch, and a batch that
+      // half-succeeded would be replayed against rows that are already permanent.
       return reply.code(200).send({ ok: true });
       });
     });
@@ -242,10 +219,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       || String((req.body as { t?: string } | undefined)?.t ?? '');
     const claim = claimFrom(deps.sessionSecret, token);
     if (!claim) return reply.code(404).type('text/html; charset=utf-8').send(notFoundPage(localeOf(req), 'unsubscribe'));
-    // The result is not shown to him. Whether the write succeeded or the
-    // database was unreachable, the page he sees is the same — an error here
-    // would tell a visitor something about a tenant he has no business knowing,
-    // and would invite him to try again on a link that already worked.
+    // The result is not shown to him.
     await applyUnsubscribe(deps.db, claim);
     return reply.type('text/html; charset=utf-8')
       .header('cache-control', 'no-store')
@@ -312,10 +286,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       .send(renderProformaPage(view));
   });
 
-  /**
-   * 0226 — the invoice's PDF, for the channel that fetches it (and for the customer who kept the address, two weeks).
-   * Rendered from the invoice's rows each time; nothing is stored. Unknown, expired or erased: 404, plain, no page.
-   */
+  /** the invoice's PDF, for the channel that fetches it (and for the customer who kept the address, two weeks). */
   app.get('/inv/:token/:name', async (req, reply) => {
     const { token, name } = req.params as { token: string; name: string };
     const found = await resolveInvoiceLink(deps.db, token);
@@ -362,8 +333,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   app.get('/sw.js', async (_req, reply) => reply
     .header('cache-control', 'no-cache').header('x-content-type-options', 'nosniff')
     .header('service-worker-allowed', '/').type('text/javascript; charset=utf-8').send(SERVICE_WORKER));
-  // Rule 191 — the page the worker keeps, shown when an installed Nomi opens with no connection. Reads nothing.
-  // The worker asks for it in the page's language (`?l=`, from `/sw.js?l=`), since it sends no cookie.
+  // the page the worker keeps, shown when an installed Nomi opens with no connection.
   const offlineLocale = (req: FastifyRequest): Locale => {
     const l = String((req.query as { l?: unknown } | undefined)?.l ?? '');
     return (LOCALES as readonly string[]).includes(l) ? l as Locale : localeOf(req);
@@ -413,10 +383,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       .send(found.body);
   });
 
-  // ── Auth ────────────────────────────────────────────────────────────────
-  // Phase 5 — on a site host, `/` is the site; everywhere else it is the door.
-  // SITE (opening step 4) — the button is sign-up only while sign-up is open
-  // in force, asked as the door asks it, on every request.
+  // ── Auth ──────────────────────────────────────────────────────────────── Phase 5 — on a site host, `/` is the
+  // site; everywhere else it is the door.
   const siteInput = async (req: FastifyRequest, path: '/' | '/site', noindex: boolean): Promise<SiteInput> => ({
     locale: localeOf(req), path, noindex, contact: deps.legalContact ?? null,
     signIn: (onSiteHost(req) ? appAddress(deps.publicBaseUrl, '/login') : null) ?? '/login',
@@ -481,8 +449,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
     } catch {
       return again(503, 'failed');
     }
-    // Told to the operator by e-mail; marked when it left. Where no mail goes (none configured, no owner sign-in, a
-    // refusal), the request stays untold for `tools/site-requests.mjs`, and the operator hears of it as an error.
+    // Told to the operator by e-mail; marked when it left.
     const untold = (why: string): void => {
       if (!deps.reportError) return;
       const e = new Error(`a trial request from the site was kept but not e-mailed (${why}); run tools/site-requests.mjs`);

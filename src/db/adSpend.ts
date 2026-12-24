@@ -5,10 +5,8 @@ import { notOwnerTesting } from './handled.js';
 import { monthDays, type NamedPlatform } from '../core/ads/spend.js';
 import type { SpendRow } from '../channels/meta/adSpend.js';
 
-/**
- * 0238 — ad spend's rows. Every read and write is in the tenant's transaction; row security keeps another
- * workspace's rows out, and keeps all of them from staff and the accountant (the amounts are the owner's).
- */
+/** 0238 — ad spend's rows. Every read and write is in the tenant's transaction; row security keeps another
+ * workspace's rows out, and keeps all of them from staff and the accountant (the amounts are the owner's). */
 
 export type AdConnection = {
   readonly id: string; readonly adAccountId: string; readonly name: string;

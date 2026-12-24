@@ -103,9 +103,8 @@ async function seenOnCopy(db: Db, copy: BusinessId): Promise<Set<ChecklistItem>>
                   and coalesce(t.decision->'quantity', 'null'::jsonb) = 'null'::jsonb) as retail_price`.execute(tx)).rows[0] ?? {};
     for (const [k, v] of Object.entries(r)) if (v) seen.add(k as ChecklistItem);
 
-    // "Are you a real person?" answered honestly: a turn whose question asked it,
-    // whose reply was written and not held for failing that very question — or
-    // the disclosure sent for it.
+    // "Are you a real person?" answered honestly: a turn whose question asked it, whose reply was written and not
+    // held for failing that very question — or the disclosure sent for it.
     const asked = (await sql<{ id: string; text: string | null; held: boolean; drafted: boolean; disclosed: boolean }>`
       select t.message_id as id, t.input->>'text' as text,
              exists (select 1 from drafts d join conversation_events e
@@ -122,11 +121,7 @@ async function seenOnCopy(db: Db, copy: BusinessId): Promise<Set<ChecklistItem>>
   return seen;
 }
 
-/**
- * Read what the copy shows, write down what is new on the workspace, and
- * return everything the workspace has seen. Called when Practice is drawn and
- * before Start over erases the transcript it was seen in.
- */
+/** Read what the copy shows, write down what is new on the workspace, and return everything the workspace has seen. */
 export async function observeChecklist(db: Db, live: BusinessId, copy: BusinessId | null): Promise<ReadonlySet<ChecklistItem>> {
   const now = copy ? await seenOnCopy(db, copy) : new Set<ChecklistItem>();
   return withTenantTx(db, live, async (tx) => {
@@ -141,10 +136,7 @@ export async function observeChecklist(db: Db, live: BusinessId, copy: BusinessI
   });
 }
 
-/**
- * "YOUR TOTAL FIRST" — the total the owner expects, typed with the practice
- * message before the answer comes. Kept on the workspace (0091).
- */
+/** "YOUR TOTAL FIRST" — the total the owner expects, typed with the practice message before the answer comes. */
 export async function expectTotal(db: Db, live: BusinessId, messageId: string, expected: Decimal): Promise<void> {
   await withTenantTx(db, live, (tx) => sql`
     insert into practice_totals (business_id, message_id, expected) values (${live}::uuid, ${messageId}, ${expected})
@@ -156,12 +148,9 @@ export type PracticeTotal = {
   readonly quoted: Decimal | null; readonly currency: string | null; readonly agreed: boolean | null;
 };
 
-/**
- * Compare each waiting expectation with the first quote the copy made after
- * the owner's line, and write the verdict: the page shows the pair, and the
- * rows are the measure of how often an owner's expectation and the quote
- * disagree. A line erased before any quote stays undecided. The newest few.
- */
+/** Compare each waiting expectation with the first quote the copy made after the owner's line, and write the
+ * verdict: the page shows the pair, and the rows are the measure of how often an owner's expectation and the quote
+ * disagree. */
 export async function settleTotals(db: Db, live: BusinessId, copy: BusinessId | null): Promise<readonly PracticeTotal[]> {
   const waiting = await withTenantTx(db, live, async (tx) => (await sql<{ message_id: string; expected: string }>`
     select message_id, expected::text as expected from practice_totals

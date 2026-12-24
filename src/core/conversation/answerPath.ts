@@ -53,11 +53,8 @@ export function analyserWasAvoidable(f: {
   return false;
 }
 
-/**
- * List prices per million tokens, for an ESTIMATE only. The
- * invoice is the truth; this exists so a report can say "about half a cent a
- * message" without anybody opening a billing page. Dated, because prices move.
- */
+/** List prices per million tokens, for an ESTIMATE only. The invoice is the truth; this exists so a report can say
+ * "about half a cent a message" without anybody opening a billing page. Dated, because prices move. */
 export const MODEL_PRICES_PER_MTOK: Readonly<Record<string, {
   readonly input: Money; readonly output: Money; readonly asOf: string;
   /** What input read from the cache costs. Absent: the full input price, so the estimate stays a ceiling. */
@@ -112,11 +109,8 @@ export type PathSummary = {
   readonly inputTokens: number; readonly outputTokens: number;
   /** Null when any turn used a model with no listed price: a partial sum would read as a total. */
   readonly estimatedCost: Money | null;
-  /**
-   * T7 — what one turn costs, on average over every measured turn (a silent
-   * one included: it is a message the business received). Null with nothing
-   * measured; its cost is null when `estimatedCost` is.
-   */
+  /** what one turn costs, on average over every measured turn (a silent one included: it is a message the business
+   * received). */
   readonly perTurn: { readonly inputTokens: number; readonly outputTokens: number; readonly cost: Money | null } | null;
   readonly byPath: Readonly<Partial<Record<AnswerPath, { readonly turns: number; readonly llmCalls: number }>>>;
 };

@@ -125,11 +125,8 @@ export function mailboxSystemMailer(from: string, transport: () => MailTransport
   };
 }
 
-/**
- * Try each way in order and stop at the first that sends. When none does, the
- * error names every way and why it failed — a fixed phrase or a status code,
- * never an address or a secret — so one log line says what to fix.
- */
+/** Try each way in order and stop at the first that sends. When none does, the error names every way and why it
+ * failed — a fixed phrase or a status code, never an address or a secret — so one log line says what to fix. */
 export function firstThatSends(ways: readonly { readonly name: string; readonly mailer: SystemMail }[]): SystemMail {
   return {
     from: ways[0]!.mailer.from,

@@ -38,10 +38,8 @@ export interface Retriever {
   /** Discovery: "products for my gift shop" — semantic-only, wider net. */
   explore(useCase: string, k?: number): Promise<RetrievedProduct[]>;
 
-  /**
-   * B2 (0268) — the meaning of a text, made once per text (the same one the product search used): the taught facts
-   * are searched with it too. Null: no provider, no answer, or nothing in the workspace to compare it with.
-   */
+  /** B2 (0268) — the meaning of a text, made once per text (the same one the product search used): the taught facts
+   * are searched with it too. */
   meaningOf?(text: string): Promise<readonly number[] | null>;
 
   /** B2 — what the meanings asked so far cost: calls and input tokens, for the turn's ledger (rule 29). */

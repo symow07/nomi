@@ -10,11 +10,7 @@ import * as show from './values.js';
 import { rowSwitch, pageHead } from './settingsPage.js';
 import { deeper } from './layout.js';
 
-/**
- * S6 (Phase 5, item 20) — HOW DID WE DO? The owner's switch, what it does and where, which languages are ready (a
- * sentence a reader signed), the last ninety days, and the latest answers with the buyer each came from. Staff see the
- * same, and that the owner decides.
- */
+/** S6 (Phase 5, item 20) — HOW DID WE DO? */
 /** Rule 203 (the owner, 2026-12-16): the two questions' switches are set in Settings; Customers › Feedback reads the answers. */
 export const FEEDBACK_SETTINGS_PAGE = '/app/assistant/feedback';
 
@@ -55,10 +51,7 @@ export function renderSurveySettings(locale: Locale, f: SurveyFacts, viewer: Vie
       <blockquote dir="auto">${esc(withBusiness(surveyClosedText(own), f.business || '…'))}</blockquote></div></div>`;
 }
 
-/**
- * S6 (Phase 5, item 20) — HOW DID WE DO? Since rule 203 the page reads what was asked and answered; each question's
- * state is one line here, and its switch is in Settings (one door).
- */
+/** S6 (Phase 5, item 20) — HOW DID WE DO? */
 export function renderSurveys(locale: Locale, f: SurveyFacts, answers: readonly SurveyAnswer[], _viewer: Viewer, now: Date): string {
   const pill = (on: boolean, label: string) => `<li class="row"><span>${esc(label)}</span><span class="pill${on ? ' ok' : ''}">${esc(t(locale, on ? 'surveys.on' : 'surveys.off'))}</span></li>`;
   const states = `<ul class="rows">${pill(f.on, t(locale, 'customers.feedback'))}${pill(f.afterClose, t(locale, 'surveys.closed.title'))}</ul>

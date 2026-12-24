@@ -16,17 +16,7 @@ import { qboWithAccess, sendEntriesToQbo, type QboDeps, type QboWriteConflict } 
 import { kingdeeSourceOf, sendEntriesToKingdee, type LedgerWriteConflict } from './connectors/kingdee.js';
 import { sendEntriesToYonyou, yonyouSourceOf, type YonyouDeps } from './connectors/yonyou.js';
 
-/**
- * C4 (Phase 5; item 13, part 2) — WRITING BACK, NEVER OVER ANYTHING. Nomi's books are the record (decision 10), and a
- * shop's own systems get the copy: the workbook (a download — B2), its Google spreadsheet, its Odoo. A conflict is
- * shown and WAITS; nothing is overwritten.
- *
- *   SHEETS  the spreadsheet is read first. Anything in it Nomi has not read or written (the owner typed it), and any
- *           row Nomi put there that is gone, is a conflict, listed, and nothing is written: read it in, or undo it there, then write again. With nothing
- *           unread, the books are written over it and remembered, so the next read sees nothing new.
- *   ODOO    each posted entry of Nomi's that did not come from Odoo and was not sent before is created and posted
- *           there, its reference Nomi's number; one Odoo already holds, or one naming what Odoo lacks, is a conflict.
- */
+/** C4 (Phase 5; item 13, part 2) — WRITING BACK, NEVER OVER ANYTHING. */
 export type WriteDeps = {
   readonly db: Db; readonly credentialKey: Buffer;
   readonly sheets?: SheetsDeps;
@@ -65,10 +55,8 @@ const dec = (v: string): Decimal => parseDecimal(v)!;
 /** connector_records' key for a move Nomi sent: `sent:` and the move's Odoo name. */
 const SENT = 'sent:';
 
-/**
- * The moves (manual journals) of Nomi's own that an Odoo or a Xero read finds — sent by C4 — are not read back in as
- * new entries: known by the name the system gave them, or by Nomi's number (Odoo's reference, Xero's mark).
- */
+/** The moves (manual journals) of Nomi's own that an Odoo or a Xero read finds — sent by C4 — are not read back in
+ * as new entries: known by the name the system gave them, or by Nomi's number (Odoo's reference, Xero's mark). */
 export async function sentTo(tx: Tx, businessId: string, system: 'odoo' | 'xero' | 'quickbooks' | 'yonyou' | 'kingdee'): Promise<{ readonly names: ReadonlySet<string>; readonly refs: ReadonlySet<string> }> {
   const rows = (await sql<{ key: string; nomi: string }>`
     select r.key, j.code || '-' || extract(year from f.starts_on)::int || '-' || e.number as nomi
@@ -120,11 +108,8 @@ export async function writeBackOdoo(deps: WriteDeps, businessIdRaw: string): Pro
   return sent.conflicts.length > 0 ? { kind: 'conflicts', odoo: sent.conflicts, written: sent.written.length } : { kind: 'written', count: sent.written.length };
 }
 
-/**
- * D8 — Nomi's posted entries into the shop's Xero, as POSTED manual journals: the same entries as Odoo's (posted, not
- * from Xero, not sent before), in the books' own amounts — Xero's manual journals have no currency. A conflict is
- * shown and waits (src/books/connectors/xero.ts). The grant is rotated and kept first, as for every Xero call.
- */
+/** Nomi's posted entries into the shop's Xero, as POSTED manual journals: the same entries as Odoo's (posted, not
+ * from Xero, not sent before), in the books' own amounts — Xero's manual journals have no currency. */
 export async function writeBackXero(deps: WriteDeps, businessIdRaw: string, by: string): Promise<WriteResult> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok || !deps.xero) return { kind: 'refused', reason: 'source_missing' };
@@ -174,11 +159,9 @@ async function postedNotSent(db: Db, businessId: BusinessId, system: 'xero' | 'q
   });
 }
 
-/**
- * D9 — Nomi's posted entries into the shop's QuickBooks, as journal entries numbered by Nomi (src/books/connectors/
- * quickbooks.ts), as for Xero: the grant Intuit returns kept first, a conflict shown and waiting, what was sent never
- * read back in as new.
- */
+/** D9 — Nomi's posted entries into the shop's QuickBooks, as journal entries numbered by Nomi
+ * (src/books/connectors/ quickbooks.ts), as for Xero: the grant Intuit returns kept first, a conflict shown and
+ * waiting, what was sent never read back in as new. */
 export async function writeBackQuickbooks(deps: WriteDeps, businessIdRaw: string, by: string): Promise<WriteResult> {
   const bid = parseBusinessId(businessIdRaw);
   if (!bid.ok || !deps.quickbooks) return { kind: 'refused', reason: 'source_missing' };

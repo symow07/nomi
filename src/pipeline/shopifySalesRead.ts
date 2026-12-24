@@ -13,14 +13,6 @@ import { realClock, type Clock } from '../net/shopifyOrders.js';
 import { freshShopifyCiphertext } from './shopifyToken.js';
 import type { ShopifyApp } from '../channels/shopify/install.js';
 
-/**
- * Rule 166 (0276) — A STORE'S OWN SALES, read every 30 minutes for each workspace `shopify_sales_workspaces()` names.
- *
- * No transaction is held while Shopify is asked: the connection is read, the request made, then the result kept in a
- * second transaction. All or nothing: any outcome but `ok` keeps none of what was read, and only the outcome's code is
- * noted on the connection. A read that runs twice at once writes the same rows twice; nothing is counted twice.
- */
-
 export type ShopifySalesDeps = {
   readonly db: Db;
   readonly transport: ShopifyTransport;

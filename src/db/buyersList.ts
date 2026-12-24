@@ -31,28 +31,16 @@ export type BuyersLens = 'waiting' | 'value';
 /** The lens an address asks for: `lens=value`, or the default. Anything else is the default. */
 export const lensOf = (raw: unknown): BuyersLens => (raw === 'value' ? 'value' : 'waiting');
 
-/**
- * 0076 — a deletion request noted from this conversation, still waiting for
- * the owner's decision. It needs the owner whoever holds the conversation —
- * handing it back to the assistant does not answer it.
- */
+/** a deletion request noted from this conversation, still waiting for the owner's decision. */
 export const DELETION_WAITING = sql<boolean>`exists (select 1 from deletion_asks a
   where a.conversation_id = c.id and a.state = 'waiting')`;
 
-/**
- * 0080 — a customer said yes to an order, and it waits for the owner's tap.
- * Nothing was confirmed or sent until the owner decides; it leads the list.
- */
+/** a customer said yes to an order, and it waits for the owner's tap. */
 export const ORDER_WAITING = sql<boolean>`exists (select 1 from order_proposals op
   where op.conversation_id = c.id and op.state = 'pending')`;
 
-/**
- * A9 — "needs a person", in SQL, so no window can hide one: a pending draft,
- * an `assigned_to` that is not null (the waiting sentinel, or a named person
- * a conversation was handed to under G12), or a deletion request waiting.
- * The same rule the page's groups apply; the "Needs you" tab and its count
- * select with it.
- */
+/** "needs a person", in SQL, so no window can hide one: a pending draft, an `assigned_to` that is not null (the
+ * waiting sentinel, or a named person a conversation was handed to under G12), or a deletion request waiting. */
 /**
  * Jury fix C1 (2026-12-01, DESK-1) — a customer nobody answered: the conversation's newest message is theirs, it is
  * open, the assistant holds it (nobody here does) and it is not set aside. It needs a person from the first minute,
@@ -81,21 +69,15 @@ export const needsOwnerFor = (viewerId?: string): RawBuilder<boolean> => viewerI
   or (c.assigned_to is null and exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending'))
   or ${UNANSWERED} or ${ORDER_WAITING})) or ${DELETION_WAITING})`;
 
-/**
- * M22 — holding a message that never reached the buyer, in the last week.
- */
+/** holding a message that never reached the buyer, in the last week. */
 export const IS_BLOCKED = sql<boolean>`exists (
   select 1 from outbound_messages o
    where o.conversation_id = c.id and o.status = 'canceled'
      and o.cancel_reason is not null
      and o.created_at > now() - make_interval(days => 7))`;
 
-/**
- * The reader holds it: by their own id, or — for the owner — by the sentinel
- * a take-over writes when nobody is named (`OWNER_AGENT`, echo.ts and
- * takeover.ts). The conversation page reads it the same way (`holderLabel`).
- * The owner is read from `people`, so the id alone is enough here.
- */
+/** The reader holds it: by their own id, or — for the owner — by the sentinel a take-over writes when nobody is
+ * named (`OWNER_AGENT`, echo.ts and takeover.ts). */
 const heldBy = (viewerId: string): RawBuilder<boolean> => sql<boolean>`(c.assigned_to = ${viewerId}
   or (c.assigned_to = ${OWNER_AGENT} and (${viewerId} = ${OWNER_AGENT}
       or exists (select 1 from people p where p.id::text = ${viewerId} and p.is_owner))))`;
@@ -103,10 +85,8 @@ const heldBy = (viewerId: string): RawBuilder<boolean> => sql<boolean>`(c.assign
 /** Held by someone here, as opposed to waiting for anyone. */
 const HELD_BY_A_PERSON = sql<boolean>`(c.assigned_to is not null and c.assigned_to <> ${WAITING_HUMAN_AGENT})`;
 
-/**
- * Rule 181 — a case waiting for the customer: open, not set aside, nobody waited on (no hand-over waiting, no reply
- * waiting for review), our word is the newest, and less than `SOLVED_AFTER_DAYS` old (past that the case is solved).
- */
+/** a case waiting for the customer: open, not set aside, nobody waited on (no hand-over waiting, no reply waiting
+ * for review), our word is the newest, and less than `SOLVED_AFTER_DAYS` old (past that the case is solved). */
 export const WAITING_CUSTOMER = sql<boolean>`(c.is_active and not c.owner_testing and not ${IS_SET_ASIDE}
   and c.assigned_to is distinct from ${WAITING_HUMAN_AGENT}
   and not exists (select 1 from drafts d where d.conversation_id = c.id and d.status = 'pending')
@@ -154,16 +134,7 @@ const eligibleBeside = (filter: BuyersFilter, viewerId?: string): RawBuilder<boo
     // ('quiet' is every row: who has gone quiet is `readAttention`'s verdict, read in JS, and `among` names them.)
     : sql<boolean>`(not ${IS_SET_ASIDE})`;
 
-/**
- * The group, and the place in it. Read with `lm` = the conversation's newest
- * message. 0 an order waiting for the owner's tap (0080) · 1 asked for
- * deletion · 2 needs a person: waiting for one, a reply waiting for review, or
- * a customer nobody answered (jury fix C1/C2: one group, so the longest wait
- * leads it whatever the reason) · 3–4 a person here holds it (the customer
- * wrote last, then the rest) · 5 the assistant's. Ranks 0–2 are ordered by how
- * long the customer has waited, the longest first (`WAITING_RANKS`); the rest by
- * their newest contact. `renderInboxList` groups by the same predicates.
- */
+/** The group, and the place in it. */
 const LIST_RANK = sql<number>`(case
   when ${ORDER_WAITING} then 0
   when ${DELETION_WAITING} then 1
@@ -176,10 +147,8 @@ const LIST_RANK = sql<number>`(case
 /** Jury fix C2 — the ranks ordered by the wait, the longest first. */
 const WAITING_RANKS = 2;
 
-/**
- * Jury fix C2 (DESK-11) — since when the customer has waited in this conversation: their first message after our
- * last one (none of ours: their first). Null when the newest word is ours. Microseconds since 1970.
- */
+/** Jury fix C2 (DESK-11) — since when the customer has waited in this conversation: their first message after our
+ * last one (none of ours: their first). */
 export const WAITING_SINCE = sql<Date | null>`(select min(m.sent_at)
    from messages m where m.conversation_id = c.id and m.direction = 'inbound'
     and m.sent_at > coalesce((select max(o.sent_at) from messages o where o.conversation_id = c.id and o.direction = 'outbound'), '-infinity'::timestamptz))`;
@@ -236,10 +205,7 @@ const carrying = (label: string | null | undefined): RawBuilder<boolean> => (lab
 const atStage = (stage: Stage | null | undefined): RawBuilder<boolean> => (stage
   ? sql<boolean>`${STAGE_OF_CONVERSATION} = ${stage}` : sql<boolean>`true`);
 
-/**
- * Jury fix C3 (DESK-13) — the channels a conversation can be on, as stored, and the Inbox's channel filter. A word
- * that is not one of them is no filter.
- */
+/** Jury fix C3 (DESK-13) — the channels a conversation can be on, as stored, and the Inbox's channel filter. */
 export const INBOX_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'email', 'web_chat', 'telegram', 'tiktok', 'tiktok_shop'] as const;
 export type InboxChannel = (typeof INBOX_CHANNELS)[number];
 export const channelOf = (raw: unknown): InboxChannel | null =>
@@ -294,11 +260,7 @@ const AMOUNT = '(-?(?:0|[1-9][0-9]{0,19})(?:\\.[0-9]{1,6})?)';
 // Phase 9 — what they spent, then the price they were last given (0 for a customer who spent, or was given none).
 const VALUE_KEY = new RegExp(`^v${AMOUNT}_q${AMOUNT}_${AT}_${ID}$`);
 
-/**
- * Exactly the shape `encodeListKey` writes for THIS lens, or null — and null
- * reads as the first page. A cursor from the other lens is not this lens's
- * place: it is the first page too.
- */
+/** Exactly the shape `encodeListKey` writes for THIS lens, or null — and null reads as the first page. */
 export function parseListKey(lens: BuyersLens, raw: unknown): ListKey | null {
   if (typeof raw !== 'string') return null;
   if (lens === 'waiting') {
@@ -348,10 +310,8 @@ export type BuyersPage = {
   readonly to: number;
   /** The cursor for the page after this one; null when this page ends the list. */
   readonly next: string | null;
-  /**
-   * The page before this one: null when this IS the first page; `cursor` null
-   * when the page before is the first, so its door is the list's own address.
-   */
+  /** The page before this one: null when this IS the first page; `cursor` null when the page before is the first,
+   * so its door is the list's own address. */
   readonly prev: { readonly cursor: string | null } | null;
 };
 
@@ -393,12 +353,9 @@ export async function lastQuoteGiven(tx: Tx, clientIds: readonly string[]): Prom
   }));
 }
 
-/**
- * One page of the list. `after` / `before` are whatever the request carried:
- * a malformed cursor is the first page, and so is a cursor past the end of a
- * list that shrank — never an error, and never an empty page while there is
- * someone to show.
- */
+/** One page of the list. `after` / `before` are whatever the request carried: a malformed cursor is the first page,
+ * and so is a cursor past the end of a list that shrank — never an error, and never an empty page while there is
+ * someone to show. */
 export async function readBuyersPage(tx: Tx, o: {
   readonly filter: BuyersFilter; readonly viewerId?: string; readonly q: string;
   readonly lens?: BuyersLens;

@@ -66,10 +66,8 @@ export type ShopifyCredential =
   | { readonly way: 'token'; readonly token: string }
   | { readonly way: 'client'; readonly clientId: string; readonly clientSecret: string };
 
-/**
- * Rule 194 — what the one-button connect keeps: an expiring offline token and what renews it (milliseconds since the
- * epoch), and the scopes Shopify granted (src/channels/shopify/install.ts).
- */
+/** what the one-button connect keeps: an expiring offline token and what renews it (milliseconds since the epoch),
+ * and the scopes Shopify granted (src/channels/shopify/install.ts). */
 export type ShopifyGrant = {
   readonly token: string;
   readonly refreshToken: string;
@@ -78,10 +76,8 @@ export type ShopifyGrant = {
   readonly scopes: readonly string[];
 };
 
-/**
- * Which way the owner chose: the token alone (A), or the Client ID and secret together (B). The address first, then a
- * field with spaces inside, then the way. Only codes come back — never anything typed but the address.
- */
+/** Which way the owner chose: the token alone (A), or the Client ID and secret together (B). The address first,
+ * then a field with spaces inside, then the way. Only codes come back — never anything typed but the address. */
 export function readShopifyForm(fields: Readonly<Record<string, unknown>>):
   { readonly ok: true; readonly shop: string; readonly credential: ShopifyCredential } | { readonly ok: false; readonly refusal: ShopifyRefusal; readonly address: string } {
   const text = (k: string): string => (typeof fields[k] === 'string' ? (fields[k] as string).trim() : '');
@@ -112,10 +108,8 @@ function money(v: unknown): Decimal | null {
   return d !== null && signOf(d) > 0 ? d : null;
 }
 
-/**
- * A GraphQL answer's errors, as a refusal: access denied is a missing scope, throttled is "slow down", anything else
- * is Shopify not answering as it should. Null when there are none.
- */
+/** A GraphQL answer's errors, as a refusal: access denied is a missing scope, throttled is "slow down", anything
+ * else is Shopify not answering as it should. */
 export function graphqlRefusal(json: unknown): ShopifyRefusal | null {
   const errors = list(obj(json)?.['errors']);
   if (errors.length === 0) return null;

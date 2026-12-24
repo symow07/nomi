@@ -3,10 +3,8 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import type { SalesDay } from '../core/commerce/shopifySales.js';
 
-/**
- * Rule 166 (0276) — a connected store's own sales, by day and place, as the 30-minute read found them. Only how many
- * and for how much: no row names a customer or an order.
- */
+/** Rule 166 (0276) — a connected store's own sales, by day and place, as the 30-minute read found them. Only how
+ * many and for how much: no row names a customer or an order. */
 
 /** What the read needs: the live connection's shop, sealed credential and scopes. Null: nothing to read. */
 export async function salesReadiness(tx: Tx, businessId: BusinessId): Promise<{
@@ -20,10 +18,8 @@ export async function salesReadiness(tx: Tx, businessId: BusinessId): Promise<{
   return r ? { connectionId: r.id, shop: r.shop, ciphertext: r.credential_ciphertext, scopes: r.scopes } : null;
 }
 
-/**
- * Keeps one read: every day from `fromDay` on is what the read found — its rows written, and any row it no longer
- * found (an order cancelled since) set to 0. Days before `fromDay` are left as they were.
- */
+/** Keeps one read: every day from `fromDay` on is what the read found — its rows written, and any row it no longer
+ * found (an order cancelled since) set to 0. */
 export async function storeSalesDays(tx: Tx, businessId: BusinessId, fromDay: string, days: readonly SalesDay[], now: Date): Promise<void> {
   await sql`update shopify_sales_days set orders = 0, total = 0, read_at = ${now}
              where business_id = ${businessId}::uuid and day >= ${fromDay}::date and (orders <> 0 or total <> 0)`.execute(tx);

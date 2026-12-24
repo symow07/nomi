@@ -2,13 +2,7 @@ import { sql } from 'kysely';
 import type { Db, Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * 0217 — an alarm that reaches somebody. A store: it decides nothing.
- *
- *   · backup_failures — written by the scheduled job when a run fails (backup/run.sh), read here;
- *   · mail_accounts.attention_alerted_at — a dead mailbox told to its owner once;
- *   · undelivered_alerts — an operator alert or account letter that reached nobody, until it does.
- */
+/** an alarm that reaches somebody. */
 
 export type BackupFailure = { readonly name: string; readonly failedAt: Date; readonly step: string; readonly reason: string };
 
@@ -52,10 +46,7 @@ export async function openUndeliveredAlerts(db: Db, every?: '55 minutes'): Promi
   return rows.map((r) => ({ id: r.id, businessId: r.business_id, kind: r.kind, firstFailedAt: r.first_failed_at, tries: r.tries }));
 }
 
-/**
- * Nobody was reached: one open row per workspace and kind. A second failure while it is open keeps the newest job
- * (what is true now), says why, and counts the try.
- */
+/** Nobody was reached: one open row per workspace and kind. */
 export async function noteUndelivered(tx: Tx, bid: BusinessId, kind: string, job: unknown, why: string): Promise<void> {
   const said = why.trim().slice(0, 500) || 'no way out worked';
   await sql`

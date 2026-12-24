@@ -7,10 +7,7 @@ import { icon } from './icons.js';
 import { esc, back } from './layout.js';
 import { t } from './say.js';
 
-/**
- * Jury fix G4 (IA-27, DESK-37) — one customer typed in, and a customer's own details changed on their page. The forms
- * are the product form's pattern (`pform`, a label over each field, one primary act).
- */
+/** Jury fix G4 (IA-27, DESK-37) — one customer typed in, and a customer's own details changed on their page. */
 
 const INTL: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ar: 'ar', es: 'es', fr: 'fr' };
 const LANGS = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'ru', 'sw', 'th', 'tr', 'uk', 'ur', 'vi', 'zh'];

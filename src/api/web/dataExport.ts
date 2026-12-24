@@ -65,22 +65,7 @@ const yesNo = (locale: Locale, v: boolean): string => said(locale, v ? 'data.exp
  * lists and holds that.
  */
 
-/**
- * What an owner would mean by "my data" — in two halves.
- *
- * The first six are the RECORD: who wrote, what was said, what was sold. The
- * last three are her WORK — the floors and discounts she decided, the terms
- * she sells on, the facts she taught and the words she forbade. That half is
- * the switching cost, and it was missing from the first version of this
- * export: a business could take away the history of its trade but not the
- * configuration that made it, which is the part nobody wants to type twice.
- *
- * NINE FILES, NOT FOURTEEN. Her configuration lives in ten tables of four
- * different shapes. One file per table would be a page of links nobody reads
- * on a phone, so they are grouped by the question they answer — how a price is
- * decided, how she sells, what she taught — and each group is flattened into
- * one readable shape with a column saying which kind of rule a row is.
- */
+/** What an owner would mean by "my data" — in two halves. */
 export const EXPORT_SUBJECTS = [
   'buyers', 'messages', 'products', 'orders', 'quotes', 'contacts',
   'price-rules', 'selling-terms', 'teaching',
@@ -90,11 +75,8 @@ export type ExportSubject = (typeof EXPORT_SUBJECTS)[number];
 export const isExportSubject = (v: string): v is ExportSubject =>
   (EXPORT_SUBJECTS as readonly string[]).includes(v);
 
-/**
- * The positioning rewrite — the name a download carries: customers.csv and
- * prices-given.csv (they were buyers.csv and quotes.csv; those names still
- * download). The subject stays the internal name.
- */
+/** The positioning rewrite — the name a download carries: customers.csv and prices-given.csv (they were buyers.csv
+ * and quotes.csv; those names still download). */
 const FILE_NAME: Partial<Record<ExportSubject, string>> = { buyers: 'customers', quotes: 'prices-given' };
 export const exportFileName = (s: ExportSubject): string => FILE_NAME[s] ?? s;
 
@@ -128,14 +110,7 @@ export const EXPORT_MAX_ROWS = 20000;
 /** 0081 — the owner's language, for the few cells that are words rather than data ("no minimum"). */
 type Loader = (tx: Tx, businessId: string, locale: Locale) => Promise<ExportSheet>;
 
-/**
- * A buyer, and how to reach them. `client_channels` carries one row per
- * channel, so they are folded into one cell rather than multiplying the buyer.
- *
- * D7 (the data-protection audit, 2026-10-12) — the customer's id first: a name
- * is often blank (Instagram, Messenger) or shared, and the messages file names
- * the same id, so a row of one can be found in the other.
- */
+/** A buyer, and how to reach them. */
 const buyers: Loader = async (tx, businessId) => {
   const r = await sql<{
     id: string; display_name: string | null; email: string | null; phone: string | null; country: string | null;
@@ -159,21 +134,6 @@ const buyers: Loader = async (tx, businessId) => {
   };
 };
 
-/**
- * The transcript. `messages` has no `business_id` of its own — it hangs off
- * the conversation — so the join is what scopes it, and RLS on `conversations`
- * is what makes the join safe.
- *
- * `ai_analysis` is left out on purpose: it is this product's working notes
- * about a buyer (intent, sentiment, a guessed language), not something the
- * buyer said or the owner wrote, and handing it over as "your data" would
- * invite it to be read as fact about a person.
- *
- * D7 (the data-protection audit, 2026-10-12) — each message names its customer
- * by id and by the account it came through (their number, address or handle on
- * that channel), not by a display name alone, which Instagram and Messenger
- * often leave blank.
- */
 const messages: Loader = async (tx, businessId) => {
   const r = await sql<{
     sent_at: Date | null; channel: string; who: string; buyer: string | null; client: string | null; account: string | null;
@@ -199,11 +159,7 @@ const messages: Loader = async (tx, businessId) => {
   };
 };
 
-/**
- * Her catalogue: each product with its price for one, the names customers use
- * for it, and when it was added. Its quantity prices are rows of the
- * price-limits file, one figure to a cell (V1-382).
- */
+/** Her catalogue: each product with its price for one, the names customers use for it, and when it was added. */
 const products: Loader = async (tx, businessId, locale) => {
   const zone = await zoneOf(tx, businessId);
   const r = await sql<{
@@ -230,11 +186,7 @@ export type ProductExportRow = {
   is_active: boolean; created_at: Date; names: string | null;
 };
 
-/**
- * The products file from its rows: pure, so a test reads exactly what an owner downloads.
- * The warmth run, phase 9 (V1-381) — no "Category": no page writes one and none
- * shows one (V1-308); what it held was the demo's raw seed words ("bags").
- */
+/** The products file from its rows: pure, so a test reads exactly what an owner downloads. */
 export function productsSheet(rows: readonly ProductExportRow[], locale: Locale, zone: string): ExportSheet {
   const h = (k: string) => said(locale, `data.export.col.${k}`);
   return {
@@ -310,11 +262,7 @@ const quotes: Loader = async (tx, businessId) => {
   };
 };
 
-/**
- * The outreach list, with what is on file saying she may write to them. That
- * last part is the half that matters: a contact exported without its consent
- * evidence is a mailing list, and this product refuses to be one.
- */
+/** The outreach list, with what is on file saying she may write to them. */
 const contacts: Loader = async (tx, businessId) => {
   const r = await sql<{
     channel: string; identity: string; display_name: string | null; company: string | null;
@@ -346,19 +294,8 @@ const contacts: Loader = async (tx, businessId) => {
   };
 };
 
-/**
- * How a price is decided: her floor and discount authority, her volume breaks,
- * and the three rule tables that shape an offer.
- *
- * FLATTENED TO ONE SHAPE, with a `rule` column saying which kind each row is.
- * Five tables of five shapes in five files would be five links on a phone and
- * nothing gained — what she needs back is the numbers and what they apply to.
- *
- * `negotiation_rules` and `bundle_rules` keep their condition and action as
- * JSON, which is not pretty and is honest: they are machine rules, no owner
- * surface writes `negotiation_rules` at all (the known gap the roadmap names),
- * and rendering them as prose would invent an interface that does not exist.
- */
+/** How a price is decided: her floor and discount authority, her volume breaks, and the three rule tables that
+ * shape an offer. */
 const priceRules: Loader = async (tx, businessId, locale) => {
   const floors = await sql<{
     product: string | null; floor: string | null; currency: string; max_discount_pct: string; human_required_above_pct: string;
@@ -405,12 +342,7 @@ export type PriceRulesParts = {
   readonly subs: readonly { product: string | null; instead: string | null; reason: string; rank: number }[];
 };
 
-/**
- * The price-limits file, pure. Phase 9 (V1-380, V1-382) — one figure to a
- * column, every column named for what it holds: what the row is, the product,
- * from and up to which quantity, the price, its currency, the discount, the
- * most that may come off, the line above which she is asked, a note.
- */
+/** The price-limits file, pure. */
 export function priceRulesSheet(p: PriceRulesParts, locale: Locale): ExportSheet {
   const rows: Cell[][] = [];
   const kind = (k: string) => said(locale, `data.export.rule.${k}`);
@@ -449,15 +381,8 @@ export function priceRulesSheet(p: PriceRulesParts, locale: Locale): ExportSheet
   };
 }
 
-/**
- * How she sells: the terms on a proforma, what a sample costs, the days the
- * business is shut, and the exchange rate she will honour.
- *
- * Three of these four are INSERT-ONLY — the newest row is the one in force and
- * the older ones are the record of what was true before. They are all exported,
- * newest first, with the date she said it: "what did we promise in March" is a
- * question an owner gets asked, and the answer is in here.
- */
+/** How she sells: the terms on a proforma, what a sample costs, the days the business is shut, and the exchange
+ * rate she will honour. */
 const sellingTerms: Loader = async (tx, businessId) => {
   const rows: Cell[][] = [];
 
@@ -549,11 +474,9 @@ const LOADERS: Readonly<Record<ExportSubject, Loader>> = {
   'price-rules': priceRules, 'selling-terms': sellingTerms, teaching,
 };
 
-/**
- * One subject, as a sheet. An unknown business id is an empty sheet with its
- * header, never a throw: a caller that cannot parse the session has nothing to
- * export, and an error page would say more about the id than a blank file does.
- */
+/** One subject, as a sheet. An unknown business id is an empty sheet with its header, never a throw: a caller that
+ * cannot parse the session has nothing to export, and an error page would say more about the id than a blank file
+ * does. */
 export async function loadExport(db: Db, businessIdRaw: string, subject: ExportSubject, locale: Locale = 'en'): Promise<ExportSheet> {
   const bid = parseBusinessId(businessIdRaw);
   const loader = LOADERS[subject];
@@ -561,11 +484,7 @@ export async function loadExport(db: Db, businessIdRaw: string, subject: ExportS
   return withTenantTx(db, bid.value, (tx) => loader(tx, bid.value, locale));
 }
 
-/**
- * What she took, on the audit trail — the SUBJECT and how many rows, never a
- * value from any of them. An export is the first thing a stolen session would
- * do, and the trail is where that shows up.
- */
+/** What she took, on the audit trail — the SUBJECT and how many rows, never a value from any of them. */
 export async function recordExport(
   db: Db, businessIdRaw: string, subject: ExportSubject | 'customer-copy', rows: number, actor: string,
 ): Promise<void> {

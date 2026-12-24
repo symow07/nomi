@@ -1,16 +1,3 @@
-/**
- * A NAME IN EVERY SCRIPT THE BUYERS WRITE (the owner, 2026-10-14): "Put the Chinese names requirement in the
- * onboarding path itself, not only in the pilot kit — any owner selling to Chinese buyers has this problem on day one."
- *
- * A buyer names a product in their own words: «无纺布袋多少钱？», not "how much is the non-woven bag?". The catalogue
- * search (0156) finds a product only by a name it has, so a product named in English alone is invisible to a
- * buyer writing Chinese — whatever the model understands. A served language written in its OWN script therefore
- * needs, on every product, a name in that script: the product's name, its Chinese name, or one of the names
- * customers use. Chinese, Arabic and Russian are told apart by script; Spanish, French, Portuguese, German and
- * Turkish share the English letters, so no check can tell a Spanish name from an English one, and none is made.
- *
- * Pure. The same pattern is the database's (`~`, in `src/db/setup.ts`) and the page's (`writtenIn`).
- */
 export type ScriptLanguage = 'zh' | 'ar' | 'ru';
 export const SCRIPT_LANGUAGES: readonly ScriptLanguage[] = ['zh', 'ar', 'ru'];
 

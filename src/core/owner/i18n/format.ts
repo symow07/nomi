@@ -3,11 +3,8 @@ import { type Money, currencySymbol, signBeforeFigure } from '../../types/money.
 import { formatDecimal } from '../../types/decimal.js';
 import { dateFormat, numberFormat } from '../intl.js';
 
-/**
- * ADR-0008 — Locale-aware formatting. Pure (Intl only; clock/date injected).
- * Currencies are NEVER translated — USD stays USD, ￥ stays ￥. Numerals stay
- * Western (Arabic-Indic digits are avoided in a B2B trade UI). Only zh uses 万.
- */
+/** ADR-0008 — Locale-aware formatting. Pure (Intl only; clock/date injected). Currencies are NEVER translated — USD
+ * stays USD, ￥ stays ￥. Numerals stay Western (Arabic-Indic digits are avoided in a B2B trade UI). Only zh uses 万. */
 
 /**
  * TZ (2026-09-30) — every date and time is said in the WORKSPACE's own zone
@@ -17,8 +14,7 @@ import { dateFormat, numberFormat } from '../intl.js';
  */
 const INTL_TAG: Record<Locale, string> = { en: 'en-US', zh: 'zh-CN', ar: 'ar', es: 'es', fr: 'fr' };
 
-/** Quantities: zh says 12000 → "1.2万" and small numbers ungrouped (5000);
- *  en/ar group Western (5,000). Western digits in every locale. */
+/** Quantities: zh says 12000 → "1.2万" and small numbers ungrouped (5000); en/ar group Western (5,000). */
 export function formatQty(locale: Locale, n: number): string {
   if (locale === 'zh') {
     if (n < 10_000) return String(n);
@@ -29,14 +25,7 @@ export function formatQty(locale: Locale, n: number): string {
   return n.toLocaleString('en-US');
 }
 
-/**
- * Trade money, grouped the same way everywhere.
- *
- * M43a — takes a Money, and the symbol comes from its currency. Before, the
- * function was named for the currency and the symbol was a literal, so every
- * screen in this product would have rendered "$" beside a non-dollar amount and
- * been correct in its own terms.
- */
+/** Trade money, grouped the same way everywhere. */
 export const formatMoney = (m: Money): string =>
   signBeforeFigure(currencySymbol(m.currency), formatDecimal(numberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), m.amount));
 
@@ -113,11 +102,7 @@ function zoneOffsetMs(at: Date, zone: string): number {
   return wall - Math.floor(at.getTime() / 1000) * 1000;
 }
 
-/**
- * V2 — the instant a business-timezone day begins, for a 'YYYY-MM-DD'. The
- * inverse of `dayKey`: `dayKey(dayStart(x)) === x`. Computed from the zone
- * rather than assuming its offset, so it stays right if the zone ever changes.
- */
+/** the instant a business-timezone day begins, for a 'YYYY-MM-DD'. */
 export function dayStart(ymd: string, zone: string): Date {
   const [y, m, d] = ymdParts(ymd);
   const guess = Date.UTC(y, m - 1, d);
@@ -125,12 +110,7 @@ export function dayStart(ymd: string, zone: string): Date {
   return new Date(guess - zoneOffsetMs(new Date(first), zone));
 }
 
-/**
- * CC-13 — a label and what it labels, with the locale's own colon: "Last
- * action: …", "最近操作：…". The Chinese colon is full width and takes no
- * space after it; English and Arabic take the plain colon and a space. Pages
- * printed "Last contact：Today" to English readers.
- */
+/** CC-13 — a label and what it labels, with the locale's own colon: "Last action: …", "最近操作：…". */
 export const labelled = (locale: Locale, label: string, value: string): string =>
   // French sets a no-break space before the colon (phase 9).
   `${label}${locale === 'zh' ? '：' : locale === 'fr' ? '\u00a0: ' : ': '}${value}`;
@@ -151,11 +131,7 @@ export const withUnit = (locale: Locale, figure: string, unit: string): string =
 export const formatQtyUnit = (locale: Locale, n: number, unit: string): string =>
   withUnit(locale, formatQty(locale, n), unit);
 
-/**
- * CC-13 — a list the way each locale writes one: "a, b and c", "a、b和c",
- * "a وb". The pages joined every list with the Chinese enumeration comma, in
- * every language.
- */
+/** CC-13 — a list the way each locale writes one: "a, b and c", "a、b和c", "a وb". */
 export const formatList = (locale: Locale, items: readonly string[]): string =>
   new Intl.ListFormat(INTL_TAG[locale], { type: 'conjunction' }).format(items);
 
@@ -167,10 +143,8 @@ export function formatRelative(locale: Locale, d: Date, now: Date, zone: string)
   return `${formatDate(locale, d, zone)} ${time}`;
 }
 
-/**
- * Phase 9 (V1-267) — the day alone, for a transcript's divider: "Today",
- * "Yesterday", or the date. Every caption repeated "Today 12:13", "Today 12:48".
- */
+/** Phase 9 (V1-267) — the day alone, for a transcript's divider: "Today", "Yesterday", or the date. Every caption
+ * repeated "Today 12:13", "Today 12:48". */
 export function formatDay(locale: Locale, d: Date, now: Date, zone: string): string {
   if (dayKey(d, zone) === dayKey(now, zone)) return TODAY[locale];
   if (dayKey(d, zone) === dayKey(new Date(now.getTime() - 86_400_000), zone)) return YESTERDAY[locale];
@@ -182,7 +156,6 @@ export function formatTimeLeft(locale: Locale, ms: number): string {
   const minutes = Math.max(1, Math.floor(ms / 60_000));
   const parts = { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
   // Each unit said by the locale, then joined as the locale joins units.
-  // Not Intl.DurationFormat: Node 22 (production, CI) does not have it.
   const unit = (n: number, u: 'hour' | 'minute') =>
     numberFormat(INTL_TAG[locale], { style: 'unit', unit: u, unitDisplay: 'long' }).format(n);
   const said = [...(parts.hours ? [unit(parts.hours, 'hour')] : []), ...(parts.minutes ? [unit(parts.minutes, 'minute')] : [])];
@@ -201,13 +174,8 @@ export function formatSeconds(locale: Locale, s: number): string {
   return numberFormat(INTL_TAG[locale], { style: 'unit', unit: 'second', unitDisplay: 'long' }).format(Math.round(s));
 }
 
-/**
- * D7 — how long something lasts, in the largest whole unit that says it
- * exactly: "7 days", "1 year", "30 minutes"; "7天", "1年"; "7 أيام", "سنة". A
- * year is 365 days, as a cookie's Max-Age counts it. Western digits in every
- * locale, as the legal pages write theirs. Not Intl.DurationFormat: Node 22
- * (production, CI) does not have it.
- */
+/** how long something lasts, in the largest whole unit that says it exactly: "7 days", "1 year", "30 minutes";
+ * "7天", "1年"; "7 أيام", "سنة". */
 export function formatLifetime(locale: Locale, seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const units = [['year', 365 * 86_400], ['day', 86_400], ['hour', 3_600], ['minute', 60], ['second', 1]] as const;
@@ -239,21 +207,16 @@ export function formatWeekday(locale: Locale, ymd: string): string {
   return dateFormat(INTL_TAG[locale], { timeZone: 'UTC', weekday: 'short' }).format(new Date(midnight));
 }
 
-/**
- * A moment in a list's corner, as short as it can be said: the hour today,
- * "Yesterday", then the day and month ("14:02" / "Yesterday" / "Sep 28").
- */
+/** A moment in a list's corner, as short as it can be said: the hour today, "Yesterday", then the day and month
+ * ("14:02" / "Yesterday" / "Sep 28"). */
 export function formatShortWhen(locale: Locale, d: Date, now: Date, zone: string): string {
   if (dayKey(d, zone) === dayKey(now, zone)) return formatTime(locale, d, zone);
   if (dayKey(d, zone) === dayKey(new Date(now.getTime() - 86_400_000), zone)) return YESTERDAY[locale];
   return dateFormat(INTL_TAG[locale], { timeZone: zone, month: 'short', day: 'numeric' }).format(d);
 }
 
-/**
- * A time still to come, for "…until {time}": the hour alone today, the word
- * for tomorrow beside it, a date after that. "16:04" / "16:04 tomorrow" /
- * "明天 16:04" / "غدًا 16:04".
- */
+/** A time still to come, for "…until {time}": the hour alone today, the word for tomorrow beside it, a date after
+ * that. "16:04" / "16:04 tomorrow" / "明天 16:04" / "غدًا 16:04". */
 export function formatUntil(locale: Locale, d: Date, now: Date, zone: string): string {
   const time = formatTime(locale, d, zone);
   if (dayKey(d, zone) === dayKey(now, zone)) return time;

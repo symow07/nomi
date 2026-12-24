@@ -14,11 +14,9 @@ export function assistantPager<T>(page:AssistantPage<T>,locale:Locale,href:(n:nu
  if(!page.prev&&!page.next)return '';
  return `<nav class="aa-pager aa-pager-${where}" aria-label="${esc(t(locale,where==='above'?'assistantArea.pagesAbove':'assistantArea.pagesBelow'))}">${page.prev?`<a href="${esc(href(page.prev))}">${esc(t(locale,'assistantArea.previous'))}</a>`:''}<span class="caption">${esc(t(locale,'assistantArea.range',{from:page.from,to:page.to,total:page.total}))}</span>${page.next?`<a href="${esc(href(page.next))}">${esc(t(locale,'assistantArea.next'))}</a>`:''}</nav>`;
 }
-/**
- * UI Block 6 · F39 — COMPACT DATED EVENTS: the day once, then each event on its own row — its time, who did it (your
- * team, or the assistant by name when it went back to waiting on its own), what happened, and its conversation. The
- * filters and the pages sit above the list and below it; a page keeps its filter.
- */
+/** UI Block 6 · F39 — COMPACT DATED EVENTS: the day once, then each event on its own row — its time, who did it
+ * (your team, or the assistant by name when it went back to waiting on its own), what happened, and its
+ * conversation. */
 export function renderAssistantActivity(page:AssistantPage<AssistantActivityRow>,locale:Locale,only:AssistantActivityShow='all'):string {
  const base='/app/assistant/activity',href=(n:number)=>`${base}?${only==='all'?'':`show=${only}&`}page=${n}`;
  const filters=`<nav class="aa-filter" aria-label="${esc(t(locale,'aaActivity.filter.label'))}">${ACTIVITY_SHOWS.map(k=>

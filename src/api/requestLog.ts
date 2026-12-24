@@ -24,11 +24,8 @@ export const requestLogLine = (req: RequestLike): { method?: string; url: string
   return { ...(req.method ? { method: req.method } : {}), url: pathOnly(req.url), ...(host ? { hostname: host } : {}) };
 };
 
-/**
- * The logger option every Fastify instance here is built with: off, or on with
- * the request line above and errors as `loggableError` shows them (a database
- * error's `detail` holds the row it refused).
- */
+/** The logger option every Fastify instance here is built with: off, or on with the request line above and errors
+ * as `loggableError` shows them (a database error's `detail` holds the row it refused). */
 export function requestLogger(on: boolean): NonNullable<FastifyServerOptions['logger']> {
   return on ? { serializers: { req: (req) => requestLogLine(req as RequestLike), err: (e: unknown) => { const l = loggableError(e); return { ...l, stack: l.stack ?? '' }; } } } : false;
 }

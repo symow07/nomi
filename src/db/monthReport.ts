@@ -45,10 +45,8 @@ export function monthsBetween(first: string, last: string): readonly string[] {
   return out;
 }
 
-/**
- * What the month page needs besides the report: the workspace's zone, when it began (`signed_up_at`, else
- * `created_at` — the design spec §1.2), its first month and the current one in that zone, and the picker's months.
- */
+/** What the month page needs besides the report: the workspace's zone, when it began (`signed_up_at`, else
+ * `created_at` — the design spec §1.2), its first month and the current one in that zone, and the picker's months. */
 export type MonthFrame = {
   readonly zone: string;
   readonly startedAt: Date;
@@ -76,10 +74,7 @@ export const moneyRows = (rows: readonly { currency: string; total: string | nul
     return m !== null && isPositive(m) ? [m] : [];
   });
 
-/**
- * One month of the workspace. `month` is "YYYY-MM" in the workspace's zone; anything else throws (the route answers
- * a bad month before it gets here).
- */
+/** One month of the workspace. */
 export async function loadMonthReport(tx: Tx, businessId: BusinessId, month: string, now: Date = new Date()): Promise<MonthReport> {
   if (!isMonth(month)) throw new Error(`loadMonthReport: not a month: ${month}`);
   const B = businessId;
@@ -111,9 +106,8 @@ export async function loadWindowFigures(tx: Tx, businessId: BusinessId,
   const B = businessId;
   const { from, to, fromDay, toDay } = w;
 
-  // Customers answered — Home's "handled" (src/db/handled.ts), by customer: a reply the assistant wrote went out to
-  // them in the month, sent alone or approved or edited by a person (`origin = 'employee'`, a sent status). The
-  // owner's own typed replies are not the assistant's. A conversation with no customer row counts as its own customer.
+  // Customers answered — Home's "handled" (src/db/handled.ts), by customer: a reply the assistant wrote went out
+  // to them in the month, sent alone or approved or edited by a person (`origin = 'employee'`, a sent status).
   const answered = (await sql<{ n: number }>`
     select count(distinct coalesce(c.client_id::text, c.id::text))::int as n
       from outbound_messages o join conversations c on c.id = o.conversation_id
@@ -130,9 +124,7 @@ export async function loadWindowFigures(tx: Tx, businessId: BusinessId,
                     where m.conversation_id = e.conversation_id and m.direction = 'outbound'
                       and m.text_content = e.payload->>'body' and m.sent_at >= e.created_at)`.execute(tx)).rows[0]!.n;
 
-  // Drafts decided in the month. Approved (the words unchanged: R1 records "Edit & send" with the same words as
-  // approved) or edited count once the words that were sent are on the timeline as sent; rejected, superseded (the
-  // owner answered in the channel's own app) and expired (the time to reply ran out) are drafts not sent.
+  // Drafts decided in the month.
   const drafts = (await sql<{ as_written: number; edited: number; not_sent: number }>`
     select count(*) filter (where d.status = 'approved' and d.left_us)::int as as_written,
            count(*) filter (where d.status = 'edited' and d.left_us)::int as edited,
@@ -148,8 +140,7 @@ export async function loadWindowFigures(tx: Tx, businessId: BusinessId,
   const replies = {
     alone, drafted: drafts.as_written + drafts.edited, asWritten: drafts.as_written, edited: drafts.edited, notSent: drafts.not_sent,
   };
-  // One clock: the existing decided-at month. Acceptance may come after its boundary.
-  // Keep the timeline predicate too: this is always a subset of the existing draft totals.
+  // One clock: the existing decided-at month.
   const followUpsSent = (await sql<{ n: number }>`select count(*)::int as n
     from follow_up_approvals a join drafts d on d.id = a.draft_id
     join outbound_messages o on o.id = a.outbound_id
@@ -255,11 +246,8 @@ export async function loadWindowFigures(tx: Tx, businessId: BusinessId,
   };
 }
 
-/**
- * The minutes per reply as the owner typed them (the design spec §2.1): empty clears the setting; otherwise one or two
- * digits, a whole number from 1 to 60. Spaces around it are a browser's; a space inside, a sign, a decimal mark, a
- * word, 0, 61 or three digits are refused, and a refusal changes nothing.
- */
+/** The minutes per reply as the owner typed them (the design spec §2.1): empty clears the setting; otherwise one or
+ * two digits, a whole number from 1 to 60. */
 export function readMinutesPerReply(raw: unknown): { readonly ok: true; readonly minutes: number | null } | { readonly ok: false } {
   if (raw === undefined || raw === null) return { ok: true, minutes: null };
   if (typeof raw !== 'string') return { ok: false };
@@ -283,10 +271,7 @@ export async function saveMinutesPerReply(tx: Tx, businessId: BusinessId, minute
   if (changed) await auditProfile(tx, businessId, actor, 'report_minutes_per_reply');
 }
 
-/**
- * The monthly e-mail on or off (the design spec §3.3). Off is when the owner stopped it, kept until they start it again
- * (the job skips the workspace: `claim_month_reports`, 0231). Audited by field name when it changed.
- */
+/** The monthly e-mail on or off (the design spec §3.3). */
 export async function saveMonthMail(tx: Tx, businessId: BusinessId, on: boolean, actor: string): Promise<void> {
   const changed = (await sql<{ id: string }>`
     update businesses set month_report_mail_off_at = case when ${on}::boolean then null else now() end

@@ -35,10 +35,8 @@ export type TikTokApp = {
   readonly authUrl: string;
 };
 
-/**
- * All three or nothing. The URL must be TikTok's own (https, www.tiktok.com) — a mistyped one must not send an owner
- * to another site with Nomi's state on it.
- */
+/** All three or nothing. The URL must be TikTok's own (https, www.tiktok.com) — a mistyped one must not send an
+ * owner to another site with Nomi's state on it. */
 export function tiktokAppFrom(env: Readonly<Record<string, string | undefined>>): TikTokApp | null {
   const appId = (env['TIKTOK_APP_ID'] ?? '').trim();
   const appSecret = (env['TIKTOK_APP_SECRET'] ?? '').trim();
@@ -164,10 +162,8 @@ export async function sendTikTokText(fetchImpl: TikTokFetch, o: { readonly acces
 /** How old a signed delivery may be. TikTok's sample allows 5 s; deliveries are retried, so five minutes, as Stripe's. */
 export const TIKTOK_SIGNATURE_TOLERANCE_S = 300;
 
-/**
- * `Tiktok-Signature: t=<seconds>,s=<hex>`: HMAC-SHA256 of `<t>.<body>` with the app's secret, compared in constant
- * time, and the timestamp within the tolerance ("Webhook verification"). Nothing is read before this says yes.
- */
+/** `Tiktok-Signature: t=<seconds>,s=<hex>`: HMAC-SHA256 of `<t>.<body>` with the app's secret, compared in constant
+ * time, and the timestamp within the tolerance ("Webhook verification"). */
 export function tiktokSignatureValid(rawBody: string, header: string | undefined, appSecret: string, nowS = Math.floor(Date.now() / 1000)): boolean {
   if (!header || !appSecret) return false;
   const parts = new Map(header.split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()] as const; }));

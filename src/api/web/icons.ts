@@ -58,8 +58,7 @@ const ICON = {
   search: 'magnifier', pick: 'alt-arrow-down',
   // Rule 197 — the website chat's round send button.
   send: 'arrow-up',
-  // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it. The paperclip and the
-  // microphone are `file` and `voice`, above: the same meanings on the way out as on the way in.
+  // The reply box's and Copilot's tools (0247): an emoji, stopping a recording, discarding it.
   emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   // A door that opens another site, in a new tab.
   external: 'arrow-right-up',
@@ -84,21 +83,12 @@ const FLIPS: ReadonlySet<IconId> = new Set<IconId>(['logout', 'date-reply']);
 export const solarSvg = (className: string, name: SolarName, size = 24): string =>
   `<svg class="${className} sl" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true" focusable="false">${SOLAR[name]}</svg>`;
 
-/**
- * An icon in its place. `className` is the place (the menus' is `ni`; a date's kind is `kind-icon`), and
- * the place's stylesheet gives the size and, through it, the line.
- */
+/** An icon in its place. */
 export function icon(id: IconId, className = 'ni'): string {
   return solarSvg(`${className}${FLIPS.has(id) ? ' flips' : ''}`, ICON[id]);
 }
 
-/**
- * THE RAIL'S ICONS (the Solar nav, PR 228). One drawing per entry, the same at rest and where you are, in the
- * ink; the entry you are on is the white tile. Since 2026-12-11 (the owner, after Intercom's rail: "some
- * highlighting in black, not everything should be see-through", then: one solid, the others not) each entry
- * carries two drawings of the same Solar icon: the Linear one at rest, the Bold one, solid, where you are. CSS
- * (sectionsStyle) shows one of the two; every other icon in the product stays a line. Copilot's is its character.
- */
+/** THE RAIL'S ICONS (the Solar nav, PR 228). */
 export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-group-rounded' | 'chat-round'
   // A6 — the books' mode: its entry, the switch between the two, and the accountant's way out.
   | 'notebook-minimalistic' | 'transfer-horizontal' | 'logout'
@@ -113,28 +103,14 @@ export type RailIcon = 'home-2' | 'inbox' | 'calendar' | 'settings' | 'users-gro
 export const railIcon = (name: RailIcon): string =>
   `<svg class="ni ni-solid" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" focusable="false"><g class="ni-rest">${SOLAR[name]}</g><g class="ni-here">${SOLAR_BOLD[name]}</g></svg>`;
 
-/*
- * THE ADVISOR'S MARK — Solar's round bubble, empty (`chat-round`, unchanged): a plain rail icon like every other
- * (the owner, 2026-10-11: "Remove the magenta glow … Plain icon like every other nav entry"), ink, 1.75 px, the
- * white pill and the deep magenta where you are. One meaning, one shape: no other meaning draws `chat-round`
- * (WhatsApp moved to `chat-round-line` for it, 2026-10-09).
- */
-
-/**
- * A door's caret and the way back's, in the brand like the door's words. One shape: `.go` mirrors it on a
- * right-to-left page, so › points onward and ‹ back in either direction.
- */
+/** A door's caret and the way back's, in the brand like the door's words. */
 export const GO = `<span class="go" aria-hidden="true">${icon('go', 'gi')}</span>`;
 export const BACK = `<span class="go" aria-hidden="true">${icon('back', 'gi')}</span>`;
 /** A door to another site (it opens in a new tab): the arrow that leaves, where `↗` was a character. */
 export const AWAY = `<span class="go ext" aria-hidden="true">${icon('external', 'gi')}</span>`;
 
-/**
- * An icon as a stylesheet image, for a mark the stylesheet draws itself (the fold's caret): the drawing,
- * cut out of a box painted in the text's colour. A mask is an image, so its line is set in the drawing's
- * own units for the box it fills: `line` px at `size` px. Written out, not percent-encoded (the owner
- * surface bans the percent sign), as marks.ts writes its shapes.
- */
+/** An icon as a stylesheet image, for a mark the stylesheet draws itself (the fold's caret): the drawing, cut out
+ * of a box painted in the text's colour. */
 export const iconMask = (id: IconId, size: number, line: number): string => {
   const units = Number((line * 24 / size).toFixed(3));
   const body = SOLAR[ICON[id]].replace(/"/g, "'").replace(/stroke='currentColor'/g, "stroke='black'")
@@ -144,10 +120,8 @@ export const iconMask = (id: IconId, size: number, line: number): string => {
     + '-webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center;';
 };
 
-/**
- * An icon as a background, for a control that cannot hold a drawn mark of its own (a select's arrow): the same
- * drawing in a fixed grey, `line` px at `size` px. Written out, not percent-encoded, like iconMask.
- */
+/** An icon as a background, for a control that cannot hold a drawn mark of its own (a select's arrow): the same
+ * drawing in a fixed grey, `line` px at `size` px. */
 export const iconImage = (id: IconId, size: number, line: number): string => {
   const units = Number((line * 24 / size).toFixed(3));
   const body = SOLAR[ICON[id]].replace(/"/g, "'").replace(/stroke='currentColor'/g, "stroke='black' stroke-opacity='0.6'")

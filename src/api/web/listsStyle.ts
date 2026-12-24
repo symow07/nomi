@@ -1,6 +1,4 @@
-/** UI correction, Block 9 (F09): long lists. On a desk the columns are named once, above the rows, and the figures sit
- * end-aligned in tabular digits; each row keeps its keys for a screen reader (and shows them on a phone). On a phone a
- * row is two or three lines. Customers (X01), Products (40) and Invoices (19). */
+/** UI correction, Block 9 (F09): long lists. */
 export const LISTS_CSS = String.raw`
 .ca-head,.pa-head{display:none;}
 @media(min-width:1100px){

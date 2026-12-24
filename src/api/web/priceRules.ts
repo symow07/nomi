@@ -27,17 +27,7 @@ import { derivedFloor, readDiscount } from '../../core/onboard/importReview.js';
 /** Jury fix D13 (E2) — the one Prices page, in the Assistant area. `/app/products/price-limits` moved here. */
 export const PRICES_PATH = '/app/assistant/prices';
 
-/**
- * M29 — reading and writing the owner's price rules.
- *
- * ONE STORE, the one the quote engine already reads: `pricing_policy`, keyed
- * `unique (business_id, product_id)` with NULL product_id as the business
- * default. No new table, no second source, and `repos.pricingPolicy` — which
- * `turn.ts` calls per product on every quote — picks these up unchanged.
- *
- * ABSENCE IS THE ANSWER "not yet". Nothing here writes a row the owner did not
- * ask for, and `confirmImport` no longer writes one at all.
- */
+/** reading and writing the owner's price rules. */
 
 export type ProductRules = {
   readonly productId: string;
@@ -74,10 +64,8 @@ export type PriceRulesView = {
   readonly volume: readonly VolumeDiscount[];
   /** CUR — the workspace's one currency: the floors are in it, and its code is on the box. */
   readonly currency: Currency;
-  /**
-   * D13 (0254) — a shop's answer for everything: the most that may come off, as a percentage alone (0 = never
-   * discount). null when the business-wide row has a floor (a wholesaler's three answers) or there is no row.
-   */
+  /** D13 (0254) — a shop's answer for everything: the most that may come off, as a percentage alone (0 = never
+   * discount). null when the business-wide row has a floor (a wholesaler's three answers) or there is no row. */
   readonly shopPct?: number | null;
   /** D13 — shops and brands see the one switch; wholesale kinds the three-number table (`profileOf`). */
   readonly profile?: SellingProfile;
@@ -157,9 +145,8 @@ export async function loadPriceRules(db: Db, businessIdRaw: string): Promise<Pri
         sku: r.sku ?? '',
         name: r.name ?? '',
         nameZh: r.name_zh,
-        // G18 — the row's own currency, for the price as well as the floor.
-        // `toRules` has read it since M43a; the query never selected it, so
-        // every floor was read back as dollars whatever it was stored as.
+        // G18 — the row's own currency, for the price as well as the floor. `toRules` has read it since M43a; the
+        // query never selected it, so every floor was read back as dollars whatever it was stored as.
         listPrice: r.list_price === null ? null : moneyFromRow(r.list_price, r.list_currency ?? 'USD'),
         own: r.floor ? toRules({ floor: r.floor, max: r.max!, ask: r.ask!, currency: r.currency ?? 'USD' }) : null,
         inheritsDefault: r.floor === null && (businessDefault !== null || shopPct !== null),
@@ -167,9 +154,7 @@ export async function loadPriceRules(db: Db, businessIdRaw: string): Promise<Pri
         photoToken: r.photo_token,
       }));
 
-    // G22 — her volume discounts. Only `discount_pct` rows: the table can also
-    // carry lead-time and free-shipping actions, and a page that showed those
-    // as discounts would be describing something else.
+    // her volume discounts.
     const volumeRows = (await sql<{
       id: string; product_id: string | null; min_qty: number | null; pct: number | null;
     }>`
@@ -205,8 +190,7 @@ export async function loadPriceRules(db: Db, businessIdRaw: string): Promise<Pri
     return {
       businessDefault,
       products,
-      // What she cannot sell yet: a price, but no rule of her own and no default
-      // to fall back on. This is a real count of rows, not a score.
+      // What she cannot sell yet: a price, but no rule of her own and no default to fall back on.
       unanswered: products.filter((p) => p.listPrice !== null && p.own === null && !p.inheritsDefault).length,
       volume,
       currency: await currencyOf(tx, bid.value),
@@ -253,11 +237,8 @@ export async function savePriceRules(
   return withTenantTx(db, bid.value, (tx) => savePriceRulesTx(tx, bid.value, actor, input));
 }
 
-/**
- * The same, inside a caller's transaction — K2's import writes each new
- * product's floor in the transaction that adds the product, each through this
- * one save, so each carries its own `price_rules_set` audit row.
- */
+/** The same, inside a caller's transaction — K2's import writes each new product's floor in the transaction that
+ * adds the product, each through this one save, so each carries its own `price_rules_set` audit row. */
 export async function savePriceRulesTx(
   tx: Tx, business: BusinessId, actor: string,
   input: {
@@ -270,7 +251,6 @@ export async function savePriceRulesTx(
   const bid = { value: business } as const;
   {
     // The list price is needed to reject a floor above it, so read it first.
-    // An id that is not one finds no product (it answered 500 on the cast: the audit's fix round 3).
     const product = input.productId && PRODUCT_ID.test(input.productId)
       ? (await sql<{ price: string | null; currency: string; is_active: boolean }>`
           select price_usd_per_unit as price, currency, is_active from products
@@ -364,18 +344,7 @@ export type ShopRuleResult =
   | { readonly ok: true; readonly pct: number; readonly changed: boolean; readonly activatedCount: number; readonly aligned: number }
   | { readonly ok: false; readonly error: 'pct_out_of_range' };
 
-/**
- * Jury fix D13 (SELLER-35, AGENT-27) — a shop's one answer: "never discount" (0) or "allow up to N% off".
- *
- * Written as the business-wide row with no floor (0254): N% off the listed price is the least the shop accepts,
- * product by product, so a money floor would be a second way of saying the same thing (the jury's "two floors and two
- * percentages for one idea"). The most that may come off and the line above which the owner is asked are the same
- * N: inside it nothing waits, and the quote engine clamps anything beyond it to N.
- *
- * Like the answer for everything (D1), it switches on the priced products she has not decided about. `alignIds`
- * are products with an answer of their own that she chose to bring under this rule: each is written as K2's store
- * import writes one (floor = the listed price less N%, max = ask = N), through the one audited save.
- */
+/** Jury fix D13 (SELLER-35, AGENT-27) — a shop's one answer: "never discount" (0) or "allow up to N% off". */
 export async function saveShopRule(
   db: Db, businessIdRaw: string, actor: string,
   input: { readonly mode: string | undefined; readonly pct: string | undefined; readonly alignIds?: readonly string[] },
@@ -432,10 +401,7 @@ export async function saveShopRule(
   });
 }
 
-/**
- * Shops enter one minimum in money. Preserve any stricter approval limit and use the same audited save
- * as imports. Older percentage-only forms are still accepted.
- */
+/** Shops enter one minimum in money. */
 export async function saveShopProductRule(
   db: Db, businessIdRaw: string, actor: string, input: { readonly productId: string; readonly pct: string | undefined; readonly minimum?: string | undefined; readonly allowIncrease?: boolean },
 ): Promise<SaveRulesResult> {
@@ -535,9 +501,8 @@ export async function saveVolumeDiscount(
     else if (!Number.isFinite(pct)) errors.discountPct = 'not_a_number';
     else if (pct <= 0 || pct > 100) errors.discountPct = 'not_positive';
     if (Object.keys(errors).length) return { ok: false, errors };
-    // The authorization audit (fix round 3) — a rule names a product of THIS workspace or none: the id from the form
-    // was written into the rule as sent (another workspace's product, or words). Refused as the limits' form refuses
-    // a product it does not find; nothing is written.
+    // The authorization audit (fix round 3) — a rule names a product of THIS workspace or none: the id from the
+    // form was written into the rule as sent (another workspace's product, or words).
     if (input.productId !== null) {
       const own = PRODUCT_ID.test(input.productId)
         && (await sql`select 1 from products where business_id = ${bid.value} and id = ${input.productId}::uuid`.execute(tx)).rows.length > 0;
@@ -564,9 +529,8 @@ export async function saveVolumeDiscount(
               ${JSON.stringify({ kind: 'discount_pct', value: pct })}::jsonb, true)
     `.execute(tx);
 
-    // The same verb her other price rules use: this IS a price rule she set,
-    // and a second audit vocabulary for it would be a second way to read the
-    // same history.
+    // The same verb her other price rules use: this IS a price rule she set, and a second audit vocabulary for it
+    // would be a second way to read the same history.
     await sql`
       insert into channel_audit (business_id, channel_id, action, actor, detail)
       values (${bid.value}, null, 'price_rules_set', ${actor},
@@ -606,9 +570,7 @@ export function renderPriceRules(
   volumeDraft: Partial<Record<VolumeField | 'productId', string>> = {},
   shopError: { readonly minimum?: string; readonly pct?: string; readonly productId?: string } | null = null,
 ): string {
-  // D13 — shops and brands answer one switch; the three-number table stays for wholesale kinds.
-  // A shop's three-number form refused (an old address, or the store import's way) comes back as that form, with what
-  // was typed: the shop view has no such form to show the reason on.
+  // shops and brands answer one switch; the three-number table stays for wholesale kinds.
   if (v.profile === 'retail' && Object.keys(errors).length === 0) return renderShopPrices(v, locale, flash, draft.productId ?? null, shopError, volumeErrors, volumeDraft);
   const name = assistantName(locale);
   // B21 — a refusal belongs to the ONE form that was sent (the product's, or the answer for everything): it was
@@ -656,28 +618,23 @@ export function renderPriceRules(
     </form>`;
   };
 
-  // Products she cannot sell yet come first — they are the reason to be here.
-  // D1 — a general floor ABOVE a product's own price cannot cover it, so that
-  // product still needs an answer of its own and says so.
+  // Products she cannot sell yet come first — they are the reason to be here. D1 — a general floor ABOVE a
+  // product's own price cannot cover it, so that product still needs an answer of its own and says so.
   const beyondDefault = (p: ProductRules): boolean =>
     p.listPrice !== null && v.businessDefault !== null
     && (p.listPrice.currency !== v.businessDefault.floor.currency || isBelow(p.listPrice, v.businessDefault.floor));
   const needing = v.products.filter((p) => p.listPrice !== null && p.own === null && (!p.inheritsDefault || beyondDefault(p)));
   const answered = v.products.filter((p) => p.own !== null);
-  // D8 — and the ones it DOES cover stay listed. They vanished the moment she
-  // answered for everything, under a sentence still promising "you can set a
-  // different answer for any single product below".
+  // and the ones it DOES cover stay listed.
   const covered = v.products.filter((p) => p.listPrice !== null && p.own === null && p.inheritsDefault && !beyondDefault(p));
 
   const isCovered = (p: ProductRules): boolean => covered.includes(p);
-  // Phase 9 — a discount comes only from one she wrote (computeQuote reads
-  // nothing else), so her ask line and ceiling are limits on THOSE. A product
-  // no written discount reaches says that nothing comes off it.
+  // a discount comes only from one she wrote (computeQuote reads nothing else), so her ask line and ceiling are
+  // limits on THOSE.
   const discounted = (p: ProductRules): boolean =>
     v.volume.some((d) => d.productId === null || d.productId === p.productId);
-  // F28 (Block 4) — the limits are read as a comparison: one row a product, its figures in columns that line
-  // up (price, lowest price, the most that may come off, where you are asked first), the policy said once above.
-  // A product being answered, or needing an answer, has its form in a full-width row under its figures.
+  // F28 (Block 4) — the limits are read as a comparison: one row a product, its figures in columns that line up
+  // (price, lowest price, the most that may come off, where you are asked first), the policy said once above.
   const cols = [t(locale, 'data.export.col.product'), t(locale, 'data.export.col.price'), t(locale, 'discover.floor'),
     t(locale, 'data.export.col.maxOff'), t(locale, 'data.export.col.askAbove')];
   const cell = (i: number, html: string, cls = ''): string => `<td data-label="${esc(cols[i]!)}"${cls ? ` class="${cls}"` : ''}>${html}</td>`;
@@ -714,9 +671,8 @@ export function renderPriceRules(
       <thead><tr>${cols.map((c, i) => `<th scope="col"${i > 0 ? ' class="num"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(productRow).join('')}</tbody></table>`;
 
-  // Phase 9 (V1-351) — with every product answered for on its own and no
-  // answer for everything, the empty form for everything is folded away, not
-  // the first thing on the page; it opens with one tap.
+  // Phase 9 (V1-351) — with every product answered for on its own and no answer for everything, the empty form for
+  // everything is folded away, not the first thing on the page; it opens with one tap.
   const allOwn = v.businessDefault === null && needing.length === 0 && covered.length === 0 && answered.length > 0;
   const everything = form(null, v.businessDefault, '', t(locale, 'prices.default.sub', { name }), opened === null, 'h2');
 
@@ -761,13 +717,8 @@ function quantityFirstLine(v: PriceRulesView, locale: Locale): string {
     <a class="deeper" href="/app/assistant/selling/price">${esc(t(locale, 'prices.d13.change'))}</a></p>`;
 }
 
-/**
- * K5 — the fallback for an owner with no list (services, agencies, a shop that prices only in private messages):
- * every price question comes to her. Its own form: one press either way. D13 — it lives on the Prices page now
- * (`onPrices` brings the owner back there); Add products keeps its copy for a business with no list.
- *
- * Phase 9 (V1-326) — the button says what pressing it does, and turning it on asks first.
- */
+/** the fallback for an owner with no list (services, agencies, a shop that prices only in private messages): every
+ * price question comes to her. */
 export function renderPricesToMe(locale: Locale, on: boolean, onPrices = false): string {
   const name = assistantName(locale);
   return `<div class="block" id="prices-to-me">

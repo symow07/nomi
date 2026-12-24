@@ -3,11 +3,8 @@ import { markSmall } from '../../core/owner/brand.js';
 import { esc, publicFrame } from './layout.js';
 import { t } from './say.js';
 
-/**
- * Rule 191 — what an installed Nomi shows when a page is opened with no connection (the phone's worker keeps this
- * one page, phone.ts). It reads nothing and names no workspace, so the worker may keep it for anyone on the phone.
- * Every rule and the mark are inside it; nothing is fetched. "Try again" opens the app again.
- */
+/** what an installed Nomi shows when a page is opened with no connection (the phone's worker keeps this one page,
+ * phone.ts). */
 export function renderOffline(locale: Locale): string {
   return publicFrame({
     locale, title: `${t(locale, 'offline.title')} · Nomi`, noindex: true, mainClass: 'offline',

@@ -5,11 +5,8 @@ import { parseAlertChannel, type AlertChannel } from '../core/owner/alertChannel
 import { channelIsLive } from './backups.js';
 import { livePhones, type PhoneSubscription } from './pushSubscriptions.js';
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 8 — each person's way out of Nomi (0124),
- * and the facts the default is decided from. A store: what to do with them is
- * `src/core/owner/alertChannel.ts`'s.
- */
+/** THE WARMTH RUN (2026-10-03), phase 8 — each person's way out of Nomi (0124), and the facts the default is
+ * decided from. A store: what to do with them is `src/core/owner/alertChannel.ts`'s. */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,11 +28,7 @@ const EMAIL = sql<string | null>`(select l.email from logins l
 const personOf = (r: PersonRow): AlertPerson =>
   ({ id: r.id, isOwner: r.is_owner, choice: parseAlertChannel(r.alert_channel), email: r.email });
 
-/**
- * The person a session names. A session opened with the deployment's own
- * access code carries no person row (`personOf` in app.ts says 'owner'): it
- * is the owner, so it reads and writes the owner's row.
- */
+/** The person a session names. */
 export async function alertPerson(tx: Tx, bid: BusinessId, sessionPersonId: string): Promise<AlertPerson | null> {
   const r = (await sql<PersonRow>`
     select p.id::text as id, p.is_owner, p.alert_channel, ${EMAIL} as email
@@ -69,19 +62,6 @@ export async function ownerAlertFacts(tx: Tx, bid: BusinessId): Promise<{
 /** A person a notification goes to, with the phones and browsers that turned alerts on. */
 export type InterruptionPerson = AlertPerson & { readonly phones: readonly PhoneSubscription[] };
 
-/**
- * WHO HEARS OF THE TWO INTERRUPTIONS: the owner, always (as before, e-mail
- * to the owner's sign-in address was always there); and each colleague who
- * asked — by choosing a way on Notifications, or (0124) by having turned on
- * phone alerts before that page existed. A phone turned on through the
- * owner's access code carries no person (`phonePerson` in app.ts): it is the
- * owner's.
- *
- * A workspace with no owner row (one seeded straight into the tables; every
- * sign-up and 0035 gave the rest theirs) still has an owner — the one the
- * access code lets in, with the business's alert number: they are heard the
- * default way, with no sign-in address.
- */
 export async function interruptionPeople(tx: Tx, bid: BusinessId, conversationId?: string | null): Promise<InterruptionPerson[]> {
   // Rule 176 (the owner, 2026-12-14: "sends a message to the owner or the person from the team who is assigned to that
   // client") — and the teammate this conversation was last given to or taken by, whatever way they chose.

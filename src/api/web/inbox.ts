@@ -80,11 +80,8 @@ const procedureOf = (raw: unknown): { readonly title: string; readonly step: num
 /** A conversation id as Postgres stores one; anything else names no conversation. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * The stored problem-signal kinds shown as a takeover reason (no classifier).
- * G2c — read from core rather than copied here: the copy on Today had never
- * learned 'audio_unheard', and a third copy is how that happens again.
- */
+/** The stored problem-signal kinds shown as a takeover reason (no classifier). G2c — read from core rather than
+ * copied here: the copy on Today had never learned 'audio_unheard', and a third copy is how that happens again. */
 const PROBLEM_KINDS: ReadonlySet<string> = new Set(PROBLEM_SIGNAL_KINDS);
 
 /** G2c — a stored `received` value, as one of the kinds the owner surface names. */
@@ -112,23 +109,17 @@ const receivedOf = (v: string | null | undefined): ReceivedKind | null =>
  * parseOwnerReply expects — only the labels localize.
  */
 
-/** The catalogue name in the owner's own language. Shared — the factory page
- *  used to print the English name to a Chinese owner. */
+/** The catalogue name in the owner's own language. */
 export const productName = (locale: Locale, p: { name: string | null; nameZh: string | null }): string | null =>
   locale === 'zh' ? (p.nameZh ?? p.name) : (p.name ?? p.nameZh);
 
-/**
- * M22 — `blocked` is reached from Today, not from a permanent tab: it is a
- * consequence of something going wrong, so it appears only when it has
- * something to show. Same rule the shell applies to contextual destinations.
- */
+/** `blocked` is reached from Today, not from a permanent tab: it is a consequence of something going wrong, so it
+ * appears only when it has something to show. */
 export type InboxFilter = BuyersFilter;
 type InboxStatus = 'awaiting' | 'paused' | 'done' | 'handled';
 
-/**
- * A — who wrote a conversation's newest message: the buyer, a person here
- * (the owner or a colleague), or the assistant.
- */
+/** A — who wrote a conversation's newest message: the buyer, a person here (the owner or a colleague), or the
+ * assistant. */
 export type LastFrom = 'buyer' | 'person' | 'assistant';
 
 export type ConversationSummary = {
@@ -137,15 +128,10 @@ export type ConversationSummary = {
   readonly country: string | null;
   readonly status: InboxStatus;
   readonly needsAction: boolean;
-  /** Phase D — who is speaking, via the ONE ownership model (M16.1). assigned_to
-   *  was already selected; this stops the list collapsing "a human is waited on"
-   *  and "you are handling it" into one grey status. */
+  /** Phase D — who is speaking, via the ONE ownership model (M16.1). assigned_to was already selected; this stops
+   * the list collapsing "a human is waited on" and "you are handling it" into one grey status. */
   readonly ownership: ConversationOwnership;
-  /**
-   * M47 — the raw `assigned_to`, so the renderer can name WHICH human holds
-   * it. The ownership model is unchanged and still decides whether she may
-   * speak; this is only the label beside it.
-   */
+  /** the raw `assigned_to`, so the renderer can name WHICH human holds it. */
   readonly heldBy: string | null;
   /** A call with this customer is on. Calls come with a later plan; until then nothing sets it and no row shows it. */
   readonly onCall?: boolean;
@@ -156,11 +142,7 @@ export type ConversationSummary = {
   readonly awaitingReview: boolean;
   /** The stored problem-signal that caused the handoff. Never inferred. */
   readonly handoffReason: string | null;
-  /**
-   * 0076 — a deletion request noted from this conversation waits for the
-   * owner. It leads the list as its own group, whoever holds the conversation.
-   * Optional so a summary built before 0076 still types.
-   */
+  /** a deletion request noted from this conversation waits for the owner. */
   readonly deletionWaiting?: boolean;
   /** 0080 — a customer said yes to an order and it waits for the owner's tap. Absent = none. */
   readonly orderWaiting?: boolean;
@@ -176,46 +158,30 @@ export type ConversationSummary = {
   readonly product: { readonly name: string | null; readonly nameZh: string | null };
   readonly quantity: number | null;
   readonly unitPrice: Money | null;
-  /**
-   * A — what Customers carried and Buyers did not. The channel the
-   * conversation is on; optional so a summary built before A still types.
-   */
+  /** A — what Customers carried and Buyers did not. */
   readonly channel?: string;
-  /**
-   * A — "unread", as the stored messages can say it: the buyer's message is
-   * the newest, and nothing has answered it. (Nothing records who has READ
-   * a conversation; the buyer still waiting is the fact that exists.)
-   */
+  /** A — "unread", as the stored messages can say it: the buyer's message is the newest, and nothing has answered
+   * it. (Nothing records who has READ a conversation; the buyer still waiting is the fact that exists.) */
   readonly unanswered?: boolean;
-  /**
-   * Jury fix C1 — nobody answered this conversation's newest message, the assistant holds it, it is open and not set
-   * aside (`UNANSWERED`): it needs a person, from the first minute. Absent: no.
-   */
+  /** Jury fix C1 — nobody answered this conversation's newest message, the assistant holds it, it is open and not
+   * set aside (`UNANSWERED`): it needs a person, from the first minute. */
   readonly waitingReply?: boolean;
   /** Jury fix C2 — since when the customer has waited here: their first message after our last. Absent or null: not waiting. */
   readonly waitingSince?: Date | null;
-  /**
-   * Phase 9 (V1-173) — the conversation is open (`is_active`). Since jury fix C1
-   * an open one the customer wrote last needs a person (`LIST_RANK` 2). Absent: open.
-   */
+  /** Phase 9 (V1-173) — the conversation is open (`is_active`). Since jury fix C1 an open one the customer wrote
+   * last needs a person (`LIST_RANK` 2). Absent: open. */
   readonly live?: boolean;
   /** A — who wrote the newest message. Absent: no message yet, or a summary from before A. */
   readonly lastFrom?: LastFrom;
-  /**
-   * The warmth run, phase 4 — the CUSTOMER the row stands for (one customer,
-   * one row), their photo's version (`faceVersions`; null draws the initial),
-   * what they have spent and whether Nomi counts them a regular
-   * (`customerValues`). Absent on a summary built without them: no face link,
-   * nothing spent, no mark.
-   */
+  /** The warmth run, phase 4 — the CUSTOMER the row stands for (one customer, one row), their photo's version
+   * (`faceVersions`; null draws the initial), what they have spent and whether Nomi counts them a regular
+   * (`customerValues`). */
   readonly clientId?: string;
   readonly photo?: string | null;
   readonly spent?: Money | null;
   readonly regular?: boolean;
-  /**
-   * Phase 9 (w4-customers-04) — in "matters most", for a customer who has
-   * spent nothing, the price they were last given (`lastQuoteGiven`).
-   */
+  /** Phase 9 (w4-customers-04) — in "matters most", for a customer who has spent nothing, the price they were last
+   * given (`lastQuoteGiven`). */
   readonly quoted?: Money | null;
 };
 
@@ -239,10 +205,7 @@ export type InboxList = {
   /** S2 (0196) — the workspace's labels in use, and the one the list is narrowed to. */
   readonly labels?: readonly { readonly id: string; readonly name: string; readonly buyers: number }[];
   readonly label?: { readonly id: string; readonly name: string } | null;
-  /**
-   * A — where this page sits in the whole list the tab and the search hold.
-   * Absent on a list built before A: one page, nothing either side.
-   */
+  /** A — where this page sits in the whole list the tab and the search hold. */
   readonly page?: {
     readonly from: number; readonly to: number; readonly total: number;
     readonly next: string | null;
@@ -263,11 +226,8 @@ export type InboxList = {
   readonly teamSize?: number;
   /** Whether a sample is a stage here: a business that sells by quantity, or one a customer really asked for one. */
   readonly sampled?: boolean;
-  /**
-   * Phase 4 — the "needs attention" band: customers slipping away, never
-   * anyone waiting for the owner (`src/db/inboxAttention.ts`). Absent or
-   * empty: no band.
-   */
+  /** the "needs attention" band: customers slipping away, never anyone waiting for the owner
+   * (`src/db/inboxAttention.ts`). */
   readonly attention?: readonly AttentionItem[];
 };
 
@@ -302,13 +262,8 @@ export type InboxAsk = {
   readonly views?: boolean;
 };
 
-/**
- * A — the Buyers list: one page of the tab (and the search), in the order
- * the page groups it, with the counts of everything.
- *
- * The page, its place in the list and the tab counts are `src/db/buyersList.ts`;
- * this reads what each row shows, for the page's conversations only.
- */
+/** A — the Buyers list: one page of the tab (and the search), in the order the page groups it, with the counts of
+ * everything. */
 export async function loadInboxList(
   db: Db, businessIdRaw: string, filter: InboxFilter,
   /** G12 — who is looking, so 'mine' means the conversations THEY hold. */
@@ -459,27 +414,8 @@ export async function loadInboxList(
   });
 }
 
-/**
- * M34 — a spoken message, shown as what it is.
- *
- * The buyer's words are in the voice serif like any other person's speech; what
- * distinguishes them is a label saying they were HEARD rather than read, and a
- * form to correct the hearing. The label is not decoration: a transcript the
- * owner believes is a quote is exactly the failure this milestone exists to
- * prevent.
- *
- * When she could not make out the words at all, there is no text to show — so
- * the bubble says so plainly, and the correction form is how the owner supplies
- * what was actually said.
- */
-/**
- * G2c — something the buyer sent that she cannot read, shown as what it is.
- *
- * The label is product voice (sans); his caption, when he wrote one, is his
- * words (the voice serif, like any other thing a person said). A caption
- * shown as a plain bubble would read as a line he typed, with the file it
- * described silently missing.
- */
+/** a spoken message, shown as what it is. */
+/** something the buyer sent that she cannot read, shown as what it is. */
 function receivedBubble(locale: Locale, m: TimelineMessage): string {
   return `<div dir="auto" class="bubble voiced">`
     + `<div class="heard-label muted">${icon('file', 'mi')}${esc(t(locale, `received.${m.received ?? 'other'}` as MessageKey))}</div>`
@@ -497,11 +433,9 @@ export type DraftContradiction = {
   readonly largerQuantity: boolean;
 };
 
-/**
- * Read back from the event payload the turn wrote. Anything malformed, or in
- * a currency this build cannot price, is dropped rather than shown half-right:
- * a wrong "before" price on this card is exactly the error it exists to catch.
- */
+/** Read back from the event payload the turn wrote. Anything malformed, or in a currency this build cannot price,
+ * is dropped rather than shown half-right: a wrong "before" price on this card is exactly the error it exists to
+ * catch. */
 function contradictionOf(raw: unknown): DraftContradiction | null {
   if (!raw || typeof raw !== 'object') return null;
   const c = raw as {
@@ -526,11 +460,7 @@ function contradictionOf(raw: unknown): DraftContradiction | null {
 const stringsOf = (raw: unknown): readonly string[] =>
   Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
 
-/**
- * G8 — the hits from her LATEST turn only. The event and the turn row are
- * written in one transaction, so they share its timestamp; once a later turn
- * runs clean, the card is gone rather than lingering after she fixed it.
- */
+/** the hits from her LATEST turn only. */
 async function herWordsOf(tx: Tx, conversationId: string): Promise<NonNullable<ConversationDetail['herWords']>> {
   const row = (await sql<{ hits: unknown }>`
     select e.payload->'hits' as hits from conversation_events e
@@ -552,11 +482,8 @@ const quoted = (locale: Locale, terms: readonly string[]): string =>
     : locale === 'ar' ? terms.map((x) => `«${x}»`).join('، ')
       : terms.map((x) => `“${x}”`).join(', ');
 
-/**
- * The fix wave (w4-conversation-09) — one name or claim the reply wrote, in the
- * locale's own quotation marks, as the rest of each catalogue writes them:
- * “…” in English and Chinese, «…» in Arabic and Spanish, « … » in French.
- */
+/** The fix wave (w4-conversation-09) — one name or claim the reply wrote, in the locale's own quotation marks, as
+ * the rest of each catalogue writes them: “…” in English and Chinese, «…» in Arabic and Spanish, « … » in French. */
 const inQuotes = (locale: Locale, x: string): string =>
   locale === 'ar' || locale === 'es' ? `«${x}»` : locale === 'fr' ? `«\u00a0${x}\u00a0»` : `“${x}”`;
 
@@ -587,10 +514,9 @@ function voiceBubble(locale: Locale, m: TimelineMessage, conversationId: string)
     : m.id ? `<div class="muted heard-label">${esc(t(locale, 'voice.noRecording'))}</div>` : '';
   const body = heardNothing
     ? `<div class="unheard-line muted">${icon('voice', 'mi')}${esc(t(locale, 'voice.notHeard'))}</div>`
-    // The SPOKEN words keep pre-wrap — a buyer's line breaks are his. The
-    // wrapper must not: `.bubble` is pre-wrap for exactly that reason, and a
-    // multi-element bubble would render this file's own indentation as blank
-    // lines inside it.
+    // The SPOKEN words keep pre-wrap — a buyer's line breaks are his. The wrapper must not: `.bubble` is pre-wrap
+    // for exactly that reason, and a multi-element bubble would render this file's own indentation as blank lines
+    // inside it.
     : `<div class="said" dir="auto">${esc(m.text)}</div>`;
   // "Heard as" over "She could not make out the words" contradicts itself, so
   // when there is nothing to label the line speaks for itself.
@@ -607,8 +533,7 @@ function voiceBubble(locale: Locale, m: TimelineMessage, conversationId: string)
         + `<textarea name="heard" rows="2" placeholder="${esc(t(locale, 'voice.correctPlaceholder'))}">${esc(heardNothing ? '' : m.text)}</textarea>`
         + `<button class="btn" type="submit">${esc(t(locale, 'autonomy.save'))}</button>`
         + `</form>`
-        // G13 — her words are words she wants answered. This runs the ordinary
-        // turn on them; nothing about it skips a guard or a price rule.
+        // her words are words she wants answered.
         + (m.heard === 'voice_corrected'
           ? `<form method="post" action="/app/inbox/${encodeURIComponent(conversationId)}/answer-now" class="answernow">`
             + `<input type="hidden" name="messageId" value="${esc(m.id)}" />`
@@ -646,11 +571,8 @@ export type TimelineMessage = {
   originalTranscript?: string | null | undefined;
   /** Message id, so the owner can correct what was heard. */
   id?: string | undefined;
-  /**
-   * G2c — something she cannot read arrived: a document, a video, a location.
-   * The bubble names it, and shows his caption when he wrote one, so a file
-   * never reads as a line he typed.
-   */
+  /** G2c — something she cannot read arrived: a document, a video, a location. The bubble names it, and shows his
+   * caption when he wrote one, so a file never reads as a line he typed. */
   received?: ReceivedKind | undefined;
   /** CH7 — the catalogue product a shared post or story was matched to. */
   about?: string | undefined;
@@ -680,12 +602,7 @@ export const sentPhotoPath = (imageUrl: string | null | undefined): string | nul
 export type HumanActionType = 'takeover' | 'owner_reply' | 'resume_ai' | 'draft_resolved' | 'handed_to';
 const HUMAN_ACTION_TYPES = ['takeover', 'owner_reply', 'resume_ai', 'draft_resolved', 'handed_to'] as const;
 
-/**
- * "What happened last?" — the latest human action on this conversation, from
- * conversation_events. Read-only, and deliberately NARROW: actor + kind + time
- * only. No message body, no buyer PII — just enough to answer "who touched this
- * and when".
- */
+/** "What happened last?" — the latest human action on this conversation, from conversation_events. */
 export type LastHumanAction = {
   readonly type: HumanActionType;
   readonly actor: string | null;
@@ -697,27 +614,15 @@ export type LastHumanAction = {
 export type ConversationDetail = {
   readonly waitingReply?: boolean;
   readonly conversationId: string;
-  /**
-   * 0128 — the model provider refuses for billing right now (Nomi's own
-   * account with it is out of credit): the page says so while it lasts.
-   * Absent = it answers.
-   */
+  /** the model provider refuses for billing right now (Nomi's own account with it is out of credit): the page says
+   * so while it lasts. */
   readonly providerRefusing?: boolean;
   readonly buyer: string | null;
-  /**
-   * A5 — which assistant answers this conversation. Named only when the
-   * business has more than one: with one, saying so tells her nothing.
-   */
+  /** which assistant answers this conversation. */
   readonly answeredBy?: string | null;
-  /**
-   * A5.2 — the name every sentence on THIS page says: the conversation's own
-   * assistant, else the main one. Null when the business has no row yet.
-   */
+  /** the name every sentence on THIS page says: the conversation's own assistant, else the main one. */
   readonly assistantName?: string | null;
-  /**
-   * A5.4 — who she could hand this buyer to: every live assistant, with the one
-   * answering now marked. Present only when there is more than one.
-   */
+  /** who she could hand this buyer to: every live assistant, with the one answering now marked. */
   readonly assistantChoices?: readonly { readonly id: string; readonly name: string; readonly role: string; readonly main: boolean; readonly current: boolean }[];
   /** Rule 154 — who answers, by job, where there is more than one assistant (every one of them is Nomi). */
   readonly answeredJob?: { readonly role: string; readonly main: boolean } | null;
@@ -728,11 +633,7 @@ export type ConversationDetail = {
   readonly product: { readonly id?: string | null; readonly name: string | null; readonly nameZh: string | null; readonly sku?: string | null; readonly unit?: string | null };
   readonly quantity: number | null;
   readonly quote: { readonly productId?: string | null; readonly unit?: string | null; readonly appliedRules?: readonly string[]; unitPrice: Money; total: Money; quantity: number } | null;
-  /**
-   * M35.1 — the buyer proof link for this conversation's quote. `quoteId` is
-   * null when there is nothing to prove yet; `token` is null until the owner
-   * issues one. She is the only person who can create or revoke it.
-   */
+  /** the buyer proof link for this conversation's quote. */
   readonly proof: {
     readonly quoteId: string | null; readonly token: string | null;
     /** G11 — the link as a BUYER would open it. Null when no public address is set. */
@@ -740,30 +641,20 @@ export type ConversationDetail = {
   };
   readonly order: {
     status: string; reference: string; total: Money | null; id: string;
-    /**
-     * Phase 2c — the order's proforma link: whether the order has what a proforma needs, its live token, and (filled
-     * by the route, as the price link's) the link as the customer opens it — null when no public address is set.
-     */
+    /** the order's proforma link: whether the order has what a proforma needs, its live token, and (filled by the
+     * route, as the price link's) the link as the customer opens it — null when no public address is set. */
     proforma?: { readonly ready: boolean; readonly token: string | null; readonly url?: string | null };
     /** 0226 — the issued invoice made from this order, if one: a door to it, and a Send where the workspace sends invoices. */
     invoice?: { readonly id: string; readonly key: string; readonly owed: string; readonly currency: string } | null;
   } | null;
   /** CC-25 — one window of the transcript (the newest, unless `transcript.older`), oldest first. */
   readonly messages: readonly TimelineMessage[];
-  /**
-   * CC-25 — which window `messages` is. `earlier` is the cursor for the
-   * messages before it (null when it starts the conversation); `older` marks a
-   * window further back than the newest. Absent reads as the newest window with
-   * nothing before it, which is what a fixture built before CC-25 describes.
-   */
+  /** CC-25 — which window `messages` is. */
   readonly transcript?: { readonly earlier: string | null; readonly older: boolean };
   readonly pendingDraft: {
     draftId: string; draftText: string; capability: string;
-    /**
-     * G7a — why her own rules held it, when they did. Read from the
-     * `draft_pending` event the turn wrote beside the draft; absent for a
-     * draft that waited only because the capability is in draft.
-     */
+    /** G7a — why her own rules held it, when they did. Read from the `draft_pending` event the turn wrote beside
+     * the draft; absent for a draft that waited only because the capability is in draft. */
     heldBecause?: HoldReason | null;
     /** G7b — the price he already has, beside the one this draft states. */
     contradicts?: DraftContradiction | null;
@@ -771,17 +662,11 @@ export type ConversationDetail = {
     forbidden?: readonly string[];
     /** B3 — the taught answer's prices that are not on the price list today. */
     stalePrices?: readonly string[];
-    /**
-     * The buyer has already had the AI disclosure, sent in place of this text
-     * because he asked what he was talking to and this did not say. The card
-     * says so, and the approval path refuses to send this wording unchanged.
-     */
+    /** The buyer has already had the AI disclosure, sent in place of this text because he asked what he was talking
+     * to and this did not say. */
     disclosureSent?: boolean;
-    /**
-     * 2026-09-30 — it would have gone alone, but the customer's language has
-     * no signed-off sentence saying who is answering: unread (es, fr) or none
-     * at all. The card names the language and why.
-     */
+    /** 2026-09-30 — it would have gone alone, but the customer's language has no signed-off sentence saying who is
+     * answering: unread (es, fr) or none at all. The card names the language and why. */
     withheld?: { readonly reason: 'disclosure_not_reviewed' | 'language_without_disclosure' | 'language_new' | 'language_withdrawn' | 'strict_unapproved'; readonly language: string }
       // 0226 — an invoice reminder the sweep could not send alone: the invoice's key and why it waits.
       | { readonly reason: ReminderWithheld; readonly key: string }
@@ -796,11 +681,8 @@ export type ConversationDetail = {
     procedure?: { readonly title: string; readonly step: number; readonly of: number; readonly do?: string } | null;
     /** G10 — the owner's translation of it, kept on the draft; never sent. */
     translation?: { readonly text: string; readonly locale: string } | null;
-    /**
-     * 5.5 — an `order_facts` draft's record of which of its own figures the verified Shopify order holds, and the
-     * order's name (src/pipeline/orderSourced.ts). The reading names the order as their source; nothing else of the
-     * order is kept. Absent or null: those figures read as having no source.
-     */
+    /** an `order_facts` draft's record of which of its own figures the verified Shopify order holds, and the
+     * order's name (src/pipeline/orderSourced.ts). */
     orderSourced?: OrderSourced | null;
   } | null;
   /** CC-24 — the owner's own reply, kept when it was refused before it could be queued. */
@@ -820,40 +702,23 @@ export type ConversationDetail = {
   readonly notes?: readonly StaffNote[];
   /** Phase 5 — the assistant is at work on the customer's newest message (`assistantWorking`, live.ts). */
   readonly working?: boolean;
-  /**
-   * Jury fix D4 — why Send would be refused right now, if it would (`ownerSendVerdict`, the question the act route
-   * asks when Send is pressed). Present, the card's Send is switched off with this reason beside it. Display only:
-   * the route still asks the same question, and the gate still decides.
-   */
+  /** Jury fix D4 — why Send would be refused right now, if it would (`ownerSendVerdict`, the question the act route
+   * asks when Send is pressed). */
   readonly sendOff?: 'window_closed' | 'not_allowlisted' | 'opted_out' | null;
   /** M47/G12 — WHICH human holds it, raw. The ownership model reads it; this names it. */
   readonly heldBy?: string | null;
-  /**
-   * M22 — messages in THIS conversation that never reached the buyer. The
-   * evidence is `outbound_messages.cancel_reason`, written by the worker when
-   * `gateOutbound` refused; nothing here re-decides anything.
-   */
+  /** messages in THIS conversation that never reached the buyer. */
   readonly refusals: readonly Refusal[];
-  /**
-   * 0052 — messages the provider was asked to send and never answered about.
-   * Nobody can say whether the buyer has them, so they wait here for a person:
-   * the one decision this product will not make on her behalf, because both
-   * answers can reach him.
-   */
+  /** 0052 — messages the provider was asked to send and never answered about. Nobody can say whether the buyer has
+   * them, so they wait here for a person: the one decision this product will not make on her behalf, because both
+   * answers can reach him. */
   readonly uncertainSends: readonly UncertainSend[];
   readonly handoffReasons: readonly string[];   // unresolved problem-signal kinds
-  /**
-   * 0076 — the deletion request noted from this buyer's message, while it waits
-   * for the owner; and one the owner already recorded. They outlive the
-   * hand-off's reason, which handing the conversation back clears. Optional so
-   * a detail built before 0076 (a fixture, the sandbox) still types.
-   */
+  /** the deletion request noted from this buyer's message, while it waits for the owner; and one the owner already
+   * recorded. */
   readonly deletionAsk?: { readonly askedAt: Date } | null;
   readonly deletionRecorded?: { readonly askedAt: Date } | null;
-  /**
-   * 0080 — the order this customer said yes to, waiting for the owner's tap.
-   * Optional so a detail built before 0080 (a fixture, the sandbox) still types.
-   */
+  /** the order this customer said yes to, waiting for the owner's tap. */
   readonly orderProposal?: PendingProposal | null;
   /** 0226 — the workspace sends invoices from Nomi: the order-confirmed preview names the next step, the order's invoice has a Send. */
   readonly invoiceSending?: boolean;
@@ -869,20 +734,14 @@ export type ConversationDetail = {
   } | null;
   /** M34 — why a voice note could not be heard, when one could not. */
   readonly unheardReason: string | null;
-  /**
-   * G2c — what arrived that she could not read, when something did. Optional
-   * so a detail built before G2c (a test fixture, the sandbox) still types.
-   */
+  /** what arrived that she could not read, when something did. */
   readonly unreadable?: UnreadableKind | null;
   /** CH7a — the link of what arrived (a shared post, a story), when the provider gave one. */
   readonly unreadableRef?: string | null;
   /** CH7 — the caption of the shop's own post or story it was about, when one was read and named no product. */
   readonly unreadableCaption?: string | null;
   readonly lastHumanAction: LastHumanAction | null;
-  /**
-   * G9b — who works here, so an actor id is read as a NAME. Actor columns
-   * hold person ids since G9b; a raw uuid on her screen is not a name.
-   */
+  /** who works here, so an actor id is read as a NAME. */
   readonly people?: readonly Person[];
   /** 0250 (jury fix C9) — the other people on the team who have this conversation open now, by name. */
   readonly viewers?: readonly string[];
@@ -893,10 +752,8 @@ export type ConversationDetail = {
    * empty when she answered without leaning on anything taught.
    */
   readonly knowledgeUsed: readonly string[];
-  /**
-   * Phase 9 (V1-221) — the claims this workspace confirmed ("certification:CE"),
-   * so the card can say when a reply states one that was not. Absent reads as none.
-   */
+  /** Phase 9 (V1-221) — the claims this workspace confirmed ("certification:CE"), so the card can say when a reply
+   * states one that was not. Absent reads as none. */
   readonly claimsAllowed?: readonly string[];
   /**
    * M43b — the rate SHE stated, or null.
@@ -907,28 +764,16 @@ export type ConversationDetail = {
    * eventually show one without the other.
    */
   readonly rate: OwnerRate | null;
-  /**
-   * M44 — why the most recent quote promised no delivery date.
-   *
-   * The BUYER is told nothing about her calendar; this is the owner's own
-   * explanation, on the screen where she would otherwise wonder why a lead time
-   * she has always quoted went missing.
-   */
+  /** M44 — why the most recent quote promised no delivery date. The BUYER is told nothing about her calendar; this
+   * is the owner's own explanation, on the screen where she would otherwise wonder why a lead time she has always
+   * quoted went missing. */
   readonly leadTimeBlocked: { readonly label: string; readonly from: Date; readonly to: Date } | null;
-  /**
-   * G8 — on her latest turn, a word the owner forbade was found in the owner's
-   * OWN text (her taught answer, or the order-status line), so that text was
-   * not sent. Not the employee's failure, and not counted as one; shown so she
-   * can fix the answer.
-   */
+  /** on her latest turn, a word the owner forbade was found in the owner's OWN text (her taught answer, or the
+   * order-status line), so that text was not sent. */
   readonly herWords?: readonly { readonly path: 'order_status' | 'taught_answer'; readonly terms: readonly string[] }[];
-  /**
-   * M45 — this buyer asked for a sample, and whether she has stated a policy.
-   *
-   * `policyStated: false` is the case worth showing: Nomi said nothing about
-   * samples because there was nothing of hers to say, and the buyer is
-   * waiting. The card names the next thing to tap.
-   */
+  /** M45 — this buyer asked for a sample, and whether she has stated a policy. `policyStated: false` is the case
+   * worth showing: Nomi said nothing about samples because there was nothing of hers to say, and the buyer is
+   * waiting. The card names the next thing to tap. */
   /** `samplesPage` — audit B14: false for a shop, a brand or an agency, which has no Samples page to send the owner to. */
   readonly sampleAsked: { readonly policyStated: boolean; readonly samplesPage?: boolean } | null;
   /** The design pass — the conversation's channel, for the card's "goes on …". Optional so fixtures still type. */
@@ -937,25 +782,13 @@ export type ConversationDetail = {
   readonly photos?: readonly { readonly productId: string; readonly name: string; readonly nameZh: string | null; readonly token: string }[];
   /** Part B (5.3) — the products of the linked WhatsApp catalogue a card may carry now; WhatsApp only. */
   readonly productCards?: readonly { readonly productId: string; readonly name: string; readonly price: string; readonly currency: string }[];
-  /**
-   * G5b — the newest reply, when it waited past the day its channel allows and
-   * was marked expired: shown for what it was, never offered to send.
-   */
+  /** the newest reply, when it waited past the day its channel allows and was marked expired: shown for what it
+   * was, never offered to send. */
   readonly expiredDraft?: { readonly text: string } | null;
-  /**
-   * The design pass — what the newest turn read, for the approval card's
-   * "Understood" and "How … read this". Read from the turn's own replay row
-   * (`turns.analysis`, `turns.own_understanding`) and the quote it priced.
-   * Optional so a detail built before it (a fixture, the sandbox) still types.
-   */
+  /** The design pass — what the newest turn read, for the approval card's "Understood" and "How … read this". */
   readonly reading?: CardReading | null;
-  /**
-   * THE WARMTH RUN, phase 5 — the catch-up strip's rows (`loadCatchUp`): the
-   * customer's face, where they write, what they bought and spent, and the
-   * rows the state of play is decided from. Set by the route. Absent (a
-   * fixture, a conversation with no customer on record) the strip is the name
-   * and who holds the conversation, as the header always said.
-   */
+  /** THE WARMTH RUN, phase 5 — the catch-up strip's rows (`loadCatchUp`): the customer's face, where they write,
+   * what they bought and spent, and the rows the state of play is decided from. */
   readonly catchUp?: CatchUp | null;
   /** The names of the Shopify orders verified in this conversation (`shopify_order_lookups`): a mention of one is drawn as a chip. */
   readonly shopifyOrders?: readonly string[];
@@ -998,10 +831,7 @@ export async function loadConversationDetail(
   db: Db, businessIdRaw: string, conversationId: string,
   // Preserve the clock argument for callers that pass a transcript cursor after it.
   _now?: Date,
-  /**
-   * CC-25 — the request's `before`, as it arrived: the cursor for an older
-   * window of the transcript. Anything that is not one is the newest window.
-   */
+  /** CC-25 — the request's `before`, as it arrived: the cursor for an older window of the transcript. */
   before: unknown = null,
 ): Promise<ConversationDetail | null> {
   const bid = parseBusinessId(businessIdRaw);
@@ -1043,13 +873,8 @@ export async function loadConversationDetail(
     `.execute(tx)).rows[0];
     if (!head) return null;
 
-    // M34 — `transcription` holds the ORIGINAL machine reading and is never
-    // overwritten (archive, never erase); `text_content` holds the words in
-    // force. They differ exactly when the owner has corrected a transcript,
-    // which is how the surface can show both.
-    //
-    // CC-25 — the NEWEST window, not the oldest two hundred: on a long thread
-    // the question she was about to answer was not on the page at all.
+    // `transcription` holds the ORIGINAL machine reading and is never overwritten (archive, never erase);
+    // `text_content` holds the words in force.
     const transcript = await loadTranscriptWindow(tx, head.id, before);
     const messages = transcript.rows
       // G2c — something she could not read is SHOWN, named, even with no
@@ -1152,9 +977,8 @@ export async function loadConversationDetail(
       email: (await sql<{ email: string | null }>`select cl.email from clients cl
         join conversations c on c.client_id = cl.id where c.id = ${conversationId}`.execute(tx)).rows[0]?.email ?? null,
     } : null;
-    // M34 — WHY she could not hear it decides what the owner should do about
-    // it, so the reason travels to the surface rather than collapsing into
-    // "something went wrong".
+    // WHY she could not hear it decides what the owner should do about it, so the reason travels to the surface
+    // rather than collapsing into "something went wrong".
     const unheardReason = signalRows.find((r) => r.kind === 'audio_unheard')
       ? String((signalRows.find((r) => r.kind === 'audio_unheard')!.payload ?? {})['reason'] ?? 'transcription_failed')
       : null;
@@ -1205,9 +1029,8 @@ export async function loadConversationDetail(
     return {
       conversationId: head.id, waitingReply: head.waiting_reply, buyer: head.buyer, country: head.country, status: st.status,
       product: { id: head.product_id, name: head.name, nameZh: head.name_zh, sku: head.sku, unit: head.unit }, quantity: head.qty ?? null,
-      // G18 — both halves in the quote's OWN currency, and no dollar fallback:
-      // a row whose currency this build cannot price is a row it must not put a
-      // "$" in front of, so the context line is left off instead.
+      // both halves in the quote's OWN currency, and no dollar fallback: a row whose currency this build cannot
+      // price is a row it must not put a "$" in front of, so the context line is left off instead.
       quote: quoteUnit && quoteTotal && q ? { productId: q.product_id, unit: q.unit, appliedRules: q.applied_rules, unitPrice: quoteUnit, total: quoteTotal, quantity: q.quantity } : null,
       proof: await loadProofLinkState(tx, conversationId),
       order: o ? {
@@ -1296,43 +1119,22 @@ export async function loadConversationDetail(
 
 /** ── Renderers (pure, mobile-first, localized, escaped) ───────────────────── */
 
-/**
- * Phase 5 — the assistant at work, in place: its mark, what it is doing, and three
- * dots that breathe (still for a reader who asked for less motion). A polite
- * status, so a screen reader hears it once. Practice draws the same line.
- */
+/** the assistant at work, in place: its mark, what it is doing, and three dots that breathe (still for a reader who
+ * asked for less motion). */
 export const workingLine = (locale: Locale): string => atWork(t(locale, 'conv.working', { name: assistantName(locale) }), true);
 
-// The conversation's own state — only meaningful while SHE holds it. Once a
-// human is involved, `statusOf` calls every assigned conversation 'paused',
-// which contradicts the ownership the page states; ownership is the truth.
-// Phase 4 — waiting is ○ amber, done is ✓ green; paused is neither, and says so in grey.
+// The conversation's own state — only meaningful while SHE holds it.
 const statusPill = (locale: Locale, status: InboxStatus, needs: boolean): string =>
   `<span class="pill ${needs ? 'warn' : status === 'paused' ? 'muted' : 'ok'}">${esc(t(locale, `inbox.status.${status}` as MessageKey))}</span>`;
 
-/**
- * The buyer, in one inline run: name, country. The name is isolated, so a
- * Latin name inside an Arabic line keeps its own order and the separator stays
- * between the two (the conversation page's header and the buyer's page draw
- * the same run).
- *
- * The icons run (2026-10-04) — no flag. It was an emoji, drawn by the device's
- * colour-emoji font (two bare letters on Windows); the country's own name, in
- * the owner's language, already follows the customer's, so the flag only said
- * it a second time in a face the product does not control.
- */
+/** The buyer, in one inline run: name, country. */
 export const buyerWho = (locale: Locale, buyer: string | null, country: string | null): string => {
   const name = buyer ?? t(locale, 'common.buyer');
   const cn = countryName(locale, country);
   return `<b><bdi>${esc(name)}</bdi></b>${cn ? `<span class="muted"> · ${esc(cn)}</span>` : ''}`;
 };
 
-/**
- * D3 — every channel a conversation can be on has a name in the catalogue, and
- * this reads it. Two had none (`email`, `messenger`) and two were spelled out
- * here instead, so the page printed `conv.channel.email` at the owner as though
- * it were a word.
- */
+/** every channel a conversation can be on has a name in the catalogue, and this reads it. */
 export const channelName = (locale: Locale, c: string): string => t(locale, `conv.channel.${c}` as MessageKey);
 
 /**
@@ -1345,11 +1147,8 @@ export const channelName = (locale: Locale, c: string): string => t(locale, `con
 export const speakerOf = (m: { readonly direction: 'inbound' | 'outbound'; readonly by?: string | undefined }): Speaker =>
   m.direction === 'inbound' ? 'buyer' : m.by === 'owner' ? 'person' : 'assistant';
 
-/**
- * The bubble a typed line sits in. What the assistant said is on its wash
- * (`by-as`), with its name tag in the caption under it; a person's
- * reply and the customer's words keep the plain bubble. A wash, never a frame.
- */
+/** The bubble a typed line sits in. What the assistant said is on its wash (`by-as`), with its name tag in the
+ * caption under it; a person's reply and the customer's words keep the plain bubble. A wash, never a frame. */
 export const bubbleClass = (s: Speaker): string => (s === 'assistant' ? 'bubble by-as' : 'bubble');
 
 /**
@@ -1430,12 +1229,8 @@ export function withOrderChips(html: string, refs: readonly OrderRef[]): string 
   });
 }
 
-/**
- * Why a customer needs the owner, in the Buyers row's own words (its badge):
- * an order waiting, a deletion asked, the stored reason they were handed over
- * (never inferred), a reply to review, or a conversation the owner holds.
- * Today's first block says the same words (`today.ts`).
- */
+/** Why a customer needs the owner, in the Buyers row's own words (its badge): an order waiting, a deletion asked,
+ * the stored reason they were handed over (never inferred), a reply to review, or a conversation the owner holds. */
 export function needsWhy(
   locale: Locale,
   c: Pick<ConversationSummary, 'orderWaiting' | 'deletionWaiting' | 'ownership' | 'handoffReason' | 'awaitingReview' | 'answeredBy' | 'waitingReply'>,
@@ -1453,11 +1248,8 @@ export function needsWhy(
   return t(locale, 'buyers.badge.yours');
 }
 
-/**
- * Phase 9 (V1-228, V1-258, V1-278) — a unit price is per ONE piece: "$1.45/pc",
- * "$1.45/ud.", as the reply itself says it. It read "$1.45/pcs" beside a draft
- * saying "$1.45/pc".
- */
+/** Phase 9 (V1-228, V1-258, V1-278) — a unit price is per ONE piece: "$1.45/pc", "$1.45/ud.", as the reply itself
+ * says it. It read "$1.45/pcs" beside a draft saying "$1.45/pc". */
 export const perPiece = (locale: Locale, m: Money): string => `${show.money(locale, m)}/${t(locale, 'product.unit.pc')}`;
 
 /** The `withheld` a turn wrote beside a draft, checked; anything else is none. */
@@ -1479,10 +1271,8 @@ function withheldOf(v: unknown): { reason: 'disclosure_not_reviewed' | 'language
   return { reason, language: language.slice(0, 8) };
 }
 
-/**
- * The row's glimpse of the last message: its first ninety characters, counted
- * as characters — cutting by UTF-16 units split an emoji into a broken glyph.
- */
+/** The row's glimpse of the last message: its first ninety characters, counted as characters — cutting by UTF-16
+ * units split an emoji into a broken glyph. */
 // Phase 9 (V1-164) — cut where a word ends, and say it was cut: at 90 characters
 // mid-word, "…lead time 25" read as a whole sentence on a laptop. The warmth
 // run's phase 9 — and long enough that the row's own width cuts it (with "…"),
@@ -1549,11 +1339,8 @@ export const rowState = (c: ConversationSummary): RowState =>
 /** The owner's rule (2026-11-04): a row that needs you is bold until it is opened. Bold means that and nothing else. */
 export const isNew = (c: ConversationSummary): boolean => rowState(c) === 'needs' && c.unopened === true;
 
-/**
- * Phase 9 (V1-182) — the searched words, marked in a name or a product as the
- * row shows it: matched without case, the way the search matched. Escaped
- * first, so the mark wraps only the owner's own text.
- */
+/** Phase 9 (V1-182) — the searched words, marked in a name or a product as the row shows it: matched without case,
+ * the way the search matched. Escaped first, so the mark wraps only the owner's own text. */
 export const markHit = (text: string, q: string | undefined): string => {
   const needle = (q ?? '').trim();
   if (!needle) return esc(text);
@@ -1589,8 +1376,7 @@ export const sinceDate = listDate;
 
 /** "What happened last?" — a localized one-liner: kind + who + when. No body. */
 function lastActionLine(a: LastHumanAction, locale: Locale, now: Date, people: readonly Person[], viewer: Viewer): string {
-  // G9b — a name, never an id: "Xiao Chen replied", or "you" for the reader.
-  // G12 — and for a hand-off, the name that matters is who it went TO.
+  // a name, never an id: "Xiao Chen replied", or "you" for the reader.
   const who = actorName(a.type === 'handed_to' ? a.to ?? null : a.actor, people, viewer, {
     you: t(locale, 'takeover.actor.you'), owner: t(locale, 'people.held.owner'), gone: t(locale, 'people.held.gone'),
   });
@@ -1599,22 +1385,10 @@ function lastActionLine(a: LastHumanAction, locale: Locale, now: Date, people: r
   return `<div class="lastact muted">${esc(labelled(locale, t(locale, 'takeover.lastLabel'), phrase + when))}</div>`;
 }
 
-/**
- * M22 — a message that did not reach this buyer, in three sentences: what
- * happened, why, and what the owner can do about it.
- *
- * The tone is deliberate. Nothing here blames her employee: every one of these
- * is a rule the OWNER set or a rule WhatsApp sets, working exactly as intended.
- * The failure being reported is that nobody said so — not that the gate refused.
- *
- * Read-only. It renders `outbound_messages.cancel_reason` and can change nothing.
- */
-/**
- * 0052 — "we do not know whether this went." Her words are shown back, because
- * what she is judging is whether a second copy would embarrass her, and the two
- * buttons are the whole decision. No default, no countdown: nothing happens
- * until a person chooses.
- */
+/** a message that did not reach this buyer, in three sentences: what happened, why, and what the owner can do about
+ * it. */
+/** "we do not know whether this went." Her words are shown back, because what she is judging is whether a second
+ * copy would embarrass her, and the two buttons are the whole decision. */
 function uncertainCard(us: readonly UncertainSend[], locale: Locale, now: Date): string {
   if (us.length === 0) return '';
   return `<div class="card unsure">
@@ -1654,10 +1428,8 @@ function refusalCard(rs: readonly Refusal[], locale: Locale, now: Date, channel 
   </div>`;
 }
 
-/**
- * G12 — whose it is, by name. "You're handling this" is only true for the
- * person holding it; to anyone else it is a colleague's conversation.
- */
+/** whose it is, by name. "You're handling this" is only true for the person holding it; to anyone else it is a
+ * colleague's conversation. */
 function holderLabel(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
   const mine = d.heldBy === undefined || d.heldBy === null
     || (viewer.id !== undefined && d.heldBy === viewer.id)
@@ -1671,11 +1443,8 @@ function holderLabel(d: ConversationDetail, locale: Locale, viewer: Viewer): str
       });
 }
 
-/**
- * Jury fix C9 (DESK-14) — whose it is, in the head, where more than one person works the Inbox: the holder's name (or
- * "Not assigned") opens a short list to give the conversation to anyone on the team, the reader too. The same
- * hand-over as before (`handTo`); it was only in the reply box's menu, and only sometimes.
- */
+/** Jury fix C9 (DESK-14) — whose it is, in the head, where more than one person works the Inbox: the holder's name
+ * (or "Not assigned") opens a short list to give the conversation to anyone on the team, the reader too. */
 function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
   const held = d.ownership === 'OWNER_CONTROLLED';
   const label = held ? holderLabel(d, locale, viewer) : t(locale, 'conv.assignee.none');
@@ -1695,12 +1464,7 @@ function assignControl(d: ConversationDetail, locale: Locale, viewer: Viewer): s
         </form>`;
 }
 
-/**
- * CC-25 — who speaks, in the header. The ownership card now sits under the
- * transcript, beside what the owner does about it; the header still says whose
- * conversation this is, so nobody scrolls to find out. While the assistant
- * holds it, the conversation's own state says it, as it always has.
- */
+/** CC-25 — who speaks, in the header. */
 function headerPill(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
   switch (d.ownership) {
     case 'AI': return statusPill(locale, d.status, d.pendingDraft !== null);
@@ -1772,10 +1536,8 @@ export function orderCard(d: ConversationDetail, locale: Locale, targets?: Order
     </div>`;
 }
 
-/**
- * Rule 179 — the brief for whoever answers: what was asked, the order named (and whether it matched its e-mail), on
- * the website chat whether an e-mail can reach them and the shop's page they wrote from. Only what is on record.
- */
+/** the brief for whoever answers: what was asked, the order named (and whether it matched its e-mail), on the
+ * website chat whether an e-mail can reach them and the shop's page they wrote from. */
 export function briefHtml(b: HandoffBrief, locale: Locale): string {
   const rows = [
     b.asked ? `<li><span class="muted">${esc(t(locale, 'brief.asked'))}</span> <q dir="auto">${esc(b.asked)}</q></li>` : '',
@@ -1811,16 +1573,10 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // One control per act: while the approval card is up, its "Hand to me" is the take-over.
   const takeBtn = d.pendingDraft ? '' : `<form method="post" action="/app/inbox/${cid}/takeover" class="inline${d.ownership === 'WAITING_HUMAN' ? ' answer' : ''}"><button class="${d.ownership !== 'WAITING_HUMAN' ? 'btn' : NEEDS_ACT}" type="submit"${d.orderProposal ? ' aria-describedby="order-keep-waiting-note"' : ''}>${esc(t(locale, 'takeover.action.take'))}</button>${d.orderProposal ? `<p id="order-keep-waiting-note" class="order-action-note" dir="auto">${esc(t(locale, 'order.action.keepWaitingHint'))}</p>` : ''}</form>`;
 
-  /**
-   * G12 — pass it to the colleague who can answer it. Offered once there is
-   * more than one person here, and never back to whoever already holds it.
-   * A staff member has no phone number, so this list is how they learn a
-   * conversation is theirs.
-   */
+  /** G12 — pass it to the colleague who can answer it. Offered once there is more than one person here, and never
+   * back to whoever already holds it. A staff member has no phone number, so this list is how they learn a
+   * conversation is theirs. */
   // …and only where there are colleagues: a business of one has nobody to hand it to.
-  // Phase 9 (V1-218, V1-251) — nor to yourself where taking it already has its
-  // own control ("Take over", or the draft card's "Hand to me"): a second one
-  // offering "Hand to [You]" did the same. Held by a colleague, it is the way.
   /*
    * The fix wave (w4-conversation-03, -04, -18) — Nomi has one owner and no
    * team machinery (UI-BENCHMARK §10). Handing on to a colleague stays only
@@ -1875,15 +1631,6 @@ function takeoverCard(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       // The fix wave (w4-conversation-03) — with a reply waiting, the draft card above is the whole
       // story and its "Hand to me" the take-over: a second card under it repeated "it waits for your OK".
       if (d.pendingDraft) return '';
-      // Phase 9 (conversation-new-06) — with nothing waiting, the card says so itself: in a dashed box
-      // of its own the line read as an empty drop zone, narrower than the cards around it.
-      // The cleanup (2026-11-26) - the pill is the whole statement; "No reply is waiting for you here" added nothing.
-      // The owner, 2026-11-29 ("boxy … feels just like it's broken"): one quiet bar, not a box. A live dot that breathes while
-      // the assistant holds the conversation, its words, what happened last beside them, and "Hand to me" at the bar's end.
-      // The owner, 2026-12-11 ("the dot is a bit vibe coded … calm and fancy"): Nomi's own seal in a blush disc, which
-      // breathes, in place of the green dot; the words over what happened last; "Hand to me" a quiet button at the end.
-      // Rule 176 (the owner, 2026-12-14: one tap) — quiet a day after a polite close to someone not here to buy: the bar says
-      // until when, and "Let Nomi answer" ends the quiet before "Hand to me".
       if (d.quiet) {
         return `<div class="card takeover dock is-quiet"><span class="dock-seal" aria-hidden="true">${copilotMark(28, 'cm')}</span><div class="dock-words"><p class="dock-state"><span class="pill as">${esc(t(locale, 'conv.quiet.until', { when: show.shortWhen(locale, d.quiet.until, now) }))}</span></p>${last}</div><form method="post" action="/app/inbox/${cid}/unquiet" class="inline"><button class="btn ghost" type="submit" title="${esc(t(locale, 'conv.quiet.hint'))}">${esc(t(locale, 'conv.quiet.lift'))}</button></form>${takeBtn}</div>`;
       }
@@ -1955,10 +1702,9 @@ function savedReplyPick(d: ConversationDetail, locale: Locale): string {
     </div>`;
 }
 
-/**
- * Phase 2d (0152) — the owner holding the conversation sends a product's photo: the products with a photo Nomi
- * serves, the conversation's own product first. Nothing on a channel that cannot carry a picture, or with no photo.
- */
+/** Phase 2d (0152) — the owner holding the conversation sends a product's photo: the products with a photo Nomi
+ * serves, the conversation's own product first. Nothing on a channel that cannot carry a picture, or with no
+ * photo. */
 function photoForm(d: ConversationDetail, locale: Locale): string {
   const photos = d.photos ?? [];
   if (photos.length === 0) return '';
@@ -1972,10 +1718,7 @@ function photoForm(d: ConversationDetail, locale: Locale): string {
     </form>`;
 }
 
-/**
- * Part B (5.3) — the OWNER sends one product of their linked WhatsApp catalogue as a product card. Only the products
- * Meta holds as they are now; the conversation's own product first. Each option says what the transcript will say.
- */
+/** Part B (5.3) — the OWNER sends one product of their linked WhatsApp catalogue as a product card. */
 function cardChoice(locale: Locale, p: { readonly name: string; readonly price: string; readonly currency: string }): string {
   const m = moneyFromRow(p.price, p.currency);
   // The owner's own product name and the price, each isolated (rule 38): an option cannot hold a <bdi>.
@@ -2078,12 +1821,8 @@ function withheldFrom(
     ? null : { label: stored.label, from, to };
 }
 
-/**
- * M45 — did this buyer ask for a sample, and could she be answered?
- *
- * Two rows, no inference: the request exists because the buyer's own words
- * matched, and the policy exists because the owner wrote it.
- */
+/** M45 — did this buyer ask for a sample, and could she be answered? Two rows, no inference: the request exists
+ * because the buyer's own words matched, and the policy exists because the owner wrote it. */
 async function sampleAsk(
   tx: Tx, businessId: BusinessId, conversationId: string,
 ): Promise<{ policyStated: boolean; samplesPage: boolean } | null> {
@@ -2116,11 +1855,7 @@ function inHerMoney(total: Money, rate: OwnerRate | null, locale: Locale): strin
     esc(t(locale, 'rate.at', { date: show.date(locale, rate.statedAt) }))}</span></span>`;
 }
 
-/**
- * A5.4 — hand this buyer to another assistant. The owner (and, J7, a team lead) decides who
- * answers, so only they are shown it; and with one assistant there is no choice
- * to offer. A closed conversation has nobody answering it.
- */
+/** hand this buyer to another assistant. */
 function assistantControl(d: ConversationDetail, locale: Locale, viewer: Viewer): string {
   const choices = d.assistantChoices ?? [];
   if (!(viewer.isOwner || viewer.lead) || choices.length < 2 || d.status === 'done') return '';
@@ -2132,20 +1867,11 @@ function assistantControl(d: ConversationDetail, locale: Locale, viewer: Viewer)
     </form>`;
 }
 
-/**
- * The design pass (2026-09-29) — every other card on this page is drawn as a
- * state of the one card: a dot, the state's own words, then why and what to
- * do. `warn` waits for the owner; `bad` did not happen. The word carries the
- * state; the dot only marks it, so nothing rests on colour alone.
- */
 const stateHead = (tone: 'warn' | 'bad', title: string): string =>
   `<p class="stateline rf-h">${signalMark(tone === 'warn' ? 'waiting' : 'failed')} <b>${esc(title)}</b></p>`;
 
-/**
- * G5b — a reply that waited past the day its channel allows. It was never
- * sent and cannot be now: the card says so and where the owner can still
- * answer (the channel's own app), instead of a Send the channel would refuse.
- */
+/** G5b — a reply that waited past the day its channel allows. It was never sent and cannot be now: the card says so
+ * and where the owner can still answer (the channel's own app), instead of a Send the channel would refuse. */
 function expiredCard(d: ConversationDetail, locale: Locale): string {
   if (!d.expiredDraft || d.pendingDraft) return '';
   const say = { name: assistantName(locale), channel: channelName(locale, d.channel ?? 'whatsapp') };
@@ -2157,11 +1883,7 @@ function expiredCard(d: ConversationDetail, locale: Locale): string {
   </div>`;
 }
 
-/**
- * Send submits the current text through the same approval path for drafts and edits.
- * Hand to me transfers control. No reply needed closes the draft without taking over.
- * Practice supplies its own routes so these actions stay in the practice workspace.
- */
+/** Send submits the current text through the same approval path for drafts and edits. */
 export type ApprovalTargets = {
   readonly act: string; readonly handTo: string;
   /** G10 — where "translate it for me" posts; absent (Practice), no button. */
@@ -2191,9 +1913,7 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
   const primary = cutSend ? (cutSend.clean ? { command: 'cutsend', label: cutSend.label } : null)
     : { command: 'send', label: t(locale, 'inbox.action.send') };
 
-  // Who drafted it, and where Send sends it. Who asked and when is the
-  // transcript's caption directly above the card; it is not said twice.
-  // The owner, 2026-11-29 ("just the logo everywhere"): the assistant's name says who drafted it; the seal is not repeated here.
+  // Who drafted it, and where Send sends it.
   const top = `<div class="top"><span class="as">${copilotMark(16, 'cm')} ${
     esc(t(locale, 'card.drafted', { name }))}</span>${channel ? `<span class="k">${esc(t(locale, 'card.goes', { channel }))}</span>` : ''}</div>`;
 
@@ -2284,9 +2004,8 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
     return [...figuresIn(masked).map((n) => ({ n, at: western.indexOf(n) })), ...codes.map((n) => ({ n, at: text.indexOf(n) }))]
       .sort((a, b) => a.at - b.at).map((x) => x.n);
   };
-  // G10 (decision 38) — a reply in a language the owner may not read: said so,
-  // its figures listed in Western digits from the reply itself, and a
-  // translation into the owner's own language on request — never sent.
+  // G10 (decision 38) — a reply in a language the owner may not read: said so, its figures listed in Western
+  // digits from the reply itself, and a translation into the owner's own language on request — never sent.
   const foreign = p.language && p.language !== locale ? (() => {
     const nums = figuresListed(p.draftText, p.orderSourced ?? null);
     const tr = p.translation && p.translation.locale === locale ? p.translation.text : null;
@@ -2404,12 +2123,7 @@ export function approvalChecks(d: ConversationDetail, p: NonNullable<Conversatio
           fields: formatList(locale, r.differsOn.map((f) => t(locale, `card.field.${f}` as MessageKey))),
         })))]),
   ];
-  // One quiet line under the acts, opening downward: what was understood, and
-  // how the reply was read. A figure nothing accounts for is said on the line
-  // itself, with the ○ that marks it in the list it opens.
-  // Phase 9 (V1-222) — which figure, and which claim: "Not every figure has a
-  // source" sent the owner into the fold to find out. A count of reasons beside
-  // it said nothing the owner acts on, so the line carries only what needs them.
+  // One quiet line under the acts, opening downward: what was understood, and how the reply was read.
   const unsourced = [...new Set(read.lines.flatMap((l) => (l.kind === 'figure' && l.source === 'unsourced' ? [figure(l)] : [])))];
   const unconfirmed = [...new Set(detectClaims(p.draftText)
     .filter((c) => !(d.claimsAllowed ?? []).includes(`${c.kind}:${c.claimKey}`)).map((c) => inQuotes(locale, c.matchedText)))];
@@ -2525,17 +2239,6 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
     lastOrder: c?.lastOrder ?? null, quoteSentAt: c?.quoteSentAt ?? null,
     lastFromThemAt: c?.lastFromThemAt ?? null, lastMessage: c?.lastMessage ?? null,
   }, now);
-  /*
-   * The cleanup (2026-11-26, the owner: "nothing bought yet, answered, gone quiet, nothing since, Wed Oct 28") — ONE
-   * line under the name, and nothing the page says again lower down:
-   *   - a reply waiting for the owner's OK is the draft card's own line, directly under the thread: the head is silent;
-   *   - "Gone quiet" is the whole state where the assistant holds the conversation (the day is the thread's own
-   *     divider, and the pill's hover); where a person holds it, who holds it stays and "Gone quiet" follows;
-   *   - "Last message · who · when" restated the thread's last bubble: the pill alone;
-   *   - ONE state: where the assistant holds the conversation and the rows tell where things stand (an order, a quote
-   *     waiting, who spoke last), that is the state; "Answered" beside it said two things. Who holds it, where a
-   *     person does, stays.
-   */
   const reviewOnly = play.kind === 'needs' && row.awaitingReview && !row.orderWaiting && !row.deletionWaiting && d.ownership === 'AI';
   const quietSince = play.kind === 'quiet' ? t(locale, 'catchup.state.quietSince', { date: show.date(locale, play.since) }) : '';
   const until = replyDeadline(d);
@@ -2584,12 +2287,6 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
   // The owner, 2026-11-29: what they bought, asked about and spent is on their card (opened from the face and the
   // name), not typed under the name here.
 
-  /*
-   * The owner, 2026-12-11 ("it looks so outdated, and at the same time it just feels empty … not crowded, useful"): under
-   * the name, ONE row of small facts, each with its mark — where things stand (a dot in its colour), where the customer
-   * is, how long their channel still takes a reply, the language they write in. The channel's own mark sits on the
-   * face. What they bought and spent stays on their card (the owner, 2026-11-29), and so does their address (2026-11-30).
-   */
   const ch = d.channel ?? c?.channel ?? null;
   const chName = ch ? channelName(locale, ch) : '';
   const chLogo = ch === 'whatsapp' || ch === 'instagram' || ch === 'messenger' || ch === 'telegram' || ch === 'tiktok'
@@ -2636,8 +2333,7 @@ export function renderConversationDetail(
   // "pcs". A quote for another product than the conversation's carries that product's unit.
   const unit = d.quote?.unit ?? d.product.unit ?? 'pcs';
   const prod = productName(locale, d.product);
-  // Each figure isolated: in Arabic one run of quantity, unit, price and total
-  // reordered itself ("1.45$/قطعة"). The separators keep the page's direction.
+  // Each figure isolated: in Arabic one run of quantity, unit, price and total reordered itself ("1.45$/قطعة").
   const iso = (x: string): string => `<bdi>${esc(x)}</bdi>`;
   const fig = (x: string): string => `<bdi class="fig">${esc(x)}</bdi>`;
   const context = (d.quote || d.order) ? `<div class="ctx">
@@ -2687,26 +2383,10 @@ export function renderConversationDetail(
   // on a wide screen only; on a phone the newest message still lands with the reply under it.
   const few = !older && !earlier && d.messages.length <= FEW_MESSAGES
     && d.messages.reduce((n, m) => n + m.text.length, 0) <= FEW_CHARS;
-  /*
-   * The cleanup (2026-11-26, the owner: "below every single message, there is date and the sender") - messages one
-   * speaker sends within a few minutes are ONE run: the assistant's name stands over the run's first bubble, the time
-   * under its last. A bubble inside a run keeps its own caption for a screen reader and shows it under the pointer or
-   * the keyboard's focus (`.msg.mid`). The customer's name is the page's heading and the side their bubbles stand on;
-   * the caption keeps it for a screen reader only. "You" stays: a person's reply and the assistant's share a side.
-   */
   const RUN_GAP_MS = 5 * 60_000;
   const sameRun = (a: TimelineMessage | undefined, b: TimelineMessage | undefined): boolean =>
     !!a && !!b && speakerOf(a) === speakerOf(b) && !!a.at && !!b.at && dayOf(a) === dayOf(b)
     && Math.abs(b.at.getTime() - a.at.getTime()) <= RUN_GAP_MS;
-  /*
-   * The owner, 2026-11-30 (after Intercom's inbox): "the exact hour that the message has been sent at, it's outside and
-   * looks so disturbing … merged", "the seen", "the picture, and shows whether the person is online or not".
-   *   - The time, and how far a message that left got (the channel's own receipt: Sent, Delivered, Seen), are the
-   *     bubble's last line, inside it (the stylesheet sets `.ts` in the bubble's foot).
-   *   - Who spoke stands beside the last bubble of their run: the customer's face, the assistant's mark on its blush, a
-   *     person's on ink. A dot on it says what is true and no more: the customer wrote within the last five minutes
-   *     (no channel tells Nomi who is online), the assistant holds the conversation now.
-   */
   const refs = orderRefsOf(d, locale);
   const customerHere = customerActive(d, now);
   const liveDot = (title: string): string => `<span class="ok-dot" title="${esc(title)}"></span>`;
@@ -2743,9 +2423,8 @@ export function renderConversationDetail(
             : messageBubble(locale, m.text, bubbleClass(speakerOf(m)), refs)}
           ${m.unconfirmed ? `<p class="note muted" role="note">${esc(t(locale, 'conv.senderUnconfirmed'))}</p>` : ''}
           <div class="ts muted">${[m.at ? esc(show.time(locale, m.at)) : '',
-            // The design pass (UI-PASS 5): each speaker by their name — the
-            // customer's, "You", the assistant's — never a role word; a
-            // customer with no name yet is just their message.
+            // The design pass (UI-PASS 5): each speaker by their name — the customer's, "You", the assistant's —
+            // never a role word; a customer with no name yet is just their message.
             m.direction === 'outbound' && m.by === 'owner' ? esc(t(locale, 'conv.by.you')) : '', receipt(m)].filter(Boolean).join(' · ')}${
             m.direction === 'inbound' && d.buyer ? `<span class="sr"> · <bdi>${esc(d.buyer)}</bdi></span>` : ''}</div>
           ${/* Who spoke, beside the run's last bubble: the last thing in the message, placed by the stylesheet. */ ''}${sameRun(m, d.messages[i + 1]) ? '' : whoBeside(m)}
@@ -2765,9 +2444,8 @@ export function renderConversationDetail(
     act: `/app/inbox/${cidPath}/act`, handTo: `/app/inbox/${cidPath}/takeover`, translate: `/app/inbox/${cidPath}/translate`,
     fix: true, vouch: viewer.isOwner, teach: viewer.isOwner,
   });
-  // Phase 5 — while the assistant is at work on the newest message, the place
-  // its reply will take says so, directly under that message; the page's
-  // script draws the reply in when it lands. "No reply" is not said meanwhile.
+  // while the assistant is at work on the newest message, the place its reply will take says so, directly under
+  // that message; the page's script draws the reply in when it lands. "No reply" is not said meanwhile.
   const working = d.working === true && d.ownership === 'AI' ? workingLine(locale) : '';
 
   // Phase D — "why did she say that?", from the stored usage audit. Shown only
@@ -2777,11 +2455,8 @@ export function renderConversationDetail(
         <ul class="knewlist">${d.knowledgeUsed.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>`
     : '';
 
-  /**
-   * M34 — the unheard card. Same three-part shape as a refusal (M22): what
-   * happened, why, what you do about it. CC-25: it follows the transcript now,
-   * because the silence it explains is the newest thing in it.
-   */
+  /** M34 — the unheard card. Same three-part shape as a refusal (M22): what happened, why, what you do about it.
+   * CC-25: it follows the transcript now, because the silence it explains is the newest thing in it. */
   const unheardCard = d.unheardReason
     ? `<div class="card refused">
         ${stateHead('warn', t(locale, 'unheard.title'))}
@@ -2793,10 +2468,8 @@ export function renderConversationDetail(
       </div>`
     : '';
 
-  /**
-   * G2c — the same three parts for something she could not open: what
-   * arrived, why she did not answer, what the owner does about it.
-   */
+  /** the same three parts for something she could not open: what arrived, why she did not answer, what the owner
+   * does about it. */
   const unreadableCard = d.unreadable
     ? `<div class="card refused">
         ${stateHead('warn', t(locale, 'unreadable.title'))}
@@ -2813,10 +2486,7 @@ export function renderConversationDetail(
       </div>`
     : '';
 
-  /**
-   * G10c — someone not on her pilot list wrote. Same three parts: what came,
-   * why she did not answer, and the two things the owner can do about it.
-   */
+  /** someone not on her pilot list wrote. */
   const unlistedCard = d.handoffReasons.includes('unlisted_number')
     ? `<div class="card refused">
         ${stateHead('warn', t(locale, 'unlisted.title'))}
@@ -2828,19 +2498,7 @@ export function renderConversationDetail(
       </div>`
     : '';
 
-  /**
-   * 0075 — the buyer asked for their data to be deleted. The same three parts:
-   * nothing went and a person answers; why nothing about it may be promised in
-   * the chat; what to do — decide in the deletion section of the buyer's page
-   * (CC-02, `#deletion`), then reply in person. Deciding is the owner's; staff
-   * are told so, where the page itself would tell them.
-   *
-   * 0076 — the card outlives the hand-off. Handing the conversation back
-   * clears the hand-off's reason, not the request: while one noted from this
-   * buyer's message waits, the card stays and says when it was noted; once the
-   * owner recorded one, a new ask says it is already recorded, and since when
-   * (0126: the owner deletes it, on the customer's page; nothing waits for anyone else).
-   */
+  /** the buyer asked for their data to be deleted. */
   /**
    * 2026-10-14 — MAY BE SAYING YES. The owner: "If it says 'this buyer may be confirming' with a Confirm button, I am
    * one tap away from confirming an order on a model's guess… Show me the mismatch, don't hide it behind a verb." So,
@@ -2930,11 +2588,7 @@ export function renderConversationDetail(
       </div>`
       : '';
 
-  /**
-   * M44 — she promised no date, and this says which of her own closures is the
-   * reason. Same three-part shape as the refusal and unheard cards: what
-   * happened, why, and what she can go and do about it.
-   */
+  /** she promised no date, and this says which of her own closures is the reason. */
   const closedCard = d.leadTimeBlocked
     ? `<div class="card refused">
         ${stateHead('warn', t(locale, 'closures.blocked.title'))}
@@ -2950,10 +2604,7 @@ export function renderConversationDetail(
       </div>`
     : '';
 
-  /**
-   * G8 — her own text carried a word she forbade. Same three-part shape: what
-   * happened, why, and where she fixes it.
-   */
+  /** her own text carried a word she forbade. */
   const herWordsCard = d.herWords?.length
     ? `<div class="card refused">
         ${stateHead('bad', t(locale, 'herwords.title'))}
@@ -2965,11 +2616,8 @@ export function renderConversationDetail(
       </div>`
     : '';
 
-  /**
-   * M45 — she is told that a sample was asked for, and when she has stated
-   * nothing, that THAT is why Nomi did not answer. Same three-part shape as
-   * every other card here: what happened, why, what to do about it.
-   */
+  /** she is told that a sample was asked for, and when she has stated nothing, that THAT is why Nomi did not
+   * answer. */
   const sampleCard = d.sampleAsked
     ? `<div class="card${d.sampleAsked.policyStated || d.sampleAsked.samplesPage === false ? '' : ' refused'}">
         ${stateHead('warn', t(locale, 'samples.asked.title'))}
@@ -3022,12 +2670,6 @@ export function renderConversationDetail(
     ${knew}
     ${context}`;
 
-  /*
-   * THE UI CORRECTION (2026-11-13, audit F12) — the work starts at once. A compact head (the way back, who, where
-   * things stand, the two tools and a labelled "More" for what is rarely pressed), then the thread as its own
-   * scroll region, then what the owner does about its newest message, held under it. Every card and control that
-   * was here is still here, in CC-25's order: the transcript, then the reply for approval, then the rest.
-   */
   // 0245 — the conversation set aside (the owner, 2026-12-01): Snooze until a time, Done until the customer writes.
   // One control (the owner, 2026-11-30: "they just look crowded next to each other … merge any together"): Done, and at
   // its end a clock that opens the three lengths of a snooze. Set aside, the same place says so and offers the way back.

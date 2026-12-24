@@ -1,8 +1,4 @@
-/**
- * Rule 195 — the operator's console: the pure parts. What the overview says needs the operator first, the switches
- * and outcomes in words. Nothing here reads the database (src/db/operatorConsole.ts)
- * or draws a page (src/api/web/operatorConsole.ts).
- */
+/** the operator's console: the pure parts. */
 
 export const OPERATOR_COOKIE = 'yf_op';
 /** The console's address: everything it serves is under it, and its cookie is sent nowhere else. */

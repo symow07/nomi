@@ -34,10 +34,8 @@ export const SAVE_KEY = 'autonomy.save' satisfies MessageKey;
 export const pageHead = (title: string, lede?: string | null): string =>
   `<h1 class="page">${esc(title)}</h1>${lede ? `<p class="lede set-lede">${esc(lede)}</p>` : ''}`;
 
-/**
- * 2 · A row: `fieldRow` with the template's "Needed" mark — the field setup is still waiting for — in place of a
- * sentence. `desc` is the row's ONE line of help.
- */
+/** A row: `fieldRow` with the template's "Needed" mark — the field setup is still waiting for — in place of a
+ * sentence. */
 export const setRow = (locale: Locale, r: FieldRow & { readonly needed?: boolean }): string =>
   fieldRow(r.needed ? { ...r, mark: t(locale, 'set.needed') } : r);
 
@@ -48,11 +46,7 @@ export const setSection = (o: {
 }): string =>
   `<section class="set-sec"${o.id ? ` id="${esc(o.id)}"` : ''}><h2 class="set-h">${esc(o.title)}</h2>${o.help ? `<p class="set-help">${esc(o.help)}</p>` : ''}<div class="set-rows">${typeof o.rows === 'string' ? o.rows : o.rows.join('')}</div></section>`;
 
-/**
- * 3 · A safety or honesty line, ON the page beside what it concerns (never only in help). `text` is plain words;
- * `html` is for a line that carries a value already escaped. On its end side: a door (`door`), or an act already
- * drawn (`act`: a `rowAction`).
- */
+/** A safety or honesty line, ON the page beside what it concerns (never only in help). */
 export const setNotice = (o: {
   readonly text?: string; readonly html?: string; readonly id?: string | undefined;
   readonly door?: { readonly href: string; readonly label: string } | undefined; readonly act?: string | undefined;
@@ -79,10 +73,7 @@ const hiddenFields = (h: Readonly<Record<string, string>> | undefined): string =
 const asks = (confirm: string | undefined): string =>
   confirm ? ` onclick="return confirm(this.dataset.confirm)" data-confirm="${esc(confirm)}"` : '';
 
-/**
- * An act inside a table or list row: its own small POST form with one button, sent at once. `confirm` asks first
- * (give it for anything risky); `danger` draws the button as one that removes.
- */
+/** An act inside a table or list row: its own small POST form with one button, sent at once. */
 export const rowAction = (o: {
   readonly action: string; readonly label: string; readonly confirm?: string | undefined; readonly danger?: boolean;
   readonly hidden?: Readonly<Record<string, string>>;
@@ -94,21 +85,15 @@ export const rowAction = (o: {
   `<form method="post" action="${esc(o.action)}" class="set-act">${hiddenFields(o.hidden)}${button({ kind: o.danger ? 'danger' : 'secondary', label: o.label,
     attrs: `${o.name ? ` name="${esc(o.name)}" value="${esc(o.value ?? '')}"` : ''}${o.ariaLabel ? ` aria-label="${esc(o.ariaLabel)}"` : ''}${asks(o.confirm)}` })}</form>`;
 
-/**
- * An on/off switch inside a row: a real button (`role="switch"`) in its own POST form, sent at once. The form sends
- * `name` (default "on") with the state to switch TO: "1" to turn on, "0" to turn off (or `values`). `label` names
- * what is switched, for a screen reader; the words On / Off are drawn beside it.
- */
+/** An on/off switch inside a row: a real button (`role="switch"`) in its own POST form, sent at once. */
 export const rowSwitch = (locale: Locale, o: {
   readonly action: string; readonly on: boolean; readonly label: string; readonly confirm?: string | undefined;
   readonly name?: string; readonly values?: readonly [on: string, off: string];
   readonly hidden?: Readonly<Record<string, string>>; readonly disabled?: boolean;
   /** The state in the row's own words, where "On" / "Off" would have to agree with what is switched (a certification: yes / no). */
   readonly words?: readonly [on: string, off: string];
-  /**
-   * The act, named by its verb, where the switch asks first: the dialog's yes says it ("Turn off"), never the state
-   * the switch shows ("On"). Default: "Turn on" / "Turn off".
-   */
+  /** The act, named by its verb, where the switch asks first: the dialog's yes says it ("Turn off"), never the
+   * state the switch shows ("On"). */
   readonly verbs?: readonly [turnOn: string, turnOff: string];
 }): string => {
   const [toOn, toOff] = o.values ?? ['1', '0'];
@@ -130,11 +115,7 @@ export const dangerRow = (r: DangerRow): string =>
 export const dangerZone = (locale: Locale, rows: readonly (DangerRow | string)[]): string => rows.length === 0 ? '' :
   `<section class="set-sec" id="danger-zone"><h2 class="set-h">${esc(t(locale, 'set.danger'))}</h2><div class="set-danger">${rows.map((r) => typeof r === 'string' ? r : dangerRow(r)).join('')}</div></section>`;
 
-/**
- * A list with search. `body` is the page's own table or list; each of its rows carries `listRow()` (the words the
- * search reads default to the row's text). Over ten rows the script shows the search box and 25 rows at a time behind
- * "Show more"; without script, or with ten rows or fewer, every row is simply on the page.
- */
+/** A list with search. */
 export const searchList = (locale: Locale, body: string, o: { readonly label?: string; readonly step?: number } = {}): string => {
   const label = o.label ?? t(locale, 'set.search');
   return `<div class="set-list" data-list="${o.step ?? 25}"><label class="set-find" data-list-find hidden><span class="sr">${esc(label)}</span><input type="search" data-list-q placeholder="${esc(label)}" autocomplete="off" /></label>${body}`
@@ -157,10 +138,8 @@ export const pickField = (locale: Locale, o: {
   readonly required?: boolean; readonly invalid?: string;
 }): string =>
   `<input class="set-pick" type="text" id="${esc(o.id)}" name="${esc(o.name)}" list="${esc(o.list)}" value="${esc(o.current?.label ?? '')}" placeholder="${esc(t(locale, 'set.pick'))}" autocomplete="off" dir="auto"${o.required ? ' required' : ''}${o.invalid ?? ''} />`;
-/**
- * What a `pickField` sent, as an option: the option whose label was sent (or, from an older form, whose value was);
- * `null` when the field was left empty; `undefined` when the words match no option (say so under the field).
- */
+/** What a `pickField` sent, as an option: the option whose label was sent (or, from an older form, whose value
+ * was); `null` when the field was left empty; `undefined` when the words match no option (say so under the field). */
 export const picked = (options: readonly PickOption[], sent: string | undefined): PickOption | null | undefined => {
   const words = (sent ?? '').trim();
   if (words === '') return null;

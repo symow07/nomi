@@ -64,10 +64,8 @@ export type ProvisionOutcome =
 /** G1 — the cohort cap was reached while she signed up: nothing was made. */
 class SignupFull extends Error {}
 
-/**
- * A business, its owner and the owner's login — together or not at all. The
- * caller passes a HASH; a password never reaches this module.
- */
+/** A business, its owner and the owner's login — together or not at all. The caller passes a HASH; a password never
+ * reaches this module. */
 export async function provisionAccount(db: Db, input: {
   readonly factory: string; readonly language: string; readonly ownerName: string;
   readonly email: string; readonly passwordHash: string;
@@ -89,10 +87,9 @@ export async function provisionAccount(db: Db, input: {
   readonly cap?: number | null;
 }): Promise<ProvisionOutcome> {
   try {
-    // TZ, CUR, G2 — provision_workspace (0100) writes the zone and the currency
-    // sign-up chose, the seven capabilities in draft and the budget's hard cap,
-    // in the insert that makes the workspace: one that fails leaves nothing
-    // half-made behind an error page.
+    // TZ, CUR, G2 — provision_workspace (0100) writes the zone and the currency sign-up chose, the seven
+    // capabilities in draft and the budget's hard cap, in the insert that makes the workspace: one that fails
+    // leaves nothing half-made behind an error page.
     const r = await db.transaction().execute(async (tx) => {
       if (input.cap != null) {
         const n = (await sql<{ n: number }>`select self_serve_count() as n`.execute(tx)).rows[0]?.n ?? 0;
@@ -132,32 +129,20 @@ export async function liveBusinessIds(db: Db): Promise<readonly string[]> {
   return r.rows.map((x) => x.business_id);
 }
 
-/**
- * 0078 — a link to choose a password (tools/add-login.mjs). Asked before any
- * tenant is known, so through the definer functions: which e-mail it is for,
- * or null when it is not good; and spending it, which sets the password and
- * closes every open link of that login. Only the token's digest is passed.
- */
+/** a link to choose a password (tools/add-login.mjs). */
 export async function setupLinkEmail(db: Db, tokenHash: string): Promise<string | null> {
   const r = (await sql<{ email: string }>`select email from login_setup_open(${tokenHash})`.execute(db)).rows[0];
   return r?.email ?? null;
 }
 
-/**
- * PWR (0084) — a link to choose a new password, for the one live login this
- * e-mail signs in with. The e-mail to send it to, or null: no such login, a
- * switched-off workspace, or three links already this hour. The caller says
- * the same words either way.
- */
+/** PWR (0084) — a link to choose a new password, for the one live login this e-mail signs in with. */
 export async function requestRecoveryLink(db: Db, email: string, tokenHash: string, minutes: number): Promise<string | null> {
   const r = (await sql<{ email: string }>`select email from login_setup_request(${email}, ${tokenHash}, ${minutes})`.execute(db)).rows[0];
   return r?.email ?? null;
 }
 
-/**
- * Jury fix J2 (0257) — a login and a link to choose its password, for a person the owner added: the only way the
- * application makes a login for someone who already exists. The token is the caller's; only its hash is passed.
- */
+/** Jury fix J2 (0257) — a login and a link to choose its password, for a person the owner added: the only way the
+ * application makes a login for someone who already exists. */
 export type InviteOutcome = 'made' | 'again' | 'signed_in' | 'taken' | 'other_email' | 'no_person' | 'bad';
 export async function inviteLogin(db: Db, input: {
   readonly businessId: string; readonly personId: string; readonly email: string; readonly passwordHash: string;
@@ -174,11 +159,8 @@ export async function spendSetupLink(db: Db, tokenHash: string, passwordHash: st
   return r?.email ?? null;
 }
 
-/**
- * PWR2 (0129) — the login's address answered: a code mailed to it was typed
- * back. Only then may "Forgot your password?" mail a link there. Sets the
- * stamp once; never clears it.
- */
+/** PWR2 (0129) — the login's address answered: a code mailed to it was typed back. Only then may "Forgot your
+ * password?" mail a link there. Sets the stamp once; never clears it. */
 export async function markLoginEmailProven(db: Db, loginId: string): Promise<void> {
   if (!/^[0-9a-f-]{36}$/i.test(loginId)) return;
   await sql`select login_email_proven(${loginId}::uuid)`.execute(db);

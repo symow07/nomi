@@ -102,26 +102,11 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app/settings', id: 'settings' },
 ];
 
-/**
- * THE ADVISOR RUN — the assistant's settings: how much it does alone (first, whole), then its menu, one level
- * into Settings. Each screen sits under it (`employee.ts` `screenHref`). `/app/employee` and everything under it
- * redirect here, so a bookmark, an alert's link or a tab left open still arrives.
- */
+/** THE ADVISOR RUN — the assistant's settings: how much it does alone (first, whole), then its menu, one level into
+ * Settings. */
 export const ASSISTANT_HOME = '/app/assistant/permissions';
 
-/**
- * THE WARMTH RUN — each entry's shape (icons.ts), so the eye finds it before
- * the word. The comment above (V1) took the emoji away for good reasons that
- * still hold: these are drawn by the product, in the text's colour, the same
- * on every device and beside every script.
- *
- * THE SOLAR NAV (2026-10-05) — drawn in Solar's Linear set (icons.ts, solar.ts),
- * the owner's choice after two trials: Today a rounded house, Inbox a tray,
- * Calendar a calendar with its days, Settings a gear. (The Icons run's
- * Phosphor drawings — a sun, a tray, a blank calendar, a gear — were these
- * entries' until then.) The assistant's entry is not here: it is the
- * assistant's own slot (`agentMark`), which the owner's character fills.
- */
+/** THE WARMTH RUN — each entry's shape (icons.ts), so the eye finds it before the word. */
 export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   home: 'home-2', inbox: 'inbox', calendar: 'calendar', settings: 'settings',
   // The advisor run — the owner's choice: Solar's round chat bubble; since 2026-10-09 without its three dots; since
@@ -131,29 +116,11 @@ export const NAV_ICON: Readonly<Record<string, RailIcon>> = {
   reports: 'chart-2', team: 'users-group-two-rounded', search: 'magnifier', alerts: 'bell', help: 'question-circle',
 };
 
-/**
- * A rail entry's drawing. Copilot is its character (the owner, 2026-12-09: "a character for it … instead of the stars",
- * on the sidebar and on Copilot), drawn in the icon's box; every other entry is its line icon.
- */
+/** A rail entry's drawing. */
 export const navGlyph = (id: string): string => id === 'ask' ? copilotMark(28, 'ni cm') : railIcon(NAV_ICON[id] ?? 'home-2');
 
 
-/**
- * Reached from a surface above rather than the nav. Nothing here was removed.
- *
- * EACH ROUTE NAMES THE PAGE THAT LINKS TO IT, and the integration walk asserts
- * the link is actually there. It used to be a flat list with the hub written in
- * a trailing comment and the walk hardcoding `r !== '/app/conversations' && r
- * !== '/app/analytics'` — so a route reached from anywhere but My factory had
- * to be added to an exclusion list by hand, and one that was forgotten would be
- * asserted against the wrong page. The comment is now the data.
- *
- * D — the drawer split. What you SELL sits under My business; how the assistant
- * BEHAVES under the assistant's own entry; how the installation is WIRED under
- * Setup. URLs did not move: `/app/settings/terms` is still where it was, it is
- * reached from My business now. A group marked `outreach` exists only for a
- * workspace whose outreach area is switched on (`isOutreachRoute` below).
- */
+/** Reached from a surface above rather than the nav. */
 export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   readonly hub: string; readonly routes: readonly string[]; readonly outreach?: true;
 }[] = [
@@ -188,13 +155,9 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
   // The navigation block: what you sell through sits under Products (Shopify's own page is Settings › Connections;
   // Products keeps a shortcut to it, which the sidebar draws).
   { hub: '/app/products', routes: ['/app/products/add', '/app/products/whatsapp', '/app/payments/stripe'] },
-  // C4.b — follow-ups are written for the people on her list, so they are
-  // reached from it.
-  // Writing and suppression remain per-contact workflows requiring an identity, not bare hub doors.
-  // Their canonical and legacy route guards are covered by outreach-area and command integration tests.
+  // C4.b — follow-ups are written for the people on her list, so they are reached from it.
   { hub: '/app/customers/outreach', routes: ['/app/customers/outreach/sequences', '/app/customers/outreach/find'], outreach: true },
   // The navigation block: Reports is its own area; the older address of its first page is still reached from it.
-  // Jury K1 — "How it is going" (D3 left it as Going live's last door) left for Reports: its address opens Reports.
   { hub: '/app/results', routes: ['/app/analytics', '/app/results/month', '/app/onboarding/activity'] },
 ];
 
@@ -210,11 +173,7 @@ export const MERGED_INTO_BUYERS = '/app/conversations';
 export const CONTEXTUAL_ROUTES: readonly string[] =
   CONTEXTUAL_ROUTES_BY_HUB.flatMap((g) => g.routes);
 
-/**
- * D — the outreach area, by address. Everything under these answers 404 for a
- * workspace whose area is off, and nothing links there. One list, read by the
- * gate in app.ts and by the tests that walk every page for stray links.
- */
+/** D — the outreach area, by address. */
 export const OUTREACH_PREFIXES: readonly string[] = [
   '/app/contacts', '/app/prospects', '/app/sequences', '/app/channels/outreach',
   '/app/customers/outreach',
@@ -235,11 +194,7 @@ export const isExportRoute = (url: string): boolean => under(EXPORT_PREFIXES, ur
 export const MOROCCAN_BOOKS_PREFIXES: readonly string[] = ['/app/books/fec', '/app/books/reports/fec', '/app/books/chart/cgnc'];
 export const isMoroccanBooksRoute = (url: string): boolean => under(MOROCCAN_BOOKS_PREFIXES, url);
 
-/**
- * The one "go deeper" link. Phase F: every surface used to grow its own — .more,
- * .fmore, .link, a bare <a> — so the same affordance looked different on every
- * page. One shape, one style, mirrored in RTL by `.go`.
- */
+/** The one "go deeper" link. */
 /**
  * Phase 5 / 6 — something at work, said in place: what is happening and three
  * dots that breathe (still for a reader who asked for less motion); a polite
@@ -250,10 +205,8 @@ export const atWork = (text: string, assistant = false): string =>
   `<div class="block working" role="status">${assistant ? `${agentMark(16, 'am as')} ` : ''}<span>${esc(text)}</span>`
   + `<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>`;
 
-/**
- * Phase 6 — a page that is not there says so as a state, not a bare heading
- * and one word: what is missing, the likely reason, and the way back.
- */
+/** a page that is not there says so as a state, not a bare heading and one word: what is missing, the likely
+ * reason, and the way back. */
 /** UI Block 9 (F47) — a record that is not here is the state `unavailable`, drawn as the state block (stateBlock.ts):
  * its heading is the page's one h1, then the likely reason, then the one way back. */
 export const missingPage = (locale: Locale, title: string, door: { readonly href: string; readonly label: string }): string =>
@@ -307,9 +260,8 @@ export const labelLang = (locale: Locale, key: MessageKey): 'en' | undefined =>
 
 /** The EN·中文·العربية switcher — links to the public /locale route, returns to `path`. */
 export function switcher(locale: Locale, path: string): string {
-  // A plain path stays plain: percent-encoding would put `%` into the page,
-  // and the owner surface bans that character (settings-web.test.ts scans
-  // for it). Anything with a query or an odd character is encoded as before.
+  // A plain path stays plain: percent-encoding would put `%` into the page, and the owner surface bans that
+  // character (settings-web.test.ts scans for it).
   const raw = path || '/app';
   const next = /^[A-Za-z0-9/_.-]*$/.test(raw) ? raw : encodeURIComponent(raw);
   return `<div class="langsw" role="group" aria-label="${esc(t(locale, 'switcher.aria'))}">
@@ -318,11 +270,9 @@ export function switcher(locale: Locale, path: string): string {
     ).join('')}</div>`;
 }
 
-/**
- * UI correction Block 8 (audit F42) — the language choice on a public page, quietly: the language in use, in a small
- * button at the end of the page's top line; the same five links open under it (a disclosure, so it works with no
- * script). The pill (`switcher`) stays on the site, which is held byte for byte, and in Setup.
- */
+/** UI correction Block 8 (audit F42) — the language choice on a public page, quietly: the language in use, in a
+ * small button at the end of the page's top line; the same five links open under it (a disclosure, so it works
+ * with no script). */
 export const langMenu = (locale: Locale, path: string): string =>
   `<details class="langmenu"><summary><span class="lm-label">${esc(t(locale, 'switcher.aria'))}</span>`
   + `<span class="lm-now" lang="${locale}">${esc(LOCALE_LABEL[locale])}</span></summary>${switcher(locale, path)}</details>`;
@@ -351,31 +301,12 @@ export const signalMark = (s: Signal): string =>
 export const todoMark = (): string =>
   `<span class="dot todo shape s-chore" aria-hidden="true"></span>`;
 
-/**
- * THE WARMTH PASS (2026-10-04) — the one act that ANSWERS something waiting for
- * the owner, filled in the deep magenta (`--color-needs`) instead of the ink: a
- * variant of the primary act, never an ad-hoc colour. Exactly three acts, each
- * resolving an item the rail counts as waiting for you (`NEEDS_OWNER`):
- *
- *   - Send, on a reply waiting for the owner's review (the draft card);
- *   - Confirm, on an order the customer said yes to, waiting for the tap;
- *   - Reply, in a conversation handed to the reader (not to a colleague).
- *
- * Practice rehearses the same three cards and draws them the same way. Every
- * other primary act — Save, Add, Connect, Next — stays the ink fill, and the
- * deletion request keeps its red (it takes something away).
- * `warmth-pass.test.ts` holds the list, and that nothing else wears it.
- */
+/** THE WARMTH PASS (2026-10-04) — the one act that ANSWERS something waiting for the owner, filled in the deep
+ * magenta (`--color-needs`) instead of the ink: a variant of the primary act, never an ad-hoc colour. */
 export const NEEDS_ACT = 'btn send needs';
 
-/**
- * Where the stylesheet draws a signal's shape BEFORE a state's own words — a
- * pill, a field's error, a setting's value. The second `content` gives the
- * shape an empty alternative, so a screen reader says the words alone; a
- * browser that does not know that form keeps the first.
- * `phase4-colour.test.ts` holds that every use of a signal colour is either
- * here or named there with the way its shape is drawn.
- */
+/** Where the stylesheet draws a signal's shape BEFORE a state's own words — a pill, a field's error, a setting's
+ * value. */
 export const SIGNAL_BEFORE: Readonly<Record<Signal, readonly string[]>> = {
   ok: ['.pill.ok', '.pill.taught', '.sbx-trust.pass .verdict', '.chip.auto', '.sr-value.ok', '.p-tag.big', '.sb-st.ok'],
   // The warmth run's re-audit (w4-whole-06): magenta's ○ is a CUSTOMER waiting for you — a reply, a hand-over,
@@ -383,15 +314,6 @@ export const SIGNAL_BEFORE: Readonly<Record<Signal, readonly string[]>> = {
   waiting: ['.pill.warn', '.pill.reason', '.draft .held-why', '.chip.draft', '.pc-wait', '.sb-st.warn'],
   failed: ['.pill.bad', '.flash.bad', '.perr', '.fielderr', '.ev-d', '.sbx-trust.fail .verdict', '.chip.warn', '.sr-value.bad', '.prob.bad'],
 };
-/**
- * THE IDENTITY SYSTEM (2026-10-04) — THE NEEDS DOT. "Needs you" is said by a
- * SHAPE, not by the deep shade alone: a solid disc before the words, drawn (no
- * font draws it), in the words' own colour — deep on a light ground, white on
- * the deep fill. It has no text, so a screen reader hears the words alone. In a
- * forced-colours mode it keeps the system's text colour (`NEEDS_DOT_FORCED`).
- * Every other state's shape is DRAWN the same way (marks.ts, the type pass): no
- * face the product serves has ✓ ○ ✕, so a typed one came from the device's fonts.
- */
 export const NEEDS_DOT = 'content:""; display:inline-block; inline-size:0.55em; block-size:0.55em; border-radius:var(--radius-chip); background:currentColor; vertical-align:baseline;';
 
 const markBefore = (s: Signal, selectors: readonly string[]): string => {
@@ -568,11 +490,8 @@ ${PREVIEW_CSS}
 ${CUSTOMER_REDESIGN_CSS}
 ${TEAM_SEATS_CSS}`;
 
-/**
- * The switcher's rules, defined once: the shell carries them, and so does a
- * public document that shows the switch (the site, Phase 5) — it does not get
- * the shell's stylesheet, and a second copy of these rules would drift.
- */
+/** The switcher's rules, defined once: the shell carries them, and so does a public document that shows the switch
+ * (the site, Phase 5) — it does not get the shell's stylesheet, and a second copy of these rules would drift. */
 export const LANGSW_CSS = `  .langsw { display:inline-flex; gap:var(--space-4); background:var(--color-sand);
     border:1px solid var(--color-border); border-radius:var(--radius-chip); padding:3px; }
   /* Phase 9 (public-missed-09) — the same pill on the site, the door and the shell:
@@ -587,10 +506,8 @@ export const LANGSW_CSS = `  .langsw { display:inline-flex; gap:var(--space-4); 
   .langsw a.on { background:var(--color-surface); color:var(--color-brand); font-weight:600; }
 `;
 
-/**
- * Block 8 (F42) — the language menu's rules: one small bordered button (the language's word for "Language" in small
- * type, then the language in use), and the five names as a short list under it. The chosen one is ink, in weight.
- */
+/** Block 8 (F42) — the language menu's rules: one small bordered button (the language's word for "Language" in
+ * small type, then the language in use), and the five names as a short list under it. */
 export const LANGMENU_CSS = `  .langmenu { position:relative; margin:0; padding:0; border:0; flex:none; }
   .langmenu > summary { display:inline-flex; align-items:center; gap:var(--space-8); min-height:44px; padding:0 var(--space-12);
     border:1px solid var(--color-border); border-radius:var(--radius-chip); background:var(--color-surface); color:var(--color-ink);
@@ -612,23 +529,9 @@ export const LANGMENU_CSS = `  .langmenu { position:relative; margin:0; padding:
   @media (max-width: 22rem) { .langmenu .lm-label { display:none; } }
 `;
 
-/**
- * The stylesheet holds NO literal colour and NO literal type size. Every one is
- * `var(--…)`, emitted by `cssVariables()` from `DESIGN_TOKENS`. This file used
- * to hand-write all of them, which is how the product shipped 15px/1.5 in cold
- * blue-grey while the token file described 17px/1.6 on warm paper, and how
- * `design-system.test.ts` asserted `base >= 16` and passed for months.
- *
- * Tints are `--color-*-wash` / `--color-*-line` tokens, not `color-mix(… 12% …)`:
- * the owner surface bans the `%` character in rendered HTML, and a CSS
- * percentage trips that rule exactly as a fake metric would. If you need a
- * colour that is not here, add it to `DESIGN_TOKENS.color` — it becomes a
- * variable on its own, with no edit to the emitter.
- */
-/**
- * The face's rules (faces.ts), drawn in the shell's sheet and, from here, on the one public
- * page that shows a face (the site's example, w4-public-03), so the class is defined once.
- */
+/** The stylesheet holds NO literal colour and NO literal type size. */
+/** The face's rules (faces.ts), drawn in the shell's sheet and, from here, on the one public page that shows a face
+ * (the site's example, w4-public-03), so the class is defined once. */
 export const FACE_CSS = `  .face { position:relative; display:inline-grid; place-items:center; flex:none; overflow:hidden;
     border-radius:var(--radius-chip); inline-size:40px; block-size:40px; font-size:var(--font-size-base);
     font-weight:600; line-height:1; user-select:none; }
@@ -1474,12 +1377,7 @@ ${SIGNAL_CSS}${MOTION_CSS}
   @keyframes navlink-compact { to { min-height:44px; padding-top:var(--space-4); padding-bottom:var(--space-4); } }
 `;
 
-/**
- * V1 step four — the pages' own rules, one section per page, names defined
- * once. Served with the SHELL only: the login door and the public document
- * carry the base rules above and none of these, which kept the door at its
- * old size when the sections moved in.
- */
+/** V1 step four — the pages' own rules, one section per page, names defined once. */
 const STYLE_PAGES = `
   /* ── settings.ts — moved here whole in step four: page-specific names, defined once. */
   /* Phase 9 — five languages on the switch: it wraps inside its card rather than running past it on a phone. */
@@ -2909,34 +2807,10 @@ const STYLE_PAGES = `
 
 `;
 
-/**
- * V1 close-out (2026-09-28) — THE STYLESHEETS ARE FILES.
- *
- * Every page used to carry the whole stylesheet inside itself: an owner page
- * was about sixty kilobytes of markup of which half was the same rules, sent
- * again on every tap, on a phone. Each stylesheet is now served once, at an
- * address named by its content (`/assets/app.<hash>.css`), and kept by the
- * browser for good: a change to a rule is a new hash, so a new address, so
- * nobody is ever served yesterday's rules under today's page. No page carries
- * a stylesheet of its own; the count the one-stylesheet test keeps is zero.
- *
- * TWO SHEETS, the same split as before: the shell's (the base rules and
- * every page's section) and the door's (the base rules and the door's own —
- * the login, sign-up, code and error pages). The public document below keeps
- * its rules inside itself, on purpose; it says why.
- *
- * An address from an EARLIER build (a page drawn before a deploy, its sheet
- * not yet fetched) is answered with this build's rules, but not kept: only
- * the exact address is kept for good.
- */
 export type Stylesheet = { readonly name: string; readonly href: string };
 
-/**
- * CC-26 — and ONE SCRIPT, by the same mechanism: `/assets/live.<hash>.js`,
- * named by its content, kept for good at its exact address, never inline and
- * never per page (`liveScript.ts` says what it does). An asset is its name and
- * its kind; the kinds are the two a browser is sent.
- */
+/** CC-26 — and ONE SCRIPT, by the same mechanism: `/assets/live.<hash>.js`, named by its content, kept for good at
+ * its exact address, never inline and never per page (`liveScript.ts` says what it does). */
 const ASSET_TYPES = { css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8' } as const;
 const FONT_TYPE = 'font/woff2';
 type AssetKind = keyof typeof ASSET_TYPES;
@@ -2962,21 +2836,14 @@ function lookup(file: string, kind: AssetKind): { readonly body: string; readonl
   return m && a ? { body: a.body, current: a.hash === m[2] } : null;
 }
 
-/**
- * The rules a stylesheet address names: `current` when it is this build's own
- * address, which may then be kept for good. The tests read the sheets through
- * this, the way the browser does (`tests/parity/linked-css.ts`).
- */
+/** The rules a stylesheet address names: `current` when it is this build's own address, which may then be kept for
+ * good. */
 export function stylesheetAt(file: string): { readonly css: string; readonly current: boolean } | null {
   const a = lookup(file, 'css');
   return a ? { css: a.body, current: a.current } : null;
 }
 
-/**
- * What an address under `/assets/` names, for the route that serves it: a
- * stylesheet or the script, with its type. An address from an earlier build
- * gets this build's text, not kept; anything else is nothing.
- */
+/** What an address under `/assets/` names, for the route that serves it: a stylesheet or the script, with its type. */
 export function assetAt(file: string): { readonly body: string | Buffer; readonly type: string; readonly current: boolean } | null {
   const css = stylesheetAt(file);
   if (css) return { body: css.css, type: ASSET_TYPES.css, current: css.current };
@@ -2988,13 +2855,6 @@ export function assetAt(file: string): { readonly body: string | Buffer; readonl
   return font ? { body: font, type: FONT_TYPE, current: true } : null;
 }
 
-/**
- * The page is painted whole (2026-11-27). The browser keeps the page being left on the screen until the next one can
- * be drawn; without this, a slow device drew the next one in pieces as it read it — the bars first, the page body a
- * few frames later (the tester's finding once the cross-page transition, which had held the paint, was removed). The
- * head asks the browser to wait for the mark at the document's end; a browser that does not know the request paints
- * as it always did, and the wait ends by itself when the document has been read.
- */
 const WHOLE_PAGE = '<link rel="expect" href="#page-end" blocking="render">';
 const PAGE_END = '<i id="page-end" hidden></i>';
 
@@ -3185,26 +3045,17 @@ const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
 const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + INSTALL_CSS + GLASS_CSS + SETTINGS_LOOK + SHOP_CSS + PHONE_CSS + FIT_CSS);
 
-/**
- * The type (the design pass, 2026-09-29): the faces a page's language needs,
- * linked by the shell and the door after their own sheet. The public
- * documents do not link it — they arrive complete — and their stacks name the
- * device's own fonts after Noto.
- */
+/** The type (the design pass, 2026-09-29): the faces a page's language needs, linked by the shell and the door
+ * after their own sheet. The public documents do not link it — they arrive complete — and their stacks name the
+ * device's own fonts after Noto. */
 const TYPE_SHEETS = { base: sheet('type', TYPE_CSS), zh: sheet('typezh', TYPE_ZH_CSS) } as const;
-/**
- * The type pass (2026-10-04) — the sheet is chosen by the page's own characters (`typeSetFor`), so it is linked
- * last: the page is written with this mark where the link goes, and the mark replaced once every word is in.
- */
+/** The type pass (2026-10-04) — the sheet is chosen by the page's own characters (`typeSetFor`), so it is linked
+ * last: the page is written with this mark where the link goes, and the mark replaced once every word is in. */
 const TYPE_SLOT = '<!--type-->';
 const withType = (locale: Locale, html: string): string => html.replace(TYPE_SLOT, linkTo(TYPE_SHEETS[typeSetFor(locale, html)]));
 
-/**
- * CC-26 — the one script, linked by the shell on every owner page and by
- * nothing else: not the door, not a public document (those arrive complete,
- * with nothing to run). Deferred, so it runs once the page is read, and a page
- * that declares no watch gives it nothing to do but keep a half-typed reply.
- */
+/** CC-26 — the one script, linked by the shell on every owner page and by nothing else: not the door, not a public
+ * document (those arrive complete, with nothing to run). */
 const LIVE_JS = asset('live', 'js', LIVE_SCRIPT);
 
 // Keep the licensed orb asset registered for tabs opened before the Assistant redesign.
@@ -3218,11 +3069,8 @@ asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core, unchanged belo
  * script asks for it on a page that drew a picture (askPicture.ts names it there). tests/parity/ask-picture.test.ts.
  */
 export const ASK_PICTURE_JS = asset('picture', 'js', ASK_PICTURE_SCRIPT);
-/**
- * THE TYPING BOX'S TOOLS (0247) — the file that makes the reply box's and Copilot's tools work (composerScript.ts).
- * Served like the picture's, at an address named by its content, and linked by NO page: the one script asks for it
- * where a page names it (composer.ts). tests/parity/composer-tools.test.ts.
- */
+/** THE TYPING BOX'S TOOLS (0247) — the file that makes the reply box's and Copilot's tools work
+ * (composerScript.ts). */
 export const COMPOSER_JS = asset('composer', 'js', COMPOSER_SCRIPT);
 export const OPTION_JS = asset('options', 'js', OPTION_BUILDER);
 export const MINIMUM_JS = asset('minimum', 'js', MINIMUM_SCRIPT);
@@ -3230,10 +3078,8 @@ export const BOOKS_FORM_JS = asset('booksform', 'js', BOOKS_FORM_SCRIPT);
 export const SETTINGS_JS = asset('settings', 'js', SETTINGS_SCRIPT);
 /** Rule 191 — the phone's tab bar: the highlight that slides to the tab pressed (tabsScript.ts). */
 export const TABS_JS = asset('tabs', 'js', TABS_SCRIPT);
-/**
- * THE PUBLIC SITE'S SCRIPT (2026-12-04) — the site's micro motions and its screens of Nomi (`src/api/site/siteScript.ts`).
- * Linked by the site's pages alone, deferred; every page is complete without it.
- */
+/** THE PUBLIC SITE'S SCRIPT (2026-12-04) — the site's micro motions and its screens of Nomi
+ * (`src/api/site/siteScript.ts`). Linked by the site's pages alone, deferred; every page is complete without it. */
 export const SITE_JS = asset('site', 'js', SITE_SCRIPT);
 const scriptTo = (href: string): string => `<script src="${href}" defer></script>`;
 
@@ -3281,10 +3127,6 @@ export function hubFor(path: string, active: string): string {
     // Jury fix E5–E7: the rail's three utilities.
     ['search', ['/app/search']], ['alerts', ['/app/alerts']], ['help', ['/app/help']],
     // The settings overhaul (rule 104): every setting is in the Settings area, the assistant's and the books' too.
-    // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
-    // live (a checklist), and the older addresses of Review and Activity.
-    // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
-    // Rule 158 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
     ['settings', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready',
@@ -3295,23 +3137,16 @@ export function hubFor(path: string, active: string): string {
   ];
   for (const [area, routes] of belongs) if (routes.some((r) => url === r || url.startsWith(`${r}/`))) return area;
 
-  /**
-   * Where a url belongs: the nav entry it IS or sits under, else the hub the
-   * map says it is reached from. One pass over both, longest match wins —
-   * `/app/inbox/<id>` must find Buyers and not Today, and `/app` is a prefix of
-   * every address in the product.
-   */
+  /** Where a url belongs: the nav entry it IS or sits under, else the hub the map says it is reached from. One pass
+   * over both, longest match wins — `/app/inbox/<id>` must find Buyers and not Today, and `/app` is a prefix of
+   * every address in the product. */
   const under = (u: string): { nav?: string; hub?: string } => {
     let best: { len: number; nav?: string; hub?: string } | null = null;
     const consider = (route: string, found: { nav?: string; hub?: string }, exactOnly = false) => {
       const hit = exactOnly ? u === route : (u === route || u.startsWith(`${route}/`));
       if (hit && (best === null || route.length > best.len)) best = { len: route.length, ...found };
     };
-    // `/app` is Today AND the prefix of every address in the product, so it
-    // matches only itself. Prefix-matching it would light Today on every page
-    // the map has not been told about — which is louder than lighting nothing
-    // and wrong in a way nobody would question. The other three own what sits
-    // beneath them: `/app/inbox/<id>` really is Buyers.
+    // `/app` is Today AND the prefix of every address in the product, so it matches only itself.
     for (const n of NAV) consider(n.href, { nav: n.id }, n.href === '/app');
     for (const g of CONTEXTUAL_ROUTES_BY_HUB) for (const r of g.routes) consider(r, { hub: g.hub });
     // A — the buyer's pages sit under the address Customers had; they are Buyers'.
@@ -3351,13 +3186,6 @@ export const BACK_TO: Readonly<Record<string, { readonly href: string; readonly 
   '/app/onboarding/practice': { href: '/app/assistant/practice', label: 'assistantArea.practice' },
   '/app/onboarding/activity': { href: '/app/results', label: 'nav.reports' },
 };
-/**
- * The text pass (2026-11-26) — a page that is one of its area's own entries carries no link above its title: the
- * sidebar (the chooser on a phone) already says where it is, and such a link read as a second, often wrong, title
- * ("My business" over a channel's page). Pages still draw theirs, for the places they are shown outside the shell;
- * the shell takes it off here. Only a link that stands before the page's title and leads to ANOTHER page goes: a
- * calendar's or a report's "previous month" leads to the page itself and stays.
- */
 export const withoutLeadingBack = (path: string, body: string): string => {
   const at = body.search(/<a class="back"/);
   const title = body.search(/<h1\b/);
@@ -3373,23 +3201,17 @@ const wayBack = (locale: Locale, path: string, body: string): string => {
   return to && !body.includes('class="back"') ? back(to.href, t(locale, to.label)) : '';
 };
 
-/**
- * Phase 9 (V1-158–V1-162) — a mistyped /app address for an owner who is
- * signed in: the page inside the workspace (its rail, its name, its tab), what
- * is missing, and the door to Today. The door page (`errorPage`) is for
- * whoever is not signed in.
- */
+/** Phase 9 (V1-158–V1-162) — a mistyped /app address for an owner who is signed in: the page inside the workspace
+ * (its rail, its name, its tab), what is missing, and the door to Today. The door page (`errorPage`) is for
+ * whoever is not signed in. */
 export const notFoundInside = (locale: Locale): string =>
   // Phase 9 (w4-today-setup-30) — a calm line and its door, not the dashed box the run retired.
   // Jury fix E6 (DESIGN-40): the door names the area it opens, Today, and the page offers the workspace's search.
   `<section class="state" data-state="unavailable"><h1 class="page state-h">${esc(t(locale, 'error.notfound.title'))}</h1><p class="state-p">${esc(t(locale, 'error.notfound.body'))}</p><p class="state-next">${deeper('/app', t(locale, 'error.today'))}</p>`
   + `<form class="search-form" method="get" action="/app/search" role="search"><label for="nf-q">${esc(t(locale, 'error.search'))}</label><div class="search-row"><span class="search-field">${solarSvg('search-ic', 'magnifier', 20)}<input id="nf-q" name="q" type="search" maxlength="80" autocomplete="off" dir="auto" enterkeyhint="search" /></span><button class="btn" type="submit">${esc(t(locale, 'search.go'))}</button></div></form></section>`;
 
-/**
- * D4 (the owner's decision, 2026-10-12) — FROZEN ON LAPSE, said on every page:
- * what frozen means, and the two ways on (start the subscription again; take a
- * copy). Nothing when the workspace is not frozen.
- */
+/** D4 (the owner's decision, 2026-10-12) — FROZEN ON LAPSE, said on every page: what frozen means, and the two ways
+ * on (start the subscription again; take a copy). Nothing when the workspace is not frozen. */
 export function frozenBanner(locale: Locale): string {
   if (!workspaceFrozen()) return '';
   // 4.1 (0240) — a trial that ended with no card is frozen the same way, said in its own true words.
@@ -3409,11 +3231,8 @@ export function shell(input: {
   /** Ignored since V1 step three: the assistant is named, never drawn. Kept so callers need not change. */
   readonly avatar?: string;
   readonly bodyHtml: string;
-  /**
-   * CC-26 — the page's live region (`liveRegion` in flash.ts): what it watches
-   * and the line it shows when that changes. Placed at the foot of the column,
-   * after everything the page draws. Absent, the page watches nothing.
-   */
+  /** CC-26 — the page's live region (`liveRegion` in flash.ts): what it watches and the line it shows when that
+   * changes. */
   readonly live?: string;
   /** The design pass — a page drawn as panes (a conversation) takes the whole width, not the reading column. */
   readonly wide?: boolean;
@@ -3517,19 +3336,11 @@ function shellWith(input: Parameters<typeof shell>[0], nav: string): string {
   // missing product, a mistyped address), as its plain `class="page"` heading did before. A heading that is a switch
   // (`data-switch`, Today's Today / Month, rule 166) names no tab: its words are choices, and the page's title stands.
   const ownHeading = /<h1 class="page(?: [^"]*)?"(?![^>]*\bdata-(?:greeting|switch)\b)[^>]*>([\s\S]*?)<\/h1>/.exec(input.bodyHtml)?.[1];
-  /**
-   * THE WARMTH RUN (2026-10-03), phase 8 — every page in a workspace asks the
-   * rail's question (`railAnswer`, live.ts) from the number it was drawn with,
-   * and this is where the answer surfaces: the one small card, in a polite
-   * live region present and empty from the start. Outside a workspace (a
-   * fragment, a page whose count could not be read) nothing asks.
-   */
   const waiting = needsYouCount();
   const toasts = waiting === null ? ''
     : `<div class="toasts" role="status" aria-live="polite" data-rail="/app/live/rail?since=${waiting}.${needsYouSince()}"></div>`;
   const tabTitle = (ownHeading ? unescapeHtml(ownHeading.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim() : '') || input.title;
-  // CC-20 — the first stop for a keyboard or a screen reader: past the five
-  // nav entries, straight to the page. Out of sight until it has focus.
+  // CC-20 — the first stop for a keyboard or a screen reader: past the five nav entries, straight to the page.
   return withType(locale, `<!doctype html>
 <html lang="${locale}" dir="${dirOf(locale)}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover${input.bodyHtml.includes('data-conversation-tools') ? ', interactive-widget=resizes-content' : ''}">
@@ -3556,26 +3367,12 @@ ${SPECULATION}</head>
 }
 
 
-/**
- * PHASE 5 OF THE UI REBUILD (2026-10-02) — the product's own way of asking
- * first, in place of the browser's grey box. Every button that asks (CC-29's
- * idiom: its question in `data-confirm`) opens this, with the button's own
- * word on the button that goes ahead and Cancel focused. The page's script
- * fills it and opens it (liveScript.ts); with no script, or a browser without
- * dialogs, the button still asks the old way. Closed, it is not there.
- */
 const askDialog = (locale: Locale): string =>
   `<dialog class="ask" aria-labelledby="confirm-question" data-ask data-leave-q="${esc(t(locale, 'leave.q'))}" data-leave-go="${esc(t(locale, 'leave.go'))}" data-leave-stay="${esc(t(locale, 'leave.stay'))}"><p class="ask-q" id="confirm-question" data-ask-q></p><div class="ask-acts">`
   // Its fill (or its red) is set when it opens, from the button that asked: closed, it is no page's primary act.
   + `<button type="button" class="btn" data-ask-yes>${esc(t(locale, 'common.goAhead'))}</button>`
   + `<button type="button" class="btn" data-ask-no autofocus>${esc(t(locale, 'common.cancel'))}</button></div></dialog>`;
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 3 — the sheet the profile card springs up
- * in. Empty and closed until a face is pressed; the page's script fetches the
- * card's own page and puts its card here (liveScript.ts). Closing is the
- * dialog's own: its button, Escape, or a press outside the card.
- */
 const cardSheet = (locale: Locale): string =>
   `<dialog class="sheet" aria-labelledby="pc-name" data-sheet><form method="dialog" class="sheet-bar">`
   + `<button type="submit" class="sheet-x" aria-label="${esc(t(locale, 'pcard.close'))}">${icon('close', 'xi')}</button></form><div data-sheet-body></div></dialog>`;
@@ -3680,13 +3477,6 @@ ${markBefore('failed', ['.err', '.fld-err'])}
     min-width:44px; }
 ${LANGMENU_CSS}`;
 
-/**
- * Sign-up's country follow-ups, shown the moment the country is chosen, with no script (the door runs none, CC-26):
- * the live test, 2026-12-07, found Canada's time zone and currency appearing only after a failed first submit, which
- * cleared the password. Each country with several zones has its own zone box; the currency box shows for every
- * country whose money is not on the list. A browser without :has gets the server's boxes (`on`) and, as before, the
- * question after the first try.
- */
 const FOLLOW_CSS = (() => {
   const codes = countryOptions('en').map((c) => c.code);
   const chosen = (c: string): string => `form:has(#su-country option[value="${c}"]:checked)`;
@@ -3701,26 +3491,14 @@ const FOLLOW_CSS = (() => {
 /** The door's sheet: the base rules and the door's own — never the pages' sections. */
 const DOOR_SHEET = sheet('door', STYLE + DOOR_STYLE + FOLLOW_CSS + DOOR_LIFT_CSS);
 
-/**
- * CC-20 — every door page has one heading, in its card: the task it asks
- * (Phase 9, V1-032 — the sign-in page's was the brand line).
- *
- * Phase 9 — the brand is the site's: its mark beside the name (public-missed-10).
- * The foot is three doors a stranger may want — the site, the privacy page and
- * the terms (V1-038, V1-039, V1-051). `site` is where the site is read: `/site`
- * on the app's own host, the default.
- *
- * The door runs no script (CC-26): it holds the password and the code fields,
- * and nothing on it needs one (public-new-11 was decided that way).
- */
+/** CC-20 — every door page has one heading, in its card: the task it asks (Phase 9, V1-032 — the sign-in page's was
+ * the brand line). */
 /** `state`: UI Block 9 (F47), a door page that IS a state (the error page) names its kind on the card, as the app's
  * state block does; the door's own sheet draws it, since the page may reach someone with no session. */
 type DoorOptions = { readonly site?: string; readonly state?: 'error' | 'unavailable' };
 
-/**
- * w4-public-05, -06 — the space between a sentence and what follows it: none after a
- * full-width stop, question mark, exclamation mark or colon (。？！：), which carries its own.
- */
+/** w4-public-05, -06 — the space between a sentence and what follows it: none after a full-width stop, question
+ * mark, exclamation mark or colon (。？！：), which carries its own. */
 export const gapAfter = (sentence: string): string => (/[\u3002\uFF1F\uFF01\uFF1A]$/.test(sentence) ? '' : ' ');
 
 const doorFrame = (locale: Locale, path: string, title: string, card: string, other: string, o: DoorOptions = {}): string => withType(locale, `<!doctype html>
@@ -3740,10 +3518,7 @@ ${TYPE_SLOT}</head>
 
 export type LoginProblem = 'code' | 'password' | 'locked' | 'slow' | 'email_missing' | 'password_missing';
 
-/**
- * Where a page's header wants the live line (UI-PASS 6): the list's title row,
- * the conversation's head. A page that marks no place gets it under its title.
- */
+/** Where a page's header wants the live line (UI-PASS 6): the list's title row, the conversation's head. */
 export const LIVE_SLOT = '<!--live-->';
 const placeLive = (body: string, live: string): string =>
   body.includes(LIVE_SLOT) ? body.replace(LIVE_SLOT, live) : `${live}${body}`;
@@ -3753,10 +3528,8 @@ export function loginPage(input: {
   /** Kept for the callers that only know "it failed": the access-code sentence. */
   readonly error?: boolean; readonly problem?: LoginProblem;
   readonly email?: string; readonly signupOpen?: boolean;
-  /**
-   * Phase 9 (V1-033) — how sign-up is open, so the door's link says it: "New
-   * here?" only where anyone may; "Have an invitation?" where a code is needed.
-   */
+  /** Phase 9 (V1-033) — how sign-up is open, so the door's link says it: "New here?" only where anyone may; "Have
+   * an invitation?" where a code is needed. */
   readonly signupMode?: 'open' | 'invite' | 'closed';
   /** 0078 — said once, above the form: "your password is saved, sign in with it". */
   readonly notice?: string | null;
@@ -3772,9 +3545,8 @@ export function loginPage(input: {
     : problem === 'locked' ? t(locale, 'login.locked')
     : problem === 'slow' ? t(locale, 'login.slow')
     : problem === 'code' ? t(locale, 'login.error') : null;
-  // Phase 9 (V1-037, V1-042) — a refusal that is about one field is said under
-  // it and tied to it; the sign-in form asks the page, not the browser, so an
-  // empty field is answered in the page's language.
+  // Phase 9 (V1-037, V1-042) — a refusal that is about one field is said under it and tied to it; the sign-in form
+  // asks the page, not the browser, so an empty field is answered in the page's language.
   const missing = problem === 'email_missing' ? 'email' : problem === 'password_missing' ? 'password' : null;
   const tied = (id: string, on: boolean): string => (on ? ` class="err-field" aria-invalid="true" aria-describedby="${id}-err"` : '');
   const under = (id: string, words: string): string => `<div class="fld-err" id="${id}-err" role="alert">${esc(words)}</div>`;
@@ -3807,8 +3579,7 @@ export function loginPage(input: {
   const toSignup = input.signupMode === 'invite' ? 'login.toSignup.invite' : 'login.toSignup';
   const other = [
     input.signupOpen === false || input.signupMode === 'closed' || codeMode ? '' : `<p class="other"><a href="/signup">${esc(t(locale, toSignup))}</a></p>`,
-    // Jury fix J2 (SELLER-36, DESK-24) — one door: e-mail and password. A code still works at /login?with=code for
-    // whoever holds one, but the page no longer offers it; a teammate is invited by e-mail (Team › Invite).
+    // Jury fix J2 (SELLER-36, DESK-24) — one door: e-mail and password.
     codeMode ? `<p class="other"><a href="/login">${esc(t(locale, 'login.withEmail'))}</a></p>` : '',
   ].join('');
   return doorFrame(locale, input.path, codeMode ? t(locale, 'login.code.title') : t(locale, 'login.title'), card, other);
@@ -3829,17 +3600,13 @@ export type SignupPageInput = {
   readonly problems?: Partial<Record<'factory' | 'name' | 'email' | 'password' | 'invite'
     | 'kind' | 'country' | 'zone' | 'currency' | 'terms' | 'adult', string>>;
   readonly error?: string | null;
-  /**
-   * Phase 1 (0148) — the sign-up scored high: refused, said plainly, and the way to a person who can open the
-   * workspace by hand. Never a silent block, and never which mark it was.
-   */
+  /** Phase 1 (0148) — the sign-up scored high: refused, said plainly, and the way to a person who can open the
+   * workspace by hand. Never a silent block, and never which mark it was. */
   readonly riskRefused?: boolean;
   /** A business in the EU, the EEA or the UK, held until counsel's checklist line is cleared (core/legal/transfer.ts). */
   readonly transferHeld?: boolean;
-  /**
-   * BOT — the provider's widget, drawn just above the button with its own
-   * script; the token it makes arrives in `field`. Absent: no check.
-   */
+  /** BOT — the provider's widget, drawn just above the button with its own script; the token it makes arrives in
+   * `field`. */
   readonly botCheck?: { readonly script: string; readonly className: string; readonly siteKey: string } | null;
 };
 
@@ -3868,9 +3635,8 @@ export function signupPage(input: SignupPageInput): string {
     return doorFrame(locale, input.path, t(locale, 'signup.title'),
       `<h1>${esc(t(locale, 'signup.title'))}</h1><p class="lead">${esc(t(locale, 'signup.closed'))}</p>${contact}`, other);
   }
-  // Phase 9 (public-missed-12, public-missed-13) — a refused field is marked at
-  // its edge and tied to its sentence; the first one refused takes the cursor,
-  // and a line at the top lists each, as a door to it.
+  // Phase 9 (public-missed-12, public-missed-13) — a refused field is marked at its edge and tied to its sentence;
+  // the first one refused takes the cursor, and a line at the top lists each, as a door to it.
   const FIELD_ID: Readonly<Record<keyof typeof p, string>> = {
     invite: 'su-invite', factory: 'su-factory', kind: 'su-kind', country: 'su-country',
     zone: 'su-zone', currency: 'su-currency', name: 'su-name',
@@ -3980,12 +3746,7 @@ export function signupPage(input: SignupPageInput): string {
   return doorFrame(locale, input.path, t(locale, 'signup.title'), card, other);
 }
 
-/**
- * A3 — "enter the code we sent you". The third page a stranger may see.
- *
- * It shows the address only masked: whoever is looking at this screen should
- * recognise it as theirs, not read it off someone else's.
- */
+/** "enter the code we sent you". */
 /**
  * 0078 — CHOOSE YOUR PASSWORD, from the one-time link tools/add-login.mjs
  * prints. The operator gives a workspace that exists a login; the owner picks
@@ -3999,11 +3760,8 @@ export function signupPage(input: SignupPageInput): string {
  */
 export type SetPasswordProblem = 'short' | 'long' | 'mismatch' | 'is_email';
 
-/**
- * PWR2 — a door sentence with an e-mail address in it: the address in its own
- * `<bdi>` (every language); the sentence's figures are isolated by `t` itself
- * where the page runs right to left (say.ts). Escaped.
- */
+/** PWR2 — a door sentence with an e-mail address in it: the address in its own `<bdi>` (every language); the
+ * sentence's figures are isolated by `t` itself where the page runs right to left (say.ts). */
 function withAddress(locale: Locale, key: MessageKey, email: string | null, params: Record<string, string | number> = {}): string {
   const said = esc(t(locale, key, { ...params, ...(email === null ? {} : { email: '\u0000' }) }));
   return email === null ? said : said.replace('\u0000', `<bdi>${esc(email)}</bdi>`);
@@ -4039,10 +3797,8 @@ export function setPasswordPage(input: {
   const problem = input.problem
     ? t(locale, `setpw.problem.${input.problem}` as MessageKey, { n: input.problem === 'long' ? input.passwordMax : input.passwordMin })
     : null;
-  // PWR2 — the page, not the browser, says what is wrong (`novalidate`): the
-  // browser's own bubble is in the browser's language, not the page's. The
-  // sentence sits under the field it is about, tied to it, and that field
-  // takes the cursor.
+  // PWR2 — the page, not the browser, says what is wrong (`novalidate`): the browser's own bubble is in the
+  // browser's language, not the page's.
   const onRepeat = input.problem === 'mismatch';
   const tied = (id: string, on: boolean): string => (problem && on ? ` class="err-field" aria-invalid="true" aria-describedby="${id}-err"` : '');
   const under = (id: string, on: boolean): string => (problem && on ? `<div class="fld-err" id="${id}-err" role="alert">${esc(problem)}</div>` : '');
@@ -4082,11 +3838,8 @@ export function forgotPasswordPage(input: {
   readonly email?: string; readonly problem?: ForgotProblem | null;
   /** The address it was asked for: the page now says a link is on its way — if it signs in here. */
   readonly sent?: string | null;
-  /**
-   * PWR2 — this installation sends no system mail, so no link can be mailed:
-   * the page says who sets a new password instead (Nomi's team, at `contact`
-   * when there is one) and asks for nothing.
-   */
+  /** PWR2 — this installation sends no system mail, so no link can be mailed: the page says who sets a new password
+   * instead (Nomi's team, at `contact` when there is one) and asks for nothing. */
   readonly mailOff?: boolean;
   readonly contact?: string | null;
 }): string {
@@ -4178,10 +3931,8 @@ export function errorPage(input: {
   readonly kind: 'notfound' | 'crash';
   /** Shown only for `crash`, so a report can be tied to one log line. */
   readonly reference?: string | null;
-  /**
-   * Phase 9 (V1-075, V1-076) — whether the reader has a workspace to go back to.
-   * Signed out, the page speaks of no workspace, and offers the site and the door.
-   */
+  /** Phase 9 (V1-075, V1-076) — whether the reader has a workspace to go back to. Signed out, the page speaks of no
+   * workspace, and offers the site and the door. */
   readonly signedIn?: boolean;
   /** Where the site is read from this host: `/` on the site's own, `/site` elsewhere. */
   readonly site?: string;

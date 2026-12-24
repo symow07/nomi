@@ -87,23 +87,11 @@ export function llmFallbackFrom(env: Record<string, string | undefined>): LlmPro
 export const fallbackSwitchedOn = (env: Record<string, string | undefined>, fallback: LlmProvider | null): boolean =>
   fallback !== null && (env['LLM_FALLBACK'] ?? '').trim().toLowerCase() === 'on';
 
-/**
- * What every request to this provider carries besides the message. Anthropic's
- * pinned model is sent nothing extra, exactly as before. Another provider's
- * model may think by default (DeepSeek's does: a thinking block first, four
- * times the output tokens for one short sentence), so it is told not to.
- */
+/** What every request to this provider carries besides the message. */
 export const requestExtrasFor = (p: LlmProvider): { readonly thinking?: { readonly type: 'disabled' } } =>
   p.name === 'custom' ? { thinking: { type: 'disabled' } } : {};
 
-/**
- * What every answer the provider sent is shown to, after it arrived whole: its
- * status and its body as text. BILLING RESILIENCE — the provider's state is
- * learnt here, from every call any part of the app makes (a turn, a photo, a
- * page read, the probe): a billing refusal starts the outage, any success ends
- * it (src/pipeline/providerWatch.ts). It may not throw into the call, and a
- * slow one would hold the call: it is given what arrived and nothing to wait on.
- */
+/** What every answer the provider sent is shown to, after it arrived whole: its status and its body as text. */
 export type ProviderObserver = (answer: { readonly status: number; readonly text: string }) => void;
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -142,10 +130,7 @@ export function wholeResponseFetch(base: FetchLike = fetch, observe?: ProviderOb
   };
 }
 
-/**
- * 0165 — how one call ended, for the model's health (src/pipeline/modelHealth.ts). Told after the call settled, to a
- * listener that may not throw into it or hold it: the caller gets exactly the promise the SDK returned.
- */
+/** how one call ended, for the model's health (src/pipeline/modelHealth.ts). */
 export type CallObserver = (outcome: CallOutcome) => void;
 
 /** The client, with every `messages.create` timed and its ending told. Nothing else about it changes. */
@@ -196,10 +181,7 @@ export const llmClient = (
   return o.onCall ? timedClient(client, o.onCall) : client;
 };
 
-/**
- * 0166 — the primary is skipped for a while after it failed: two minutes, or until it answers a call or the check.
- * One per process, shared by every client, so a turn that found it dead spares the next turn the same wait.
- */
+/** the primary is skipped for a while after it failed: two minutes, or until it answers a call or the check. */
 export type Breaker = { readonly open: () => void; readonly close: () => void; readonly isOpen: () => boolean };
 
 export const BREAKER_MS = 120_000;
@@ -224,17 +206,8 @@ export const markAnsweredBy = (answer: object, model: string): object =>
 export const modelOf = (answer: object, asked: string): string =>
   (answer as { readonly [ANSWERED_BY]?: string })[ANSWERED_BY] ?? asked;
 
-/**
- * 0166 — ONE client that answers from the primary, and from the fallback when the primary does not: a timeout, a
- * refusal (billing included), an overload, a rate limit, a dead key, a server error, no connection
- * (`failureCounts`). A request the provider rejected as ours (a 400) is not retried anywhere: the fallback would
- * reject it too, and it would hide our bug.
- *
- * While failing over is switched on, the primary is asked ONCE (no retries: the fallback is the retry), with the
- * caller's own timeout; after a failure the breaker sends calls straight to the fallback for two minutes, then the
- * primary is tried again. The model in each request is the provider's own. Switched off, or with no fallback, this is
- * exactly the primary's client. Every transition is logged.
- */
+/** ONE client that answers from the primary, and from the fallback when the primary does not: a timeout, a refusal
+ * (billing included), an overload, a rate limit, a dead key, a server error, no connection (`failureCounts`). */
 export function failoverClient(o: {
   readonly primary: { readonly provider: LlmProvider; readonly client: Anthropic; readonly name: string };
   readonly fallback: { readonly provider: LlmProvider; readonly client: Anthropic; readonly name: string } | null;

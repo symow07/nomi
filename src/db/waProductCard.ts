@@ -58,10 +58,8 @@ export async function recordProductCard(tx: Tx, business: BusinessId, outboundId
     .execute(tx);
 }
 
-/**
- * At dispatch: the payload the adapter carries, or null when the card no longer holds (a changed or ineligible
- * product, another catalogue or number, no snapshot at all). Null is refused by the worker, never downgraded.
- */
+/** At dispatch: the payload the adapter carries, or null when the card no longer holds (a changed or ineligible
+ * product, another catalogue or number, no snapshot at all). Null is refused by the worker, never downgraded. */
 export async function productCardPayloads(tx: Tx, business: BusinessId, outboundIds: readonly string[]): Promise<ReadonlyMap<string, OutboundProduct | null>> {
   const out = new Map<string, OutboundProduct | null>();
   if (outboundIds.length === 0) return out;

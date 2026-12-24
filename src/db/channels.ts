@@ -28,19 +28,10 @@ import { applyStatus, type ProviderStatus } from '../core/channel/delivery.js';
 import type { ConnectionAction } from '../channels/contract.js';
 import { productCardPayloads } from './waProductCard.js';
 
-/**
- * M3 — DB-backed channel store (migration 0011). Runs inside withTenantTx
- * like every repo; RLS scopes every statement. Raw-SQL style: these tables
- * sit outside the typed core schema on purpose — they're plumbing, not
- * domain.
- */
+/** DB-backed channel store (migration 0011). */
 
-/**
- * M25 — the installation's real template capability, threaded in from the
- * composition root rather than read from the environment here, so this module
- * stays a store and the fact stays testable. Absent = no capability, which is
- * the fail-closed answer and what every existing caller gets unchanged.
- */
+/** the installation's real template capability, threaded in from the composition root rather than read from the
+ * environment here, so this module stays a store and the fact stays testable. */
 export type ChannelStoreOptions = { readonly template?: TemplateState };
 
 export function channelStore(
@@ -144,17 +135,8 @@ export function channelStore(
         // otherwise, which the worker refuses (never its words as text).
         ...(r.kind === 'product' ? { product: cards.get(r.id) ?? null } : {}),
       }));
-      /**
-       * C4.a — WHICH CHANNEL THIS CONVERSATION IS ON, because the three facts
-       * below belong to a channel and not to the business.
-       *
-       * `channels` holds one row per (business, kind) and only 'whatsapp' has
-       * one. Reading activation and pilot mode from it for an e-mail would make
-       * whether her mail may leave depend on whether her WhatsApp is live —
-       * two unrelated things joined by a literal. C4.d gives every channel its
-       * own row and this reads it the same way for all of them; until then the
-       * rule is stated here rather than implied by a join.
-       */
+      /** C4.a — WHICH CHANNEL THIS CONVERSATION IS ON, because the three facts below belong to a channel and not to
+       * the business. */
       const channel = c?.channel ?? 'whatsapp';
       const hasChannelRow = channel === 'whatsapp';
       // M18.2 — pilot mode + allowlist resolved INSIDE this transaction, so the
@@ -187,9 +169,8 @@ export function channelStore(
       const recipientAllowed = pilotMode
         ? await isAllowlisted(tx, businessId, c?.buyer_wa_id ?? null)
         : true;
-      // M34.6 — the ops kill switch, resolved INSIDE this transaction like the
-      // allowlist, so the gate decides on the flag as it stands right now
-      // rather than as it stood when the message was queued.
+      // the ops kill switch, resolved INSIDE this transaction like the allowlist, so the gate decides on the flag
+      // as it stands right now rather than as it stood when the message was queued.
       const switches = await loadKillSwitches(tx, businessId);
       // 0070 — the owner's Stop, in the same transaction and for the same
       // reason: a reply queued before Stop was pressed must not leave after it.
@@ -218,16 +199,14 @@ export function channelStore(
             templateState: opts.template ?? 'none', now: new Date(),
           })
         : null;
-      // G11 — his own language, for anything the BUYER will read: today the
-      // unsubscribe page a mail must link to. 'en' is not assumed here; a null
-      // stays null and the caller decides, because a wrong language stated
+      // G11 — his own language, for anything the BUYER will read: today the unsubscribe page a mail must link to.
+      // 'en' is not assumed here; a null stays null and the caller decides, because a wrong language stated
       // confidently is worse than a fallback named as one.
       const buyerLocale = LOCALES.find((l) => l === c?.buyer_locale) ?? null;
       // 0153 — and whether a native reader signed the disclosure in it: the send gate refuses anything automated to
       // a buyer whose language on record was never signed. None on record stays absent (the turn decides those).
       const buyerLanguage = c?.buyer_locale ? (autonomyReleasedFor(c.buyer_locale) ? 'reviewed' as const : 'unreviewed' as const) : null;
-      // C4.c — his latest e-mail's Message-ID, so what she sends into his thread
-      // threads under it. Stored as the message's external id, 'email:<id>'.
+      // C4.c — his latest e-mail's Message-ID, so what she sends into his thread threads under it.
       const inReplyTo = channel === 'email'
         ? (await sql<{ id: string }>`
             select substr(external_id, 7) as id from messages
@@ -247,8 +226,7 @@ export function channelStore(
       } : null;
       // WA-S — only a WhatsApp conversation has a window a template reopens.
       const reopen = channel === 'whatsapp' ? await reopenFor(tx, businessId, c?.buyer_locale ?? null) : null;
-      // 0135 — did this buyer ask, on this channel, to stop? Read at send time like
-      // every other fact here, under every identity a row here is addressed to.
+      // did this buyer ask, on this channel, to stop?
       const identities = [...new Set([c?.buyer_wa_id ?? '', ...rows.map((r) => r.to)].filter((x) => x !== ''))];
       const optOutAt = identities.length === 0 ? null : (await sql<{ at: Date | null }>`
         select max(last_asked_at) as at from opt_outs
@@ -285,8 +263,7 @@ export function channelStore(
         recipientAllowed,
         silenced: switches.globalSilence,
         stopped,
-        // M18.5 — counts EMPLOYEE messages actually sent today, so an owner
-        // reply is never blocked by the ceiling.
+        // counts EMPLOYEE messages actually sent today, so an owner reply is never blocked by the ceiling.
         dailyCeilingReached: (c?.sent_today ?? 0) >= (c?.send_ceiling ?? DAILY_OUTBOUND_CEILING),
         ...(buyerLocale ? { buyerLocale } : {}),
         ...(buyerLanguage ? { buyerLanguage } : {}),
@@ -301,16 +278,7 @@ export function channelStore(
       return { rows, ctx: reopen ? { ...ctx, template: 'approved', reopen } : ctx };
     },
 
-    /**
-     * M22 — a refused send is recorded with the reason it was ACTUALLY refused
-     * for. This wrote `blocked_not_allowlisted` for every reason it was handed,
-     * including `not_activated`; the truth lived only in `detail`, so anything
-     * reading the trail by action read a falsehood. One verb (`send_refused`,
-     * 0023), the real reason in the payload — the same shape `gateOutbound`
-     * returns, carried through unaltered.
-     *
-     * This RECORDS a decision the gate already made. It does not make one.
-     */
+    /** a refused send is recorded with the reason it was ACTUALLY refused for. */
     async recordRefusal(outboundId, to, reason) {
       await sql`
         insert into channel_audit (business_id, action, actor, detail)
@@ -371,9 +339,7 @@ export function channelStore(
     },
 
     async markDisclosureDelivered(conversationId) {
-      // The first time stays: it is when he was told. The transaction's clock,
-      // not the caller's: it is the `sent_at` the 'sent' transition just wrote,
-      // so a stamp rebuilt from the rows (reconcileStatus) reads the same.
+      // The first time stays: it is when he was told.
       await sql`
         update conversations set ai_disclosure_delivered_at = now()
          where id = ${conversationId}::uuid and ai_disclosure_delivered_at is null
@@ -404,9 +370,7 @@ export function channelStore(
       `.execute(tx);
     },
 
-    /** Status webhook → monotonic reconciliation; ignored events still audited.
-     * Returns the conversation so the caller can re-drive its outbound queue
-     * (a 'delivered' may unblock the next ordered message). */
+    /** Status webhook → monotonic reconciliation; ignored events still audited. */
     async reconcileStatus(providerMessageId, incoming, detail) {
       const res = await sql<{ id: string; status: OutboundStatus; conversation_id: string; body: string }>`
         select id, status, conversation_id, body from outbound_messages
@@ -421,9 +385,7 @@ export function channelStore(
         return { outcome: 'ignored', conversationId: row.conversation_id };
       }
       await this.transition(row.id, verdict.next, detail);
-      // 0079 — accepted, then reported undeliverable: that message told him
-      // nothing after all. The stamp is rebuilt from what still stands, so the
-      // next reply sent alone says it again and a repeated opener is answered.
+      // accepted, then reported undeliverable: that message told him nothing after all.
       if (verdict.next === 'failed' && carriesDisclosure(row.body)) {
         const standing = await sql<{ body: string; sent_at: Date }>`
           select body, sent_at from outbound_messages
@@ -457,13 +419,8 @@ export function channelStore(
   };
 }
 
-/**
- * G10c — the three facts that decide whether she may answer this buyer AT ALL
- * during the pilot: is she live, is pilot mode on, is he on the owner's list.
- * Read inside the worker's own transaction, like the send gate reads them. A
- * missing channel row is "not live" — nothing can be sent, so a draft is
- * still rehearsal — and an unresolved buyer is not on the list.
- */
+/** the three facts that decide whether she may answer this buyer AT ALL during the pilot: is she live, is pilot
+ * mode on, is he on the owner's list. */
 export async function pilotFactsFor(
   tx: Tx, businessId: BusinessId, conversationId: string,
 ): Promise<{ activated: boolean; pilotMode: boolean; allowlisted: boolean }> {
@@ -478,9 +435,8 @@ export async function pilotFactsFor(
       ) cc on true
      where c.id = ${conversationId} limit 1`.execute(tx)).rows[0];
   const pilotMode = row?.pilot_mode ?? true;
-  // The pilot list contains WhatsApp numbers. Applying it to other channel
-  // identities would silently exclude those customers. Treat an unknown
-  // channel as WhatsApp so a missing row cannot bypass the restriction.
+  // The pilot list contains WhatsApp numbers. Applying it to other channel identities would silently exclude those
+  // customers. Treat an unknown channel as WhatsApp so a missing row cannot bypass the restriction.
   const onWhatsApp = (row?.channel ?? 'whatsapp') === 'whatsapp';
   return {
     activated: row?.activated === true,
@@ -489,10 +445,8 @@ export async function pilotFactsFor(
   };
 }
 
-/**
- * Block 4.4 — the one lock under which a WhatsApp customer is made, per workspace: by ensureConversation for a number
- * nobody has, and by the customer import for its whole file (src/db/contactImports.ts). Held to the transaction's end.
- */
+/** Block 4.4 — the one lock under which a WhatsApp customer is made, per workspace: by ensureConversation for a
+ * number nobody has, and by the customer import for its whole file (src/db/contactImports.ts). */
 export async function lockNewCustomers(tx: Tx, businessId: BusinessId): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended(${`new-customer:${businessId}`}, 0))`.execute(tx);
 }
@@ -562,20 +516,16 @@ export async function ensureConversation(
     await sql`update clients set phone = ${identity} where id = ${clientId} and phone = ${stored}`.execute(tx);
   }
 
-  // A name that arrives later fills a blank, never overwrites: the first
-  // Instagram and Page messages carried no name at all (a scoped id is all the
-  // webhook has), so a buyer she already knows as "Buyer" gets his name the
-  // next time he writes. One she typed herself stays — hers wins.
+  // A name that arrives later fills a blank, never overwrites: the first Instagram and Page messages carried no
+  // name at all (a scoped id is all the webhook has), so a buyer she already knows as "Buyer" gets his name the
+  // next time he writes.
   if (clientId && profileName && existing.rows[0]?.display_name == null) {
     await sql`update clients set display_name = ${profileName} where id = ${clientId}`.execute(tx);
   }
 
   if (!clientId) {
-    // `clients.phone` is the WhatsApp identity and nothing else: M38's derived
-    // consent reads it as "he wrote to us on WhatsApp", so putting an address
-    // there would manufacture a consent record out of a mail she sent HIM. The
-    // address goes in `clients.email`, which has existed since 0005 and which
-    // nothing derives consent from.
+    // `clients.phone` is the WhatsApp identity and nothing else: M38's derived consent reads it as "he wrote to us
+    // on WhatsApp", so putting an address there would manufacture a consent record out of a mail she sent HIM.
     const client = await sql<{ id: string }>`
       insert into clients (business_id, display_name, phone, email)
       values (${businessId}, ${profileName},
@@ -600,9 +550,8 @@ export async function ensureConversation(
   let conversationId = active.rows[0]?.id;
 
   if (!conversationId) {
-    // A5 — who answers is decided once, when the conversation starts: the
-    // assistant given this channel, else the default. Null while the business
-    // has a single assistant and no row for her yet, which reads as the default.
+    // who answers is decided once, when the conversation starts: the assistant given this channel, else the
+    // default.
     const assistantId = await assistantIdForChannel(tx, businessId, channel);
     const conv = await sql<{ id: string }>`
       insert into conversations (business_id, client_id, channel, assistant_id)
@@ -618,11 +567,8 @@ export async function ensureConversation(
   return { conversationId, clientId };
 }
 
-/**
- * Whether the person behind an identity is already known by name — so the
- * composition asks the channel for one only when it would fill a blank, not on
- * every message. `undefined`: never seen; `null`: seen, unnamed.
- */
+/** Whether the person behind an identity is already known by name — so the composition asks the channel for one
+ * only when it would fill a blank, not on every message. `undefined`: never seen; `null`: seen, unnamed. */
 export async function knownClientName(
   tx: Tx, channel: string, identity: string,
 ): Promise<string | null | undefined> {
@@ -634,41 +580,22 @@ export async function knownClientName(
   return r.rows.length === 0 ? undefined : r.rows[0]!.display_name;
 }
 
-/**
- * Queue a reply as an outbound row (the drive loop sends it). Seq is
- * per-conversation under the caller's advisory lock; recipient wa_id comes
- * from the conversation's own channel identity.
- */
+/** Queue a reply as an outbound row (the drive loop sends it). */
 export async function enqueueOutboundRow(
   tx: Tx,
   businessId: BusinessId,
   conversationId: string,
   body: string,
   origin: 'employee' | 'owner' | 'outreach' = 'employee',
-  /**
-   * C4.a — what an e-mail needs and a WhatsApp message does not.
-   *
-   * Optional so every existing caller is unchanged, and the row it writes is
-   * byte-for-byte what it wrote before: channel defaults to 'whatsapp' in the
-   * column, and a subject has no meaning there.
-   */
+  /** C4.a — what an e-mail needs and a WhatsApp message does not. */
   mail: { readonly subject: string } | null = null,
-  /**
-   * 0080 — the question this message asks the customer, if any. Written on the
-   * row, and made the conversation's pending question by the send path when
-   * the provider accepts it (worker.ts), never before.
-   */
+  /** 0080 — the question this message asks the customer, if any. Written on the row, and made the conversation's
+   * pending question by the send path when the provider accepts it (worker.ts), never before. */
   asks: PendingQuestion | null = null,
-  /**
-   * 0135 — one of the fixed sentences that must reach a buyer a person holds:
-   * the line that answers a stop, or the hand-off sentence (sendGate.ts).
-   */
+  /** one of the fixed sentences that must reach a buyer a person holds: the line that answers a stop, or the
+   * hand-off sentence (sendGate.ts). */
   notice: 'handoff' | 'opt_out' | null = null,
-  /**
-   * 0136 — a person decided this should go (the owner's send on a draft, an
-   * order confirmed). Only such a row, or the owner's own words, may reopen a
-   * closed window with the template.
-   */
+  /** a person decided this should go (the owner's send on a draft, an order confirmed). */
   approved = false,
   /**
    * Phase 2d (0152) — a photo Nomi serves, at its absolute public address: the row goes as a picture
@@ -678,25 +605,19 @@ export async function enqueueOutboundRow(
    * (`wa_catalogue_sends`) and its body is what the transcript shows.
    */
   media: { readonly url: string; readonly kind?: 'image' | 'document' | 'audio' } | { readonly url: null; readonly kind: 'product' } | null = null,
-  /**
-   * Audit batch 1 (B8) — false where the caller's own transaction makes the row exactly once (a person's approval,
-   * an order confirmed): two identical replies approved minutes apart are two replies, and both go. Left true for a
-   * job that may run again, which the identical-body check below keeps from queueing its reply twice.
-   */
+  /** Audit batch 1 (B8) — false where the caller's own transaction makes the row exactly once (a person's approval,
+   * an order confirmed): two identical replies approved minutes apart are two replies, and both go. */
   dedupe = true,
   /** 0224 — the quote whose figure this message carries; copied onto the sent `messages` row by the 'sent' transition. */
   quoteId: string | null = null,
-  /**
-   * 5.4 — the owner's one private reply to an Instagram comment (`kind = 'comment_private_reply'`): addressed to the
-   * commenter's own identity on the comment, never to whichever identity the conversation heard from last.
-   */
+  /** the owner's one private reply to an Instagram comment (`kind = 'comment_private_reply'`): addressed to the
+   * commenter's own identity on the comment, never to whichever identity the conversation heard from last. */
   comment: { readonly recipient: string } | null = null,
 ): Promise<string | null> {
   // 5.4 — a private reply to a comment is words only: Meta's one private reply carries no picture or document here.
   if (comment && media) throw new Error('enqueueOutboundRow: a comment reply carries no media');
-  // C4.a — the identity to send to is the conversation's OWN channel, not
-  // WhatsApp's. This join was `cc.channel = 'whatsapp'` and returned null for
-  // anything else, which is why an e-mail could be composed and never queued.
+  // C4.a — the identity to send to is the conversation's OWN channel, not WhatsApp's. This join was `cc.channel =
+  // 'whatsapp'` and returned null for anything else, which is why an e-mail could be composed and never queued.
   const to = await sql<{ channel_user_id: string; channel: string }>`
     select cc.channel_user_id, c.channel
       from conversations c
@@ -709,14 +630,8 @@ export async function enqueueOutboundRow(
   const channel = comment ? 'instagram' : to.rows[0]?.channel ?? 'whatsapp';
   if (!recipient) return null;   // no channel identity — nothing to send to
 
-  /**
-   * C4.c — HER ANSWER TO HIS REPLY needs a subject, and the one it has is not
-   * invented: "Re: " and the subject of the mail he answered, which is how every
-   * mail client names a reply and what he will look for in his inbox. Only for a
-   * person answering on an e-mail thread; a first mail or a sequence step always
-   * carries the subject she wrote, and a thread with no subject to reply to
-   * stays without one — the worker then refuses it `subject_missing`, visibly.
-   */
+  /** C4.c — HER ANSWER TO HIS REPLY needs a subject, and the one it has is not invented: "Re: " and the subject of
+   * the mail he answered, which is how every mail client names a reply and what he will look for in his inbox. */
   let subject = mail?.subject ?? null;
   if (subject === null && channel === 'email' && (origin === 'owner' || origin === 'employee')) {
     // E1 — and for HER answer too, now that a buyer's mail can start a thread:
@@ -754,10 +669,8 @@ export async function enqueueOutboundRow(
   return row.rows[0]?.id ?? null;
 }
 
-/**
- * M20.4 (F-09) — resolve the facts an owner-facing precheck needs, from the same
- * columns `channelStore.load` uses for the gate. Read-only; authorises nothing.
- */
+/** M20.4 (F-09) — resolve the facts an owner-facing precheck needs, from the same columns `channelStore.load` uses
+ * for the gate. Read-only; authorises nothing. */
 export async function ownerSendFacts(
   tx: Tx, businessId: BusinessId, conversationId: string, providerConfigured: boolean,
 ): Promise<{

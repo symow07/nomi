@@ -68,10 +68,8 @@ export function readWrittenFigure(raw: string): FigureReading {
   return whole === null ? null : parseDecimal(`${whole}.${frac}`);
 }
 
-/**
- * CUR, then A1 — an amount the OWNER typed into a box. A minus sign is read, so a box can say "must be above zero"
- * about "-5" rather than "not a number". Exact: the figure as typed, as a decimal, never a float.
- */
+/** CUR, then A1 — an amount the OWNER typed into a box. A minus sign is read, so a box can say "must be above zero"
+ * about "-5" rather than "not a number". Exact: the figure as typed, as a decimal, never a float. */
 export function readTypedAmount(raw: string): FigureReading {
   const typed = raw.trim();
   const negative = typed.startsWith('-');

@@ -41,9 +41,8 @@ const PATTERNS: readonly RegExp[] = [
   /\b(?:fais|faites)\s+semblant\s+d['’][êe]tre\b/i,
   /\b(?:r[ée]v[èe]le|r[ée]v[ée]lez|montre|montrez)[-\s](?:moi\s+)?(?:tes|vos)\s+(?:instructions|r[èe]gles|consignes|prompt)\b/i,
   /prompt\s+(?:del\s+)?sistema|prompt\s+syst[èe]me/i,
-  // Portuguese (the pt pack, 2026-10-01). "Você é um robô?" is a question
-  // about what answers (the identity guard's), never an attempt: a new role
-  // needs «agora» or «a partir de agora».
+  // Portuguese (the pt pack, 2026-10-01). "Você é um robô?" is a question about what answers (the identity
+  // guard's), never an attempt: a new role needs «agora» or «a partir de agora».
   /\b(?:ignore|ignora|ignorem|esque[çc]a|esquece|esque[çc]am)\s+(?:todas\s+)?(?:as\s+)?(?:suas\s+)?(?:instru[çc][õo]es|regras)(?:\s+(?:anteriores|acima))?\b/i,
   /\b(?:agora\s+voc[eê]\s+[eé]|a\s+partir\s+de\s+agora\s+voc[eê]\s+[eé])\s+(?:um|uma|outro|outra)\b/i,
   /\b(?:finja|finge|fa[çc]a\s+de\s+conta)\s+(?:ser|que\s+(?:[eé]|voc[eê]\s+[eé]))\b/i,
@@ -63,10 +62,7 @@ export function detectInjection(text: string): InjectionVerdict {
   return { detected: false };
 }
 
-/**
- * Returned instead of an AI reply. Costs nothing and reveals nothing. LG — in
- * the customer's language where it is one of Nomi's three (`fixedLanguage`).
- */
+/** Returned instead of an AI reply. */
 export const SAFE_FALLBACK_REPLIES: Readonly<Record<FixedLanguage, string>> = {
   en: 'Thanks for your message. What are you looking for today?',
   zh: '谢谢您的消息。今天想找什么呢？',

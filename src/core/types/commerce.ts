@@ -35,13 +35,7 @@ export type PriceTier = {
   readonly unitPrice: Money;
 };
 
-/**
- * The guardrail the AI may never cross.
- *
- * `floorPrice` is enforced in CODE, so no prompt — however cleverly injected
- * — can discount below it. This is what makes "negotiate within business rules"
- * a real constraint rather than a polite request to a language model.
- */
+/** The guardrail the AI may never cross. */
 export type PricingPolicy = {
   readonly businessId: BusinessId;
   /** null = business-wide default */
@@ -92,11 +86,7 @@ export type SubstitutionRule = {
   readonly rank: number;
 };
 
-/**
- * A computed, authoritative quote. Every number here came from SQL and
- * deterministic arithmetic. This is the ONLY source of figures permitted in an
- * outbound message — the numeral guard rejects anything else.
- */
+/** A computed, authoritative quote. */
 export type Quote = {
   readonly productId: ProductId;
   readonly quantity: Quantity;
@@ -112,24 +102,11 @@ export type Quote = {
    * because `guardNumerals` sources every figure from here.
    */
   readonly leadTimeDays: number | null;
-  /**
-   * M44 — why there is no date, when there is a product lead time but no
-   * promise. For the OWNER: she is told which of her own closures blocked it.
-   * The buyer is told nothing about her calendar.
-   */
+  /** why there is no date, when there is a product lead time but no promise. */
   readonly leadTimeBlocked: LeadTimeBlocked | null;
-  /**
-   * The discount actually given (after both clamps) is above the owner's
-   * "ask me above this" line. G7a: the reply waits for her — see
-   * core/conversation/hold.ts.
-   */
+  /** The discount actually given (after both clamps) is above the owner's "ask me above this" line. */
   readonly requiresHuman: boolean;
-  /**
-   * M36 — the price this buyer already has, when this quote is higher. G7b: a
-   * hold, not a refusal — the quote exists, the reply may state it, and it
-   * waits for her (core/conversation/hold.ts). null for a new buyer, or when
-   * the price is the same or lower.
-   */
+  /** the price this buyer already has, when this quote is higher. */
   readonly contradicts: HistoryContradiction | null;
   /** Which rules fired. For audit, and for explaining the price to the client. */
   readonly appliedRules: readonly string[];
@@ -188,17 +165,11 @@ export type ConfirmableOrder = Brand<
     readonly quantity: Quantity;
     readonly unitPrice: Money;
     readonly total: Money;
-    /**
-     * The buyer's e-mail, when they gave one — never a condition of ordering (the owner, 2026-10-15: "WhatsApp
-     * buyers do not hand over e-mail addresses to place an order"). Nothing sends to it; the proforma prints it
-     * only when there is one.
-     */
+    /** The buyer's e-mail, when they gave one — never a condition of ordering (the owner, 2026-10-15: "WhatsApp
+     * buyers do not hand over e-mail addresses to place an order"). */
     readonly email: Email | null;
-    /**
-     * G6 — HER terms, or null when she has stated none. Never a default: a
-     * literal here stamped "30% deposit, 70% before shipment" on every order.
-     * An order without terms is still an order; it gets no proforma.
-     */
+    /** G6 — HER terms, or null when she has stated none. Never a default: a literal here stamped "30% deposit, 70%
+     * before shipment" on every order. An order without terms is still an order; it gets no proforma. */
     readonly paymentTerms: string | null;
     readonly incoterm: string | null;
   },

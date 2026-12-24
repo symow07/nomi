@@ -1,22 +1,7 @@
 import { Resolver } from 'node:dns/promises';
 import { DNS_RECORDS, recordHost, type LookupResult } from '../core/outreach/domain.js';
 
-/**
- * M40.1 — the only I/O the domain check needs.
- *
- * It lives here rather than under `src/channels/email/` on purpose: that
- * directory is what the M39 registry test reads as "this product has an e-mail
- * adapter", and it does not. Verifying a domain is not sending on it, and
- * creating the adapter's home before the adapter exists would flip e-mail to
- * available and put a switch in front of the owner that changes nothing.
- *
- * A LOOKUP THAT FAILS RETURNS NOTHING, NOT AN ERROR. Every failure mode here —
- * NXDOMAIN, a timeout, a resolver that is down — means the same thing to the
- * caller: we did not see the record. `checkDomain` reads an empty list as
- * 'missing', which is the fail-closed answer, and a thrown error at this level
- * would only tempt a caller into a catch that treats "could not check" as
- * "fine".
- */
+/** the only I/O the domain check needs. */
 
 /** Short, because an owner is watching this run on a page. */
 const TIMEOUT_MS = 5000;

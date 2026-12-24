@@ -2,12 +2,7 @@ import { sql } from 'kysely';
 import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 
-/**
- * The TikTok account a business connected itself (0215; docs/guides/TIKTOK-CHANNEL.md, surface A). A store, like
- * `metaAccounts`: it decides nothing, and the grant arrives sealed and leaves sealed. The grant is ONE sealed
- * credential — TikTok's access token (a day), its refresh token (a year) and when each ends — so a refresh replaces it
- * whole (`rotateTikTokGrant`), in the same transaction that reads it.
- */
+/** The TikTok account a business connected itself (0215; docs/guides/TIKTOK-CHANNEL.md, surface A). */
 export type TikTokAccount = {
   readonly id: string;
   /** TikTok's application-specific id for the account: `business_id` in every call, `user_openid` on every webhook. */
@@ -39,10 +34,8 @@ export async function liveTikTokAccount(tx: Tx, businessId: BusinessId): Promise
   return r ? ofRow(r) : null;
 }
 
-/**
- * A new connection archives the live one in the same transaction: one account per business. `account_taken` is the
- * other index speaking — another business holds that account, invisible under row security.
- */
+/** A new connection archives the live one in the same transaction: one account per business. `account_taken` is the
+ * other index speaking — another business holds that account, invisible under row security. */
 export async function connectTikTokAccount(
   tx: Tx, businessId: BusinessId,
   input: { readonly openId: string; readonly username: string; readonly ciphertext: string; readonly fingerprint: string; readonly scopes: string; readonly by: string },

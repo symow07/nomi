@@ -78,12 +78,8 @@ export type AnswerOutcome =
   | { readonly kind: 'invalid'; readonly errors: Readonly<Record<string, AnswerError>> }
   | { readonly kind: 'gone' };
 
-/**
- * D8 — her answer, read and saved in one transaction: every line it would change is written to the table that
- * holds that fact, audited there (`applyLines`), and the answer is kept so the form shows it again. `held`: a word-
- * for-word answer that makes a promise she has not allowed; the claims guard keeps it from being sent, and the
- * question page says so.
- */
+/** her answer, read and saved in one transaction: every line it would change is written to the table that holds
+ * that fact, audited there (`applyLines`), and the answer is kept so the form shows it again. */
 export async function submitAnswer(
   db: Db, businessIdRaw: string, q: Question, body: Record<string, unknown>, actor: string, locale: Locale,
 ): Promise<AnswerOutcome> {
@@ -155,7 +151,6 @@ export function renderHub(v: HubView, locale: Locale, flash: Flash | null, secti
       ...(s === 'answered' ? { tone: 'ok' as const } : {}) });
   });
   // D8 (S3) — a fact with a home of its own is shown here as its value, with the page that changes it.
-  // Jury fix D7 (SELLER-9) — factory certifications are listed for a factory, or where one is already on.
   const certsShown = (st: SellingState): boolean => asksForCertifications(v.facts.kind) || CERT_KEYS.some((c) => st.allowed.has(`${certKind(c)}:${c}`));
   const kept = v.state ? keptElsewhereFor(v.facts.profile, v.facts.pricesToOwner).filter((k) => k !== 'certifications' || certsShown(v.state!)).map((k) =>
     menuRow({ href: KEPT_HOME[k], label: keptLabel(locale, k), value: keptValue(locale, k, v.state!),
@@ -249,9 +244,8 @@ export function renderQuestion(
   let fields = '';
   switch (q) {
     case 'price': {
-      // Phase 9 (V1-412) — a question she has not answered starts with nothing
-      // chosen: what is in force now is said in words, and Next asks for her
-      // own choice. Her draft, or an answer she gave, is what the form keeps.
+      // Phase 9 (V1-412) — a question she has not answered starts with nothing chosen: what is in force now is
+      // said in words, and Next asks for her own choice. Her draft, or an answer she gave, is what the form keeps.
       const chosen: boolean | null = kept?.q === 'price' ? kept.quantityFirst
         : answeredHere ? v.state.quantityFirst : null;
       const usual = SELLING_DEFAULTS[v.facts.profile].quantityFirst;
@@ -305,9 +299,7 @@ export function renderQuestion(
       break;
     }
     case 'product_claims': {
-      // CK — what the shop sells, then which of its claims are true. Every
-      // category's claims are on the page (no script); only the chosen one's
-      // ticks are kept.
+      // CK — what the shop sells, then which of its claims are true.
       const category = kept?.q === 'product_claims' ? kept.category : v.state.productCategory ?? null;
       const held = (k: string) => kept?.q === 'product_claims' ? kept.keys.includes(k) : v.state.allowed.has(`product_attribute:${k}`);
       fields = `<div class="hs-claims"><fieldset class="choices hs-choices">${PRODUCT_CATEGORIES.map((c) => radio('category', c, category === c, t(locale, `hs.category.${c}` as MessageKey))).join('')}</fieldset>
@@ -325,9 +317,8 @@ export function renderQuestion(
       break;
   }
   const canAnswer = !(q === 'minimum' && v.state.products.length === 0);
-  // Phase 9 — "one at a time" says which one; Next and Later sit side by side
-  // in one row (Later posts to its own address and needs no choice).
-  // D8 — no "question i of n": the step says where it stands and where its answer is kept.
+  // "one at a time" says which one; Next and Later sit side by side in one row (Later posts to its own address and
+  // needs no choice).
   const stands = `<p class="muted hs-state">${esc(t(locale, `hs.state.${v.progress[q]?.state ?? 'open'}` as MessageKey))}</p>`;
   return `<div class="dhead hs-step">${back(HS_BASE, t(locale, 'hs.questions.title'))}<div class="hs-where">${stands}</div></div>
     <h1 class="page">${esc(title(locale, q, name))}</h1>
@@ -409,11 +400,9 @@ export function renderOrdersPage(locale: Locale, days: number, flash: Flash | nu
     })}</div></section>${saveActs(locale)}`)}`;
 }
 
-/**
- * Jury fix D16 (SELLER-32) — returns, refunds and warranty; delivery and free shipping: each a section of Promises
- * and words, its switches ("your assistant may say…") and the words customers receive, in ONE form with the page's one
- * Save. The answer goes through How you sell's own write (`submitAnswer`), question by question.
- */
+/** Jury fix D16 (SELLER-32) — returns, refunds and warranty; delivery and free shipping: each a section of Promises
+ * and words, its switches ("your assistant may say…") and the words customers receive, in ONE form with the page's
+ * one Save. */
 export function renderPromiseForms(v: PromiseFormsView, locale: Locale): string {
   const name = assistantName(locale);
   const sections = v.asked.map((q) => {

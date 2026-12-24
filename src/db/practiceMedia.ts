@@ -5,14 +5,7 @@ import { withTenantTx } from './client.js';
 import type { AudioFetcher, MediaFetcher } from '../channels/whatsapp/media.js';
 import { practiceOf } from './practice.js';
 
-/**
- * 0224 (Block 1 #11) — A PRACTICE PHOTO OR VOICE NOTE. The owner uploads one on the Practice page as a customer would
- * send it; its bytes are kept on the practice copy, and the worker's media port reads them back where a channel's
- * download would be — so the photo goes through the real vision and the voice note through the real transcriber,
- * and the turn is the real turn. The job names the media `practice:<id>`; the worker recognises the prefix.
- * Only a practice copy may hold one (a trigger refuses the rest); the row hangs off its practice conversation, so Start
- * over and the thirty days take it with the conversation. The app role may insert and read; it deletes nothing.
- */
+/** 0224 (Block 1 #11) — A PRACTICE PHOTO OR VOICE NOTE. */
 export const PRACTICE_MEDIA_PREFIX = 'practice:';
 
 export type PracticeMediaKind = 'image' | 'audio';
@@ -47,10 +40,8 @@ export async function practicePayerOf(db: Db, copy: BusinessId): Promise<Busines
 export const isPracticeMediaId = (mediaId: string | null | undefined): boolean =>
   typeof mediaId === 'string' && mediaId.startsWith(PRACTICE_MEDIA_PREFIX);
 
-/**
- * The fetchers the worker uses in place of a channel's download: the bytes kept here, base64, with their type. A media
- * id this copy does not hold is "not found", never retried — nothing would make it appear.
- */
+/** The fetchers the worker uses in place of a channel's download: the bytes kept here, base64, with their type. A
+ * media id this copy does not hold is "not found", never retried — nothing would make it appear. */
 export function practiceMediaFetchers(db: Db, copy: BusinessId): { readonly image: MediaFetcher; readonly audio: AudioFetcher } {
   const read = async (mediaId: string, kind: PracticeMediaKind) => {
     const id = mediaId.slice(PRACTICE_MEDIA_PREFIX.length);

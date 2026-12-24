@@ -75,12 +75,9 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     takeFlash,
   } = kit;
 
-    /**
-   * D7 (the data-protection audit, 2026-10-12) — the copy for ONE customer, when
-   * they ask what is kept about them: every row of the same person (D3), one
-   * file. Owner-only, throttled with the other downloads, written on the
-   * business's own audit trail, never cached.
-   */
+    /** D7 (the data-protection audit, 2026-10-12) — the copy for ONE customer, when they ask what is kept about
+     * them: every row of the same person (D3), one file. Owner-only, throttled with the other downloads, written
+     * on the business's own audit trail, never cached. */
   app.get('/app/conversations/:conversationId/copy.csv', async (req, reply) => {
     const conversationId = (req.params as { conversationId: string }).conversationId;
     const here = `/app/conversations/${encodeURIComponent(conversationId)}#copy`;
@@ -228,10 +225,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     return flashTo(reply, '/app/settings/data', `data.flash.${r}` as MessageKey);
   });
 
-  /**
-   * The password, changed against the present one. One function for the older route and for Account's one Save
-   * (rule 104): what it answers is the notice's key, and for a refusal about one field, which field.
-   */
+  /** The password, changed against the present one. */
   const changePassword = async (s: OwnerSession, reply: FastifyReply, current: string, next: string):
     Promise<{ readonly key: MessageKey; readonly field?: 'current' | 'next' }> => {
     const bid = parseBusinessId(s.businessId);
@@ -372,8 +366,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
     // The warmth run (phase 2) — plus the day in three zones: who waits for
     // you (the Inbox's own rows), what the assistant handled, three figures.
     const [snapshot, insights, today] = await Promise.all([
-      // A1 — HER business, from her session. This read the environment's one
-      // business, which was the same thing until a second factory could sign in.
+      // HER business, from her session.
       loadOperationsSnapshot(deps.db, s.businessId, 'today', deps.provider, messagingEnabled),
       loadInsights(deps.db, s.businessId, personOf(s).id),
       loadToday(deps.db, s.businessId, personOf(s).id, new Date()),

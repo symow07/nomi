@@ -54,13 +54,6 @@ export type HelpAnswered = { readonly answer: HelpAnswer; readonly spent: Adviso
  * Matched on the question after NFKC and the bidi isolates are taken out (`normalise`), case kept: LINE and WeChat
  * written as names (capitals) are told apart from the words "line" and "we chat" that way.
  */
-/*
- * BY WORD FAMILY (6.1's re-verification, 2026-11-10: "Can Nomi phone people…", «هل يدعم الرسائل القصيرة؟», "¿Funciona
- * con Line?", "…peut téléphoner aux clients ?" reached the model). A sentence that ASKS WHETHER NOMI DOES IT — a
- * question frame whose subject is Nomi (can Nomi / does it / هل / ¿puede / est-ce que Nomi peut / 能…吗) — and then
- * any word of the family: the verbs and nouns of calling, of SMS and text messages, and the apps by name. Outside such
- * a frame the family's words are left alone ("I'll call you back", «اتصلت بالعميل أمس», "line 4").
- */
 /** en: the question's frame with Nomi as its subject, then the rest of that sentence. */
 const EN_ASKS = String.raw`\b(?:can|could|will|would|does|do|is|are)\s+(?:nomi|it|she|he|the assistant|my assistant|your assistant|you|this|the app|the bot)\b[^.?!]{0,60}?`;
 /** Who is called or texted: people, never "me" or "us" (a name: "call me Ana") and never a thing ("call it a draft"). */
@@ -135,18 +128,15 @@ export const NOT_YET: readonly { readonly name: string; readonly re: RegExp }[] 
   { name: 'eBay', re: /\bebay\b|إيباي|ايباي|易贝/iu },
 ];
 
-/**
- * A text as the allowlist compares it: NFKC, the bidi isolates out, lower case, and its words and figures in order —
- * spacing and punctuation gone. A figure keeps its own marks ("20,000" stays one figure, never "20000" or "200.00").
- */
+/** A text as the allowlist compares it: NFKC, the bidi isolates out, lower case, and its words and figures in order
+ * — spacing and punctuation gone. A figure keeps its own marks ("20,000" stays one figure, never "20000" or
+ * "200.00"). */
 export function helpTokens(text: string): string[] {
   return [...normalise(text).toLowerCase().matchAll(/\p{N}+(?:[.,]\p{N}+)*|[\p{L}\p{M}]+/gu)].map((m) => m[0]);
 }
 
-/**
- * The guide lines `text` is made of, in its order — each a whole line, as given to the model or as shown — or null
- * when any of it is not a line of this guide. Empty text is null.
- */
+/** The guide lines `text` is made of, in its order — each a whole line, as given to the model or as shown — or null
+ * when any of it is not a line of this guide. */
 export function linesOfGuide(text: string, topic: HelpTopic): number[] | null {
   const said = helpTokens(text);
   if (said.length === 0) return null;

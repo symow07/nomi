@@ -1,22 +1,4 @@
-/**
- * CH4 — WHERE NOMI STANDS WITH META, said the same to every workspace.
- *
- * Before Meta approves Nomi's app, a connected Page or Instagram account
- * receives messages only from people added to the app on Meta's side; after
- * it, from anyone. A connection looks the same either way, so the Channels
- * page says which it is — set by the operator, once, in one variable:
- *
- *   META_APP_REVIEW=approved:2026-11-20     Meta approved Nomi on that day
- *   META_APP_REVIEW=submitted:2026-11-02    Nomi asked Meta on that day; Meta is reviewing
- *   (unset, or anything else)               Nomi has not asked Meta yet
- *
- * Jury fix S4 (STRAT-5, 2026-12-04): "unset" used to read as "Meta is reviewing", which told every owner that a
- * review was under way when nothing had been submitted. Not asked is its own state now, said plainly.
- *
- * Review status affects the default owner alert channel, not customer messages.
- * ownerWhatsAppDefault requires approval and a reachable number. The owner
- * can explicitly choose a reachable WhatsApp number before approval.
- */
+/** CH4 — WHERE NOMI STANDS WITH META, said the same to every workspace. */
 export type MetaReview =
   | { readonly state: 'approved'; readonly on: Date }
   | { readonly state: 'reviewing' }

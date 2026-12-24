@@ -66,10 +66,8 @@ const UNDO_ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 export const UNDO_ACTION = new RegExp(`^/app/(?:(?:settings/forbidden|settings/closures|calendar/entries)/${UNDO_ID}/restore|knowledge/${UNDO_ID}/restore(?:\\?from=%2Fapp%2Fassistant%2Fknowledge[A-Za-z0-9%._~!()*'-]{0,1800})?)$`);
 
 export const FLASH_COOKIE = 'yf_flash';
-/**
- * Long enough to survive the redirect and a slow phone; short enough that a
- * tab left open overnight does not greet her with yesterday's confirmation.
- */
+/** Long enough to survive the redirect and a slow phone; short enough that a tab left open overnight does not greet
+ * her with yesterday's confirmation. */
 export const FLASH_TTL_MS = 60 * 1000;
 
 const flashMac = (secret: string, payload: string): string =>
@@ -81,15 +79,7 @@ const sameHash = (a: string, b: string): boolean => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-/**
- * One sentence of a notice: which sentence, and what it needs to say it.
- *
- * MOST NOTICES ARE ONE PART. A few are genuinely several — importing a page of
- * products can add some, change some, leave some alone and refuse some, and
- * says all four. That composition used to happen in the route, which is why
- * the finished sentence had to travel; keeping the parts lets the key travel
- * instead, and it is the page that joins them, in its own language.
- */
+/** One sentence of a notice: which sentence, and what it needs to say it. */
 export type FlashPart = { readonly key: MessageKey; readonly params?: Record<string, string | number> };
 
 /**
@@ -111,11 +101,8 @@ export function mintFlash(
   return `${payload}.${flashMac(secret, payload)}`;
 }
 
-/**
- * The notice, in the language of the page now being drawn — or null for
- * anything this installation did not mint a minute ago, which includes every
- * `?flash=` link a stranger can compose.
- */
+/** The notice, in the language of the page now being drawn — or null for anything this installation did not mint a
+ * minute ago, which includes every `?flash=` link a stranger can compose. */
 export function readFlash(
   secret: string, token: string | undefined, locale: Locale, now: number,
 ): Flash | null {
@@ -136,9 +123,8 @@ export function readFlash(
     for (const part of rawParts) {
       if (!Array.isArray(part) || part.length !== 2) return null;
       const [key, params] = part as unknown[];
-      // A key this build no longer has reads as nothing, not as the raw key: a
-      // deploy that renames a message must not paint `inbox.flash.sent` across
-      // a page. Nothing is shown at all rather than half a notice.
+      // A key this build no longer has reads as nothing, not as the raw key: a deploy that renames a message must
+      // not paint `inbox.flash.sent` across a page.
       if (typeof key !== 'string' || !(key in messages.en)) return null;
       const safe: Record<string, string | number> = {};
       if (params !== null && typeof params === 'object' && !Array.isArray(params)) {
@@ -172,11 +158,8 @@ const doorOf = (raw: unknown, locale: Locale): { door?: { href: string; label: s
   return { door: { href, label: t(locale, key as MessageKey, safe) } };
 };
 
-/**
- * A notice for a page that is being rendered RIGHT NOW, with no redirect in
- * between — her words came back with the form, so there is no journey for a
- * cookie to survive. Same two tones, same one table.
- */
+/** A notice for a page that is being rendered RIGHT NOW, with no redirect in between — her words came back with the
+ * form, so there is no journey for a cookie to survive. */
 export const saidFlash = (
   locale: Locale, key: MessageKey, params?: Record<string, string | number>,
 ): Flash => {
@@ -185,14 +168,9 @@ export const saidFlash = (
     ? { parts: [{ text, englishFallback: true }] } : {}) };
 };
 
-/**
- * The banner itself, in one place — so a route cannot accidentally paint a
- * refusal green by forgetting a class, and so the role a screen reader hears
- * follows the tone rather than being copied `role="status"` twenty-seven times.
- *
- * `id` makes the banner a page's landing point (CC-25: a conversation's
- * `#latest`), so the address an action returns to opens on the notice itself.
- */
+/** The banner itself, in one place — so a route cannot accidentally paint a refusal green by forgetting a class,
+ * and so the role a screen reader hears follows the tone rather than being copied `role="status"` twenty-seven
+ * times. */
 export const flashBanner = (f: Flash | null, id?: string): string => {
   if (f === null) return '';
   const words = f.parts ? f.parts.map(p => p.englishFallback
@@ -203,11 +181,7 @@ export const flashBanner = (f: Flash | null, id?: string): string => {
       esc(f.undo.label)}</button></form>` : words}${door}</div>`;
 };
 
-/**
- * CC-26 — what a page watches while it is open, and what it says when that
- * changes. Built per page by `src/api/web/live.ts`; drawn here, like every
- * notice, so no page paints its own.
- */
+/** CC-26 — what a page watches while it is open, and what it says when that changes. */
 export type LiveWatch = {
   /** The address the page asks, carrying the mark it was drawn at. Digits, hex, dots: no `%`. */
   readonly ask: string;
@@ -215,17 +189,11 @@ export type LiveWatch = {
   readonly door: string;
   /** What the address can report, each with its sentence. */
   readonly says: readonly { readonly what: string; readonly key: MessageKey }[];
-  /**
-   * Phase 5 — the page was drawn with the assistant at work on it: the script
-   * asks every few seconds, and when the work is done it draws the new page in
-   * place of this one, without a reload (liveScript.ts).
-   */
+  /** the page was drawn with the assistant at work on it: the script asks every few seconds, and when the work is
+   * done it draws the new page in place of this one, without a reload (liveScript.ts). */
   readonly working?: boolean;
-  /**
-   * The warmth run, phase 8 — news is drawn INTO the page, in place: the script
-   * fetches the same address and swaps the page's `main` (Today, so its zones
-   * update while the owner looks at them). The line is the fallback.
-   */
+  /** The warmth run, phase 8 — news is drawn INTO the page, in place: the script fetches the same address and swaps
+   * the page's `main` (Today, so its zones update while the owner looks at them). */
   readonly redraw?: boolean;
   /**
    * 2026-12-17 — the parts of the page drawn again in place when it changes, as CSS selectors (the Inbox and an

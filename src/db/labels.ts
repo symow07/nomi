@@ -3,11 +3,7 @@ import type { Tx } from './client.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { labelNameOf } from '../core/owner/labels.js';
 
-/**
- * S2 (Phase 5, item 19; 0196) — labels, and the labels on a buyer. A label put on a buyer by its name: the label in
- * use of that name, or a new one. Taken off, the row says so and stays (G20); a label archived stops being offered
- * and filtering, and its rows stay. A buyer's labels are erased with the buyer (the erasure contract).
- */
+/** S2 (Phase 5, item 19; 0196) — labels, and the labels on a buyer. */
 export type Label = { readonly id: string; readonly name: string; readonly archived: boolean; readonly buyers: number };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isLabelId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);

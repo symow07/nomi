@@ -59,11 +59,9 @@ export const SITE_ICON_WAIT_MS = 1500;
 
 const nonce = (): string => randomBytes(18).toString('base64url');
 
-/**
- * The widget's visitor (S7, on the business's own site): its handle comes with the request — in the frame's address,
- * and in the form — because a cookie inside another site's frame is a third-party cookie, which browsers refuse.
- * The handle is kept in that site's own storage by the widget, and nowhere else.
- */
+/** The widget's visitor (S7, on the business's own site): its handle comes with the request — in the frame's
+ * address, and in the form — because a cookie inside another site's frame is a third-party cookie, which browsers
+ * refuse. */
 function embeddedOf(req: FastifyRequest): string | null {
   const v = (req.query as { v?: unknown } | undefined)?.v ?? (req.body as { v?: unknown } | undefined)?.v;
   return typeof v === 'string' && VISITOR.test(v) ? v : null;
@@ -364,8 +362,7 @@ export function mountWebChat(app: FastifyInstance, deps: WebChatDeps): void {
     const id = `wc:${visitor.slice(0, 8)}:${n}`;
     const embed = embeddedOf(req);
     const framed = embed !== null && b.w === '1';
-    // Rule 179 — the shop's page they wrote from, for the team's brief (the path only). Rule 193 — noted BEFORE the
-    // message goes in, so the turn that answers it knows the page the customer is looking at.
+    // the shop's page they wrote from, for the team's brief (the path only).
     const path = framed ? cleanPagePath((b as { p?: unknown }).p) : null;
     if (path !== null) {
       const bid = await chatPageBusiness(deps.db, key);

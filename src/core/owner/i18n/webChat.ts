@@ -1,9 +1,5 @@
-/**
- * The chat on the business's own website (rule 173; the owner, 2026-12-12) — the chat window's own words, which a
- * customer reads (they never say "Nomi"), and the owner's page that sets how it looks and puts it on the site.
- * Website builders' names (Shopify, WordPress…) are the same in every language and are not here: the page writes them.
- * Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
- */
+/** The chat on the business's own website (rule 173; the owner, 2026-12-12) — the chat window's own words, which a
+ * customer reads (they never say "Nomi"), and the owner's page that sets how it looks and puts it on the site. */
 export const WEB_CHAT_EN = {
   'webChat.close': 'Close',
   'webChat.placeholder': 'Write a message…',

@@ -20,16 +20,6 @@ import { homeParts, type OperationsSnapshot } from './operations.js';
 import { renderSending, shortName, type TodayData } from './today.js';
 import * as show from './values.js';
 
-/**
- * THE SPLIT TODAY PREVIEW (2026-11-04, the owner's locked design; behind `SPLIT_TODAY=on`, on its branch, not merged).
- * Today as two panels: Sales (the decision in front of the owner, the stage strip, the recent customers) and Books (money
- * this month, what is owed, payments matched, the year). docs/architecture/DESIGN-SYSTEM.md is its design system.
- *
- * NOTHING HERE DECIDES OR SENDS. Send and Hand to me post to the conversation's own routes (`/act`, `/takeover`), the
- * same approval path as the conversation page; every check on the card is `approvalChecks`, the card's own; every
- * notice and door is `homeParts`, Today's own. With the flag off this module is not reached.
- */
-
 export type SplitData = {
   /** The first reply waiting for the owner. A conversation whose order waits for the owner's tap is not offered: its reply is held. */
   readonly decision: { readonly detail: ConversationDetail; readonly extras: DecisionExtras } | null;
@@ -44,10 +34,8 @@ export type SplitData = {
   readonly day?: DayLine;
   /** Rule 166, round 5 — the month, day by day, for the band's "This month" side. Absent: not read. */
   readonly month?: MonthLine;
-  /**
-   * Rule 158 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
-   * replies it asks a person to check, and the recent questions it could not answer. Absent: not read.
-   */
+  /** Rule 158 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
+   * replies it asks a person to check, and the recent questions it could not answer. Absent: not read. */
   readonly assistantWork?: { readonly checks: number; readonly questions: readonly string[] };
   /** Rule 166 — the latest thing that happened in each of the last few conversations. Absent: not read. */
   readonly activity?: readonly ActivityItem[];
@@ -150,12 +138,6 @@ function decisionCard(d: ConversationDetail, extras: DecisionExtras, locale: Loc
   </article>`;
 }
 
-/**
- * Rule 166 — the sales pipeline as one glassy wave (the owner's reference, 2026-12-11): every stage a soft lobe of one
- * outline, joined to the next by a narrow waist, the first stage filled deep magenta. The drawing says only the order
- * of the stages; the figures say the numbers. A flow, so it reads from the start of the line in every language.
- * Rule 198 (2026-12-15): the lobes are full enough that every stage's words sit inside its own lobe.
- */
 function pipeline(stages: readonly { readonly cls: string; readonly label: string; readonly n: number; readonly value: string | null }[], locale: Locale): string {
   const n = stages.length, W = 100, H = 96, cy = H / 2, R = 45, waist = 13, total = W * n;
   const f = (v: number): string => v.toFixed(1);
@@ -263,10 +245,7 @@ const sourceName = (locale: Locale, ch: string): string => ch === 'more' ? t(loc
 const plus = (a: Money | null | undefined, b: Money | null | undefined): Money | null =>
   (a && b ? (a.currency === b.currency ? addMoney(a, b) : a) : a ?? b ?? null);
 
-/**
- * Rule 166 — where this month's sales came from, as a ring: one arc a channel, the biggest brightest, the share
- * beside each. Only orders in the workspace's currency are drawn; none: nothing drawn.
- */
+/** where this month's sales came from, as a ring: one arc a channel, the biggest brightest, the share beside each. */
 function sourceRing(src: SplitSales['bySource'], total: string, locale: Locale): string {
   const all = (src ?? []).filter((x) => x.value && isPositive(x.value));
   if (!all.length) return '';
@@ -585,10 +564,8 @@ const ACT_MARK: Record<ActivityItem['kind'], () => string> = {
   new: () => solarSvg('ni', 'chat-round-dots', 16),
 };
 
-/**
- * Rule 166 — recent activity as a timeline: when, where, who, what happened, and one door — Reply where the customer
- * waits for a person, View elsewhere. Each opens the conversation.
- */
+/** recent activity as a timeline: when, where, who, what happened, and one door — Reply where the customer waits
+ * for a person, View elsewhere. */
 function activityBlock(items: readonly ActivityItem[], waiting: ReadonlySet<string>, locale: Locale, now: Date): string {
   const name = assistantName(locale);
   const what = (a: ActivityItem): string => {
@@ -630,10 +607,8 @@ export function assistantWorkBlock(w: NonNullable<SplitData['assistantWork']>, l
 
 // ── Who waits ────────────────────────────────────────────────────────────────
 
-/**
- * Jury fix C8 (DESK-27) — who waits for you, at a glance: how many and the longest wait, then the same split by channel
- * and, where more than one person works the Inbox, by who holds them. Each part opens the Inbox on that list.
- */
+/** Jury fix C8 (DESK-27) — who waits for you, at a glance: how many and the longest wait, then the same split by
+ * channel and, where more than one person works the Inbox, by who holds them. */
 function waitingGlance(w: NonNullable<TodayData['waiting']>, locale: Locale, now: Date, team: boolean): string {
   if (w.total === 0) return '';
   const chip = (href: string, inner: string, n: number): string =>
@@ -660,10 +635,8 @@ const homeScreenCard = (locale: Locale): string => `<section class="sp-card sp-a
 
 // ── The page ─────────────────────────────────────────────────────────────────
 
-/**
- * TODAY (rule 147, the owner's approved design, 2026-12-08). A head, the day as one band, then two columns: what to do
- * (who needs you, the first reply open with Send) and how it is going (Sales, Books, Copilot).
- */
+/** TODAY (rule 147, the owner's approved design, 2026-12-08). A head, the day as one band, then two columns: what
+ * to do (who needs you, the first reply open with Send) and how it is going (Sales, Books, Copilot). */
 export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: TodayData, lead: string, data: SplitData, now: Date): string {
   const parts = homeParts(s, locale, today, lead);
   const decidedId = data.decision?.detail.conversationId ?? null;

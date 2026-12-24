@@ -1,7 +1,4 @@
-/**
- * Block P (0244) — the same person across channels. English, registered in the redesign's explicit fallback until the
- * translations are commissioned. A business's customer is a customer; nobody is gendered; no "AI".
- */
+/** Block P (0244) — the same person across channels. */
 const plural = (base: string, one: string, other: string): Record<string, string> => ({
   [`${base}.zero`]: other, [`${base}.one`]: one, [`${base}.two`]: other, [`${base}.few`]: other, [`${base}.many`]: other, [`${base}.other`]: other,
 });
