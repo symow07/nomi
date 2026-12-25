@@ -49,7 +49,7 @@ const qtyIn = (lang: FixedLanguage, n: number, unit: string): string =>
  * was told to wait for a message that would never come. What happens next is
  * the factory's own step, and that is what is said.
  *
- * The Books audit (2026-11-05) — "We'll send you the invoice next" was the same promise: nothing in the product could
+ * The Books audit — "We'll send you the invoice next" was the same promise: nothing in the product could
  * send an invoice, and most shops never send one. 0226 (2026-11-06) brings the sentence back — the words #427 removed,
  * in six languages — ONLY where the workspace's switch is on (`books_settings.invoice_sending`): there the owner can
  * send the invoice from the order's conversation or its page, so the sentence is true. "We" is the business: the
@@ -198,7 +198,7 @@ export function quoteRefusalContext(refusal: QuoteRefusal): { note: string; allo
   }
 }
 
-/** The positioning rewrite (2026-09-30): "specialists" assumed a sales team; a one-person brand has none. */
+/** The positioning rewrite: "specialists" assumed a sales team; a one-person brand has none. */
 export const HANDOFF_REPLIES: Readonly<Record<FixedLanguage, string>> = {
   en: 'Thanks, someone from our team will reply to you personally, as soon as they can.',
   zh: '谢谢，我们团队会有人尽快亲自回复您。',

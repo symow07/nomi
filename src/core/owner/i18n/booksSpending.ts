@@ -73,7 +73,7 @@ export const BOOKS_SPENDING_EN = {
   // Block 5 (review of #476): the bank line was matched while its bill form was open. English only.
   'booksSpending.flash.lineChanged': 'Nothing was recorded: that bank line was matched and set aside again while the form was open, so its money may already be in the books. Check the line, then record it again from there if it still needs it.',
   'booksSpending.flash.lineMatched': 'Nothing was recorded: that bank line was matched while the form was open, so a bill for it would count the money twice.',
-  // Block 5 fix (2026-11-21): a bill has no lines, so its refusal says what it lacks (was an entry's "Line {n}: …").
+  // Block 5 fix: a bill has no lines, so its refusal says what it lacks (was an entry's "Line {n}: …").
   'booksSpending.refused.amount': 'it needs its date and an amount above zero, tax included.',
   'booksSpending.refused.choices': 'something was not chosen (the supplier, the account or the category, the journal).',
   'booksSpending.refused.supplier': 'an unpaid bill needs a supplier.',

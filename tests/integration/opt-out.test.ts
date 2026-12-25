@@ -101,7 +101,7 @@ d('0135 · a buyer who says stop, through production (requires DATABASE_URL)', {
   /** Drive this conversation's queue once, through the production store and gate. */
   const drive = async (conv: string) => {
     const { channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     return q((tx) => driveConversationOutbound(
       { store: channelStore(tx, BIZ as never), adapter: sim.adapter, now: () => new Date() }, conv));
   };

@@ -65,7 +65,7 @@ const MOQ_WORD = String.raw`(?:MOQ|起订|最低|(?:ال)?حد\s*(?:ال)?أدن
 
 /** a figure as written, read one way or refused. */
 function readAmount(raw: string): Decimal | 'ambiguous' {
-  // A1 (the owner, 2026-10-22) — the ONE reader of a written figure (commerce/amount.ts): one reading, or refused.
+  // A1 — the ONE reader of a written figure (commerce/amount.ts): one reading, or refused.
   // No meaning from the separator or the currency: "Rp 150.000" and "1,250" are ambiguous here as in a box.
   const r = readWrittenFigure(raw.replace(/[.,]+$/, ''));
   return r === null ? 'ambiguous' : r;

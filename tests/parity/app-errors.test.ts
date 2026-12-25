@@ -252,7 +252,8 @@ describe('EVERY job handler reports its failure — wrapped once, in startWorker
     const dead = worker.slice(worker.indexOf('await boss.work(`${name}.dead`'));
     expect(dead).toMatch(/if \(!isAppErrorAlertJob\(name, \[job\]\)\) \{[\s\S]*?errors\.report\(deadLetter\(name, /);
     // The dead letter's DATA is never what is written down: a buyer's words ride in an inbound job.
-    expect(dead.slice(0, dead.indexOf('// Never re-notify'))).not.toMatch(/errors\.report\([^)]*job\.data[^.]/);
+    expect(dead).toContain('if (name === QUEUES.notify) return;');
+    expect(dead.slice(0, dead.indexOf('if (name === QUEUES.notify) return;'))).not.toMatch(/errors\.report\([^)]*job\.data[^.]/);
   });
 
   it('main.ts: the minute sweep’s own caught failures are reported, the page handler gets the recorder, and so does the process', () => {

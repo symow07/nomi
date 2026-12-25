@@ -1,11 +1,7 @@
-/**
- * Personal data deletion requests go silently to a person. Never acknowledge or promise deletion.
- * Only the business records the request and the operator executes it (docs/operations/DATA-DELETION-RUNBOOK.md).
- *
- * Match a deletion verb tied to the buyer's own data or a recognized erasure phrase. Removing a logo
- * or quote line must not trigger a handoff. Check the request before analysis, then wants_deletion,
- * then the drafted reply for deletion language. If all three miss, a generic reply can still go out.
- */
+/** Route personal data deletion requests silently to a person. The assistant must never promise deletion.
+ * Owners can erase records through the app. Operators can also follow docs/operations/DATA-DELETION-RUNBOOK.md.
+ * Match requests about personal data, not edits to quotes or logos. Check the inbound text, the analysis
+ * flag and the proposed reply. If all three miss, a generic reply can still go out. */
 
 /** Lower-cased, width-folded, Arabic diacritics/tatweel removed, alef forms unified, spaces collapsed. */
 export function normalizeForDeletion(text: string): string {
@@ -39,7 +35,7 @@ const EN_MINE_STRONG = '(?:my\\s+(?:personal\\s+)?(?:data|information|info|detai
 const EN_MINE_WEAK = '(?:my\\s+(?:e-?mail(?:\\s+address)?|(?:phone\\s+|mobile\\s+|whatsapp\\s+)?number)(?![a-z]))';
 const EN_WEAK_ENDS = '(?=\\s*(?:$|[.!?,;]|please\\b|thanks?\\b|thank\\s+you\\b|from\\s+(?:your|all|every)\\b'
   + '|from\\s+the\\s+(?:list|database|records|system|contacts|files|mailing\\s+list|marketing\\s+list)\\b'
-  // D3 (2026-10-11) — and a stop after it: "delete my number and stop texting me" asks for both, and the
+  // D3 — and a stop after it: "delete my number and stop texting me" asks for both, and the
   // stop's line ("Done — …") would read as the deletion done.
   + "|(?:and|&)\\s+(?:stop|quit|don'?t|do\\s+not|never|no\\s+more|leave\\s+me)\\b))";
 const EN_MINE_AFTER_VERB = `(?:${EN_MINE_STRONG}|${EN_MINE_WEAK}${EN_WEAK_ENDS})`;
@@ -83,7 +79,7 @@ const OTHER: readonly RegExp[] = [
   // French
   /\b(?:supprime[rz]?|effacer|effacez|efface|retirer|retirez)\s+(?:toutes\s+)?mes\s+(?:donn[ée]es|informations|coordonn[ée]es)(?:\s+personnelles)?\b/,
   // "les données" only after an infinitive or a vous-imperative: "votre
-  // politique supprime les données ?" is a question about practice (2026-09-29).
+  // politique supprime les données ?" is a question about practice.
   /\b(?:supprimer|supprimez|effacer|effacez|retirer|retirez)\s+(?:toutes\s+)?les\s+(?:donn[ée]es|informations|coordonn[ée]es)(?:\s+personnelles)?\b/,
   /\bmes\s+(?:donn[ée]es|informations)(?:\s+personnelles)?\s+(?:soient\s+)?(?:supprim[ée]es|effac[ée]es)\b/,
   /\bdroit\s+[àa]\s+l'oubli\b/,

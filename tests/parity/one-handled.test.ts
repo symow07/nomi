@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -80,7 +81,7 @@ describe('the advisor batch · nothing that is not business counts, on Home or R
 
   it('every figure on Results does too — each count, the deals, the totals, the answer paths — and the customers in touch', () => {
     const src = read('src/api/web/analytics.ts');
-    const load = src.slice(src.indexOf('export async function loadAnalytics'), src.indexOf('/** ── Renderer'));
+    const load = sourceSection(src, 'export async function loadAnalytics');
     const counts = subqueries(load).filter((q) => q.startsWith('(select count(*)::int from') && !q.includes('from talked'));
     // quotes, orders, inbound, replied, waiting, edits (handled is the shared count, above)
     expect(counts).toHaveLength(6);

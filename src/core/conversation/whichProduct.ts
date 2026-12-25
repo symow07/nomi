@@ -3,7 +3,7 @@ import type { ProductId } from '../types/ids.js';
 import type { FixedLanguage } from './gateLanguage.js';
 
 /**
- * TWO PRODUCTS THE WORDS FIT ABOUT EQUALLY: ASK WHICH, NEVER GUESS (the owner, 2026-10-14).
+ * TWO PRODUCTS THE WORDS FIT ABOUT EQUALLY: ASK WHICH, NEVER GUESS.
  *
  * «无纺布袋多少钱？» in a shop with «无纺布购物袋» and «无纺布手提袋» fits both names exactly as well (0.400 each, 0156's
  * character pairs); "how much are the shopping bags?" fits a non-woven and a canvas one about as well (0.286, 0.308).

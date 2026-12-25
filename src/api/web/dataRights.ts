@@ -315,7 +315,7 @@ export function renderDataRights(
     </li></ul>
     <div class="doors">${deeper('/app/settings/advisor-history', t(locale, 'advisor.history.manage'))}</div>`,
   ] });
-  // Jury fix S4 (2026-12-04) — "Download everything" first: one archive of every file. Each file alone is folded
+  // Jury fix S4 — "Download everything" first: one archive of every file. Each file alone is folded
   // under it; the outreach list's file only where that area is on, so a seller sees ONE customers file.
   const shown = (list: readonly ExportSubject[]) => list.filter((x) => x !== 'contacts' || v.outreach === true);
   const files = setSection({ id: 'copy', title: t(locale, 'data.export.title'), help: t(locale, 'data.everything.lede'), rows: [
@@ -392,7 +392,7 @@ export function renderDataRights(
 
 
 /**
- * A2.4 (the owner, 2026-10-22) — what is kept, until when, why, and the copy. Shown only to a workspace with posted
+ * A2.4 — what is kept, until when, why, and the copy. Shown only to a workspace with posted
  * books: a page never states what is not there. Closing is refused (0172) until a copy covers the last posting, and
  * this is where the owner reads why — before pressing the button, not after.
  */

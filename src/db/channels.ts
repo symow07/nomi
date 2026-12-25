@@ -250,16 +250,11 @@ export function channelStore(
         // the workspace that pays (P5).
         // G3 — the day's allowance used pauses the assistant: queued replies wait for a person.
         paused: allowanceUsed(await allowanceOf(tx)),
-        // D4 (2026-10-12) — a lapsed subscription FREEZES the workspace (0117's hold, read here at send
+        // D4 — a lapsed subscription FREEZES the workspace (0117's hold, read here at send
         // time): nothing at all is sent, the owner's own replies included, until it is renewed.
         frozen: await billingHeld(tx),
         lastInboundAt: c?.last_inbound_at ?? null,
-        // M25 — THE template entry point (TEMPLATE_ENTRY_POINT in
-        // core/channel/templateReadiness.ts names it). No longer a literal: it
-        // is `templateState()` resolved at boot from the provider and the
-        // templates the operator recorded as approved. While it resolves to
-        // 'none' a closed window refuses as `window_closed`; the moment a real
-        // approval is recorded it becomes `window_needs_owner`, gate unchanged.
+        // Without verified approval a closed window stays closed. Approval still requires owner action.
         template: opts.template ?? 'none',
         activated,
         pilotMode,
@@ -487,7 +482,7 @@ export async function ensureConversation(
   profileName: string | null,
   channel: 'whatsapp' | 'email' | 'instagram' | 'messenger' | 'web_chat' | 'telegram' | 'tiktok' | 'tiktok_shop' = 'whatsapp',
 ): Promise<{ conversationId: string; clientId: string }> {
-  // One person at a time (2026-12-16). Two first messages sent a moment apart ("Hi", "how much is it?") arrive as two
+  // One person at a time. Two first messages sent a moment apart ("Hi", "how much is it?") arrive as two
   // deliveries at once: each found nobody, each made a customer, and the second one's had no address to answer on, so
   // that message was never answered. The second now waits here and finds what the first made. Held to the commit.
   await sql`select pg_advisory_xact_lock(hashtextextended(${`first-contact:${businessId}:${channel}:${identity}`}, 0))`.execute(tx);

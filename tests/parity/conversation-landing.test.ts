@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -135,7 +136,8 @@ describe('CC-25 · one address for a conversation', () => {
 
   it('every practice action goes back through `practiceUrl`, and nothing else writes that address', () => {
     const app = webAppSource();
-    const practice = app.slice(app.indexOf('// ── Practice (M12.2; per workspace since P3'));
+    expect(app).toContain('const liveOf = (s: OwnerSession)');
+    const practice = sourceSection(app, 'const liveOf = (s: OwnerSession)');
     expect(practice.length).toBeGreaterThan(1000);
     // In the practice routes, `/app/sandbox…` is written only as a ROUTE: a
     // literal anywhere else is an address somebody is sent to by hand.

@@ -6,7 +6,8 @@ import { renderConversationDetail, needsWhy, type ConversationDetail } from '../
 import { renderOwnerAlert, operatorSubjectKey, OPERATOR_ALERT_KINDS, goesByMail } from '../../src/pipeline/notify.js';
 import { heartbeatTick } from '../../src/worker/heartbeat.js';
 import { withAssistantName } from '../../src/api/web/say.js';
-import { SIGNAL_SAMPLES, PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, toTriggerReason, computeScores } from '../../src/core/scoring/signals.js';
+import { PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, toTriggerReason, computeScores } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 
 /**
  * BILLING RESILIENCE (2026-10-04) — what the owner and the operator read when

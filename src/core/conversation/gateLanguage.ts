@@ -208,7 +208,7 @@ export function wordsAloneLanguage(text: string): string | null {
 }
 
 /**
- * Rule 161 (2026-12-11) — A TAUGHT ANSWER IS SAID WORD FOR WORD ONLY IN ITS OWN LANGUAGE. The language a taught
+ * Rule 161 — A TAUGHT ANSWER IS SAID WORD FOR WORD ONLY IN ITS OWN LANGUAGE. The language a taught
  * answer is written in, read from its script, else from its small words alone (`wordsAloneLanguage`): null when it
  * cannot be told. The graded accuracy run (tools/check-accuracy.mjs) found an English shipping answer sent as it stood
  * to customers writing French, Spanish, Arabic, Chinese and Portuguese; written by the writer from the same fact, the

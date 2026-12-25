@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { MailMessage, SendResult } from '../contract.js';
 
 /**
@@ -36,38 +35,4 @@ export interface MailTransport {
    * And `message.tag` goes out as provider metadata — see `MailMessage.tag`.
    */
   send(message: MailMessage): Promise<SendResult>;
-}
-
-export type SentMail = MailMessage & { readonly at: Date };
-
-/**
- * The transport every TEST sends through. Production never does: since C6 the
- * composition root builds `accountMailTransport`, and a parity test holds
- * `src/main.ts` to never naming this function.
- *
- * It is not a stub that pretends: it records exactly what would have left, and
- * that record is what the tests assert against — the unsubscribe headers, the
- * subject she wrote, the address the gate allowed. A fake that only returned
- * `ok` would let every one of those be wrong.
- *
- * `outcome` lets a test drive the failure paths that matter more than the happy
- * one: a permanent rejection must never be retried, and a temporary one must.
- */
-export function fakeMailTransport(
-  outcome: (message: MailMessage) => SendResult = () => ({ ok: true, providerMessageId: '' }),
-): MailTransport & { readonly sent: readonly SentMail[] } {
-  const sent: SentMail[] = [];
-  return {
-    provider: 'fake',
-    sent,
-    async send(message) {
-      sent.push({ ...message, at: new Date() });
-      const r = outcome(message);
-      // A provider always names what it accepted; an empty id would break the status reconciliation that keys on
-      // it.
-      return r.ok && r.providerMessageId === ''
-        ? { ok: true, providerMessageId: `fake-mail-${randomUUID()}@nomi.invalid` }
-        : r;
-    },
-  };
 }

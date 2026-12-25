@@ -245,7 +245,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   });
 
   // ── M11.1 Business Profile & Owner Settings (owner-authenticated only) ─────
-  /** THE WARMTH RUN (2026-10-03), phase 1 — Settings: a short menu of two rows, My business and Setup, each with
+  /** THE WARMTH RUN, phase 1 — Settings: a short menu of two rows, My business and Setup, each with
    * where it stands, and Log out at its foot. Log out left the rail; this is where it lives now. */
   // THE ADVISOR (the advisor batch, 2026-10-06; docs/architecture/ADVISOR-GROUNDING.md). Its routes are given these five
   // things and nothing more: who asks, their language, the shell, the advisor's read-only pool and the model
@@ -365,7 +365,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     kept?: AlertsKept & { readonly phone?: string; readonly phoneBad?: boolean }): Promise<string> => {
     const number = await loadChannels(deps.db, s.businessId, whatsappConfigured, deps.templateState ?? 'none', hostChannels(s.businessId).number);
     const view = await notificationsView(s);
-    // Jury fix S4 (2026-12-04): the monthly e-mail's switch lives here now (the owner's).
+    // Jury fix S4: the monthly e-mail's switch lives here now (the owner's).
     const bidM = parseBusinessId(s.businessId);
     const monthMail = personOf(s).isOwner && bidM.ok ? { on: (await withTenantTx(deps.db, bidM.value, (tx) => sql<{ off: boolean }>`
       select month_report_mail_off_at is not null as off from businesses where id = ${bidM.value}::uuid`.execute(tx))).rows[0]?.off !== true,
@@ -458,7 +458,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     title: t(locale, 'settingsArea.profile'),
     bodyHtml: await profileBody(s, locale, takeFlash(req, reply), { setup: (req.query as { from?: string }).from === 'setup' }),
   })));
-  // Jury fix S5 (2026-12-04) — the profile's two later parts, each with its own Save (sent to the same POST).
+  // Jury fix S5 — the profile's two later parts, each with its own Save (sent to the same POST).
   app.get(PROFILE_DETAILS_PAGE, authed('settings', async (s, req, locale, reply) => ({
     title: t(locale, 'profile.details'),
     bodyHtml: await profileBody(s, locale, takeFlash(req, reply), {}, 'details'),
@@ -611,7 +611,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       closures: (await loadClosures(deps.db, s.businessId)).closures }, locale, flash, kept, hours, part);
   app.get(HOURS_PAGE, authed('settings', async (sess, req, locale, reply) => ({
     title: t(locale, 'settingsArea.hours'), bodyHtml: await hoursBody(sess, locale, takeFlash(req, reply)) })));
-  // Jury fix S5 (2026-12-04): "Add a holiday", a page of its own.
+  // Jury fix S5: "Add a holiday", a page of its own.
   app.get(HOLIDAY_PAGE, authed('settings', async (sess, req, locale, reply) => ({
     title: t(locale, 'hours.holiday.add'), bodyHtml: await hoursBody(sess, locale, takeFlash(req, reply), null, null, 'holiday') })));
   /** the page's ONE Save: the working hours and the time zone, which have their one home here. */
@@ -621,7 +621,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     const p = await loadBusinessProfile(deps.db, s.businessId);
-    // Jury fix S4 (2026-12-04): the week, day by day, written as the one line the assistant reads (core/owner/week.ts).
+    // Jury fix S4: the week, day by day, written as the one line the assistant reads (core/owner/week.ts).
     // A tab opened before the week may still send the line as typed.
     let typed = String(b['working_hours'] ?? '');
     if (b['week'] !== undefined) {
@@ -657,7 +657,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const locale = localeOf(req);
     const b = (req.body ?? {}) as Record<string, string | undefined>;
     // The warmth run, phase 9 (V1-008) — each date arrives as day, month and year; put together, validated as before.
-    // Jury fix S4 (2026-12-04): "Add a holiday" sends one date and a count of days; the last day is counted from them.
+    // Jury fix S4: "Add a holiday" sends one date and a count of days; the last day is counted from them.
     const from = closureDateField(b, 'from');
     const days = Number(asciiDigits(String(b['days'] ?? '')).trim());
     if (b['days'] !== undefined && (!Number.isInteger(days) || days < 1 || days > 366)) {
@@ -700,7 +700,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
 
   // one order: what she recorded, the proforma, and the form that records the next thing.
   /**
-   * THE WARMTH RUN (2026-10-03), phase 3 — a customer's profile card, as a
+   * THE WARMTH RUN, phase 3 — a customer's profile card, as a
    * page. Every face in the product links here; the page's script lifts the
    * card into a sheet over the page it was opened from. Another business's
    * customer is not found, as a missing one is (row security).
@@ -749,7 +749,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   app.post('/app/customers/:clientId/person/main', samePersonWrite((tx, req, by) => setPersonMain(tx, clientOf(req), by), 'samePerson.flash.main'));
   app.post('/app/customers/:clientId/person/code', samePersonWrite((tx, req, by) => makeLinkCode(tx, clientOf(req), by), 'samePerson.flash.code'));
 
-  // Rule 148 (2026-12-09) — the preview a face opens (design A): its own page, which the sheet fetches and lifts.
+  // Rule 148 — the preview a face opens (design A): its own page, which the sheet fetches and lifts.
   app.get('/app/customers/:clientId/card', async (req, reply) => {
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
@@ -788,7 +788,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const file = selection.conversationId ? await loadCustomerFile(deps.db,s.businessId,selection.conversationId,
       {realOnly:true,expectedClientId:selection.card.clientId}) : null;
     if (selection.conversationId && !file) return reply.callNotFound();
-    // A label put on from this page comes back with `opened`: the conversation the page was first opened from (2026-11-29).
+    // A label put on from this page comes back with `opened`: the conversation the page was first opened from.
     const openedParam = (req.query as Record<string, unknown>)['opened'];
     const openedAsked = cardOpenedFrom(req.headers.referer, req.headers.host) ?? (typeof openedParam === 'string' && UUID.test(openedParam) ? openedParam.toLowerCase() : null);
     // Only a conversation of THIS customer, in this workspace, is a way back: another workspace's id (or another customer's)
@@ -796,11 +796,11 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
     const openedFrom = openedAsked && bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => (await sql<{ id: string }>`
       select id::text as id from conversations where id = ${openedAsked}::uuid and business_id = ${bid.value}::uuid
          and client_id = ${selection.card.clientId}::uuid`.execute(tx)).rows[0]?.id ?? null) : null;
-    // S2 (0196) — the customer's labels, and the workspace's to pick from: on their page (the owner, 2026-11-29).
+    // S2 (0196) — the customer's labels, and the workspace's to pick from: on their page.
     const labelled = bid.ok ? await withTenantTx(deps.db, bid.value, async (tx) => ({
       clientId: selection.card.clientId, labels: await labelsOf(tx, bid.value, selection.card.clientId),
       allLabels: (await listLabels(tx, bid.value)).map((l) => l.name) })) : null;
-    // Rule 168 (2026-12-11) — the record redrawn: what happened, beside one profile column (customerRecord.ts).
+    // Rule 168 — the record redrawn: what happened, beside one profile column (customerRecord.ts).
     const now = new Date();
     // Block P (0244) — the person this customer belongs to: their records, what may be them, the link code, the history.
     const linkQ = (req.query as Record<string, unknown>)['link'];
@@ -814,7 +814,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       panel: selection.conversationId && file ? await loadCustomerPanel(tx, selection.conversationId) : null,
     })) : null;
     if (!read) return reply.callNotFound();
-    // What the panel beside a conversation knew, for the conversation this page is open on (the owner, 2026-11-29).
+    // What the panel beside a conversation knew, for the conversation this page is open on.
     const today = dayKey(now, workspaceZone());
     const factsHtml = read.panel && selection.conversationId ? customerFacts(read.panel, (await loadCalendar(deps.db, s.businessId, {
       from: today, to: addDays(today, 15), category: null, buyer: read.panel.clientId, outreach: outreachShown(),
@@ -962,7 +962,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: WebDeps, kit:
       takeFlash(req, reply));
   }));
 
-  // Jury fix S4 (2026-12-04) — Team's two sub-pages: inviting someone, and the whole table of what each role can do.
+  // Jury fix S4 — Team's two sub-pages: inviting someone, and the whole table of what each role can do.
   app.get(TEAM_INVITE_PAGE, ownerPage('people', 'settings', '/app/settings/setup', async (sess, req, reply, locale) =>
     // J2 — the people too: anyone who still signs in with a code can be sent a link from here.
     renderPeople({ people: await loadPeople(deps.db, sess.businessId), justIssued: null, business: businessName() }, locale, takeFlash(req, reply), new Date(), 'invite')));

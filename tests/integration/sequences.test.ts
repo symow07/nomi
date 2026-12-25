@@ -32,7 +32,7 @@ const DAY = 24 * 3600_000;
 
 d('C4.b · first e-mails and follow-ups (requires DATABASE_URL)', () => {
   let prod: import('../../src/main.js').Production;
-  let transport: ReturnType<typeof import('../../src/channels/email/transport.js')['fakeMailTransport']>;
+  let transport: ReturnType<typeof import('../fixtures/mail.js')['fakeMailTransport']>;
   let t: typeof import('../../src/core/owner/i18n/messages.js')['t'];
   let tn: typeof import('../../src/core/owner/i18n/messages.js')['tn'];
   let esc: typeof import('../../src/api/web/layout.js')['esc'];
@@ -106,7 +106,7 @@ d('C4.b · first e-mails and follow-ups (requires DATABASE_URL)', () => {
     process.env['OWNER_ACCESS_CODE'] = `sequences-${RUN}`;
     const { buildProduction } = await import('../../src/main.js');
     const { whatsappSimulator } = await import('../../src/channels/whatsapp/simulator.js');
-    const { fakeMailTransport } = await import('../../src/channels/email/transport.js');
+    const { fakeMailTransport } = await import('../fixtures/mail.js');
     ({ t, tn } = await import('../../src/core/owner/i18n/messages.js'));
     ({ esc } = await import('../../src/api/web/layout.js'));
     // One address the provider rejects outright: the follow-up to it must not go.
@@ -403,9 +403,9 @@ d('C4.b · first e-mails and follow-ups (requires DATABASE_URL)', () => {
       // A step queued the moment before the switch: the send-time gate must stop it.
       const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
       const { claimSend, recordSend, insertEnrollment } = await import('../../src/db/sequences.js');
-      const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+      const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
       const { emailAdapter } = await import('../../src/channels/email/adapter.js');
-      const { fakeMailTransport } = await import('../../src/channels/email/transport.js');
+      const { fakeMailTransport } = await import('../fixtures/mail.js');
       const b = await bid();
       await addAndAttest('silenced', 'Silenced');
       const queued = await tx(async (x) => {

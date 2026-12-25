@@ -1,5 +1,5 @@
 /**
- * ONE GREETING, NOT TWO (the owner, 2026-10-28). The disclosure opens with its own "Hi, I'm {name}…" / 您好，我是… /
+ * ONE GREETING, NOT TWO. The disclosure opens with its own "Hi, I'm {name}…" / 您好，我是… /
  * مرحبًا، أنا… / Hola, soy… / Bonjour, je suis… / Olá, sou…, and it goes in front of the first reply sent alone. A
  * reply that opens with its own "Hi Amal!" then greets the customer twice in one message. The disclosure is signed
  * word for word and is never touched; the reply's opening greeting is what goes.

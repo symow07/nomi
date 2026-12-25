@@ -10,7 +10,7 @@ import type { VerdictCounts } from '../../db/firstLook.js';
 import * as show from './values.js';
 
 /**
- * JURY FIX J4 (2026-12-07) — the free first look: paste a few real customer messages (and a product list, if you
+ * JURY FIX J4 — the free first look: paste a few real customer messages (and a product list, if you
  * like), see the drafts, and say for each whether you would send it as it is, with a small edit, or rewrite it. The
  * drafts are the real turn's, rolled back (src/pipeline/firstLook.ts); only the answers are kept (0264).
  */

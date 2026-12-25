@@ -4,15 +4,8 @@ import { usd } from '../../src/core/types/money.js';
 import { detectInjection } from '../../src/core/safety/injection.js';
 import { guardNumerals } from '../../src/core/safety/numerals.js';
 import { advance, canAdvance } from '../../src/core/conversation/phase.js';
-import {
-  computeScores,
-  isHotLead,
-  needsHandoff,
-  toTriggerReason,
-  TRIGGER_REASONS,
-  SIGNAL_SAMPLES,
-  type Signal,
-} from '../../src/core/scoring/signals.js';
+import { computeScores, isHotLead, needsHandoff, toTriggerReason, TRIGGER_REASONS, type Signal } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 import { computeQuote, selectTier } from '../../src/core/commerce/quote.js';
 import { toConfirmableOrder } from '../../src/core/commerce/confirmable.js';
 import { extractEmail } from '../../src/core/types/ids.js';

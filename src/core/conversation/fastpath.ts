@@ -68,7 +68,7 @@ export type FastPathResult =
 /** Language-keyed reply templates. Deterministic data, not generation. */
 const REPLIES: Record<FastPathType, Record<string, string>> = {
   product_confirmed_yes: {
-    // The positioning rewrite (2026-09-30): "pieces" assumed wholesale goods.
+    // The positioning rewrite: "pieces" assumed wholesale goods.
     en: "Great, glad we're on the same page. How many would you like?",
     // Rule 6: «تحتاج» ("you [masc.] need") addressed the buyer in a gender; a noun phrase addresses nobody.
     ar: 'ممتاز، نعم هذا هو المنتج. ما الكمية المطلوبة تقريبًا؟',

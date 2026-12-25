@@ -1,42 +1,4 @@
-/**
- * M47 — more than one human.
- *
- * The access code was a single owner. A real Yiwu factory is a boss and two or
- * three sales staff, and the first thing that breaks when the pilot succeeds is
- * that `assigned_to` can say "a human holds this" but not WHICH human. Nobody
- * can see who is on what, and a takeover cannot be routed to anyone.
- *
- * ── THIS EXTENDS THE OWNERSHIP MODEL. IT DOES NOT REPLACE IT ──────────────
- *
- * `conversations.assigned_to` already carried the answer. Read its own words,
- * written before any of this existed:
- *
- *   "ANY other non-null agent (owner sentinel or a future human id) =
- *    OWNER_CONTROLLED"
- *
- * That future human id is what this milestone writes. `ownershipOf` is
- * UNCHANGED, `aiMaySpeak` is unchanged, and `canTransition` is unchanged —
- * there is still exactly one predicate deciding whether she may speak, unified
- * across three gates in M34.11, and this milestone does not add a second one.
- * What changes is only that the value in the column is now a person.
- *
- * ── NO ROLES. NO PERMISSIONS MATRIX. AND ONE PIECE OF ROUTING ─────────────
- *
- * There is one distinction — owner or not — and it exists because four things
- * genuinely belong to the person whose business it is. Anything finer (who may
- * quote which product, which buyers belong to whom) still needs watching a real
- * factory divide work, and inventing it now would be guessing at an
- * organisation chart nobody has drawn.
- *
- * G12 — routing, though, turned out to be one move rather than a system: the
- * boss opens a conversation she cannot answer and hands it to the colleague who
- * can (`handTo`, conversations/takeover.ts). It adds no role and no rule about
- * WHOSE conversations these are; it only lets a person put one in another
- * person's hands, and the receiving person sees it under "Mine". That is what a
- * factory floor does, and it is as far as this goes until someone asks for more.
- *
- * Pure per ADR-0002.
- */
+/** Keep staff identities distinct from the owner. Check workspace membership and role before granting access. */
 
 /** Someone who can log in. The owner is one of these, with `isOwner` true. */
 export type Person = {

@@ -31,7 +31,7 @@ import { agentMark } from './agentMark.js';
  * (status/phase codes, milestone kinds, capability codes, raw names); the
  * renderer localizes. Actions live on the conversation page.
  *
- * A (2026-09-28) — the LIST that lived here, Customers, is Buyers now: one
+ * A — the LIST that lived here, Customers, is Buyers now: one
  * list, searched and paged (`inbox.ts`, `src/db/buyersList.ts`), and
  * `/app/conversations` answers with a redirect to it. The buyer's page stays
  * where it was — addresses of pages do not move — and is one door from the
@@ -387,7 +387,7 @@ export async function renameBuyer(
  * CC-02a, 0126 — the customer asked to be deleted: where the owner deletes
  * their data, and where anyone looking after them sees that it was asked.
  *
- * 0126 (the owner's direction, 2026-10-04): the owner's act IS the deletion —
+ * 0126: the owner's act IS the deletion —
  * "Delete this customer's data now", at once and for good, through the
  * database's own erasure (`erase_customer`). It asks first: the product's
  * dialog (`data-confirm`), and with no script at all the route answers with a
@@ -567,7 +567,7 @@ function contextRows(f: CustomerFile, locale: Locale, embedded: boolean): string
 }
 
 /**
- * Rule 168 (2026-12-11) — what the record keeps of the conversation it is open on, unfolded: what it came to (products,
+ * Rule 168 — what the record keeps of the conversation it is open on, unfolded: what it came to (products,
  * latest price, latest order whole in its own row), then what the panel knew (customerFacts: asked about, prices worked
  * out and told, promised, on record, on the calendar, who acted). Nothing when none of it exists.
  */
@@ -578,7 +578,7 @@ export function renderRecordFacts(f: CustomerFile, factsHtml: string, locale: Lo
     factsHtml ? `<div class="ca-facts">${factsHtml}</div>` : ''}</section>`;
 }
 
-/** Rule 168 (2026-12-11) — the customer record keeps one fold of the conversation's file: contact and privacy
+/** Rule 168 — the customer record keeps one fold of the conversation's file: contact and privacy
  * (asked not to be written to, a copy of their data, deleting it). Rare acts, and the irreversible one, so folded;
  * open when something there waits. */
 export function renderRecordPrivacy(f: CustomerFile, locale: Locale, now: Date, viewer: Viewer = OWNER_VIEW, returnHref?: string): string {
@@ -632,7 +632,7 @@ export function renderCustomerFile(
     : '';
 
   if (opts.embedded) return `<p class="record-channel">${esc(channelName(locale, f.channel))}${f.address ? ` <bdi dir="ltr">${esc(f.channel === 'whatsapp' && /^\d+$/.test(f.address) ? `+${f.address}` : f.address)}</bdi>` : ''}</p>
-    ${flashBanner(flash)}${/* The text audit (2026-11-26): the overview's own door already says a reply waits. */ opts.needSaid ? '' : actLink}
+    ${flashBanner(flash)}${/* The text audit: the overview's own door already says a reply waits. */ opts.needSaid ? '' : actLink}
     <details class="record-section" id="record-profile"><summary>${esc(t(locale, 'record.profileEdit'))}</summary>${profile}</details>
     <details class="record-section" id="record-activity" open><summary>${esc(t(locale, 'record.activity'))}</summary><p class="ca-scope">${esc(t(locale,'customers.scope'))}</p><p class="ca-scope">${esc(t(locale,'customers.recentHistory'))}</p>${timeline}</details>
     ${context ? `<details class="record-section" id="record-prices"><summary>${esc(t(locale, 'conv.ctx.title'))}</summary>${context}</details>` : ''}

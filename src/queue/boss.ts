@@ -195,7 +195,7 @@ export type AppErrorAlertJob = {
 };
 
 /**
- * THE SPLIT (2026-12-11) — which part of Nomi this process runs, from `NOMI_ROLE`:
+ * THE SPLIT — which part of Nomi this process runs, from `NOMI_ROLE`:
  *
  *   · `all` (the default, and what one process has always been): the pages and every queue's worker;
  *   · `web`: the pages only. It queues jobs and never takes one: no worker, no cron, no queue upkeep. Any number of

@@ -1,40 +1,5 @@
-/**
- * M44 — the factory closure calendar.
- *
- * Nothing in this product knows about Chinese New Year, and every lead time it
- * quotes in January is therefore a lie stated with confidence. "25 days" from
- * the 20th of January lands inside two weeks when the machines are off, the
- * workers are on trains, and the owner is at her mother's table. The number is
- * correct arithmetic and a false promise, which is the worst combination
- * available: it is checkable, and a buyer will check it.
- *
- * ── THE CALENDAR IS HERS ──────────────────────────────────────────────────
- *
- * There is no built-in holiday table here, and that is the whole design.
- *
- *   · The dates move. Chinese New Year is lunar; Ramadan is lunar and shifts
- *     eleven days a year against the Gregorian calendar.
- *   · The LENGTH is not a date at all, it is a business decision. One factory
- *     in Yiwu closes for eight days and one closes for five weeks, and both are
- *     normal. A table would have to guess, and a guess about when someone
- *     else's factory is shut is exactly the kind of outside number this product
- *     refuses everywhere else.
- *   · She already knows. She has known since November.
- *
- * So she states her closures, the same way she states her floor and her rate,
- * and this module does nothing but check dates against what she wrote.
- *
- * ── IT REFUSES; IT DOES NOT RESCHEDULE ────────────────────────────────────
- *
- * The obvious alternative is to add the closed days to the lead time and quote
- * the later date. That is an invented promise: a factory does not resume at
- * full rate the morning it reopens, half her staff may not come back, and the
- * new date is one SHE never agreed to. So a blocked lead time becomes no lead
- * time — and the numeral guard then makes it impossible for any reply to state
- * one, because a number that is not in the quote cannot be said.
- *
- * Pure per ADR-0002. Loading her closures is the caller's job.
- */
+/** Only the business knows its shutdown dates. If a closure blocks a lead time, omit it from the
+ * quote. Adding closed days would promise a new delivery date the business never approved. */
 
 /** A period the factory is shut, as the owner stated it. */
 export type FactoryClosure = {

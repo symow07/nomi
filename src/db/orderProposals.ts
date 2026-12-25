@@ -35,7 +35,7 @@ export type PendingProposal = {
   readonly createdAt: Date;
   /** LG — the customer's language as last read (two letters), for the sentence that confirms the order. */
   readonly customerLanguage?: string | null;
-  /** The customer's message that said yes, word for word — shown above the owner's Confirm (2026-10-14). */
+  /** The customer's message that said yes, word for word — shown above the owner's Confirm. */
   readonly said?: string | null;
   /** On PR 345 — the owner prepared it from "may be saying yes" at a quantity this buyer was never priced for: its
    * price is the list's, never sent to them. */

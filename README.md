@@ -8,7 +8,31 @@ the shop's own website. It finds the product, gives prices within the owner's ru
 or a certification the owner has not given. When it cannot answer safely, it stops and hands the conversation to a
 person.
 
-The owner runs it alone. Nobody stands between them and the product.
+## Local demo
+
+After the [one-time setup](#5-running-it), run `npm run dev` with Node 22.
+Open the sign-in link printed in Terminal and use the credentials for that run.
+The university workspace uses a temporary PostgreSQL database with sample conversations.
+Press Control-C to stop the server and database.
+
+## Find a screen
+
+| Screen | Start here |
+|---|---|
+| Website | [Public routes](src/api/web/routesPublic.ts) and [homepage](src/api/site/home.ts) |
+| Sign-in and sign-up | [Account routes](src/api/web/routesSignIn.ts) |
+| Onboarding | [Setup progress](src/db/setup.ts) and [links to each step](src/api/web/onboarding.ts) |
+| Today and Inbox | [Today](src/api/web/today.ts) and [Inbox](src/api/web/inbox.ts) |
+| Settings | [Settings routes](src/api/web/routesSettings.ts) and [navigation](src/api/web/settingsNavigation.ts) |
+| Help | [Help panel](src/api/web/helpPanel.ts) and [page topics](src/api/web/helpTopics.ts) |
+
+## Follow a request
+
+1. [Server startup](src/main.ts) connects Fastify to PostgreSQL and starts background workers.
+2. [Sign-in](src/api/web/routesSignIn.ts) handles login. [The web app](src/api/web/app.ts) registers routes.
+3. [Page layout](src/api/web/layout.ts) renders HTML and links browser assets. [Inbox](src/api/web/inbox.ts) shows conversations.
+4. [Database access](src/db/client.ts) sets the workspace for a transaction. [Migrations](migrations/) define the schema.
+5. [Inbound processing](src/worker/main.ts) handles queued messages. [Outbound processing](src/outbound/worker.ts) checks and delivers replies.
 
 | | |
 |---|---|
@@ -152,7 +176,7 @@ cannot bypass it. At start the program refuses to serve if that role could, or i
 | Path | What is there |
 |---|---|
 | `src/core/` | The rules: decisions, guards, prices, money, Books arithmetic, and every sentence in five languages |
-| `src/db/` | Every query |
+| `src/db/` | Database connection, workspace transactions and shared queries |
 | `src/pipeline/` | One customer turn, and the work that runs on a schedule |
 | `src/outbound/` | The sending queue and its gate |
 | `src/channels/` | One adapter for each place a customer writes from |
@@ -166,7 +190,8 @@ cannot bypass it. At start the program refuses to serve if that role could, or i
 | `migrations/` | The schema, one numbered file a change, after `baseline.sql` |
 | `prompts/` | The texts the model is given |
 | `tests/` | `parity` (rules and pages, no database), `integration` (a real Postgres), `harness` (the safety scenarios), `shops` (the invented shops they and the local demo use) |
-| `tools/` | The build checks, the operator's commands, the seeds |
+| `tests/fixtures/` | Sample data and test-only helpers, including the recording mail transport |
+| `tools/` | Local launch scripts, build checks, database seeds and operator commands |
 | `backup/` | The nightly backup, a service of its own |
 | `integrations/` | The website chat inside a Shopify theme |
 | `assets/` | Fonts, icons and the brand mark |

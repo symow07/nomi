@@ -16,16 +16,16 @@ import { t } from './say.js';
 import * as show from './values.js';
 import { stateBlock, stateNext } from './stateBlock.js';
 
-/** The text audit (2026-11-26): a customer with no order shows a dash where the amount would be, read aloud as "No
+/** The text audit: a customer with no order shows a dash where the amount would be, read aloud as "No
  * confirmed orders". The count beside it says 0; the sentence was on every row. An order without an amount still says so. */
 const NO_VALUE=(locale:Locale):string=>`—<span class="sr">${esc(t(locale,'customers.noOrders'))}</span>`;
 export type CustomerSection = 'all'|'orders'|'outreach'|'labels'|'feedback'|'samples';
-/** The navigation block (2026-11-25): the section sidebar (sections.ts) is the area's one menu; this is the page's frame. */
+/** The navigation block: the section sidebar (sections.ts) is the area's one menu; this is the page's frame. */
 export function customerArea(body:string,_locale:Locale,_current:CustomerSection):string {
  return `<div class="customer-area">${body}</div>`;
 }
 export function customerPager(page:CustomerPage<unknown>,locale:Locale,href:(direction:'after'|'before',cursor:string)=>string,where?:'above'|'below'):string {
- // The text pass (2026-11-26): a list that fits on one page has no pager ("1–7 of 7" said nothing).
+ // The text pass: a list that fits on one page has no pager ("1–7 of 7" said nothing).
  if(!page.prev&&!page.next) return '';
  return listPager(locale,{cls:`ca-pager${where?` ca-pager-${where}`:''}`,label:where?t(locale,where==='above'?'assistantArea.pagesAbove':'assistantArea.pagesBelow'):t(locale,'customers.pages'),
   from:page.from,to:page.to,total:page.total,prevHref:page.prev?href('before',page.prev):null,nextHref:page.next?href('after',page.next):null});

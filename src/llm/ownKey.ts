@@ -7,7 +7,7 @@ import { whisperTranscriber, type Transcriber, type TranscriptResult } from './t
 import { openTenantId } from '../db/client.js';
 
 /**
- * Rule 192 (0285) — A WORKSPACE ANSWERS ON ITS OWN OPENAI OR ANTHROPIC ACCOUNT (the owner, 2026-12-15).
+ * Rule 192 (0285) — A WORKSPACE ANSWERS ON ITS OWN OPENAI OR ANTHROPIC ACCOUNT.
  *
  * The owner of a workspace may give the secret key of their own OpenAI or Anthropic account; their plan then costs
  * less. Every model call made for that workspace goes to their account: replies, Copilot, translations, photos, pages

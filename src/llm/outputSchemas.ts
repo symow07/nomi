@@ -1,5 +1,5 @@
 /**
- * THE TWO ANSWERS THE PROMPTS ASK FOR, as schemas, so a provider that can be held to one is (2026-11-04).
+ * THE TWO ANSWERS THE PROMPTS ASK FOR, as schemas, so a provider that can be held to one is.
  *
  * `prompts/response.txt` and `prompts/analysis.txt` ask for JSON in words; a model can answer with something else, and
  * the turn then has nothing it can read. Strict: every field required, nothing added, and a field the prompt asks for

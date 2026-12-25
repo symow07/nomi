@@ -51,7 +51,7 @@ const daysAgo = (n: number, extraHours = 1) => new Date(Math.min(Date.now(), NOO
 
 d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, () => {
   let prod: import('../../src/main.js').Production;
-  let transport: ReturnType<typeof import('../../src/channels/email/transport.js')['fakeMailTransport']>;
+  let transport: ReturnType<typeof import('../fixtures/mail.js')['fakeMailTransport']>;
   let cookie = '';
   let party = '';
   let t: typeof import('../../src/core/owner/i18n/messages.js')['t'];
@@ -147,7 +147,7 @@ d('0226 · invoices that go out (requires DATABASE_URL)', { timeout: 240_000 }, 
     process.env['META_IG_ACCOUNT_ID'] = IG_ACCOUNT;
     const { buildProduction } = await import('../../src/main.js');
     const { whatsappSimulator } = await import('../../src/channels/whatsapp/simulator.js');
-    const { fakeMailTransport } = await import('../../src/channels/email/transport.js');
+    const { fakeMailTransport } = await import('../fixtures/mail.js');
     const { createDb, withTenantTx } = await import('../../src/db/client.js');
     const { setTelegram } = await import('../../src/db/telegram.js');
     ({ t } = await import('../../src/core/owner/i18n/messages.js'));

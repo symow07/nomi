@@ -32,12 +32,12 @@ import * as show from './values.js';
  * history, notes or tracking numbers, the conversation, any id, the pricing policy, the assistant. The seller is
  * named with the postal address the owner already prints on their marketing e-mail (0133), when there is one.
  *
- * NO BANK DETAILS, ON PURPOSE (the owner, 2026-10-13). No account, IBAN, SWIFT or payment link, ever: the payment
+ * NO BANK DETAILS, ON PURPOSE. No account, IBAN, SWIFT or payment link, ever: the payment
  * terms are words only. A page made to be forwarded that carries payment details is an invoice-fraud vector —
  * altered bank details on an intercepted quote are one of the most common B2B scams. The customer gets the account
  * from the seller, through a channel they already trust. docs/architecture/PROFORMA-LINK.md; the parity test holds it.
  *
- * The template was approved by the owner at Phase 2c's stop-gate (2026-10-13). The text proforma on the order page
+ * The template was approved by the owner at Phase 2c's stop-gate. The text proforma on the order page
  * stays English while this page follows the customer: two rules, known, to be aligned later (docs/architecture/PROFORMA-LINK.md).
  */
 

@@ -1,18 +1,5 @@
-/**
- * M2 — Design tokens.
- *
- * Today's owner surface is chat text, so today's tokens are TEXT tokens:
- * borders, markers, indents, line budgets, ordering rules. The visual tokens
- * (type scale, colors, spacing, radii, motion) are defined HERE as data, and
- * `cssVariables()` renders them into the shell, so the surface inherits the
- * system instead of redesigning it.
- *
- * Rule: no renderer draws a border, picks a marker, or decides a budget
- * on its own. Everything visual comes from this file.
- */
-
-/** ── Text tokens (the live surface) ────────────────────────────────────── */
-
+/** cssVariables() exposes the shared visual tokens to the web shell.
+ * Text layout limits are checked in tests/fixtures/line-budget.ts. */
 
 /** Semantic markers — the "colors" of a text UI. One meaning each. */
 export const MARK = {
@@ -24,16 +11,6 @@ export const MARK = {
   meaning: '〔意思是〕',     // our draft's meaning, in Chinese
   meaningShort: '〔意思〕',  // thread view — tighter lines
 } as const;
-
-/** Line budgets (thumb-perfect, enforced by tests). */
-export const BUDGET = {
-  cardLines: 24,        // approval card incl. quote box
-  digestLines: 16,
-  pushColumns: 60,      // single line
-  lineColumns: 48,      // any authored line, CJK = 2 columns
-  conversationTail: 8,  // messages shown before "earlier omitted"
-} as const;
-
 
 /** ── Design tokens (the web surface renders FROM these) ────────────────── */
 
@@ -120,7 +97,7 @@ export const DESIGN_TOKENS = {
     warnWash: '#FFFFFF',
     warnLine: '#E4E4E1',
     orbGlow: '#9A0F5E',
-    // The rail's ground (the owner, 2026-11-26): a soft gradient of the brand magenta, so the rail reads apart from
+    // The rail's ground: a soft gradient of the brand magenta, so the rail reads apart from
     // the page; the tile you are on sits on it in white with a faint magenta shadow. inkSecondary on railBottom 5.0:1.
     railTop: '#FCF3F8',
     railBottom: '#F3D9E7',
@@ -145,7 +122,7 @@ export const DESIGN_TOKENS = {
     logoWhatsapp: '#25D366',
     logoTelegram: '#26A5E4',
     logoShopify: '#95BF47',
-    // The switchboard (2026-12-01): the marks of the other places and tools a workspace connects, each in its own colour.
+    // The switchboard: the marks of the other places and tools a workspace connects, each in its own colour.
     logoMessenger: '#00B2FF',
     logoStripe: '#635BFF',
     logoXero: '#13B5EA',
@@ -176,7 +153,7 @@ export const DESIGN_TOKENS = {
    *              and it never sits on the filled icon. To draw it in the
    *              brand shade instead, write 'brand'.
    */
-  // THE UI CORRECTION (2026-11-13): where you are, a link's line, a chosen tab and a ticked control are INK, not magenta.
+  // THE UI CORRECTION: where you are, a link's line, a chosen tab and a ticked control are INK, not magenta.
   // `cue` is the accent as a MARK: the seal's ink, the dot before what waits, the rail's count. It is declared at the
   // root, so it stays the brand magenta where the owner theme turns the brand variable itself to ink.
   colorRole: { navActive: 'ink', accent: 'ink', cue: 'brand' } as const,
@@ -201,7 +178,7 @@ export const DESIGN_TOKENS = {
    * the base size does not silently make a line of prose longer to read.
    */
   measure: { column: '1040px', prose: '62ch', form: '40ch' },
-  // The controls pass (2026-11-25) — the height of each shared control: a field and a button on a desktop, the
+  // The controls pass — the height of each shared control: a field and a button on a desktop, the
   // touch target every control grows to under a finger, and the one page header's row.
   controlPx: { field: 40, button: 36, touch: 44, header: 56 } as Readonly<Record<'field' | 'button' | 'touch' | 'header', number>> | undefined,
   // THE UI CORRECTION (2026-11-13, audit F05): fewer, tighter corners. A control 8, a card 12, a panel 16.
@@ -211,7 +188,7 @@ export const DESIGN_TOKENS = {
    * of (e-mail, WhatsApp) is a coloured initial: one of these eight, chosen by
    * their id so it never changes.
    *
-   * The warmth pass (2026-10-04) — "let the customer faces carry real colour
+   * The warmth pass — "let the customer faces carry real colour
    * across every page": the pale pastels became eight full, warm mid-tones
    * with the letter in white — blue, teal, olive, ochre, orange, violet,
    * petrol, cocoa — so a face is the most colourful thing on a page and never
@@ -230,7 +207,7 @@ export const DESIGN_TOKENS = {
     { bg: '#8A5A3C', fg: '#FFFFFF' },
   ],
   /**
-   * Rule 172 (2026-12-12) — a person's own colour on Team and on their seat. The owner: "I like the multiple color
+   * Rule 172 — a person's own colour on Team and on their seat. The owner: "I like the multiple color
    * things … make them better": eight brighter hues than the faces' (indigo, teal, green, orange-red, violet, ocean,
    * amber, rose), each still ≥ 4.5:1 under a white letter. The page mixes each with white for its light shades.
    */
@@ -248,7 +225,7 @@ export const DESIGN_TOKENS = {
   motionEase: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
   /** What leaves accelerates away (its mirror), over `fast`. */
   motionEaseIn: 'cubic-bezier(0.55, 0.085, 0.68, 0.53)',
-  /** THE WARMTH RUN (2026-10-03) — one exception to the one curve: the profile card springs up (a small overshoot,
+  /** THE WARMTH RUN — one exception to the one curve: the profile card springs up (a small overshoot,
    * over `motionMs.max` since the motion pass). Nothing else uses it; under reduced motion nothing moves. */
   motionSpring: 'cubic-bezier(0.34, 1.3, 0.64, 1)',
   /** How far each thing travels (px), so it is seen: the old rise was 8 and a fold 4. */
@@ -307,7 +284,7 @@ export const PUBLIC_TOKENS = {
 
 /*
  * M7's `MOTION_SPECS` (approveTap, quoteReveal, sendFlight, statusChange) and
- * `REDUCED_MOTION_RULE` were RETIRED with the motion pass (2026-10-04): they
+ * `REDUCED_MOTION_RULE` were RETIRED with the motion pass: they
  * described a PWA that never existed, nothing imported them, and two of their
  * values (300 ms, linear) were outside the owner's range. The motion the
  * product has is `motionMs`, `motionEase`, `motionTravelPx` and `motionScale`
@@ -319,7 +296,7 @@ export const SPLIT_TOKENS = {
   color: {
     jade: '#3F6B5C',
     jadeWash: '#FFFFFF',
-    // Legacy names: what was ochre, then magenta, is ink since the UI correction (2026-11-13). `magenta` is the accent dot.
+    // Legacy names: what was ochre, then magenta, is ink since the UI correction. `magenta` is the accent dot.
     ochre: '#171717',
     ochreText: '#171717',
     ochreWash: '#FFFFFF',

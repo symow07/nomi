@@ -1,4 +1,4 @@
-import { FIXTURE_MONTH_REPORT } from '../../src/core/report/month.js';
+import { FIXTURE_MONTH_REPORT } from '../fixtures/month.js';
 import type { Figures, Report } from '../../src/db/reports.js';
 import { moneyOf, type Money } from '../../src/core/types/money.js';
 

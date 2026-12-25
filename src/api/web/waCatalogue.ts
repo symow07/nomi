@@ -29,7 +29,7 @@ const errorWords=(locale:Locale,error:string):string=>{
 const field=(locale:Locale,key:MessageKey,name:string,value:string,max:number,type='text')=>`<label class="pq">${words(locale,key)}<input type="${type}" name="${name}" value="${esc(value)}" maxlength="${max}" dir="auto"></label>`;
 const price=(locale:Locale,p:CatalogueRow)=>{const m=p.amount===null?null:moneyFromRow(p.amount,p.currency);return m?show.money(locale,m):'';};
 const reasons=(locale:Locale,p:CatalogueRow)=>p.reasons.map(r=>`<li>${words(locale,`waCatalog.reason.${r}` as MessageKey)}</li>`).join('');
-/** The text audit (2026-11-26): what a product still needs is counted on its row and listed behind one tap. It was up to
+/** The text audit: what a product still needs is counted on its row and listed behind one tap. It was up to
  * six sentences under every product, the same six down the whole page. Nothing is dropped: the list is one tap away. */
 const missing=(locale:Locale,p:CatalogueRow)=>`<details class="wc-why"><summary><bdi${en(locale,'waCatalog.toFix.other')} class="wc-words">${
   esc(t(locale,p.reasons.length===1?'waCatalog.toFix.one':'waCatalog.toFix.other',{n:p.reasons.length}))}</bdi></summary><ul>${reasons(locale,p)}</ul></details>`;

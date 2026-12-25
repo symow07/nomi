@@ -2,7 +2,7 @@ import type { Decimal } from '../types/decimal.js';
 import { parseDecimal } from '../types/decimal.js';
 
 /**
- * A1 (the owner, 2026-10-22) — A FIGURE IS READ ONE WAY, OR REFUSED. No meaning is taken from the separator, and
+ * A1 — A FIGURE IS READ ONE WAY, OR REFUSED. No meaning is taken from the separator, and
  * none from the currency.
  *
  * WHY. Before, the currency decided: in reais and rupiah (and, for one day, euros and dirhams) a dot grouped

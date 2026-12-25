@@ -1,5 +1,5 @@
 import type { Scores } from '../types/conversation.js';
-import { type Money, type Currency, usd, isAbove } from '../types/money.js';
+import { type Money, type Currency, isAbove } from '../types/money.js';
 import { fromInteger } from '../types/decimal.js';
 
 /**
@@ -144,7 +144,7 @@ export type Signal =
    */
   | { readonly kind: 'own_key_failed' }
   /**
-   * 0153 — Phase 4 gate, blocker 1 (the owner, 2026-10-14): the buyer writes in a language whose disclosure no
+   * 0153 — Phase 4 gate, blocker 1: the buyer writes in a language whose disclosure no
    * native reader signed (es, fr, pt today, and any language with no sentence at all). Nothing automated may reach
    * them, so a person answers, and the buyer is told nothing — not the hand-off sentence, not the stop line: both
    * would be the assistant speaking, in a language whose sentence saying so was never read. Scored like a request
@@ -269,45 +269,6 @@ export const PROBLEM_SIGNAL_KINDS = [
 ] as const satisfies readonly SignalKind[];
 
 const PROBLEM_KINDS = new Set<SignalKind>(PROBLEM_SIGNAL_KINDS);
-
-/** One representative Signal per kind, so tests can cover the union without transcribing a list that drifts. */
-export const SIGNAL_SAMPLES: { readonly [K in SignalKind]: Extract<Signal, { kind: K }> } = {
-  human_requested: { kind: 'human_requested' },
-  complaint: { kind: 'complaint' },
-  repeated_ambiguity: { kind: 'repeated_ambiguity', turns: 2 },
-  low_confidence_image: { kind: 'low_confidence_image' },
-  audio_unheard: { kind: 'audio_unheard', reason: 'transcription_failed' },
-  media_unreadable: { kind: 'media_unreadable', received: 'document' },
-  unlisted_number: { kind: 'unlisted_number' },
-  email_reply: { kind: 'email_reply' },
-  email_unconfirmed: { kind: 'email_unconfirmed' },
-  assistant_stopped: { kind: 'assistant_stopped' },
-  ops_silenced: { kind: 'ops_silenced' },
-  deletion_requested: { kind: 'deletion_requested' },
-  opted_out: { kind: 'opted_out' },
-  not_answered: { kind: 'not_answered' },
-  price_to_owner: { kind: 'price_to_owner' },
-  stock_asked: { kind: 'stock_asked' },
-  allowance_used: { kind: 'allowance_used' },
-  billing_lapsed: { kind: 'billing_lapsed' },
-  billing_trial_over: { kind: 'billing_trial_over' },
-  plan_limit: { kind: 'plan_limit' },
-  provider_billing: { kind: 'provider_billing' },
-  own_key_failed: { kind: 'own_key_failed' },
-  language_not_reviewed: { kind: 'language_not_reviewed' },
-  maybe_confirmation: { kind: 'maybe_confirmation' },
-  address_unwritten: { kind: 'address_unwritten' },
-  language_held: { kind: 'language_held' },
-  procedure_handoff: { kind: 'procedure_handoff' },
-  order_status_unknown: { kind: 'order_status_unknown' },
-  reply_limit: { kind: 'reply_limit' },
-  reply_limit_idle: { kind: 'reply_limit_idle' },
-  high_value: { kind: 'high_value', total: usd('1') },
-  customization_requested: { kind: 'customization_requested' },
-  logistics_discussed: { kind: 'logistics_discussed' },
-  moq_accepted: { kind: 'moq_accepted' },
-  price_acknowledged: { kind: 'price_acknowledged' },
-};
 
 export const isProblemSignal = (s: Signal): boolean => PROBLEM_KINDS.has(s.kind);
 

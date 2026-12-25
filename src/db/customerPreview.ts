@@ -10,7 +10,7 @@ import { invoiceKey } from './booksInvoices.js';
 import { readDetails } from './customerEdits.js';
 
 /**
- * Rule 148 (2026-12-09) — THE CUSTOMER PREVIEW: the card a face opens, over any page.
+ * Rule 148 — THE CUSTOMER PREVIEW: the card a face opens, over any page.
  *
  * The owner: the card "doesn't have anything useful, and it looks ugly, misaligned". He picked design A, a profile
  * card with what a seller wants at a glance: their last words, how long they have waited, orders, what they spent,

@@ -194,7 +194,7 @@ export async function todayDecisionRevision(db: Db, bid: BusinessId): Promise<st
 }
 
 /**
- * PHASE 5 OF THE UI REBUILD (2026-10-02) — IS THE ASSISTANT AT WORK ON THIS
+ * PHASE 5 OF THE UI REBUILD — IS THE ASSISTANT AT WORK ON THIS
  * CONVERSATION? A customer's message no turn has taken yet, from the last
  * fifteen minutes, in a conversation the assistant holds: a fragment with no
  * `processed_in` (0009's own "pending"), or the message still in the queue —
@@ -312,7 +312,7 @@ export const buyersWatch = (mark: string, door: string): LiveWatch => ({
 
 /**
  * Today watches its attention counts; the door is Today again, from the top.
- * THE WARMTH RUN (2026-10-03), phase 8 — "Today updating": when they change,
+ * THE WARMTH RUN, phase 8 — "Today updating": when they change,
  * the script draws the page's `main` again in place (`redraw`) rather than
  * showing the line; the line is what is shown if the page cannot be had.
  */
@@ -326,7 +326,7 @@ export const todayWatch = (mark: string, inlineDecision = false): LiveWatch => (
 });
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 8 — THE RAIL'S QUESTION, ASKED FROM EVERY
+ * THE WARMTH RUN, phase 8 — THE RAIL'S QUESTION, ASKED FROM EVERY
  * SIGNED-IN PAGE. The owner: "In-app, always: when something lands while the
  * owner is in Nomi, it surfaces wherever they are — a quiet marker on the rail,
  * Today updating, a toast. No sound, no badge inflation."

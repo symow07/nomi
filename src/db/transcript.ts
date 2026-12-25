@@ -3,7 +3,7 @@ import type { Tx } from './client.js';
 
 /**
  * CC-25 — the transcript window: a conversation's NEWEST messages, and the way
- * back to the ones before them (2026-09-27).
+ * back to the ones before them.
  *
  * The conversation page read `order by sent_at asc limit 200` — the OLDEST two
  * hundred. On a thread past two hundred messages the newest ones, the question

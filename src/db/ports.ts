@@ -162,7 +162,7 @@ export interface AutonomyRepo {
   /** LG (0108) — may a reply in this language (two letters) go out alone? */
   languageProven(language: string): Promise<boolean>;
   /**
-   * 0159 (the owner, 2026-10-14) — is this language (two letters) held out of THIS workspace? Signed for the product,
+   * 0159 — is this language (two letters) held out of THIS workspace? Signed for the product,
    * but not answered here until the operator releases it (`tools/language-hold.mjs`): Arabic joins the pilot only
    * once its products carry Arabic names and a run over its real catalogue comes back clean.
    */
@@ -272,7 +272,7 @@ export interface ConversationRepo {
 
 export interface CatalogRepo {
   product(id: string): Promise<Product | null>;
-  /** PC (2026-10-04) — every active product's names and code, for the numeral guard's exemption by text
+  /** PC — every active product's names and code, for the numeral guard's exemption by text
    * (`catalogueWords`, core/safety/numerals.ts). */
   productWords(): Promise<readonly ProductWords[]>;
   priceTiers(productId: string): Promise<PriceTier[]>;

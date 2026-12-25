@@ -29,8 +29,9 @@
  * enforcing anything. Enforcement covers WIRED_DIRS; the inventory exists to
  * find out what enforcement SHOULD cover, before deciding module by module.
  */
+import { pathToFileURL } from 'node:url';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { dirname, join, normalize, relative } from 'node:path';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
 
 /**
  * Exit only after everything printed has left the process. Writes to a pipe
@@ -126,25 +127,23 @@ const walk = (dir) =>
     return statSync(p).isDirectory() ? walk(p) : isTs(p) ? [p] : [];
   });
 
-/** Every relative import in a file, resolved to a repo-relative .ts path. */
+// The isolation probe copies this script into a temporary directory and runs it from the repository root.
+const { sourceUsage } = await import(pathToFileURL(resolve('tools/lib/source-usage.mjs')).href);
+const symbols = process.argv.includes('--symbols');
+const cache = new Map();
+function usage(file) {
+  if (!cache.has(file)) cache.set(file, sourceUsage(readFileSync(file, 'utf8'), symbols));
+  return cache.get(file);
+}
 function importsOf(file) {
-  const src = readFileSync(file, 'utf8');
-  const out = new Set();
-  // Covers `import … from './x.js'`, `export … from './x.js'`, and
-  // `await import('./x.js')` — the lazy form is a real edge in this repo.
-  const re = /(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g;
-  for (const m of src.matchAll(re)) {
-    const spec = m[1];
-    // Source is ESM-with-.js-extensions compiled from .ts; map back.
-    const asTs = spec.replace(/\.js$/, '.ts');
-    const resolved = normalize(join(dirname(file), asTs));
-    if (existsSync(resolved)) out.add(resolved);
-    else {
-      const asIndex = normalize(join(dirname(file), spec.replace(/\.js$/, ''), 'index.ts'));
-      if (existsSync(asIndex)) out.add(asIndex);
-    }
+  const out = new Map();
+  for (const [spec, names] of usage(file).imports) {
+    if (!spec.startsWith('.')) continue;
+    const base = normalize(join(dirname(file), spec.replace(/\.js$/, '.ts'))).replace(/^dist\//, 'src/');
+    const target = existsSync(base) && statSync(base).isFile() ? base : join(base, 'index.ts');
+    if (existsSync(target)) out.set(target, new Set([...(out.get(target) ?? []), ...names]));
   }
-  return [...out];
+  return out;
 }
 
 /** Everything reachable from the entrypoints, following non-test imports only. */
@@ -155,7 +154,7 @@ function reachableFrom(roots) {
     const f = queue.pop();
     if (!f || seen.has(f)) continue;
     seen.add(f);
-    for (const dep of importsOf(f)) if (!seen.has(dep)) queue.push(dep);
+    for (const dep of importsOf(f).keys()) if (!seen.has(dep)) queue.push(dep);
   }
   return seen;
 }
@@ -192,60 +191,12 @@ if (process.argv.includes('--inventory')) {
 
 // A reachable module can still export unused functions. Check named imports
 // and re-exports, and enforce the baseline when --ratchet is set.
-if (process.argv.includes('--symbols')) {
+if (symbols) {
   const files = walk('src').map((f) => relative('.', f));
 
-  /** Named exports of a file, with their kind. Types are collected to be excluded. */
-  const exportsOf = (file) => {
-    const src = readFileSync(file, 'utf8');
-    const out = [];
-    const re = /^export\s+(?:declare\s+)?(async\s+)?(function|const|let|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)/gm;
-    for (const m of src.matchAll(re)) out.push({ name: m[3], kind: m[2] });
-    // `export { a, b as c }` — the re-export/aggregate form.
-    for (const m of src.matchAll(/^export\s*\{([^}]*)\}/gm)) {
-      for (const part of m[1].split(',')) {
-        const name = part.trim().split(/\s+as\s+/).pop()?.trim();
-        if (name && /^[A-Za-z_$][\w$]*$/.test(name)) out.push({ name, kind: 'const' });
-      }
-    }
-    return out;
-  };
-
-  /** Named imports and re-exports, including test harness entry points, keyed by the resolved source file. */
-  const importBindings = (file) => {
-    const src = readFileSync(file, 'utf8');
-    const pairs = [];
-    /** The file an import names, or null for a package. */
-    const resolve = (raw) => {
-      if (!raw.startsWith('.') && !raw.includes('src/')) return null;
-      const spec = raw.replace(/\.js$/, '.ts');
-      let target = raw.includes('src/')
-        ? normalize(spec.slice(spec.indexOf('src/')))
-        : normalize(join(dirname(file), spec));
-      if (!existsSync(target)) {
-        const asIndex = normalize(join(dirname(file), raw.replace(/\.js$/, ''), 'index.ts'));
-        target = existsSync(asIndex) ? asIndex : target;
-      }
-      return relative('.', target);
-    };
-    const re = /(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"`](?:\$\{root\})?([^'"`]+)['"`]/g;
-    for (const m of src.matchAll(re)) {
-      const target = resolve(m[2]);
-      if (!target) continue;
-      for (const part of m[1].split(',')) {
-        const name = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]?.trim();
-        if (name) pairs.push([target, name]);
-      }
-    }
-    // `import * as show from './values.js'` — every `show.money` is a use of
-    // `money`. Read as named imports, the whole module looked dead (2026-09-30).
-    for (const m of src.matchAll(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*['"`]([^'"`]+)['"`]/g)) {
-      const target = resolve(m[2]);
-      if (!target) continue;
-      for (const u of src.matchAll(new RegExp(`\\b${m[1].replace(/\$/g, '\\$')}\\.([A-Za-z_$][\\w$]*)`, 'g'))) pairs.push([target, u[1]]);
-    }
-    return pairs;
-  };
+  function* importBindings(file) {
+    for (const [target, names] of importsOf(file)) for (const name of names) yield [target, name];
+  }
 
   // walk() is .ts-only, and tools/ is .mjs — scanning it with walk() would have
   // reported `sandboxSeedSql` as called by nothing when seed-sandbox.mjs calls
@@ -274,18 +225,10 @@ if (process.argv.includes('--symbols')) {
   for (const file of files) {
     if (Object.hasOwn(DECLARED_UNWIRED, file)) continue;   // already declared, module-level
     if (!reachable.has(normalize(file))) continue;         // module-level check owns these
-    for (const { name, kind } of exportsOf(file)) {
-      if (kind === 'type' || kind === 'interface') continue;   // signatures dominate and mean nothing
+    for (const { name, kind, used } of usage(file).exports) {
       const key = `${file}::${name}`;
-      if (fromSrc.has(key)) continue;
-      // A symbol its OWN module still uses is internal machinery that happens to
-      // be exported so a test can reach it — `PROMOTION_REQUIREMENTS` is read by
-      // `promotionDecision` three lines down. That is not dead behaviour, and
-      // including it buries the signal under eighty rows of noise.
-      const body = readFileSync(file, 'utf8');
-      const uses = [...body.matchAll(new RegExp(`\\b${name}\\b`, 'g'))].length;
-      if (uses > 1) continue;
-      (fromTestsTools.has(key) ? testsOnly : nothing).push(`${file}  ${name}  (${kind})`);
+      if (used || fromSrc.has(key) || fromSrc.has(`${file}::*`)) continue;
+      (fromTestsTools.has(key) || fromTestsTools.has(`${file}::*`) ? testsOnly : nothing).push(`${file}  ${name}  (${kind})`);
     }
   }
 

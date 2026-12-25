@@ -19,7 +19,7 @@ export const OPTIONAL_RECIPIENTS: readonly OptionalRecipient[] = [
   // and production refused to boot (every deploy after #435 failed on this line until then).
   { id: 'stripe', name: 'Stripe', switchedOnBy: (env) => set(env, 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'), named: { key: 'legal.privacy.owner.stripe' } },
   { id: 'webPush', name: 'the browsers\' push services (web push)', switchedOnBy: (env) => set(env, 'VAPID_PRIVATE_KEY', 'VAPID_PUBLIC_KEY'), named: { key: 'legal.privacy.owner.webPush' } },
-  // MAIL (2026-10-30) — named in the "who" list by the provider in use, in every language, and in the business section.
+  // MAIL — named in the "who" list by the provider in use, in every language, and in the business section.
   { id: 'httpsMail', name: 'Resend or Postmark', switchedOnBy: (env) => set(env, 'MAIL_PROVIDER', 'MAIL_API_KEY'), named: { key: 'legal.privacy.who.httpsMail' } },
   {
     id: 'd360', name: '360dialog',
@@ -31,21 +31,21 @@ export const OPTIONAL_RECIPIENTS: readonly OptionalRecipient[] = [
   // A5 (Phase 5, PHASE-5.md §6.3) — each receives a shop's books or messages once switched on, so none may be
   // before the privacy page names it in every language.
   { id: 'googleSheets', name: 'Google (Sheets)', switchedOnBy: (env) => set(env, 'SHEETS_CLIENT_ID', 'SHEETS_CLIENT_SECRET'), named: false },
-  // A6 (2026-10-28) — named on the privacy page's books section in every language.
+  // A6 — named on the privacy page's books section in every language.
   { id: 'odoo', name: 'Odoo (the shop\'s own)', switchedOnBy: () => [], named: { key: 'legal.privacy.books.odoo' } },
   { id: 'xero', name: 'Xero', switchedOnBy: (env) => set(env, 'XERO_CLIENT_ID', 'XERO_CLIENT_SECRET'), named: false },
   { id: 'intuit', name: 'Intuit (QuickBooks)', switchedOnBy: (env) => set(env, 'QBO_CLIENT_ID', 'QBO_CLIENT_SECRET'), named: false },
   { id: 'documentReader', name: 'the model that reads receipts, invoices and bills', switchedOnBy: (env) => set(env, 'DOCUMENT_READER_API_KEY'), named: false },
-  // S7 (2026-10-22) — Nomi's one Telegram bot carries buyers' messages: named on the privacy page in every language.
+  // S7 — Nomi's one Telegram bot carries buyers' messages: named on the privacy page in every language.
   { id: 'telegram', name: 'Telegram', switchedOnBy: (env) => set(env, 'TELEGRAM_BOT_TOKEN'), named: { key: 'legal.privacy.who.telegram' } },
-  // 0215 (2026-10-26) — a business's own TikTok account carries its customers' direct messages. Its privacy line is
+  // 0215 — a business's own TikTok account carries its customers' direct messages. Its privacy line is
   // written (`legal.privacy.who.tiktok`, five languages) and waits for the owner's read with counsel's: until it is
   // named here, the boot refuses TikTok's variables and nothing reaches TikTok (docs/guides/TIKTOK-CHANNEL.md §4).
   { id: 'tiktok', name: 'TikTok', switchedOnBy: (env) => set(env, 'TIKTOK_APP_ID', 'TIKTOK_APP_SECRET', 'TIKTOK_AUTH_URL'), named: false },
   // Rule 201 (0290, 2026-12-16) — a business's own TikTok Shop carries its buyers' chat messages. Its privacy line is
   // written (`legal.privacy.who.tiktok_shop`, five languages) and waits for the owner's read with counsel's, as TikTok's.
   { id: 'tiktokShop', name: 'TikTok Shop', switchedOnBy: (env) => set(env, 'TIKTOK_SHOP_APP_KEY', 'TIKTOK_SHOP_APP_SECRET', 'TIKTOK_SHOP_AUTH_URL'), named: false },
-  // Rule 202 (2026-12-16) — a shop's own Yonyou YonSuite or Kingdee Cloud Galaxy, both run in China. Each is connected
+  // Rule 202 — a shop's own Yonyou YonSuite or Kingdee Cloud Galaxy, both run in China. Each is connected
   // per business with a key, like Odoo, but stays off for the whole installation until its variable is set; the privacy
   // lines (`legal.privacy.books.yonyou` / `.kingdee`, five languages) are written and wait for the owner's read with
   // counsel's. Until named here, the boot refuses the variable and Settings never offers them (BOOKS-CHINA-LEDGERS.md).

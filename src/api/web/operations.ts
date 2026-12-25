@@ -280,14 +280,14 @@ export async function loadOperationsSnapshot(
 }
 
 /** ── Home — the owner's daily surface (Today until the home run) ─────────────
- * THE HOME RUN (2026-10-05) — the owner: "Home is the RESUME of the whole app: one glance tells the owner
+ * THE HOME RUN — the owner: "Home is the RESUME of the whole app: one glance tells the owner
  * where everything stands, and every zone taps through to its full page. Calm by default, work in one
  * tap. It must NEVER look empty." Top to bottom: the greeting, open on the page; a quiet rule; what needs
  * you, the raised card (the Inbox's live thing, or one calm line); then the day's schedule and the wins,
  * two up on a wide screen and stacked on a phone, lighter than the card above them. The zones are the
  * warmth run's, rearranged: everything Today said, Home still says.
  *
- * THE WARMTH RUN, phase 2 (2026-10-03): three zones, top to bottom (`today.ts`)
+ * THE WARMTH RUN, phase 2: three zones, top to bottom (`today.ts`)
  * — who waits for you (a thin band in the waiting signal's magenta), what the
  * assistant handled today (faces, a word each), and the day's three figures.
  * Every line Today must still say lives inside them: sending stopped or
@@ -393,7 +393,7 @@ export function homeParts(
     })) : '',
     s.supervision?.spotChecks ? deeper('/app/assistant/review', tn(locale, 'today.spotChecks', s.supervision.spotChecks)) : '',
   ].filter(Boolean).join('');
-  // THE QUIET-DAY RUN (2026-10-05) — the card never says "caught up" over its own contents. Production
+  // THE QUIET-DAY RUN — the card never says "caught up" over its own contents. Production
   // said "You're all caught up" and, under it, "1 reply to check": the calm test counted who waits, the
   // replies that never arrived and the deletion requests, but not the rest the card lists. Now ONE count
   // of everything the card asks of the owner (`ownerWaiting`); the calm line only when it is zero and no

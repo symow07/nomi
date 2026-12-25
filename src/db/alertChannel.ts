@@ -5,7 +5,7 @@ import { parseAlertChannel, type AlertChannel } from '../core/owner/alertChannel
 import { channelIsLive } from './backups.js';
 import { livePhones, type PhoneSubscription } from './pushSubscriptions.js';
 
-/** THE WARMTH RUN (2026-10-03), phase 8 — each person's way out of Nomi (0124), and the facts the default is
+/** THE WARMTH RUN, phase 8 — each person's way out of Nomi (0124), and the facts the default is
  * decided from. A store: what to do with them is `src/core/owner/alertChannel.ts`'s. */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

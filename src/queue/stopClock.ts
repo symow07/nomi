@@ -13,12 +13,12 @@ import type { PoolState } from '../db/client.js';
  * gives up first still leaves the evidence), and one line at the end with every step. Never throws: a stop that
  * cannot be measured still stops.
  *
- * NO STEP WAITS FOR EVER (2026-11-04). `Pool.end()` waits for every connection lent out, with no limit of its own, and
+ * NO STEP WAITS FOR EVER. `Pool.end()` waits for every connection lent out, with no limit of its own, and
  * pg-boss's 30 s bounds its wait for running jobs but not the closing of its own pool. A step given a limit is left
  * behind when it passes it, and says so. Under CI the lines are warnings on the run's page, because a stop that gave up
  * no longer fails anything and a line in a green log is read by nobody.
  *
- * WHAT A STEP LEFT BEHIND REALLY TOOK (2026-11-04). The first such line on CI gave up on the pool at 2 s with one
+ * WHAT A STEP LEFT BEHIND REALLY TOOK. The first such line on CI gave up on the pool at 2 s with one
  * connection lent, and could not say whether that connection was two seconds from coming back or never would. So the
  * line now says what each lent connection was doing and what was running when the stop began (by then pg-boss has
  * stopped, so "now" says little about jobs), and a second line says when the step really ended. `leftBehind()` is for

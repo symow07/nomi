@@ -7,41 +7,9 @@ import type { VisionDescriber } from '../llm/ports.js';
 import type { BusinessId } from '../core/types/ids.js';
 import { computeImageInquiry, type ImageTurnDeps, type ImageInquiryResult } from './imageTurn.js';
 
-/**
- * M4.5 — the wiring M4 never got.
- *
- * `imageTurn.ts` was written in M4, tested thoroughly, and imported by nothing
- * but its own test. A buyer sent a photo and she answered from the caption, or
- * from nothing — silently and confidently. That is exactly what M34 stopped for
- * voice notes, still live for pictures; and M26 shipped OUTBOUND photos on top
- * of an inbound path that never ran.
- *
- * This file is the join, in the shape `voiceTurn.ts` established: the pure
- * matching stays in `imageTurn.ts` untouched, and this decides what happens to
- * its verdict. Nothing about `computeImageInquiry` is redesigned — it was never
- * wrong, only unreachable.
- *
- * THE OUTCOMES, and why each lands where it does:
- *
- *   media_failed  REFUSE. The bytes never arrived or the model saw nothing in
- *                 them. There is no third option: an unreadable photo answered
- *                 from its caption is a confident reply to a question we did
- *                 not see.
- *   ambiguous     REFUSE. Two catalogue products are within a hair of each
- *                 other. `MATCH_MIN_MARGIN` exists precisely so she does not
- *                 pick one, and a second retrieval pass downstream must not be
- *                 allowed to overrule the first.
- *   no_match      FORWARD as words. Retrieval found nothing close, so there is
- *                 no product to quote and nothing to invent — she can honestly
- *                 say she does not recognise it, through the ordinary guards.
- *   matched       FORWARD as words. The normal pipeline takes it from here:
- *                 same analyzer, same price rules, same gate.
- *
- * WHAT THE FORWARDED TEXT MAY SAY. The vision model DESCRIBES; it never names a
- * catalogue product (`ports.ts`), and this file must not put words in the
- * buyer's mouth either. So the text carries his caption as his, and the
- * description as a description — marked as a photo, never as something he said.
- */
+/** Reject unreadable or ambiguous photos even when a caption is available. A later retrieval
+ * pass must not override the match margin. Forward matches and no-match descriptions through the
+ * normal pricing and reply gates. Keep the model description distinct from the buyer’s own caption. */
 
 export type ImageIntakeOutcome = (
   | { readonly kind: 'words'; readonly text: string; readonly description: string }

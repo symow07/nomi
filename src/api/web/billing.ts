@@ -76,7 +76,7 @@ export function renderBilling(v: BillingView, locale: Locale, flash: Flash | nul
   const head = `${pageHead(t(locale, 'settingsArea.billing'), t(locale, 'ws.billing.lede'))}
     ${flashBanner(flash)}`;
   // Phase 9 (settings-a-new-05, -06) — the plan and what is charged, as the settings pages' rows. Jury fix S4
-  // (2026-12-04): until a price is set, ONE sentence says there is no charge yet and when there will be, and this
+  //: until a price is set, ONE sentence says there is no charge yet and when there will be, and this
   // month's use is shown all the same.
   // J3 (Q12: "show the price in the app as soon as I set it") — a plan the operator set is shown with its price even
   // before payments are switched on; none set, nothing is said about a price.

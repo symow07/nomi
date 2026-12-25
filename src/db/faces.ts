@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Db, Tx } from './client.js';
 
 /**
- * THE WARMTH RUN (2026-10-03) — customers' photos, kept (0123).
+ * THE WARMTH RUN — customers' photos, kept (0123).
  *
  * Pages ask one question, `faceVersions`: which of these customers has a
  * photo, and which version — the face is drawn from that and nothing is

@@ -1,5 +1,5 @@
 /**
- * A CUSTOMER IS 您 (the owner, 2026-11-04). Customer-facing Chinese always says 您, never 你; the owner's own pages keep 你.
+ * A CUSTOMER IS 您. Customer-facing Chinese always says 您, never 你; the owner's own pages keep 你.
  *
  * The writer is told so (`prompts/response.txt`), and this makes it true of whatever the writer returned, with no model
  * call and no retry: 你 and 你们 become 您. Only the writer's words pass here. An owner's reply, a taught answer and an

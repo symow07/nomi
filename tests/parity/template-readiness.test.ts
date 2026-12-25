@@ -1,7 +1,9 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 
-import { templateReadiness, templateState, parseApprovedTemplates, TEMPLATE_ENTRY_POINT } from '../../src/core/channel/templateReadiness.js';
+import { templateReadiness, templateState, parseApprovedTemplates } from '../../src/core/channel/templateReadiness.js';
+import { TEMPLATE_ENTRY_POINT } from '../fixtures/template-entry.js';
 import { sendPlan, windowState } from '../../src/core/channel/window.js';
 import { gateOutbound } from '../../src/core/channel/sendGate.js';
 import { REFUSAL_REASONS } from '../../src/api/web/refusals.js';
@@ -43,7 +45,10 @@ describe('M25 · the entry point is derived, and it is named', () => {
     // point moves, this fails instead of the comment quietly lying.
     const src = await readFile(new URL(`../../${TEMPLATE_ENTRY_POINT.file}`, import.meta.url), 'utf8');
     expect(src).toContain(`${TEMPLATE_ENTRY_POINT.field}: opts.template`);
-    expect(src).toContain('TEMPLATE_ENTRY_POINT');   // the line points back here
+    const [store, method] = TEMPLATE_ENTRY_POINT.symbol.split('.');
+    const body = sourceSection(src, `export function ${store}(`, 'async recordRefusal(');
+    const load = sourceSection(body, `async ${method}(`);
+    expect(load).toContain(`${TEMPLATE_ENTRY_POINT.field}: opts.template ?? 'none'`);
     // M25: the hardcoded value is gone. This is the assertion that would have
     // failed for the three milestones the pin sat there unnoticed.
     expect(src).not.toContain(`${TEMPLATE_ENTRY_POINT.field}: 'none'`);

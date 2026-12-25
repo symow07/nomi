@@ -313,7 +313,7 @@ export function tenantRepos(tx: Tx, businessId: BusinessId): Tenant {
       };
     },
 
-    // PC (2026-10-04) — her active products' names, in every column a name is
+    // PC — her active products' names, in every column a name is
     // written in, and their codes: one read per turn, for the numeral guard.
     async productWords() {
       const r = await sql<{ name: string; name_zh: string | null; sku: string }>`

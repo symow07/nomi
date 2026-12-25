@@ -73,7 +73,7 @@ self.addEventListener('notificationclick', function (e) {
 
 /** The install manifest: Nomi opens on its own, from the home screen, at the app. */
 export function appManifest(): string {
-  // The identity system (2026-10-04) — the installed app's bar is the brand, like the seal on its icon (2026-10-31).
+  // The identity system — the installed app's bar is the brand, like the seal on its icon.
   const { brand, paper } = DESIGN_TOKENS.color;
   return JSON.stringify({
     // Rule 191: `id` keeps an installed Nomi the same app if its start page ever moves.

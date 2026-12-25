@@ -30,7 +30,7 @@ export type AccountView = {
   readonly errors?: { readonly current?: string; readonly next?: string };
   /** The language chosen on a Save that was refused, so the select still shows it. */
   readonly keptLanguage?: Locale;
-  /** Jury fix S4 (2026-12-04): the person's own name, on their own page; absent where the sign-in has no person row. */
+  /** Jury fix S4: the person's own name, on their own page; absent where the sign-in has no person row. */
   readonly name?: string;
   readonly nameError?: string;
 };

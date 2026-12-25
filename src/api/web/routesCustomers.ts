@@ -282,7 +282,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return {title:t(locale,'customers.orders'),bodyHtml:customerArea(renderCustomerOrders(data,locale,new Date(),{returnHref:req.url,folds}),locale,'orders')};
   }));
 
-  // Rule 158 (the owner, 2026-12-10): the assistant's own page is gone. Its setup is the Settings window's Assistant
+  // Rule 158: the assistant's own page is gone. Its setup is the Settings window's Assistant
   // groups, where this address now opens; what waited on it (replies to check, questions to teach) is on Today.
   app.get('/app/assistant', movedPage(ASSISTANT_PAGE_NOW));
   for(const screen of ['checks','history','learning','talk'] as const)app.get(`${ASSISTANT_HOME}/${screen}`,movedPage(dailyAssistantScreen(screen)!));
@@ -295,7 +295,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     return {title:t(locale,'assistantArea.activity'),bodyHtml:renderAssistantActivity(events,locale,only)};
   }));
 
-  // ── Jury fixes K1–K4 (2026-12-07): ONE Reports page, one period, four sections (src/db/reports.ts, web/reports.ts) ──
+  // ── Jury fixes K1–K4: ONE Reports page, one period, four sections (src/db/reports.ts, web/reports.ts) ──
   // The old views answer with their place on it: Sales (`range`), the assistant's "This month" (`view=assistant`),
   // "Getting started" (`view=setup`: it left Reports, its figures are these) and the Monthly report (its month).
   const reportsHref = (period: string, hash = '') => `${period === 'month' ? '/app/results' : `/app/results?period=${encodeURIComponent(period)}`}${hash}`;
@@ -362,7 +362,7 @@ export function registerCustomersRoutes(app: FastifyInstance, deps: WebDeps, kit
     const s = sessionOf(req);
     if (!s) return reply.redirect('/login');
     const b = (req.body ?? {}) as Record<string, unknown>;
-    // Jury fix S4 (2026-12-04): the switch is on Notifications now; it answers back there.
+    // Jury fix S4: the switch is on Notifications now; it answers back there.
     const back = b['from'] === 'notifications' ? `${NOTIFICATIONS_SAVE}#monthly` : monthBack(b['month']);
     const bid = parseBusinessId(s.businessId);
     if (!bid.ok || !personOf(s).isOwner) return flashTo(reply, back, 'monthMail.flash.ownerOnly');

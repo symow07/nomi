@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
@@ -151,7 +152,7 @@ describe('only two things leave Nomi', () => {
 
   it('a quiet kind is consumed and dropped where every alert is delivered — after Practice is asked, before any way out', async () => {
     const src = readFileSync(new URL('../../src/pipeline/notify.ts', import.meta.url), 'utf8');
-    const body = src.slice(src.indexOf('export async function deliverOwnerAlert('), src.indexOf('/** Every kind is classified'));
+    const body = sourceSection(src, 'export async function deliverOwnerAlert(', 'type Unclassified =');
     expect(body.indexOf('isPracticeCopy')).toBeLessThan(body.indexOf("if (waitsInApp(job.kind)) return 'skipped_quiet';"));
     expect(body.indexOf('waitsInApp(job.kind)')).toBeLessThan(body.indexOf('goesByMail(job.kind)'));
     expect(body).toMatch(/return deliverOwnerInterruption\(deps, bid\.value, job\);\n\}/);

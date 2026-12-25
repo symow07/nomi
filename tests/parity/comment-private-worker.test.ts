@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  driveConversationOutbound, type OutboundStore, type OutboundWorkRow, type ConversationSendContext,
-} from '../../src/outbound/worker.js';
+import { type OutboundStore, type OutboundWorkRow, type ConversationSendContext } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import { gateOutbound } from '../../src/core/channel/sendGate.js';
 import { sendPlan } from '../../src/core/channel/window.js';
 import { instagramAdapter } from '../../src/channels/instagram/adapter.js';

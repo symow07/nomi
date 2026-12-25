@@ -221,7 +221,7 @@ export type RowEditError = 'name_empty' | 'name_long' | 'price_not_number' | 'pr
 
 /** A figure as the owner types it into a box: digits, one decimal point or comma. */
 export function readTypedFigure(raw: string): Decimal | null | 'not_a_number' | 'ambiguous' {
-  // A1 (the owner, 2026-10-22) — the one reader (commerce/amount.ts): one reading, or refused as ambiguous.
+  // A1 — the one reader (commerce/amount.ts): one reading, or refused as ambiguous.
   if (raw.trim() === '') return null;
   return readWrittenFigure(raw) ?? 'not_a_number';
 }

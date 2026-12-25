@@ -46,7 +46,7 @@ export async function demotedSince(tx: Tx, capability: string): Promise<Date | n
 }
 
 export async function loadCapabilityEvidence(tx: Tx, capability: string): Promise<CapabilityEvidence> {
-  // THE RUSH (2026-12-11) — one round trip instead of five: Today asks this once per capability, and the five
+  // THE RUSH — one round trip instead of five: Today asks this once per capability, and the five
   // separate queries were 30 of the page's ~240. The same counts, each from the same watermark: the last time the
   // capability demoted itself (`demotedSince`), or the beginning of time when it never did.
   //

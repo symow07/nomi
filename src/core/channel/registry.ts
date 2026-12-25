@@ -57,7 +57,7 @@ export const REQUIREMENTS = [
 export type Requirement = (typeof REQUIREMENTS)[number];
 
 /** What genuinely works instead, on a channel that cannot be initiated. */
-// T5 (2026-09-29) — 'comment_to_dm' left the list: nothing answers a comment privately, so no page may say it does.
+// T5 — 'comment_to_dm' left the list: nothing answers a comment privately, so no page may say it does.
 export const INSTEAD = ['click_to_whatsapp', 'buyer_writes_first'] as const;
 export type Instead = (typeof INSTEAD)[number];
 

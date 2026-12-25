@@ -15,7 +15,7 @@ function partOf(block: unknown): Obj {
   if (b['type'] === 'image' && isObj(b['source'])) {
     return { type: 'image_url', image_url: { url: `data:${String(b['source']['media_type'])};base64,${String(b['source']['data'])}` } };
   }
-  // Block 1 #3 (2026-11-06) — a PDF is the chat format's `file` part, its bytes as a data address: the same document the
+  // Block 1 #3 — a PDF is the chat format's `file` part, its bytes as a data address: the same document the
   // page reader and the papers reader send Anthropic (`pdfReadable` offers one here since this).
   if (b['type'] === 'document' && isObj(b['source']) && b['source']['media_type'] === 'application/pdf') {
     return { type: 'file', file: { filename: 'document.pdf', file_data: `data:application/pdf;base64,${String(b['source']['data'])}` } };

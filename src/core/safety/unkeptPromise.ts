@@ -1,7 +1,7 @@
 import { normalizeForDeletion } from './deletion.js';
 
 /**
- * NO PROMISE THE CODE DOES NOT KEEP (the owner, 2026-11-05). A written reply said "I'll hand this conversation over"
+ * NO PROMISE THE CODE DOES NOT KEEP. A written reply said "I'll hand this conversation over"
  * or "the team will check" and nothing did: the customer waited on a check nobody was asked to make. The assistant
  * speaks in the first person, and says what it does not know. A real hand-off has its own fixed sentence and never
  * passes here (`HANDOFF_REPLIES`), and neither does the disclosure, which is added after the writer.

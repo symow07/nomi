@@ -20,7 +20,7 @@ export type WorkspaceFacts = {
   readonly zone: string;
   /** Phase 9 (V1-009) — the workspace's country (ISO code), for how its pages write an amount; null if none on record. */
   readonly country: string | null;
-  /** D4 (2026-10-12) — the subscription lapsed: frozen, read-only, nothing sent or received. */
+  /** D4 — the subscription lapsed: frozen, read-only, nothing sent or received. */
   readonly frozen: boolean;
   /** 4.1 (0240) — which hold froze it: the lapse, or the trial over with no card. Null when not frozen. */
   readonly frozenWhy: BillingHold | null;

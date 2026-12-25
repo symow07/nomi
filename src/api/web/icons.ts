@@ -39,7 +39,7 @@ const ICON = {
   next: 'flag', history: 'history',
   // My business: the business, how it sells, its products, what it promises, what it does, where customers
   // reach it (and each way: WhatsApp — the round bubble with its lines, since the empty one is the advisor's
-  // (2026-10-09) — Instagram and Messenger, e-mail), going live, its price limits, the
+  // — Instagram and Messenger, e-mail), going live, its price limits, the
   // alerts, its terms, samples, closed days, the exchange rate.
   business: 'shop', sell: 'hand-money', products: 'box', promise: 'shield-check', kind: 'case', reach: 'dialog',
   whatsapp: 'chat-round-line', meta: 'chat-square', email: 'letter', live: 'power', prices: 'banknote', alerts: 'bell',
@@ -62,9 +62,9 @@ const ICON = {
   emoji: 'smile-circle', stop: 'stop', discard: 'trash-bin-minimalistic',
   // A door that opens another site, in a new tab.
   external: 'arrow-right-up',
-  // The conversation's head (the owner, 2026-12-11): where the customer is, and how long their channel takes replies.
+  // The conversation's head: where the customer is, and how long their channel takes replies.
   place: 'map-point', 'reply-window': 'clock-circle',
-  // The list beside a conversation (the owner, 2026-12-11): the order it is in.
+  // The list beside a conversation: the order it is in.
   sort: 'sort-vertical',
   call: 'phone-calling-rounded',
   // The calendar's kinds of date: a sample (the same gift as My business's samples), an order on its way, a

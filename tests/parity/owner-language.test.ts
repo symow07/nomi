@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { usd } from '../../src/core/types/money.js';
 import { STATUS, TERM, BANNED_OWNER_TERMS, HONEST_ABOUT_AI_KEYS, capabilityStatus } from '../../src/core/owner/vocabulary.js';
-import { formatRmb, formatMoney, formatQtyZh, formatDateZh, formatWhenZh } from '../../src/core/owner/format.js';
+import { formatMoney } from '../../src/core/owner/format.js';
+import { formatDateZh, formatRmb, formatQtyZh, formatWhenZh } from '../fixtures/legacy-format.js';
 import { messages, t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { parseOwnerReply } from '../../src/core/conversation/cards.js';

@@ -3,13 +3,7 @@ import { OUTREACH_REFUSALS, gateOutreach, type OutreachInput } from '../outreach
 import type { SendPlan } from './window.js';
 import type { OutboundRow } from '../../outbound/sequencer.js';
 
-/**
- * M3 — The last gate before a message leaves the building. Enqueue-time checks
- * are not enough: a takeover, a pause, or a window expiry can happen AFTER a
- * message was queued. This gate runs at send time, so a buyer can never
- * receive a follow-up after the owner took over, a reply after the
- * conversation was paused, or a free-form message into a closed window.
- */
+/** Recheck at delivery time. A takeover, pause or expired reply window can invalidate a queued send. */
 
 /** Facts resolved under the outbound transaction's comment/account locks, never from form fields. */
 export type CommentPrivateReplyGate = {
@@ -156,7 +150,7 @@ export const GATE_REFUSALS = [
   'daily_ceiling',        // M18.5
   'silenced',             // M34.6
   'stopped',              // 2026-09-27 — the owner's Stop, on every channel (0070)
-  'frozen',               // D4 (2026-10-12) — the subscription lapsed: nothing goes, from anyone
+  'frozen',               // D4 — the subscription lapsed: nothing goes, from anyone
   'opted_out',            // 0135 — the buyer asked, on this channel, to stop being messaged
   'language_not_reviewed', // 0153 — the buyer's language has no signed disclosure: nothing automated reaches them
   'tiktok_limit',         // 0215 — TikTok's messages per window are used: nothing more until the customer writes
@@ -179,7 +173,7 @@ export function gateOutbound(g: GateInput): GateDecision {
   // 2026-11-04 — the last net (core/safety/rawOutput.ts), whatever path queued it. Never the owner's own words.
   if (g.garbled === true && g.origin !== 'owner') return { allow: false, reason: 'garbled' };
 
-  // D4 (2026-10-12) — frozen on lapse, first: a lapsed workspace sends nothing, whoever writes it and
+  // D4 — frozen on lapse, first: a lapsed workspace sends nothing, whoever writes it and
   // whatever it is, so nothing else about this message matters.
   if (g.frozen) return { allow: false, reason: 'frozen' };
 

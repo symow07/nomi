@@ -16,16 +16,9 @@ import { carriesOurJson } from '../core/safety/rawOutput.js';
 import type { PendingQuestion } from '../core/types/conversation.js';
 
 /**
- * M3 — The outbound drive loop for ONE conversation. Ports in, effects out;
- * the caller (pg-boss job / test) owns the transactions and the conversation
- * advisory lock. Restart-safe: stuck 'sending' rows become 'uncertain', every
- * transition is recorded, and re-running a tick is always harmless.
- *
- * Audit batch 1 (A1) — three steps: `prepareConversationOutbound` (decide, mark
- * 'sending'), `callProvider` (the wire), `finishConversationOutbound` (record
- * the answer). Production commits the first before the second and holds no
- * transaction across the call; `driveConversationOutbound` runs all three on
- * one store.
+ * The caller owns the conversation lock and transactions. Commit the 'sending' state before
+ * calling the provider, then record its answer separately. After a crash, an unfinished send
+ * becomes uncertain so a retry cannot silently deliver a duplicate.
  */
 
 export type OutboundWorkRow = OutboundRow & {
@@ -80,7 +73,7 @@ export type ConversationSendContext = {
   /** 2026-09-27 — the owner stopped the assistant on every channel (0070). REQUIRED for the same reason as
    * `silenced`: a stop switch nothing resolved is the defect, so no store gets to leave it unanswered. */
   readonly stopped: boolean;
-  /** D4 (2026-10-12) — the subscription lapsed: the workspace is frozen, and nothing is sent. REQUIRED, like the stops. */
+  /** D4 — the subscription lapsed: the workspace is frozen, and nothing is sent. REQUIRED, like the stops. */
   readonly frozen: boolean;
   /**
    * C4.a — everything the OUTREACH gate needs about this buyer, for a message
@@ -331,7 +324,7 @@ export async function prepareConversationOutbound(
   // It agreed for every value assigned_to can hold — a latent duplication, not
   // a live defect — and now there is nothing left to drift from.
   const humanOwns = !aiMaySpeak(ownershipOf(ctx.assignedTo));
-  // D4 (2026-10-12) — frozen first: a lapsed workspace sends nothing, and the record says why (the gate
+  // D4 — frozen first: a lapsed workspace sends nothing, and the record says why (the gate
   // refuses every other row as frozen too).
   const suppressReason = ctx.frozen ? 'frozen' as const : humanOwns ? 'handed_off' as const : ctx.paused ? 'paused' as const : null;
   let active = live;
@@ -648,17 +641,6 @@ export async function callProvider(send: PendingSend): Promise<SendResult> {
   } catch (e) {
     return { ok: false, retryable: false, uncertain: true, error: redactSecrets(`the send failed unexpectedly: ${String(e)}`).slice(0, 300) };
   }
-}
-
-/** The whole tick in one go — for a caller that owns ONE store (the tests, and anything in-memory). The
- * production drive (`src/main.ts`) runs the same three steps with the provider call outside any transaction. */
-export async function driveConversationOutbound(
-  deps: Parameters<typeof prepareConversationOutbound>[0], conversationId: string,
-): Promise<readonly DriveEffect[]> {
-  const prepared = await prepareConversationOutbound(deps, conversationId);
-  if (!prepared.send) return prepared.effects;
-  const result = await callProvider(prepared.send);
-  return [...prepared.effects, ...(await finishConversationOutbound(deps, prepared.send, result))];
 }
 
 /** A provider refusal or silence: retried, dead-lettered or failed by the one rule (`onSendFailure`). */

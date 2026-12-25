@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 // UI Block 6 · F32, as the settings overhaul (rule 104) redrew it — Settings › Assistant › Reply permissions: Stop at the
 // top, apart from the levels; every decision in view and saying where it stands (nothing folded); a link names a part
 // of the page by its id; a row's own action (Wait for my OK, Send without me) and Stop are not ink fills. What each
@@ -97,7 +98,7 @@ describe('UI Block 6 · F32 — the assistant\'s settings page (Reply permission
   it('with script, a link to a folded part elsewhere still opens its fold and focuses its summary', () => {
     expect(LIVE_SCRIPT).toContain('function deepLinks()');
     expect(LIVE_SCRIPT).toMatch(/\n {2}deepLinks\(\);\n/);
-    const fn = LIVE_SCRIPT.slice(LIVE_SCRIPT.indexOf('function deepLinks()'), LIVE_SCRIPT.indexOf('/* The native summary still opens'));
+    const fn = sourceSection(LIVE_SCRIPT, 'function deepLinks()', "doc.querySelectorAll('[data-message-close]')");
     for (const part of ['fold.open = true', 's.focus({ preventScroll: true })', "window.addEventListener('hashchange', reveal)", "window.addEventListener('load'", '[?&]open=']) expect(fn).toContain(part);
     // Only a settings decision's fold or the knowledge page's add actions: a menu that folds is never opened by a link.
     expect(fn).toContain("at.closest('details.sa-subject,details.ak-add')");

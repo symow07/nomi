@@ -7,7 +7,7 @@ import { askedAbout as askedAboutOf } from './askedAbout.js';
 import { personRowsOf } from './persons.js';
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 3 — THE PROFILE CARD's facts: who this
+ * THE WARMTH RUN, phase 3 — THE PROFILE CARD's facts: who this
  * customer is, at a glance, from any face in the product.
  *
  * The owner: "large photo, name, channel, when they last talked, what they
@@ -28,7 +28,7 @@ import { personRowsOf } from './persons.js';
 export type CustomerCard = {
   readonly clientId: string;
   readonly name: string | null;
-  /** Their country (ISO code), shown on the card — not in the conversation's head (the owner, 2026-11-30). */
+  /** Their country (ISO code), shown on the card — not in the conversation's head. */
   readonly country?: string | null;
   readonly photo: string | null;
   /** The channels they write on, newest conversation first. */

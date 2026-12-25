@@ -1,5 +1,5 @@
 /**
- * Rule 168 (2026-12-11) — THE CUSTOMER RECORD, FOLLOW-UPS AND ALERTS, redrawn. Alerts are cards (the owner allowed
+ * Rule 168 — THE CUSTOMER RECORD, FOLLOW-UPS AND ALERTS, redrawn. Alerts are cards (the owner allowed
  * cards there); the record is a timeline beside one profile column; Follow-ups is one flat table that answers one
  * question per person. Hairlines and type elsewhere: no card per block.
  */

@@ -1,5 +1,5 @@
 /**
- * THE WARMTH RUN (2026-10-03), phase 5 — THE STATE OF PLAY: one line at the
+ * THE WARMTH RUN, phase 5 — THE STATE OF PLAY: one line at the
  * head of a conversation that tells whoever opens it, owner or whoever runs
  * the socials, where things stand right now. Pure: the rows are read by
  * `src/db/catchUp.ts` and the conversation's own loader; this decides.

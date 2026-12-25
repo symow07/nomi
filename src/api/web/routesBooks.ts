@@ -1368,7 +1368,7 @@ export function registerBooksRoutes(app: FastifyInstance, deps: WebDeps, kit: We
     if (!isDayStr(str('day'))) return flashTo(reply, '/app/books/year-end', 'books.flash.closeRefused', { why: t(locale, 'books.entry.problem.date') });
     const length = str('length') === 'quarter' ? 'quarter' : 'month';
     // A start day in a month that is locked the moment the books begin (Avis 24's periods, rule 144) would leave
-    // the starting balances nowhere to go: a locked month is never written (the owner, 2026-12-09).
+    // the starting balances nowhere to go: a locked month is never written.
     const LOCKED = Symbol('locked');
     const out = await withTenantTx(deps.db, bid, async (tx) => {
       const r = await startBooks(tx, bid, str('day'), length, personOf(s).id);

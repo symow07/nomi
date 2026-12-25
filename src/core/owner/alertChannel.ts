@@ -1,5 +1,5 @@
 /**
- * THE WARMTH RUN (2026-10-03), phase 8 — HOW A NOTIFICATION REACHES A PERSON
+ * THE WARMTH RUN, phase 8 — HOW A NOTIFICATION REACHES A PERSON
  * OUTSIDE NOMI. Pure: every fact is passed in.
  *
  * The owner: "Outside the app: build the delivery channel as a setting, not a

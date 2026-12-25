@@ -192,7 +192,7 @@ export function breaker(ms: number = BREAKER_MS, clock: () => number = Date.now)
 }
 
 /**
- * WHICH MODEL REALLY ANSWERED (the owner, 2026-11-05). Every adapter is built with the primary's model, so a reply the
+ * WHICH MODEL REALLY ANSWERED. Every adapter is built with the primary's model, so a reply the
  * fallback wrote was recorded as the primary's. The failing-over client marks each answer with the configured name of
  * the provider that gave it; the name a provider echoes back may carry a date the price table does not know.
  */

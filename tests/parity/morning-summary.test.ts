@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
@@ -87,7 +88,7 @@ describe('Phase 2a · the fourth class, and how it leaves', () => {
   });
   it('routed after the quiet and the operator kinds, before the interruptions; the same ways and fallback as theirs', () => {
     const src = read('src/pipeline/notify.ts');
-    const body = src.slice(src.indexOf('export async function deliverOwnerAlert('), src.indexOf('/** Every kind is classified'));
+    const body = sourceSection(src, 'export async function deliverOwnerAlert(', 'type Unclassified =');
     expect(body.indexOf('goesByMail(job.kind)')).toBeLessThan(body.indexOf('if (isDaily(job.kind)) return deliverMorningSummary(deps, bid.value, job);'));
     const fn = src.slice(src.indexOf('export async function deliverMorningSummary('));
     expect(fn).toContain('const r = await reachPeople([found.owner], {');

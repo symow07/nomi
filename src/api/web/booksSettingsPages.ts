@@ -130,7 +130,7 @@ function renderBalancesForm(locale: Locale, sb: StartingBalances): string {
   const title = t(locale, 'booksStart.title', { day: sb.day ? dayOf(locale, sb.day) : '' });
   if (sb.posted) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.posted', { key: sb.posted.key }), door: { href: `/app/books/advanced/entries/${sb.posted.id}`, label: sb.posted.key } }) });
   if (sb.none) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.noneSaid') }) });
-  // A locked month is never written (the owner, 2026-12-09): no form that could only be refused, and the way out named.
+  // A locked month is never written: no form that could only be refused, and the way out named.
   if (sb.locked) return setSection({ id: 'balances', title, rows: setNotice({ text: t(locale, 'booksStart.locked'), door: { href: '/app/books/year-end', label: t(locale, 'booksStart.lockedDoor') } }) });
   const amount = (id: string, name: string) => `<input id="${esc(id)}" name="${esc(name)}" inputmode="decimal" dir="ltr" autocomplete="off" />`;
   const pick = (id: string, name: string, list: readonly StartAccount[], chosen: string | null) =>
@@ -191,7 +191,7 @@ export function renderInvoicesOutPage(locale: Locale, v: import('../../db/invoic
   const lines = setNotice({ text: t(locale, on ? 'invoice.settings.stateOn' : 'invoice.settings.stateOff'), id: 'invoices-state' })
     + setNotice({ text: t(locale, 'booksSend.settings.reminders') }) + setNotice({ text: t(locale, 'invoice.settings.promise') });
   const head = pageHead(t(locale, 'side.booksInvoices'), t(locale, 'setBooks.inv.lede'));
-  // 0275 (the owner, 2026-12-11) — the business's logo, printed at the head of every invoice and credit note. Its own
+  // 0275 — the business's logo, printed at the head of every invoice and credit note. Its own
   // form, sent at once: a file is chosen, uploaded and shown here; Remove sits apart and asks first.
   const picture = logo ? `<img class="inv-logo-shot" src="/app/books/logo?v=${esc(logo)}" alt="${esc(t(locale, 'invoiceLook.logo.label'))}" />`
     : `<p class="inv-logo-none">${esc(t(locale, 'invoiceLook.logo.none'))}</p>`;

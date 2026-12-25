@@ -1,13 +1,6 @@
 import type { MessageKey } from '../../core/owner/i18n/messages.js';
 
-/**
- * Block 6.1 — WHICH GUIDES A PAGE SHOWS. The "?" on every owner page opens two or three short guides for that page
- * (helpPanel.ts); this file is the map, and the guides' own sources.
- *
- * A guide is written in English from the product as built (src/core/owner/i18n/help.ts). It names where it came
- * from: a docs/product/kb article it was rewritten from, or the page it describes. `KB_SOURCES` accounts for every docs/product/kb
- * article: the guides it became, or why it was left out. tests/parity/help-panel.test.ts holds both to the folder.
- */
+/** Map each owner page to relevant guides. Tests check article coverage using tests/fixtures/help-sources.ts. */
 export type GuideId =
   | 'setup' | 'profile' | 'channels' | 'whatsapp' | 'approve' | 'inbox' | 'products' | 'away' | 'alone' | 'name'
   | 'disclosure' | 'data' | 'practice' | 'knowledge' | 'customers' | 'calendar' | 'books' | 'team' | 'billing'
@@ -57,20 +50,6 @@ export const guideTitle = (id: GuideId): MessageKey => `help.g.${id}.title` as M
 export const guideDoor = (id: GuideId): MessageKey => `help.g.${id}.door` as MessageKey;
 export const guideLines = (id: GuideId): MessageKey[] =>
   Array.from({ length: GUIDES[id].lines }, (_, i) => `help.g.${id}.${i + 1}` as MessageKey);
-
-/** Every docs/product/kb article: the guides it became, or why it was left out (listed for the owner). */
-export const KB_SOURCES: Readonly<Record<string, readonly GuideId[] | { readonly dropped: string }>> = {
-  '01-first-ten-minutes.md': ['setup', 'practice'],
-  '02-connect-whatsapp.md': ['channels', 'whatsapp'],
-  '03-approve-edit-skip.md': ['approve'],
-  '04-catalog-import.md': ['products'],
-  '05-night-shift.md': ['away'],
-  '06-promotion-revoke.md': ['alone'],
-  '07-mistakes-repair.md': { dropped: 'describes a repair flow (auto-replies stopped, a correction draft, a training record) that is not built' },
-  '08-pricing-billing.md': { dropped: 'about Nomi\'s own prices, which are not published; the Billing guide is written from the page instead' },
-  '09-data-export.md': ['data'],
-  '10-buyer-privacy.md': ['disclosure'],
-};
 
 /** The page → guides map: the longest matching prefix wins; `/app` matches only itself. */
 const BY_PREFIX: readonly (readonly [string, readonly GuideId[]])[] = [
@@ -146,7 +125,7 @@ export const notesFor = (path: string): readonly PageNote[] =>
   PAGE_NOTES[((path.split(/[?#]/)[0] ?? path).replace(/\/+$/, '')) || '/app'] ?? [];
 
 /**
- * Jury fix E6, part 2 (2026-12-08) — ONE SHORT ARTICLE PER PAGE (DESIGN-39: the "?" explained other pages). The
+ * Jury fix E6, part 2 — ONE SHORT ARTICLE PER PAGE (DESIGN-39: the "?" explained other pages). The
  * panel opens with the article written for the page it came from (`pageHelp.<id>.1`, `.2`; src/core/owner/i18n/
  * pageHelp.ts), before the guides. The first pattern that matches the page's path wins; a page with none shows its
  * guides only — never another page's article.

@@ -357,9 +357,7 @@ function metaSection(m: MetaReadiness, locale: Locale, templateState: TemplateSt
  * source, and nothing here can approve anything.
  */
 function templateRow(locale: Locale, state: TemplateState): string {
-  // M25 — the REAL state, not the constant. Rendering `TEMPLATE_ENTRY_POINT`
-  // here made the operator's own panel report a hardcoded value: the same
-  // defect as the send path's, on the surface meant to reveal it.
+  // Show the same template state the send gate uses.
   const r = templateReadiness(state);
   return `<div class="pr ${r.canReopenWindow ? 'done' : 'todo'}">
     ${mk(r.canReopenWindow)}

@@ -2,10 +2,8 @@ import { describe, it, expect } from 'vitest';
 
 /** The simulator's default instance tag (M22): wamids are `SIM_OUT_<tag>_<n>`. */
 const SIM_TAG = '1';
-import {
-  driveConversationOutbound,
-  type OutboundStore, type OutboundWorkRow, type ConversationSendContext,
-} from '../../src/outbound/worker.js';
+import { type OutboundStore, type OutboundWorkRow, type ConversationSendContext } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import { whatsappSimulator, SIMULATOR_SECRET, type SendBehavior } from '../../src/channels/whatsapp/simulator.js';
 import { buildIngressApp } from '../../src/api/ingress.js';
 import { applyStatus } from '../../src/core/channel/delivery.js';

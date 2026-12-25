@@ -11,7 +11,7 @@ import { disclosureFor, withDisclosure } from '../core/conversation/disclosure.j
 import { disclosesFirst } from '../db/opsFlags.js';
 import { channelSendPlan } from '../core/channel/window.js';
 import { CHANNEL_REGISTRY, type ChannelCapability } from '../core/channel/registry.js';
-import { invoiceLanguageOf, invoiceReminderSubject, invoiceReminderText, REMINDER_AFTER_DUE } from '../core/books/invoiceWords.js';
+import { invoiceLanguageOf, invoiceReminderSubject, invoiceReminderText, REMINDER_DAYS, REMINDER_AFTER_DUE } from '../core/books/invoiceWords.js';
 import { dateFormat } from '../core/owner/intl.js';
 
 /**
@@ -39,8 +39,8 @@ import { dateFormat } from '../core/owner/intl.js';
  */
 
 export const REMINDER_HOURS: readonly [number, number] = [9, 17];
-export const REMINDER_DAYS_1 = 3;
-export const REMINDER_DAYS_2 = 10;
+export const REMINDER_DAYS_1 = REMINDER_DAYS[1];
+export const REMINDER_DAYS_2 = REMINDER_DAYS[2];
 
 export type ReminderWithheld = 'invoice_window' | 'invoice_language' | 'invoice_mailbox' | 'invoice_held' | 'invoice_unnamed';
 

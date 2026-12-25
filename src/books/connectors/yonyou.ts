@@ -14,7 +14,7 @@ import { linesOut, type LedgerEntryOut, type LedgerSent, type LedgerWriteConflic
  * appSecret. Nothing of Nomi's own is registered with Yonyou, and nothing is set in Nomi's environment for it: like
  * Odoo and Kingdee, a key the shop gives.
  *
- * WHERE THIS WAS READ (2026-12-16):
+ * WHERE THIS WAS READ:
  *   · SIGNING IN, from Yonyou's own published demo for self-built apps (github.com/yonyoucloud-open/corp-demo):
  *     GET /open-auth/selfAppAuth/getAccessToken?appKey&timestamp&signature, the signature
  *     base64(HMAC-SHA256("appKey<key>timestamp<ms>", appSecret)) (the parameters sorted by name, each name and value

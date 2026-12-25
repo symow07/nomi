@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { withoutSpotEmoji } from './spot-emoji.js';
 import { usd } from '../../src/core/types/money.js';
@@ -17,9 +18,7 @@ import { compareDecimal } from '../../src/core/types/decimal.js';
 /** V1 step four — My business's rules, as they sit in the shell's stylesheet. */
 const factorySectionOfShell = (): string => {
   const src = readFileSync(new URL('../../src/api/web/layout.ts', import.meta.url), 'utf8');
-  const start = src.indexOf('/* ── factory.ts');
-  const end = src.indexOf('/* ──', start + 10);
-  return start > 0 ? src.slice(start, end > start ? end : undefined) : '';
+  return sourceSection(src, '.lede { color:var(--color-ink-secondary);', '.pq input {');
 };
 
 

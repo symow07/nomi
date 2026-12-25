@@ -71,7 +71,7 @@ export async function loadAnalytics(db: Db, businessIdRaw: string, range: Range)
     //     period (`SPEND_STATUSES`). One tap apart, the two pages said
     //     "0 quotes sent" and "3 prices worked out" of the same day.
     const spend = [...SPEND_STATUSES];
-    // THE ADVISOR BATCH (2026-10-06) — the owner: "Home and Results disagreeing in production is a bug, not a
+    // THE ADVISOR BATCH — the owner: "Home and Results disagreeing in production is a bug, not a
     // later change. One definition, both pages." "Handled" is Home's (`handledCount`, src/db/handled.ts): the
     // conversations in which a reply the assistant wrote went out. It was drafts approved or edited here.
     // And nothing that is not business counts: the owner's own test conversations are left out of every

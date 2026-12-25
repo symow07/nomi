@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import {
-  PROBLEM_SIGNAL_KINDS, SIGNAL_SAMPLES, TRIGGER_REASONS, computeScores, isProblemSignal, needsHandoff, toTriggerReason,
-} from '../../src/core/scoring/signals.js';
+import { PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, computeScores, isProblemSignal, needsHandoff, toTriggerReason } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 import { detectSignals } from '../../src/core/scoring/detect.js';
 import { renderConversationDetail, type ConversationDetail } from '../../src/api/web/inbox.js';
 import { renderCustomerFile, type CustomerFile } from '../../src/api/web/conversations.js';

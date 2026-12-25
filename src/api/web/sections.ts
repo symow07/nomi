@@ -93,7 +93,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'paymentLinks.title', href: '/app/payments/stripe', show: () => owner() && paymentLinksShown(), shortcut: true },
     ] },
   ],
-  // Rule 158 (the owner, 2026-12-10): the assistant has no area of its own. Its setup is the Settings window's
+  // Rule 158: the assistant has no area of its own. Its setup is the Settings window's
   // "Assistant" groups (below), its day-to-day work is on Today, and the rail keeps Copilot as the one AI entry.
   books: [
     { items: [
@@ -122,7 +122,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
     { bare: true, show: owner, items: [{ label: 'booksArea.settings', href: `${BOOKS_SETTINGS}/country`, shortcut: true }] },
   ],
   reports: [
-    // Jury fix K1 (2026-12-07): ONE Reports page, one period; its sections are places on it. "Getting started" left
+    // Jury fix K1: ONE Reports page, one period; its sections are places on it. "Getting started" left
     // Reports (it is Today's), and the Monthly report is a period of this page (its e-mail switch is on Notifications).
     { items: [
       { label: 'nav.reports', href: '/app/results', also: ['/app/analytics', '/app/results/month', `${ASSISTANT_SETTINGS}/month`, '/app/onboarding/activity'] },
@@ -139,7 +139,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
   ],
   ask: [],
   settings: [
-    // Jury fixes, thread S (2026-12-01) — the groups are named by the seller's jobs.
+    // Jury fixes, thread S — the groups are named by the seller's jobs.
     // Twelve entries with Books off (its switch), seventeen with it on (two under "For your accountant"). A page's menu label and its title are ONE key wherever the page
     // already had a title in every language (tests/parity/settings-safety-lines.test.ts holds them equal).
     { id: 'business', label: 'settings.group.business', show: notAccountant, items: [
@@ -147,7 +147,7 @@ export const AREAS: Readonly<Record<AreaId, readonly Group[]>> = {
       { label: 'settingsArea.hours', href: '/app/settings/business/hours' },
       { label: 'settingsArea.currency', href: '/app/settings/business/currency' },
     ] },
-    // Rule 158 (the owner, 2026-12-10): everything that sets the assistant up is here, in three groups — going live
+    // Rule 158: everything that sets the assistant up is here, in three groups — going live
     // and what it may do, what it is taught, and trying it. Every page keeps its /app/assistant address.
     { id: 'assistant', label: 'nav.assistant', show: notAccountant, items: [
       { label: 'settingsArea.ready', href: '/app/assistant/go-live', also: [`${ASSISTANT_SETTINGS}/ready`, '/app/get-started', '/app/guide', '/app/onboarding'] },
@@ -483,6 +483,6 @@ export function settingsMenu(locale: Locale, states: Readonly<Record<string, Set
   return tasks + links + groups.map(g => section(g.id, g.bare ? null : directoryTitle(locale, g), g.items)).join('');
 }
 
-/** Jury fix S2 (2026-12-04): the Settings menu's rows this viewer sees, which is what Settings search may point into. */
+/** Jury fix S2: the Settings menu's rows this viewer sees, which is what Settings search may point into. */
 export const settingsRowsShown = (): ReadonlySet<string> =>
   new Set(visible('settings').flatMap((g) => g.items.map((i) => i.href)));

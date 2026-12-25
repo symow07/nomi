@@ -42,7 +42,7 @@ export type RequestScope = {
   readonly zone?: string;
   /** Phase 9 (V1-009) — the workspace's country, for how an amount is written on its pages. */
   readonly country?: string | null;
-  /** D4 (2026-10-12) — the subscription lapsed: the workspace is frozen, and every page says so. */
+  /** D4 — the subscription lapsed: the workspace is frozen, and every page says so. */
   readonly frozen?: boolean;
   /** 4.1 (0240) — why it is frozen: the subscription lapsed, or the trial ended with no card. */
   readonly frozenWhy?: 'lapsed' | 'trial_over' | null;

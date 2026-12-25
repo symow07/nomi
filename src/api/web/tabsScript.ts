@@ -1,10 +1,5 @@
-/**
- * Rule 191, the phone's tab bar (the owner, 2026-12-15: "you don't see the highlight moving from one to another",
- * "the app still feels laggy"). A file of its own, asked for by the one script where the shell names it (layout.ts,
- * TABS_JS), and only acting at 720 px and narrower:
- * - ONE glass highlight under the tab you are on. Pressing another tab slides it there at once, while that page loads.
- * Without it every tab still works: the tab you are on keeps its own highlight.
- */
+/** On phones, slide one indicator under the pressed tab while navigation loads.
+ * Without JavaScript the active link retains its CSS highlight. */
 export const TABS_SCRIPT = `(function () {
   var d = document, w = window;
   var nav = d.querySelector('body.owner-shell .layout > nav.side');

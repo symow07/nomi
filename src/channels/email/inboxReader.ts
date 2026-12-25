@@ -93,7 +93,7 @@ export type InboxReadResult =
 
 export async function readNewMail(deps: InboxReadDeps, businessId: BusinessId): Promise<InboxReadResult> {
   const now = deps.now ?? (() => new Date());
-  // D4 (2026-10-12) — a frozen workspace (its subscription lapsed) reads no mail: nothing new is stored.
+  // D4 — a frozen workspace (its subscription lapsed) reads no mail: nothing new is stored.
   if (await withTenantTx(deps.db, businessId, (tx) => billingHeld(tx))) return { outcome: 'not_reading' };
   const account = await withTenantTx(deps.db, businessId, (tx) => liveMailAccount(tx, businessId));
   if (!account || !account.readsInbox || account.provider !== 'google') return { outcome: 'not_reading' };

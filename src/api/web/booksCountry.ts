@@ -44,7 +44,7 @@ export function renderBooksCountry(locale: Locale, v: CountryBooksView, form: Co
     fieldRow({ label: t(locale, 'books.country.country'), forId: 'bc-country', desc: t(locale, 'books.country.countryWhy'),
       control: `<select id="bc-country" name="country">${options}</select>${notYet}` }),
     fieldRow({ label: t(locale, 'books.country.currency'), desc: t(locale, 'books.country.currencyWhy'),
-      // Jury fix S4 (2026-12-04): no "Change the currency" once it can no longer change.
+      // Jury fix S4: no "Change the currency" once it can no longer change.
       control: value(v.currency ? `<bdi dir="ltr">${esc(v.currency)}</bdi>` : muted(t(locale, 'books.country.none'))) +
         (currencyFixed ? '' : ` <a class="deeper" href="/app/settings/business/currency">${esc(t(locale, 'books.country.currencyDoor'))}</a>`) }),
     v.start

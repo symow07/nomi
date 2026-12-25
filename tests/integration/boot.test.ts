@@ -2823,7 +2823,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     it('ALLOWED number: the gate lets it through and the message is sent', async () => {
       const { withTenantTx } = await import('../../src/db/client.js');
       const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-      const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+      const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
 
       const cid = await withTenantTx(prod.db, bid, async (tx) => {
         const c = await ensureConversation(tx, bid, ALLOWED, 'Allowed Buyer');
@@ -2847,7 +2847,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     it('BLOCKED number: refused at send time, canceled, audited — never delivered', async () => {
       const { withTenantTx } = await import('../../src/db/client.js');
       const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-      const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+      const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
 
       const cid = await withTenantTx(prod.db, bid, async (tx) => {
         const c = await ensureConversation(tx, bid, BLOCKED, 'Not Allowlisted');
@@ -2955,7 +2955,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
 
     const drive = async () => {
       const { channelStore } = await import('../../src/db/channels.js');
-      const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+      const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
       return q((tx) => driveConversationOutbound(
         { store: channelStore(tx as never, bid), adapter: m18Adapter, now: () => new Date() }, cid));
     };
@@ -3235,7 +3235,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
     it('DRILL 2 — test: an allowlisted buyer receives; a stranger never does', async () => {
       const { withTenantTx } = await import('../../src/db/client.js');
       const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-      const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+      const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
       const drive = async (wa: string, body: string) => {
         const cid = await withTenantTx(prod.db, bid, async (tx) => {
           const c = await ensureConversation(tx, bid, wa, `Drill ${wa}`);
@@ -3260,7 +3260,7 @@ d('production deployment mode (requires DATABASE_URL)', () => {
       const { deactivate, activationState } = await import('../../src/channels/activation.js');
       const { withTenantTx } = await import('../../src/db/client.js');
       const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-      const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+      const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
       const before = await audits('deactivate');
       await deactivate(prod.db, bid, 'owner', 'drill');
       expect(await audits('deactivate')).toBe(before + 1);
@@ -3409,7 +3409,7 @@ d('M22 · refusal visibility over real data (requires DATABASE_URL)', () => {
   const driveOne = async (phone: string, label: string) => {
     const { withTenantTx } = await import('../../src/db/client.js');
     const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const { loadRefusals } = await import('../../src/api/web/refusals.js');
 
     const cid = await withTenantTx(prod.db, bid, async (tx) => {
@@ -3466,7 +3466,7 @@ d('M22 · refusal visibility over real data (requires DATABASE_URL)', () => {
     await setChannel(`activated_at = now(), activated_by = 'test', pilot_mode = false`);
     const { withTenantTx } = await import('../../src/db/client.js');
     const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const { loadRefusals } = await import('../../src/api/web/refusals.js');
 
     const cid = await withTenantTx(prod.db, bid, async (tx) => {
@@ -3496,7 +3496,7 @@ d('M22 · refusal visibility over real data (requires DATABASE_URL)', () => {
     await setChannel(`activated_at = now(), activated_by = 'test', pilot_mode = false`);
     const { withTenantTx } = await import('../../src/db/client.js');
     const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const { loadRefusals } = await import('../../src/api/web/refusals.js');
 
     const cid = await withTenantTx(prod.db, bid, async (tx) => {

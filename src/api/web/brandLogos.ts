@@ -34,7 +34,7 @@ const SVG = (className: string, size: number, inner: string): string =>
 const fill = (token: string): string => `style="fill:var(--color-${token})"`;
 
 /**
- * A logo at the size of the Solar icons beside it, in the channel's own colours (the owner, 2026-11-26), hidden from
+ * A logo at the size of the Solar icons beside it, in the channel's own colours, hidden from
  * a screen reader (the item's word names it). Every colour is a token (tokens.ts `logo*`), never a literal here.
  * TikTok is its note three times — cyan and red a step apart behind the ink one — as its own mark draws it.
  */

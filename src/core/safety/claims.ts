@@ -89,7 +89,7 @@ const PATTERNS: readonly Pattern[] = [
     re: /\b(?:before|by|in time for)\s+(?:ramadan|eid|christmas|chinese new year|cny|black friday|easter)\b/i },
   { kind: 'delivery_promise', key: 'guaranteed_delivery', re: /\bguaranteed delivery\b|\bdelivery (?:is )?guaranteed\b/i },
 
-  // Spanish and French (2026-09-29): the same claims, under the same keys, so
+  // Spanish and French: the same claims, under the same keys, so
   // what the owner allowed in English is allowed here and nothing else is.
   { kind: 'certification', key: 'CE', re: /\b(?:certificado|certificaci[oó]n|marcado|marca)\s+CE\b|\bCE\s+(?:certificado|homologu[ée]|certifi[ée])\b|\b(?:certifi[ée]|homologu[ée]|marquage)\s+CE\b/i },
   { kind: 'certification', key: 'FDA', re: /\b(?:aprobado|certificado|registrado)\s+por\s+la\s+FDA\b|\b(?:approuv[ée]|certifi[ée]|enregistr[ée])\s+(?:par\s+la\s+)?FDA\b/i },

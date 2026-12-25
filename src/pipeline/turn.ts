@@ -181,7 +181,7 @@ export type TurnResult = {
   knowledge: readonly KnowledgeSnippet[];
   /** M13: the knowledge row ids that SUPPORTED the reply (audit). */
   knowledgeUsed: readonly string[];
-  /** PC (2026-10-04) — this business's own product names and codes, exactly as the numeral guard was given them
+  /** PC — this business's own product names and codes, exactly as the numeral guard was given them
    * (`catalogueWords`), so the trust harness re-runs the guard on the same text. Empty when no guarded path wrote
    * the reply. */
   catalogue: readonly string[];
@@ -449,7 +449,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * wrong product is a money error in front of a real buyer". Neither is taken (`whichProduct.ts`); below, a reply
    * that would have been written asks which instead, by name, and nothing is priced.
    */
-  // Rule 165 (2026-12-11) — not a close call when the customer named each of them as its own line: "two matte
+  // Rule 165 — not a close call when the customer named each of them as its own line: "two matte
   // lipsticks and the cleanser" was asked "which one do you mean?" in every language of the graded hundred. The
   // analyser heard every close product as a separate line of one order, so none is guessed: the basket (B8) prices them.
   const heardApart = new Set((analysis?.orderLines ?? []).map((l) => l.productId as string));
@@ -518,7 +518,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    */
   if (selling.pricesToOwner && analysis?.intent.primary === 'price_request') byKind.set('price_to_owner', { kind: 'price_to_owner' });
   /**
-   * PHASE 4 GATE, BLOCKER 1 (the owner, 2026-10-14) — A BUYER WHOSE LANGUAGE HAS NO SIGNED DISCLOSURE RECEIVES NO
+   * PHASE 4 GATE, BLOCKER 1 — A BUYER WHOSE LANGUAGE HAS NO SIGNED DISCLOSURE RECEIVES NO
    * AUTOMATED MESSAGE AT ALL: THE MESSAGE GOES TO A PERSON INSTEAD. "Drafts only" was true and not enough — the
    * owner asked what goes out if a Spanish-speaking buyer writes during the pilot, and the answer must be nothing,
    * with the buyer on Needs you. So the gate's language (LG, the fixed rules above), when it is known and its
@@ -733,7 +733,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
    * then nothing — whoever holds the conversation. Never when a deletion was
    * asked too: that hand-off says nothing (0075), and the stop is still recorded.
    *
-   * D3 (the owner, 2026-10-11) — except "remove me from your list": its
+   * D3 — except "remove me from your list": its
    * deletion words only take the buyer off a list (`asksOnlyOffAList`), so it
    * gets the stop's line. The deletion is still written down and the owner
    * still told. A request that names their data, or one still waiting from an
@@ -786,7 +786,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
       // 0075 — a buyer who asked for their data to be deleted is answered by a
       // PERSON, and nothing is said first: not the fixed "one of our
       // specialists will follow up", not a receipt. The owner's decision
-      // (2026-09-27) — anything said here could be read as a promise about the
+      // — anything said here could be read as a promise about the
       // buyer's data that only a person can make. Any unresolved request
       // counts, not only this turn's.
       //
@@ -823,7 +823,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         quoteRefusal = null;
       } else {
         reply = await handoffSay();
-        // Fix 1 (2026-10-10) — marked, so it reaches the buyer the hand-off just
+        // Fix 1 — marked, so it reaches the buyer the hand-off just
         // gave to a person: before, the gate refused it as `handed_off`.
         notice = 'handoff';
         answerPath = 'handoff';
@@ -1089,7 +1089,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         if (!wordSafe.ok && wordSafe.error.kind === 'forbidden_word') {
           forbiddenInHerText.push(...wordSafe.error.terms.map((x) => ({ ...x, path: 'taught_answer' as const })));
         }
-        // G4b (2026-10-10) — and a buyer who asked what they are talking to is
+        // G4b — and a buyer who asked what they are talking to is
         // not answered with it alone: the writer answers both, guarded.
         if (guarded?.ok && guardIdentity({ reply: guarded.value, buyerText: req.text }).ok) {
           reply = guarded.value;
@@ -1242,7 +1242,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
           bankRefused.push({ text: w.reply, why: 'forbidden_words' });
           continue;
         }
-        // Rule 6 (2026-10-14) — and nobody is addressed as a man or a woman: «هل تبحث…» decided a buyer's gender
+        // Rule 6 — and nobody is addressed as a man or a woman: «هل تبحث…» decided a buyer's gender
         // nobody knew. The same retry, the same end twice (held for a person); the next attempt is told why.
         const addressed = addressesInGender(clean.value);
         if (addressed !== null) {
@@ -1289,7 +1289,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         }
         // The owner's rule: a customer is 您. No model call and no retry: the writer's own 你 becomes 您 here.
         reply = addressPolitely(clean.value, catalogue);
-        // G5 (2026-10-10) — this attempt said what it is: an earlier attempt's failure no longer stands, so the
+        // G5 — this attempt said what it is: an earlier attempt's failure no longer stands, so the
         // turn is not held for it and its draft is not locked as "replaced by the disclosure".
         identityViolation = null;
         knowledgeUsed = knowledge.map((s) => s.id);   // facts provided to this reply
@@ -1321,7 +1321,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
         //  · And the turn is held for her (hold.ts): "it comes to you instead"
         //    is what her forbidden-words page promises.
         guardsFailedTwice = true;
-        // Rule 163 (2026-12-11) — the price stands in only for a price: "is the sunscreen mineral?" answered "$22.00
+        // Rule 163 — the price stands in only for a price: "is the sunscreen mineral?" answered "$22.00
         // USD each." was eleven of the graded hundred's misses. A customer who asked no price and named no quantity
         // gets the analyser's question or the fixed line instead, and the turn is held for the owner as before.
         const standInQuote = quote && (decision.quantity || asksPriceOrAvailability(req.text)) ? quote : null;
@@ -1385,7 +1385,7 @@ export async function computeTurn(ports: TurnPorts, req: TurnRequest): Promise<T
   }
 
   /**
-   * NO WORDS, OR OUR OWN JSON IN THEM (2026-11-04). The writer refused, returned
+   * NO WORDS, OR OUR OWN JSON IN THEM. The writer refused, returned
    * nothing or was cut off, or what it returned still carries our fields after
    * the parser read it (src/core/safety/rawOutput.ts). Nobody answered, so the
    * customer is told nothing and a person is: the silent `not_answered` hand-off,
@@ -1887,7 +1887,7 @@ export async function commitTurn(
           ? languageWithheld : strictWithheld ? strictWithheld : { reason: 'no_assistant_name' }),
       });
     }
-    // Blocker 2 (2026-10-14) — the same reason, for the trust checks (`TurnEffects.heldBack`); or the operator's
+    // Blocker 2 — the same reason, for the trust checks (`TurnEffects.heldBack`); or the operator's
     // force-draft switch, when it alone turned a reply that would have gone alone into a draft.
     heldBack = speaksAlone && !mayDisclose
       ? (orderHeld ? 'order_facts' : !earned ? 'not_earned' : !vetted ? 'first_quote' : languageWithheld
@@ -1998,7 +1998,7 @@ export async function commitTurn(
       // Decided BEFORE the draft is written, because the draft has to carry it: a reply the disclosure replaced
       // may not be sent as it stands, and the approval path reads that from the row.
       const disclosureInstead = policyMode === 'auto'
-        // G5 (2026-10-10) — not past an operator's "draft only": that switch
+        // G5 — not past an operator's "draft only": that switch
         // means nothing goes alone, the disclosure included.
         && effectiveMode(policyMode, capability, switches) === 'auto'
         && r.identityViolation?.kind === 'identity_question_unanswered'

@@ -414,7 +414,7 @@ export const PUBLIC_ROUTES: readonly {
 }[] = [
   { method: 'GET', url: '/', why: 'redirects to /login or /app; reveals nothing either way. On a SITE_HOSTS host it is the public site, which reads nothing and names no tenant' },
   { method: 'GET', url: '/site', why: 'Phase 5 — the public site, previewed on any host and marked noindex; reads nothing and names no tenant' },
-  // The multi-page site (2026-12-04): each page at /site/<page> on any host (noindex), and at /<page> on a site host only.
+  // The multi-page site: each page at /site/<page> on any host (noindex), and at /<page> on a site host only.
   ...['inbox', 'replies', 'control', 'orders', 'copilot', 'books', 'channels', 'pricing', 'trust', 'help'].flatMap((page) => [
     { method: 'GET' as const, url: `/site/${page}`, why: 'the multi-page site: one of its pages, previewed on any host and marked noindex; fixed words, reads nothing, names no tenant' },
     { method: 'GET' as const, url: `/${page}`, why: 'the multi-page site: one of its pages on a SITE_HOSTS host; anywhere else not found. Fixed words, reads nothing, names no tenant' },
@@ -741,7 +741,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
   });
 
   /**
-   * The positioning rewrite (2026-09-30) — My business lives at /app/business;
+   * The positioning rewrite — My business lives at /app/business;
    * "factory" was the export trade's word. The old address answers for good: a
    * page load moves (301), a form posted from a page open before the change is
    * carried over with its body (308). Page addresses never move without this.
@@ -967,7 +967,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     // UI correction, Block 5 (check 6) — on the Books pages and their settings, every option's words are isolated on a
     // right-to-left page (an option cannot hold a <bdi>; `isolateOptions`).
     const books = /^\/app\/(?:settings\/)?books(?:\/|$)/.test(path);
-    // The rail's foot names who is signed in on every page, not only Today and the Inbox (the owner, 2026-11-25).
+    // The rail's foot names who is signed in on every page, not only Today and the Inbox.
     // Rule 196: drawn for this page, so the pop-up's Help opens this page's help.
     const me = s ? splitRail(personOf(s), locale, o.booksPath ?? req.url).me : o.split?.me;
     return shell({ ...o, ...(me ? { me } : {}), bodyHtml: books ? show.isolateOptions(locale, bodyHtml) : bodyHtml, locale, path: o.booksPath??req.url });
@@ -1179,7 +1179,7 @@ export function buildWebKit(app: FastifyInstance, deps: WebDeps) {
     transcriber: transcriberProcessor(process.env),
     ...(deps.legalFacts ?? { processor: DEFAULT_PROCESSOR, hosting: HOSTING }),
     botCheck: deps.botCheck ? { name: BOT_CHECK_WIDGET[deps.botCheck.provider].name, country: null } : null,
-    // D18 (2026-11-06) — Stripe and the push services, named where this installation runs them: the deps that carry
+    // D18 — Stripe and the push services, named where this installation runs them: the deps that carry
     // their keys are built only from the variables that switch them on (main.ts).
     stripe: Boolean(deps.stripe),
     webPush: Boolean(deps.push),

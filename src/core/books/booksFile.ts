@@ -3,7 +3,7 @@ import type { Cell } from '../owner/csv.js';
 /**
  * A2.4 (Phase 5) — THE OWNER'S COPY OF THEIR BOOKS: every posted entry, every line, nothing left out.
  *
- * It exists for one rule (the owner, 2026-10-22): a workspace that closes keeps its books with us until the legal
+ * It exists for one rule: a workspace that closes keeps its books with us until the legal
  * date, so its owner must leave with them first — never their statutory record held where they can no longer sign
  * in. Closing is refused until a copy covering the last posting has been downloaded (0172).
  *

@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gateOutbound, GATE_REFUSALS, type GateInput } from '../../src/core/channel/sendGate.js';
-import { isProblemSignal, SIGNAL_SAMPLES, toTriggerReason, PROBLEM_SIGNAL_KINDS } from '../../src/core/scoring/signals.js';
+import { isProblemSignal, toTriggerReason, PROBLEM_SIGNAL_KINDS } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 

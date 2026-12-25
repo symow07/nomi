@@ -1,42 +1,5 @@
-/**
- * BILLING RESILIENCE (2026-10-04) — WHY THE MODEL PROVIDER DID NOT ANSWER.
- *
- * On 2026-10-01 the provider's account ran out of credit and Nomi stalled for
- * hours with nothing saying why. This tells a refusal FOR MONEY apart from
- * everything else a provider can do, because the two need opposite handling:
- * a timeout or an overloaded moment is worth retrying; a billing refusal is
- * not — it answers the same way until somebody tops the account up, so the
- * turn goes to a person at once and the operator is told the real reason.
- *
- * The documented shapes, and only those (each held by
- * tests/parity/provider-failure.test.ts with the documented body):
- *
- *   · HTTP 402, from any provider. DeepSeek: "402 - Insufficient Balance —
- *     You have run out of balance" (api-docs.deepseek.com/quick_start/error_codes).
- *     Anthropic: "402 - billing_error: There's an issue with your billing or
- *     payment information" (platform.claude.com/docs/en/api/errors).
- *   · Any status whose words say DeepSeek's "Insufficient Balance".
- *   · Anthropic's "Your credit balance is too low to access the Anthropic
- *     API…", an HTTP 400 `invalid_request_error` — the body Anthropic sends
- *     when prepaid credits run out (the status is 400, so the words decide).
- *   · Anthropic's spend limits (platform.claude.com/docs/en/api/rate-limits):
- *     a limit the operator set answers HTTP 400 `invalid_request_error` whose
- *     message begins "You have reached your specified API usage limits" (or
- *     "…workspace API usage limits"); the tier's monthly cap answers HTTP 429
- *     `rate_limit_error` with `error.details.error_code`
- *     "enforced_spend_limit_reached" — not a rate limit: retrying fails until
- *     the month turns or the limit is raised.
- *   · OpenAI's quota: HTTP 429 with `error.code` (and `type`) "insufficient_quota",
- *     "You exceeded your current quota…" — also not a rate limit: it answers the
- *     same until the account is paid.
- *
- * Everything else is NOT billing: a 429 that is a rate limit, 529/503
- * overloaded, other 5xx, a timeout, an invalid request, a bad key. A body that
- * merely mentions "balance" is not enough.
- *
- * Pure, and duck-typed over the SDK's error (status, error body, message), so a
- * stub server's answer and the SDK's thrown error are read by one function.
- */
+/** Retry transient failures. A billing refusal needs operator action and immediate handoff.
+ * Classify only known provider error shapes to avoid treating an ordinary rate limit as exhausted credit. */
 
 export type ProviderFailure =
   /** The provider refuses for money. `words` are its own (cut, for the operator only). */
@@ -124,7 +87,7 @@ function isTimeoutLike(e: Obj): boolean {
 /** A thrown error, whatever threw it: the SDK's APIError (status, parsed body, message), a connection error, or
  * anything else. */
 /**
- * WHAT THE PROVIDER SAID WHEN IT REFUSED OUR REQUEST (2026-12-11). The fallback answered every check with a bare
+ * WHAT THE PROVIDER SAID WHEN IT REFUSED OUR REQUEST. The fallback answered every check with a bare
  * HTTP 400 from 2026-10-27 on, and the log kept only "http_400": nobody could tell which field it refused. Its own
  * words, cut, one line, for the operator's log only. A provider's error message names the field, never the key.
  */

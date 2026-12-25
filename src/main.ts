@@ -58,7 +58,7 @@ import type { BackupWatchJob } from './queue/boss.js';;
 import { liveBusinessIds } from './db/accounts.js';
 import { deletionDueAlert } from './pipeline/deletionWatch.js';
 import type { DeletionWatchJob } from './queue/boss.js';
-import { META_SHAPE } from './core/channel/metaReadiness.js';
+import { META_SHAPE, META_ENV_VAR } from './core/channel/metaReadiness.js';
 import { assertSafeRuntimeRole } from './db/runtimeIdentity.js';
 import { assertSchemaCurrent } from './db/schemaVersion.js';
 import { assertPilotTenant } from './db/pilotTenant.js';
@@ -256,10 +256,10 @@ const D360_SHAPES: Record<string, Shape> = {
 // M17.2: the Meta shapes are defined ONCE in core, so this fail-closed boot check and the owner-facing readiness
 // page can never disagree about what "correctly configured" means.
 const META_SHAPES: Record<string, Shape> = {
-  META_WHATSAPP_ACCESS_TOKEN: META_SHAPE.accessToken,
-  META_WHATSAPP_PHONE_NUMBER_ID: META_SHAPE.phoneNumberId,
-  META_WHATSAPP_BUSINESS_ACCOUNT_ID: META_SHAPE.businessAccountId,
-  META_APP_SECRET: META_SHAPE.appSecret,
+  [META_ENV_VAR.accessToken]: META_SHAPE.accessToken,
+  [META_ENV_VAR.phoneNumberId]: META_SHAPE.phoneNumberId,
+  [META_ENV_VAR.businessAccountId]: META_SHAPE.businessAccountId,
+  [META_ENV_VAR.appSecret]: META_SHAPE.appSecret,
 };
 // G2b — checked only when set. Absent is a real state (she refuses voice notes and says why); malformed is not,
 // and must fail at boot rather than at the first voice note a buyer sends.
@@ -328,7 +328,7 @@ export function validateEnv(env: Record<string, string | undefined>, recipients:
     if (v.includes('CHANGE_ME')) problems.push(`${name}: placeholder`);
     else if (!shape(v)) problems.push(`${name}: invalid shape`);
   }
-  // THE SPLIT (2026-12-11) — a misspelt role would otherwise start a process that quietly takes no jobs, or all of them.
+  // THE SPLIT — a misspelt role would otherwise start a process that quietly takes no jobs, or all of them.
   try { processRoleFrom(env); } catch (e) { problems.push((e as Error).message); }
   if (problems.length) return { ok: false, problems };
 
@@ -620,7 +620,7 @@ export async function buildProduction(
     ...(cfg.PUBLIC_BASE_URL ? { PUBLIC_BASE_URL: cfg.PUBLIC_BASE_URL } : {}),
     // CC-10 — whoever runs this installation hears of its errors.
     PILOT_BUSINESS_ID: process.env['PILOT_BUSINESS_ID'] ?? DEMO_PILOT_BUSINESS_ID,
-    // THE SPLIT (2026-12-11) — pages only, jobs only, or both (src/queue/boss.ts).
+    // THE SPLIT — pages only, jobs only, or both (src/queue/boss.ts).
     ROLE: processRoleFrom(process.env),
     // Rule 192 — opens the workspaces' own keys, sealed with the same key as every other credential.
     CREDENTIAL_KEY: cfg.CREDENTIAL_KEY,
@@ -907,7 +907,7 @@ export async function buildProduction(
     ...(dedicatedConfig && !overrides?.systemMail ? { mailSender: MAIL_PROVIDER_NAMES[dedicatedConfig.provider] } : {}),
   };
   console.log(`Privacy page names: ${processorForLog(legalFacts.processor)} · hosted on ${processorForLog(HOSTING)}${legalFacts.mailSender ? ` · Nomi's mail by ${legalFacts.mailSender}` : ''}`);
-  // The owner's decision at the Phase 4 gate (2026-10-14): the legal pages name who runs Nomi before any real business
+  // The owner's decision at the Phase 4 gate: the legal pages name who runs Nomi before any real business
   // uses it. The name is not logged; only whether one is set.
   console.log(cfg.OPERATOR_PERSON?.trim() ? 'Legal pages name who runs Nomi (OPERATOR_PERSON).'
     : 'Legal pages name nobody as running Nomi: OPERATOR_PERSON is unset.');
@@ -1107,7 +1107,7 @@ export async function buildProduction(
       // Named on /privacy and /data-deletion; absent, those pages say to write
       // to the business from the account you used.
       legalContact: cfg.LEGAL_CONTACT_EMAIL ?? null,
-      // Phase 4 gate (2026-10-14) — who "we" means on the legal pages until the company exists.
+      // Phase 4 gate — who "we" means on the legal pages until the company exists.
       operatorPerson: cfg.OPERATOR_PERSON?.trim() || null,
       // Rule 195 — the commit the operator console shows as running.
       runningCommit: process.env['RAILWAY_GIT_COMMIT_SHA']?.trim() || null,
@@ -1186,7 +1186,7 @@ export async function buildProduction(
     async close() {
       if (closing) return;
       closing = true;
-      // PROGRESS "A flake to watch" (2026-10-30) — the stop, measured: each step's time, and what was still
+      // PROGRESS "A flake to watch" — the stop, measured: each step's time, and what was still
       // running when it began. Said only when the stop is slow, and while a step is still waiting.
       const stop = stopClock({ running: () => runningJobs(boss), pools: () => ({ app: poolState(db), advisor: poolState(advisorDb) }) });
       stopping = stop;
@@ -1281,7 +1281,7 @@ export async function buildProduction(
 
       const waiting = effects.find((e) => e.kind === 'waiting');
       // A provider too busy to take it (429, 5xx) is asked again by this job and no other: without it the row said when
-      // to try again, and nothing did until the customer happened to write (2026-12-16).
+      // to try again, and nothing did until the customer happened to write.
       const retry = effects.find((e) => e.kind === 'retry_scheduled');
       const progressed = effects.some((e) => e.kind === 'sent');
       const comeBackIn = waiting?.kind === 'waiting' ? waiting.recheckInMs : retry?.kind === 'retry_scheduled' ? retry.delayMs : null;
@@ -1745,7 +1745,7 @@ export async function buildProduction(
   }));
 
   /** Rule 179 (0283) — a reply on the website chat the customer did not see goes by e-mail from the shop's own
-   * mailbox (the owner, 2026-12-14). Still being written to: looked at again once the quiet time has passed. */
+   * mailbox. Still being written to: looked at again once the quiet time has passed. */
   await boss.work<WebChatMailJob>(QUEUES.webChatMail, async ([job]: { data: WebChatMailJob }[]) => {
     if (!job) return;
     const bid = parseBusinessId(job.data.businessId);
@@ -1933,7 +1933,7 @@ export async function buildProduction(
   });
   await boss.work(QUEUES.notify, { includeMetadata: true }, async ([job]: JobWithMetadata<NotifyJob>[]) => {
     if (!job) return;
-    // The owner's word after the 106 seconds (2026-10-13): an urgent alert that waited too long in the queue is
+    // The owner's word after the 106 seconds: an urgent alert that waited too long in the queue is
     // reported, so whatever held it back is named the day it happens (`lateUrgentAlert`).
     const late = lateUrgentAlert(job.data.kind, job.createdOn, new Date());
     if (late !== null) void errors.report(new Error(`an urgent alert (${job.data.kind}) waited ${Math.round(late / 1000)} s in the queue`),
@@ -2009,7 +2009,7 @@ export async function buildProduction(
       select business_id::text as business_id, step from claim_deletion_chases()`.execute(db)).rows;
     for (const c of due) {
       if (c.step === '60d') continue;   // the app flags it; the chase is recorded
-      // The owner's decision (2026-10-12): the reminder carries no customer data — no date, no conversation.
+      // The owner's decision: the reminder carries no customer data — no date, no conversation.
       await sendAlert(boss, { businessId: c.business_id, kind: 'deletion_reminder', conversationId: null } satisfies NotifyJob);
     }
     if (due.length > 0) console.log(`[deletions] ${due.length} waiting request(s) chased`);
@@ -2247,7 +2247,7 @@ export async function buildProduction(
   const persistEvent = async (e: ChannelEvent, rawPayload: unknown, channel: string): Promise<'new' | 'duplicate'> => {
       const bid = await resolveTenant(e.phoneNumberId, channel);
       if (!bid) return 'duplicate';   // unknown credential: ack, never process
-      // D4 (2026-10-12) — a frozen workspace (its subscription lapsed) receives nothing: the event is acknowledged
+      // D4 — a frozen workspace (its subscription lapsed) receives nothing: the event is acknowledged
       // and dropped, never stored, and no turn runs.
       if (await withTenantTx(db, bid, (tx) => billingHeld(tx))) return 'duplicate';
       if (e.kind === 'comment') {

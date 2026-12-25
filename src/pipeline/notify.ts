@@ -82,7 +82,7 @@ export const isOperatorAlert = (kind: AlertKind): boolean =>
  * connect, the warning before erasure, and money. Each needs
  * `notify.<kind>.subject` in every locale.
  *
- * THE WARMTH RUN (2026-10-03), phase 8 — the owner: "Only two things may
+ * THE WARMTH RUN, phase 8 — the owner: "Only two things may
  * interrupt the owner outside the app: an order waiting for their tap, and a
  * conversation the assistant handed over because it could not handle it.
  * Everything else waits quietly in-app." So a deletion request (a hand-over,
@@ -130,7 +130,7 @@ export const SELF_DEMOTION_PAGE = '/app/assistant/permissions#on-her-own';
 export const ALLOWANCE_ALERT_KINDS = ['allowance_warn', 'allowance_reached'] as const satisfies readonly AlertKind[];
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 8 — THE TWO INTERRUPTIONS, the only news
+ * THE WARMTH RUN, phase 8 — THE TWO INTERRUPTIONS, the only news
  * about the business's customers that reaches anyone outside Nomi (the owner:
  * "Only two things may interrupt the owner outside the app: an order waiting
  * for their tap, and a conversation the assistant handed over because it could
@@ -824,7 +824,7 @@ export async function reachPeople(
 }
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 8 — THE ONE WAY OUT OF NOMI for the two
+ * THE WARMTH RUN, phase 8 — THE ONE WAY OUT OF NOMI for the two
  * interruptions (an order waiting for the owner's tap; a customer handed
  * over), to the owner and to each colleague who asked (`interruptionPeople`).
  *

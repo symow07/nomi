@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
-import { driveConversationOutbound, type OutboundStore, type OutboundWorkRow } from '../../src/outbound/worker.js';
+import { type OutboundStore, type OutboundWorkRow } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import { gateOutbound } from '../../src/core/channel/sendGate.js';
 import { switchesFrom, effectiveMode, NO_KILL_SWITCHES } from '../../src/core/ops/killSwitch.js';
 import { CAPABILITIES } from '../../src/core/conversation/autonomy.js';

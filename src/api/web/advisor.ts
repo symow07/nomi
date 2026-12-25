@@ -149,7 +149,7 @@ function answerHtml(locale: Locale, a: AdvisorAnswer): string {
 
 /** A fact answer: the sentence (or "From your records:"), then its lines or its picture. */
 function factHtml(locale: Locale, a: Extract<AdvisorAnswer, { kind: 'fact' }>): string {
-  // A picture of the same facts (the owner, 2026-11-26): the sentence, then the picture, its words one press away.
+  // A picture of the same facts: the sentence, then the picture, its words one press away.
   if (a.picture) return `<p>${words(a.phrased ? a.text : t(locale, 'advisor.fallback.head'))}</p>${pictureHtml(locale, a.picture, list(a.lines))}`;
   return a.phrased ? `<p>${words(a.text)}</p>${a.lines.length?`<details class="ask-sources"><summary>${esc(t(locale,'assistantAsk.sources'))}</summary>${list(a.lines)}</details>`:''}` : `<p>${words(t(locale, 'advisor.fallback.head'))}</p>${list(a.lines)}`;
 }

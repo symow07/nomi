@@ -112,7 +112,7 @@ export function customerFacts(
     `${esc(show.date(locale, dayStart(x.dueOn, workspaceZone())))}${elsewhere(x.conversationId) ? ` <a class="pn-door" href="${conversationUrl(x.conversationId)}">${GO}<span class="sr">${esc(t(locale, 'panel.priceDoor'))}</span></a>` : ''}`));
   const dated = calendar.map((e) => li(`${esc(show.date(locale, e.at))} · ${esc(calendarLine(locale, e))}`,
     e.conversationId && elsewhere(e.conversationId) ? `<a class="pn-door" href="${conversationUrl(e.conversationId)}">${GO}<span class="sr">${esc(calendarLine(locale, e))}</span></a>` : ''));
-  // The cleanup (2026-11-26) — "Needs you · now" is the draft's own line under the thread; the activity lists what happened.
+  // The cleanup — "Needs you · now" is the draft's own line under the thread; the activity lists what happened.
   const act = p.activity.filter((a) => a.kind !== 'waiting').map((a) => {
     const mark = MARK[a.kind];
     const glyph = mark === 'as' ? agentMark(16, 'am as')

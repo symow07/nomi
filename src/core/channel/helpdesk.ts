@@ -1,7 +1,7 @@
 /**
  * RULE 182 — A HAND-OFF ON THE WEBSITE CHAT ALSO GOES TO THE SHOP'S OUTSIDE HELPDESK (website support, block 5).
  *
- * The owner (2026-12-12): a conversation handed to a person lands in the Inbox AND in the shop's own helpdesk; (2026-12-14)
+ * The owner: a conversation handed to a person lands in the Inbox AND in the shop's own helpdesk; (2026-12-14)
  * mail leaves from the shop's own connected mailbox only. Every helpdesk worth naming (Zendesk, Gorgias, Freshdesk,
  * Help Scout, a plain support mailbox) opens a ticket from an e-mail, so an e-mail is the one way in that needs no
  * account, key or app of ours on their side.

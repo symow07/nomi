@@ -104,7 +104,7 @@ d('Stop · SEND — the gate binds the assistant on Instagram, never the owner (
   };
   const drive = async () => {
     const { channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const bid = await bidOf(BIZ);
     return inTenant(db, BIZ, (tx) => driveConversationOutbound(
       { store: channelStore(tx, bid), adapters: (ch) => (ch === 'instagram' ? instagram : undefined), now: () => new Date() }, cid));

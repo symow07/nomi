@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { carriesDisclosure, disclosureFor, withDisclosure, DISCLOSURE_LOCALES } from '../../src/core/conversation/disclosure.js';
-import {
-  driveConversationOutbound,
-  type OutboundStore, type OutboundWorkRow, type ConversationSendContext,
-} from '../../src/outbound/worker.js';
+import { type OutboundStore, type OutboundWorkRow, type ConversationSendContext } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import type { ChannelAdapter, SendResult } from '../../src/channels/contract.js';
 
 /**

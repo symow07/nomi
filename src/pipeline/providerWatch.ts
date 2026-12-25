@@ -12,7 +12,7 @@ import {
 } from '../db/providerState.js';
 
 /**
- * BILLING RESILIENCE (2026-10-04) — the model provider's account, watched.
+ * BILLING RESILIENCE — the model provider's account, watched.
  *
  * On 2026-10-01 the provider stopped answering because Nomi's account with it
  * was out of credit, and nothing said so for hours. Now:

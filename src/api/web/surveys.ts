@@ -11,7 +11,7 @@ import { rowSwitch, pageHead } from './settingsPage.js';
 import { deeper } from './layout.js';
 
 /** S6 (Phase 5, item 20) — HOW DID WE DO? */
-/** Rule 203 (the owner, 2026-12-16): the two questions' switches are set in Settings; Customers › Feedback reads the answers. */
+/** Rule 203: the two questions' switches are set in Settings; Customers › Feedback reads the answers. */
 export const FEEDBACK_SETTINGS_PAGE = '/app/assistant/feedback';
 
 export function renderSurveySettings(locale: Locale, f: SurveyFacts, viewer: Viewer): string {

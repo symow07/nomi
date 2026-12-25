@@ -1,5 +1,5 @@
 /**
- * Rule 189 (the owner, 2026-12-15): Copilot knows the page it is opened over. The page's name, said back when asked
+ * Rule 189: Copilot knows the page it is opened over. The page's name, said back when asked
  * "which page am I on?", and the line that opens P1's facts (src/advisor/reads.ts, `pageNow`). Every line here is
  * queued for a native read (docs/product/NATIVE-REVIEW-UI.md).
  */

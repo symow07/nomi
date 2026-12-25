@@ -32,7 +32,7 @@ const addr = (who: string) => `${who}.${RUN}@buyer-example.test`;
 
 d('C4.a · she writes first, by e-mail (requires DATABASE_URL)', () => {
   let prod: import('../../src/main.js').Production;
-  let transport: ReturnType<typeof import('../../src/channels/email/transport.js')['fakeMailTransport']>;
+  let transport: ReturnType<typeof import('../fixtures/mail.js')['fakeMailTransport']>;
   let t: typeof import('../../src/core/owner/i18n/messages.js')['t'];
   let cookie = '';
   let firstConversation = '';
@@ -77,7 +77,7 @@ d('C4.a · she writes first, by e-mail (requires DATABASE_URL)', () => {
     process.env['OWNER_ACCESS_CODE'] = `write-first-${RUN}`;
     const { buildProduction } = await import('../../src/main.js');
     const { whatsappSimulator } = await import('../../src/channels/whatsapp/simulator.js');
-    const { fakeMailTransport } = await import('../../src/channels/email/transport.js');
+    const { fakeMailTransport } = await import('../fixtures/mail.js');
     ({ t } = await import('../../src/core/owner/i18n/messages.js'));
     transport = fakeMailTransport();
     const sim = whatsappSimulator([], { tag: `wf${RUN}` });
@@ -238,9 +238,9 @@ d('C4.a · she writes first, by e-mail (requires DATABASE_URL)', () => {
 
   it('A SUPPRESSION THAT ARRIVES AFTER SHE PRESSED SEND still stops it — the worker asks again', async () => {
     const { ensureConversation, enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const { emailAdapter } = await import('../../src/channels/email/adapter.js');
-    const { fakeMailTransport } = await import('../../src/channels/email/transport.js');
+    const { fakeMailTransport } = await import('../fixtures/mail.js');
     const { suppress } = await import('../../src/db/contacts.js');
     const { loadRefusals } = await import('../../src/api/web/refusals.js');
     const bid = await bidOf(BIZ);

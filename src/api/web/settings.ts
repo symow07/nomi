@@ -287,7 +287,7 @@ export async function saveBusinessProfile(
 export type ProfileDraft = Partial<Record<ProfileField, string>> & { readonly languagesServed?: readonly string[] };
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 7 — THE SETTINGS MODEL: one row of a
+ * THE WARMTH RUN, phase 7 — THE SETTINGS MODEL: one row of a
  * menu. Its shape, its name (and a line under it only where the value cannot
  * say the whole thing), what it is set to now, and the door. A row with no
  * door (`href: null`) is one only the owner may open (rule 11): a sales
@@ -375,10 +375,10 @@ const INTL_LOCALE: Record<Locale, string> = { en: 'en', zh: 'zh-CN', ar: 'ar', e
 function zoneRow(c: ZoneChoice, locale: Locale): string {
   const own = zoneChoices(c.country ?? '');
   const option = (z: string, label: string) => `<option value="${esc(z)}"${z === c.zone ? ' selected' : ''}>${esc(label)}</option>`;
-  // Block 1 #9 (2026-11-06) — the 59 workspaces made before sign-up asked (0151) kept Shanghai's clock; a zone that is not
+  // Block 1 #9 — the 59 workspaces made before sign-up asked (0151) kept Shanghai's clock; a zone that is not
   // one its country keeps is flagged here, so the owner sees the question sign-up never put to them.
   const unconfirmed = c.country && own.length > 0 && own !== ALL_ZONES && !own.includes(c.zone);
-  // Jury fix S4 (2026-12-04): said only when true, in plain words.
+  // Jury fix S4: said only when true, in plain words.
   const desc = unconfirmed ? `${t(locale, 'settings.zone.why')} ${t(locale, 'zone.notCountry')}` : t(locale, 'settings.zone.why');
   const row = (control: string) => fieldRow({ label: t(locale, 'settings.zone.label'), forId: 'pf-zone', desc, control });
   // A country narrows the list to its own zones, told apart by their places.
@@ -460,7 +460,7 @@ function currencyRow(c: CurrencyChoice, locale: Locale, viewer: Viewer): string 
 
 /** Where the business profile is drawn, and where its one Save is sent (rule 104). */
 export const PROFILE_PAGE = '/app/settings/business/profile';
-/** Jury fix S5 (2026-12-04): the profile's two later parts are sub-pages, each with its own Save near its fields. */
+/** Jury fix S5: the profile's two later parts are sub-pages, each with its own Save near its fields. */
 export const PROFILE_DETAILS_PAGE = '/app/settings/business/profile/details';
 export const PROFILE_CONTACT_PAGE = '/app/settings/business/profile/contact';
 export type ProfilePart = 'main' | 'details' | 'contact';
@@ -527,7 +527,7 @@ export function renderProfile(
     ...(postalNeeded ? { mark: t(locale, 'profile.postal.forEmail') } : {}), desc: t(locale, 'ws.profile.postal'),
     control: `<textarea id="pf-postal" name="postal_address" rows="3" maxlength="400" dir="auto">${esc(val('postalAddress', p.postalAddress ?? null))}</textarea>` });
 
-  // Jury fixes S4 and S5 (2026-12-04): the three questions first — what you sell, where you are, the languages your
+  // Jury fixes S4 and S5: the three questions first — what you sell, where you are, the languages your
   // customers write in — with their own Save; the name, kind and website, and the address and contact details, are
   // each a sub-page with a Save near its fields. No notice before the first field: "Needed" marks say what setup waits for.
   const kindRows = kind ? businessKindRows(kind.view, locale, kind.kept ?? null, { countryDesc: false }) : [];
@@ -812,7 +812,7 @@ export function renderCurrency(v: RateView, c: CurrencyChoice | null, locale: Lo
     `${esc(t(locale, 'rate.current', { rate: r.rate, from: r.from, to: r.to }))} <span class="muted">· ${esc(t(locale, 'rate.setOn', { date: show.date(locale, r.statedAt) }))}</span>`;
   const selling = c ? setSection({ id: 'currency', title: t(locale, 'biz.now.currency'), rows: [currencyRow(c, locale, viewer)] }) : '';
   // Phase 9 (V1-529, V1-531, V1-532, new-06) — nothing to convert is a state, drawn as one: the currency by its name.
-  // Jury fix S4 (2026-12-04): the section is named plainly ("Exchange rate"), never "the rate you will honour".
+  // Jury fix S4: the section is named plainly ("Exchange rate"), never "the rate you will honour".
   const rate = !v.pair
     ? setSection({ id: 'rate', title: t(locale, 'currency.rate'), rows: `<div class="empty notset" role="status">${esc(t(locale, 'rate.none', { from: currencyInLine(locale, v.currency) }))}</div>` })
     : setSection({ id: 'rate', title: t(locale, 'currency.rate'), rows: [
@@ -954,7 +954,7 @@ function dateParts(locale: Locale, name: 'from' | 'to', label: string, kept: Kep
 
 /** Where Hours and closures is drawn, and where its one Save is sent (rule 104). */
 export const HOURS_PAGE = '/app/settings/business/hours';
-/** Jury fix S5 (2026-12-04): "Add a holiday" is a page of its own, so the week stays within a phone screen of its Save. */
+/** Jury fix S5: "Add a holiday" is a page of its own, so the week stays within a phone screen of its Save. */
 export const HOLIDAY_PAGE = '/app/settings/business/hours/holiday';
 export type HoursView = { readonly workingHours: string | null; readonly zone: ZoneChoice | null; readonly closures: readonly ClosureRow[] };
 
@@ -984,7 +984,7 @@ export function renderHours(
           <span><bdi>${esc(c.label)}</bdi> <span class="muted">${esc(range(c))}</span></span>
           ${rowAction({ action: `/app/settings/closures/${c.id}/remove`, label: t(locale, 'closures.remove'), danger: true,
             confirm: t(locale, 'ws.hours.removeAsk', { label: c.label }), ariaLabel: `${t(locale, 'closures.remove')} ${c.label}` })}</li>`).join('')}</ul>`;
-  // Jury fix S4 (2026-12-04): "Add a holiday" with one date and a count of days; then what is recorded.
+  // Jury fix S4: "Add a holiday" with one date and a count of days; then what is recorded.
   const add = `<form method="post" action="/app/settings/closures" class="set-form" id="add-closure">${setSection({ id: 'closures', title: t(locale, 'hours.holiday.add'), help: t(locale, 'ws.hours.closedNote', { name }), rows: [
       fieldRow({ label: t(locale, 'closures.add.label'), forId: 'cl-label', desc: t(locale, 'closures.add.shown'), error: keptError(kept, 'label', 'cl-label-err'),
         control: `<input id="cl-label" name="label" required maxlength="80" placeholder="${esc(t(locale, 'closures.add.placeholder'))}" value="${keptValue(kept, 'label')}"${keptInvalid(kept, 'label', 'cl-label-err')} />` }),
@@ -1006,7 +1006,7 @@ export function renderHours(
     // Read-only detail may fold (rule 104): what a customer is told, in the words the reply is given.
     `<details class="note-fold closure-said"><summary>${esc(t(locale, 'closures.example.sum'))}</summary><p class="measure-prose">${esc(example)}</p></details>`,
   ] });
-  // Jury fix S4 (2026-12-04): the week first, day by day. A line typed before the week is shown as it was.
+  // Jury fix S4: the week first, day by day. A line typed before the week is shown as it was.
   const stored = parseWeek(v.workingHours);
   const week = hours?.week ?? stored ?? DEFAULT_WEEK;
   const before = !hours?.week && !stored && v.workingHours?.trim() ? setNotice({ text: t(locale, 'hours.before', { text: v.workingHours.trim() }) }) : '';

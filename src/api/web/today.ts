@@ -16,7 +16,7 @@ import { dayKey, addDays } from '../../core/owner/i18n/format.js';
 import { type FaceOf } from './faces.js';
 
 /**
- * THE WARMTH RUN, PHASE 2 (2026-10-03) — TODAY IN THREE ZONES. The owner's
+ * THE WARMTH RUN, PHASE 2 — TODAY IN THREE ZONES. The owner's
  * verdict that started the run: "the Today page does not make it obvious what
  * Nomi actually does." So, top to bottom:
  *
@@ -35,7 +35,7 @@ import { type FaceOf } from './faces.js';
  * scored, ranked by a formula or summarised. "Today" is the workspace's own
  * day, in its own time zone (`zoneOf`), from local midnight.
  *
- * THE HOME RUN (2026-10-05) — the page is HOME now, the résumé of the whole app (operations.ts draws it):
+ * THE HOME RUN — the page is HOME now, the résumé of the whole app (operations.ts draws it):
  * a greeting, what needs you, then the day's schedule and the wins two up. This module adds what those
  * need: the workspace's own hour (the greeting), the next dates from the calendar's own loader (the
  * schedule), and — when nothing was handled today — the last seven days' wins, so a quiet day is never

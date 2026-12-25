@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { usd } from '../../src/core/types/money.js';
@@ -270,7 +271,8 @@ describe('M35 · the link is the only credential, so it must be unguessable', ()
 
   it('the route answers 404 and never 403', async () => {
     const src = webAppSource();
-    const handler = src.slice(src.indexOf("app.get('/p/:token'"), src.indexOf('// ── Auth'));
+    expect(src).toContain('const siteInput = async');
+    const handler = sourceSection(src, "app.get('/p/:token'", 'const siteInput = async');
     expect(handler).toContain('reply.code(404)');
     expect(handler, 'a 403 confirms the quote exists').not.toContain('403');
   });

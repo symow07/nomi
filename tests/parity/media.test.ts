@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
-import { driveConversationOutbound, servedByNomi, type OutboundStore, type OutboundWorkRow } from '../../src/outbound/worker.js';
+import { servedByNomi, type OutboundStore, type OutboundWorkRow } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import type { ChannelAdapter, OutboundMedia, SendResult } from '../../src/channels/contract.js';
 import { REFUSAL_REASONS } from '../../src/api/web/refusals.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';

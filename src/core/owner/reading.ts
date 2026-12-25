@@ -34,7 +34,7 @@ export function tokenAround(text: string, at: readonly [number, number]): readon
 }
 
 /**
- * N1 (2026-11-11) — the word after a small figure that makes it a quantity: every word a customer counts pieces with
+ * N1 — the word after a small figure that makes it a quantity: every word a customer counts pieces with
  * (`PIECE_WORDS`, the same words `extractQuantity` reads: "items", "units", «قطع», 件…), the singulars the fixed
  * sentences write in Spanish, French and Portuguese, and bottles. "3 items" read "no source found" because only
  * pieces, pcs, units and bottles were here. A word ends where the letters do (`\b` knows only ASCII: «قطع» and

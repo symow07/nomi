@@ -5,7 +5,7 @@ import { personRowsOf } from './persons.js';
 import { teamPeople } from './teamGroups.js';
 
 /**
- * Rule 168 (2026-12-11) — WHAT THE CUSTOMER RECORD TELLS, read once. The owner: the page "looks so boring, and you
+ * Rule 168 — WHAT THE CUSTOMER RECORD TELLS, read once. The owner: the page "looks so boring, and you
  * cannot understand what was going on". Two parts, both of the whole PERSON (Block P: every linked record):
  *
  *  - the story, newest first: what they wrote, who answered (the assistant alone, a draft you sent, your own words,

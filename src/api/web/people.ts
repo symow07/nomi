@@ -284,7 +284,7 @@ export const TEAM_ROLES_PAGE = '/app/settings/team/roles';
 export type TeamPart = 'main' | 'invite' | 'roles';
 
 /**
- * THE SETTINGS OVERHAUL (rule 104) — Team in the one template; jury fixes S4 and S5 (2026-12-04): the people first.
+ * THE SETTINGS OVERHAUL (rule 104) — Team in the one template; jury fixes S4 and S5: the people first.
  *
  *   · People: ONE table, first. "In turn" is a switch in the row and acts at once (the one saving rule); "Away until"
  *     is a date, a FIELD, saved by the Save right under the table (their own Save, never an unrelated section's).

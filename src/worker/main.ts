@@ -68,7 +68,7 @@ export async function startWorker(
     PUBLIC_BASE_URL?: string;
     /** CC-10 — the workspace whose owner is the OPERATOR: an error alert goes to its sign-in address. */
     PILOT_BUSINESS_ID?: string;
-    /** THE SPLIT (2026-12-11) — `web` takes no jobs (src/queue/boss.ts). Absent: `all`. */
+    /** THE SPLIT — `web` takes no jobs (src/queue/boss.ts). Absent: `all`. */
     ROLE?: ProcessRole;
     /** Rule 192 — opens the workspaces' own keys. Absent: none can be opened, and every workspace is Nomi's. */
     CREDENTIAL_KEY?: string;
@@ -715,11 +715,8 @@ export async function startWorker(
     if ((job.data.messageType === 'audio' || job.data.messageType === 'image')
         && (await withTenantTx(db, businessId.value, (tx) => turnRecorded(tx, job.data.messageId)))) return;
 
-    // M34 — a voice note is heard BEFORE the turn, outside the tenant
-    // transaction: a download and a transcription are seconds of network, and
-    // holding a conversation lock across them would serialise every other
-    // buyer behind one slow provider.
-    // T7 — each transcription is a paid call: counted, whether it heard anything or not.
+    // Download and transcribe outside the transaction to avoid holding a lock across network calls.
+    // Count paid transcriptions even when the result is empty.
     let transcriptions = 0;
     // WA (0120) — a business with its own WhatsApp number: its media are fetched with its own token.
     // Rule 167 — a Telegram, Instagram or Messenger file is read by its channel's handle, never with a WhatsApp token.
@@ -915,7 +912,7 @@ export async function startWorker(
   for (const name of Object.values(QUEUES)) {
     await boss.work(`${name}.dead`, async ([job]: { data: unknown; id?: string }[]) => {
       if (!job) return;
-      // D2 (2026-10-12) — the queue and the ids, never the job's data: an inbound job carries the buyer's
+      // D2 — the queue and the ids, never the job's data: an inbound job carries the buyer's
       // words, an outbound one the reply, an echo the customer and text, and the log is beyond any deletion.
       const ids = job.data as { businessId?: unknown; conversationId?: unknown } | null;
       console.error(`[DEAD LETTER] ${name}`, JSON.stringify({ job: job.id ?? null,

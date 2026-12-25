@@ -76,7 +76,7 @@ export type LineChart = {
   readonly then?: { readonly values: readonly number[]; readonly label: string; readonly amount: string } | undefined;
   /** What the first and last points are (two dates), drawn under the line. */
   readonly from: string; readonly to: string;
-  /** A page's own report stretches it to the page's width at one height (the owner, 2026-12-09): lines keep their weight and
+  /** A page's own report stretches it to the page's width at one height: lines keep their weight and
    *  the last point is a round cap, so nothing is drawn out of shape. Copilot's picture keeps its proportions. */
   readonly wide?: boolean | undefined;
 };

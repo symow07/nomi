@@ -145,7 +145,7 @@ export type AlertsFrom = 'setup' | 'channels';
 export const alertsFrom = (raw: unknown): AlertsFrom => (raw === 'channels' ? 'channels' : 'setup');
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 8; phase 9 (w4-settings-a-01, -02, -03,
+ * THE WARMTH RUN, phase 8; phase 9 (w4-settings-a-01, -02, -03,
  * -09, settings-a-new-06) — the way out, as a card of three rows, each saying
  * where it goes or what it needs.
  *   · The way TICKED is the way a notification takes now. A way that cannot
@@ -214,7 +214,7 @@ const wayToChoose = (w: AlertWaysView, v: PhoneAlertsView): boolean => {
 /** Phase 2a (0150) — the owner's morning summary: one switch and the quiet hours, in the business's own zone. The
  * summary goes the way chosen above; this says only whether, and when not. */
 function morningSection(m: MorningSetting, locale: Locale, kept: AlertsKept | undefined, reaches = true): string {
-  // Jury fix S4 (2026-12-04): a summary that cannot be delivered is never shown ticked; the row says why.
+  // Jury fix S4: a summary that cannot be delivered is never shown ticked; the row says why.
   const on = reaches && (kept?.morningOn ?? m.on);
   const from = kept?.quietFrom ?? (m.quietFrom === null ? '' : String(m.quietFrom));
   const until = kept?.quietUntil ?? (m.quietUntil === null ? '' : String(m.quietUntil));
@@ -284,7 +284,7 @@ export function renderPhoneAlerts(
     ${v.ways?.morning ? morningSection(v.ways.morning, locale, o.kept, v.ways ? alertWayNow(v.ways, v) !== null : true) : ''}
     ${o.numberHtml ?? ''}`;
   const savable = (v.ways ? wayToChoose(v.ways, v) : false) || Boolean(v.ways?.morning) || o.numberIsField === true;
-  // Jury fix S4 (2026-12-04): the monthly e-mail, an instant switch outside the Save's form (S5). Without an address
+  // Jury fix S4: the monthly e-mail, an instant switch outside the Save's form (S5). Without an address
   // it cannot be delivered: shown off, and the row says why.
   const mm = o.monthMail;
   const monthly = mm ? setSection({ id: 'monthly', title: t(locale, 'alerts.monthly'), rows: [fieldRow({

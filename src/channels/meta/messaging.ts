@@ -246,7 +246,7 @@ export function photoType(b: Uint8Array): 'image/jpeg' | 'image/png' | 'image/gi
 export const PHOTO_MAX_BYTES = 524_288;
 
 /**
- * THE WARMTH RUN (2026-10-03) — a customer's profile photo, as their channel
+ * THE WARMTH RUN — a customer's profile photo, as their channel
  * shows it. The same profile the name comes from (`metaProfileLookup`), asked
  * for `profile_pic`: Instagram and Messenger both answer it to the Page's
  * token. The answer is an address that expires within days, so the photo is
@@ -362,7 +362,7 @@ function metaPoster(cfg: MetaSendConfig) {
         {
           method: 'POST',
           headers: { Authorization: `Bearer ${cfg.accessToken}`, 'Content-Type': 'application/json' },
-          // The audit (2026-10-10): Meta's Send API names `messaging_type` as required.
+          // The audit: Meta's Send API names `messaging_type` as required.
           body: JSON.stringify({ recipient: { id: to }, messaging_type: 'RESPONSE', message }),
           signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         },
