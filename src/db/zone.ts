@@ -4,7 +4,7 @@ import type { BusinessId } from '../core/types/ids.js';
 import { isZone } from '../core/owner/zones.js';
 
 /**
- * TZ (2026-09-30) — the workspace's own time zone (`businesses.timezone`,
+ * TZ — the workspace's own time zone (`businesses.timezone`,
  * chosen at sign-up, changed on the profile page). Every "today", every date
  * and time an owner reads, the daily send ceiling and the night-shift windows
  * are in it. A value this build cannot format in reads as UTC — never as

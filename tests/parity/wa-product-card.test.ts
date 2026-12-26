@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  driveConversationOutbound, REFUSAL_REASONS, type ConversationSendContext, type OutboundStore, type OutboundWorkRow,
-} from '../../src/outbound/worker.js';
+import { REFUSAL_REASONS, type ConversationSendContext, type OutboundStore, type OutboundWorkRow } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import type { ChannelAdapter, OutboundProduct, SendResult } from '../../src/channels/contract.js';
 import { whatsappClient } from '../../src/channels/whatsapp/client.js';
 import { metaAdapter } from '../../src/channels/whatsapp/meta.js';

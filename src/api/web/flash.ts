@@ -41,7 +41,7 @@ import { t } from './say.js';
 /**
  * A notice as a PAGE receives it: already in the reader's language, and toned.
  *
- * PHASE 5 OF THE UI REBUILD (2026-10-02) — UNDO OVER CONFIRM. Where taking
+ * PHASE 5 OF THE UI REBUILD — UNDO OVER CONFIRM. Where taking
  * something away is only setting it aside (a forbidden word, a closure, a
  * taught fact, a date on the calendar), it happens at once and the notice
  * carries the way back: one button, posting to the thing's own `…/restore`.

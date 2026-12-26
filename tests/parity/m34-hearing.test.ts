@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFile } from 'node:fs/promises';
@@ -5,8 +6,7 @@ import { readFile } from 'node:fs/promises';
 /** V1 close-out — the conversation page's rules, as they sit in the shell's stylesheet. */
 const inboxSectionOfShell = async (): Promise<string> => {
   const src = await readFile(new URL('../../src/api/web/layout.ts', import.meta.url), 'utf8');
-  const start = src.indexOf('/* ── inbox.ts');
-  return start > 0 ? src.slice(start, src.indexOf('/* ── conversations.ts', start)) : '';
+  return sourceSection(src, '.search { display:flex;', '.pill.muted {');
 };
 import { decideHearing } from '../../src/core/conversation/hearing.js';
 import { hearVoiceNote } from '../../src/pipeline/voiceTurn.js';

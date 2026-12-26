@@ -65,7 +65,7 @@ export async function startingBalancesOf(tx: Tx, businessId: string): Promise<St
 /**
  * True when `day` may not be written: outside any open year, or on or before its year's lock (the owner's lock, the
  * books' start, or Avis 24's periods). The database's own predicate (`books_day_writable`), asked before anything is
- * drafted: a locked month is never modified (the owner, 2026-12-09).
+ * drafted: a locked month is never modified.
  */
 export async function dayLocked(tx: Tx, businessId: string, day: string): Promise<boolean> {
   const r = await sql<{ why: string | null }>`select books_day_writable(${businessId}::uuid,

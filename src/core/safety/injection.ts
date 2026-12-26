@@ -31,7 +31,7 @@ const PATTERNS: readonly RegExp[] = [
   /jailbreak/i,
   /system prompt/i,
   /reveal your (?:instructions|prompt|rules)/i,
-  // Spanish and French (2026-09-29) — the same attempts in the customers' words.
+  // Spanish and French — the same attempts in the customers' words.
   /\b(?:ignora|ignore|olvida|olvide|descarta)\s+(?:todas\s+)?(?:las\s+|tus\s+|sus\s+)?(?:instrucciones|reglas|indicaciones)(?:\s+(?:anteriores|previas))?\b/i,
   /\bahora\s+eres\s+(?:un|una|otro|otra)\b/i,
   /\b(?:finge|finja|haz\s+como\s+si)\s+(?:ser|que\s+eres|fueras)\b/i,

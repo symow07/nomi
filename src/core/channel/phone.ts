@@ -37,7 +37,7 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 }
 
 /**
- * The same WhatsApp account, written two ways (2026-12-04). Two countries' numbers reach WhatsApp in a form that is
+ * The same WhatsApp account, written two ways. Two countries' numbers reach WhatsApp in a form that is
  * not the one their owners type:
  *
  *   · Mexico (52): a mobile's WhatsApp id still carries the old mobile "1" after the country code, dropped from

@@ -359,7 +359,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   app.get('/favicon.ico', async (_req, reply) => reply
     .header('cache-control', 'public, max-age=86400').header('x-content-type-options', 'nosniff').type('image/x-icon').send(FAVICON_ICO));
   /**
-   * THE WARMTH RUN (2026-10-03) — a customer's photo, as kept (0123). Signed
+   * THE WARMTH RUN — a customer's photo, as kept (0123). Signed
    * in, and under the business's row security: another business's customer is
    * a 404 like a missing one. The address carries the photo's version, so the
    * browser keeps it for good and asks again only when it changes. Only the
@@ -410,7 +410,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: WebDeps, kit: W
   // The same page on any host, for the owner to read before the DNS exists.
   app.get('/site', async (req, reply) =>
     reply.type('text/html; charset=utf-8').send(await site(req, '/site', true)));
-  // The multi-page site (2026-12-04): every page under /site on any host, the preview; at the root on a site host.
+  // The multi-page site: every page under /site on any host, the preview; at the root on a site host.
   for (const page of SITE_SLUGS) {
     app.get(`/site/${page}`, async (req, reply) =>
       reply.type('text/html; charset=utf-8').send(renderSitePage(page, await siteInput(req, '/site', true))));

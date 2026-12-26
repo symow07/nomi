@@ -14,45 +14,7 @@ import { face, faceLink, type FaceOf } from './faces.js';
 import { icon, type DateIconId, GO } from './icons.js';
 import { agentMark } from './agentMark.js';
 
-/**
- * V2 — the calendar page. Pure: a `CalendarView` in, HTML out.
- *
- * THE OWNER'S CORRECTION (2026-10-04): "The owner wants the month grid and the
- * list working TOGETHER on one screen, not a switcher between them … the grid
- * for the glance, the list for what is owed. Selecting a day focuses the list
- * on that day." So there is ONE screen (`/app/calendar`), no List · Week ·
- * Month · Day:
- *
- *   - THE MONTH, a rounded grid: each date a small face (the card's door) and
- *     the name, three whole to a day and then "+N more", owed first. Every day
- *     is a door that SELECTS it (`?month=YYYY-MM&day=YYYY-MM-DD`, a plain link:
- *     no script needed); the chosen day wears a neutral ring, never magenta.
- *   - THE LIST beside it (from 1100 px) or under it (a phone, a narrow window):
- *       · nothing chosen — what is OWED first (a reply due, a sample nobody
- *         dealt with, a quote waiting for the owner's OK, a promise past its
- *         day), the late ones before today included, as far back as the week
- *         before today, as the old list's "Before today" reached; then the
- *         month's other dates, today and forward, the days behind today folded;
- *       · a day chosen — that day, in time order: the hour, the face with its
- *         kind's icon on its corner, one sentence; done greyed, never hidden.
- *   - The old views' addresses (`?view=…`, `?at=`, `?from=`) answer with a
- *     redirect to this screen, on the day they meant (`legacyCalendarAddress`).
- *     The week and the day are not views any more: a week is a row of the grid,
- *     and a day is the list beside it.
- *
- * Kept from the warmth run's phase 6 and phase 9: every date carries the
- * customer's FACE and one SENTENCE ("Reply owed to Pedro"); a date that is
- * nobody's (a closure, the owner's own) has its kind's icon in the face's
- * place. The CHROME folds away (the choice of one kind or one customer, and
- * adding a date, in one quiet fold, the choice drawn only when there is
- * something to choose between). An empty month is one warm panel with one
- * door, beside the empty grid. TODAY is magenta text, in a word as well.
- *
- * Where a date came from is still its EDGE (solid: from a conversation;
- * dashed: put there by the owner), and its state its signal — ○ owed, ✕ owed
- * and late, ✓ done, the assistant's mark for its hand. The week starts on the business's
- * country's first day.
- */
+/** Render the month grid and selected day from the same CalendarView in the workspace time zone. */
 
 /** The owed list reaches back a week before today, as the old list's "Before today" did. */
 const PAST_DAYS = 7;
@@ -587,7 +549,7 @@ function periodMove(locale: Locale, span: string, prev: string, here: string, ne
 }
 
 /**
- * A WARM PANEL (the warmth run): what is clear, said plainly in ONE line (the tester's pass, 2026-11-26), and one door —
+ * A WARM PANEL (the warmth run): what is clear, said plainly in ONE line, and one door —
  * adding a date (on the chosen day, or the month's), or, when one kind or one
  * customer is chosen, showing everything. The month's grid stays beside it.
  */

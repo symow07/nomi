@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import {
   windowState, sendPlan, WINDOW_MS, CLOSING_SOON_MS,
@@ -212,7 +213,7 @@ describe('M3 · testing the connection never reports health it did not see', () 
   it('the live mapping is the one asserted above', async () => {
     const { readFile } = await import('node:fs/promises');
     const src = await readFile(new URL('../../src/api/web/channels.ts', import.meta.url), 'utf8');
-    const fn = src.slice(src.indexOf('export async function testChannel'), src.indexOf('/** Localize an action result'));
+    const fn = sourceSection(src, 'export async function testChannel', 'export const channelFlash');
     expect(fn).toContain("data.whatsapp.connected");
     expect(fn).toContain("data.whatsapp.healthOk ? 'test_ok' : 'test_degraded'");
     expect(fn).toContain("'test_not_connected'");

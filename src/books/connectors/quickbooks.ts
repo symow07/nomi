@@ -13,7 +13,7 @@ import { nomiMark as mark, readNomiMark as readMark } from './mark.js';
  * D9 (Phase 5, item 12; decision 4) — THE SHOP'S OWN QUICKBOOKS ONLINE, over Intuit's Accounting API, with our own
  * client: OAuth 2.0 (the client's secret in a Basic header; the company's `realmId` comes back with the code), then
  * `/v3/company/{realmId}/…` at minor version 75 (the lowest Intuit still serves since 1 August 2025). Read from
- * Intuit's developer documentation (2026-10-22), built against a recorded fake of those answers
+ * Intuit's developer documentation, built against a recorded fake of those answers
  * (tests/books-connectors/quickbooks-fake.ts). Live on deploy day, on the Builder tier: free, with reads (GET and
  * /query, "CorePlus") capped at 500,000 a month and blocked above; writes uncapped.
  *

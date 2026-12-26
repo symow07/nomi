@@ -13,7 +13,7 @@ import { noteCall } from './meter.js';
  * is reported by status code only (a provider's error body can echo the words sent).
  */
 
-// 0270 — the large model at 1,024: the small one at 512 failed the live check across languages (2026-12-08). The
+// 0270 — the large model at 1,024: the small one at 512 failed the live check across languages. The
 // same two are named in SQL by `meaning_key()`; changing either is a migration.
 export const MEANING_MODEL = 'text-embedding-3-large';
 export const MEANING_DIMENSIONS = 1024;

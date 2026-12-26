@@ -175,7 +175,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
         title: t(locale, 'data.title'), active: 'settings', bodyHtml: renderCloseAsk(locale, typed, name),
       }));
     }
-    // Block 1 #8 (2026-11-06) — the Page's subscription at Meta goes with the workspace: read BEFORE the erasure takes the
+    // Block 1 #8 — the Page's subscription at Meta goes with the workspace: read BEFORE the erasure takes the
     // row, told to Meta AFTER the closure is committed (as suspend-workspace does), a failure recorded, the closure
     // complete either way — nothing of theirs may keep arriving at a webhook for a workspace that no longer exists.
     const mc = deps.metaConnect ?? null;
@@ -292,7 +292,7 @@ export function registerAccountRoutes(app: FastifyInstance, deps: WebDeps, kit: 
         ...(named.name !== undefined ? { name: b.name ?? named.name, ...(errors.name ? { nameError: errors.name } : {}) } : {}) }, locale, null),
     }));
     let changed = false;
-    // Jury fix S4 (2026-12-04): the person's own name, saved with the page's one Save. Checked before anything is
+    // Jury fix S4: the person's own name, saved with the page's one Save. Checked before anything is
     // written, and written only after the password: a refused Save changes nothing.
     const renaming = named.name !== undefined && typeof b.name === 'string' && b.name.trim() !== named.name.trim();
     if (renaming) {

@@ -1,10 +1,6 @@
 import type { TemplateState } from './window.js';
 
-/**
- * Outside the WhatsApp reply window, eligibility depends on both provider
- * credentials and approved templates. Credentials alone prove no approval.
- * TEMPLATE_ENTRY_POINT records where the send path reads this state.
- */
+/** WhatsApp credentials alone do not establish template approval outside the reply window. */
 
 export type TemplateReadiness = {
   /** What the send path will be told, derived from the installation. */
@@ -69,24 +65,3 @@ export function parseApprovedTemplates(raw: string | undefined): readonly string
   if (!raw) return [];
   return raw.split(',').map((s) => s.trim()).filter((s) => s !== '');
 }
-
-/**
- * The single place an approved template enters the send path.
- *
- * M25 replaced the literal with `templateState(...)`, resolved once at the
- * composition root and threaded into `channelStore`. `sendPlan` returns
- * `send_template` the moment that state is 'approved', `gateOutbound` reports
- * `viaTemplate`, and `window_needs_owner` becomes reachable — gate unchanged,
- * nothing else to edit.
- *
- * Returned as data rather than written only in a comment so a test can pin it:
- * if the entry point moves, the test fails instead of the documentation
- * quietly going stale.
- */
-export const TEMPLATE_ENTRY_POINT = {
-  file: 'src/db/channels.ts',
-  symbol: 'channelStore.load',
-  field: 'template',
-  /** No longer a literal — resolved from META_TEMPLATE_NAMES + provider state. */
-  source: 'templateState(TemplateFacts)',
-} as const;

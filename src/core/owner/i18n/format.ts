@@ -7,7 +7,7 @@ import { dateFormat, numberFormat } from '../intl.js';
  * stays USD, ￥ stays ￥. Numerals stay Western (Arabic-Indic digits are avoided in a B2B trade UI). Only zh uses 万. */
 
 /**
- * TZ (2026-09-30) — every date and time is said in the WORKSPACE's own zone
+ * TZ — every date and time is said in the WORKSPACE's own zone
  * (`businesses.timezone`, chosen at sign-up), passed in by the caller. It was a
  * constant, Asia/Shanghai, for every workspace. The zone is a required
  * argument on purpose: a caller that forgets it does not compile.
@@ -162,7 +162,7 @@ export function formatTimeLeft(locale: Locale, ms: number): string {
   return new Intl.ListFormat(INTL_TAG[locale], { type: 'unit', style: locale === 'zh' ? 'narrow' : 'long' }).format(said);
 }
 
-/** The conversation's head (2026-12-11) — time left in its largest whole unit, short: "22 hr", "40 min"; "22小时". */
+/** The conversation's head — time left in its largest whole unit, short: "22 hr", "40 min"; "22小时". */
 export function formatTimeLeftShort(locale: Locale, ms: number): string {
   const minutes = Math.max(1, Math.floor(ms / 60_000));
   const [n, u] = minutes >= 60 ? [Math.floor(minutes / 60), 'hour' as const] : [minutes, 'minute' as const];

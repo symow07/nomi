@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseOptions, formatOptions, optionsOf, MAX_OPTIONS } from '../../src/core/commerce/options.js';
 import { stockQuestionLanguage, asksAboutStock } from '../../src/core/scoring/detect.js';
-import { PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, toTriggerReason, SIGNAL_SAMPLES } from '../../src/core/scoring/signals.js';
+import { PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, toTriggerReason } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { t, type MessageKey } from '../../src/core/owner/i18n/messages.js';
 

@@ -139,7 +139,7 @@ export function extractNumerals(raw: string): ExtractedNumeral[] {
 }
 
 /**
- * CUR (2026-09-30) — ONE CURRENCY PER WORKSPACE, NO CONVERSION. A price is
+ * CUR — ONE CURRENCY PER WORKSPACE, NO CONVERSION. A price is
  * sourced only in the currency it was worked out in: "$12" for a quote of
  * AED 12 is the right number in the wrong money, and it reaches a customer as
  * a price nobody set. The marks below say which of this product's currencies
@@ -416,7 +416,7 @@ export function guardNumerals(input: {
   // counts for what it says there ("Rp 150.000" is 150000). A1 — in euros and
   // dirhams a comma-decimal figure counts too, but only one that reads one way
   // ("0,45 €", "1.250,00 DH"): a bare "1.250" is never credited as 1250.
-  // Rule 162 (2026-12-11): a figure that reads ONE way counts in any money, or with no quote at all: "5,95 €" in
+  // Rule 162: a figure that reads ONE way counts in any money, or with no quote at all: "5,95 €" in
   // a French reply, "32,00 $" to a French customer of a dollar shop. The graded accuracy run (tools/check-accuracy.mjs)
   // found the writer's French, Spanish and Portuguese figures refused twice and the turn answered with a stand-in,
   // although each was the owner's own. Only a figure that reads one way, and only the value already sourced: a bare

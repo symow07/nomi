@@ -108,7 +108,7 @@ const ANALYSIS_REQUEST = { timeout: 30_000, maxRetries: 1 } as const;
  * retry. */
 const OWNER_READ_REQUEST = { timeout: 90_000, maxRetries: 1 } as const;
 /**
- * BILLING RESILIENCE (2026-10-04) — the reply and the look at a photo had no
+ * BILLING RESILIENCE — the reply and the look at a photo had no
  * limit of their own: the SDK's ten minutes and two retries, inside the turn's
  * transaction, holding the conversation's lock — up to half an hour for one
  * customer while the provider sent headers and no body. A reply is a few
@@ -286,7 +286,7 @@ export function speakerContext(speaker: Speaker | null | undefined): Record<stri
     ...(b.country ? { country: b.country } : {}),
     ...(b.description ? { what_it_sells: b.description } : {}),
   };
-  // Rule 154 (2026-12-09) — no name: to a customer the business answers, and asked, it is the business's AI assistant.
+  // Rule 154 — no name: to a customer the business answers, and asked, it is the business's AI assistant.
   const who = speaker.role || speaker.note
     ? { speaker: {
         ...(speaker.role ? { job: speaker.role } : {}),
@@ -502,7 +502,7 @@ export function anthropicPageTranscriber(client: Anthropic, model: string = MODE
 const ADVISOR_REQUEST = { timeout: 30_000, maxRetries: 1 } as const;
 
 /**
- * THE ADVISOR BATCH (2026-10-06) — the advisor's two calls (`AdvisorModel`). Temperature 0. The recognition
+ * THE ADVISOR BATCH — the advisor's two calls (`AdvisorModel`). Temperature 0. The recognition
  * may only name an entry of the list it is given; the phrasing may only use the facts it is given, and is
  * checked against them before it is shown (src/advisor/check.ts).
  */
@@ -570,7 +570,7 @@ export function anthropicAdvisorModel(client: Anthropic, model: string = MODEL, 
           'Use only the figures, amounts, dates and names that appear in the FACTS, copied exactly as written there, in digits. ' +
           'Never compute anything: no sums, averages, differences, comparisons as numbers, or percentages. ' +
           'Never add a figure, an amount, a date or a name that is not in the FACTS. If the FACTS say something is not recorded, say so. ' +
-          // The live check (2026-12-08): a customer's English words came back whole inside a French or Arabic summary
+          // The live check: a customer's English words came back whole inside a French or Arabic summary
           // ("$34 for 30 ml", "by Friday"). Only the figures and names are copied; every other word is the reader's language.
           `Some FACTS quote a customer or a reply in another language: say what they mean in ${language}, never quote them. ` +
           `Copy as written only the figures, amounts, units and names; every other word, a day of the week included, is in ${language}. ` +

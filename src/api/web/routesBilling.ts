@@ -244,7 +244,7 @@ export function registerBillingRoutes(app: FastifyInstance, deps: WebDeps, kit: 
         locale, takeFlash(req, reply), personOf(s));
     }));
 
-  /** Jury fix S4 (2026-12-04) — "Download everything": every file of the page in one archive, as each is downloaded
+  /** Jury fix S4 — "Download everything": every file of the page in one archive, as each is downloaded
    * alone (the same loaders, the same dialect, each recorded on the business's own trail). One pass of the
    * throttle. */
   app.get('/app/settings/data/everything.zip', async (req, reply) => {

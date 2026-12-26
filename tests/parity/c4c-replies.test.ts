@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MAX_REPLY_CHARS, messageIds, parseInboundMail } from '../../src/channels/email/inbound.js';
-import {
-  PROBLEM_SIGNAL_KINDS, SIGNAL_SAMPLES, TRIGGER_REASONS, isProblemSignal, toTriggerReason,
-} from '../../src/core/scoring/signals.js';
+import { PROBLEM_SIGNAL_KINDS, TRIGGER_REASONS, isProblemSignal, toTriggerReason } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 import { CONSENT_EVIDENCE } from '../../src/core/outreach/consent.js';
 import { LOCALES } from '../../src/core/owner/i18n/locale.js';
 import { nextToSend, DELIVERY_WAIT_CAP_MS, type OutboundRow } from '../../src/outbound/sequencer.js';

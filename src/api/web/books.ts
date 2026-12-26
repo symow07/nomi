@@ -497,7 +497,7 @@ export function renderWorkbookRefused(locale: Locale, problems: readonly BooksPr
   before?: BeforeBooks & { readonly from: 'sheets' | 'workbook' }): string {
   const shown = problems.slice(0, 200);
   // E3 — entries dated before these books, where they cannot be left where they are: how many, and why, before the
-  // rows, as Odoo, Xero and QuickBooks say how many they left (the owner, 2026-10-23).
+  // rows, as Odoo, Xero and QuickBooks say how many they left.
   const old = before ? `<p>${esc(t(locale, 'books.workbook.refused.beforeBooks', { n: show.count(locale, before.entries),
     date: show.dateYear(locale, new Date(`${before.opensOn}T12:00:00Z`)) }))} ${esc(t(locale, `books.workbook.refused.beforeBooks.${before.from}`))}</p>` : '';
   return `<h1 class="page">${esc(t(locale, 'books.workbook.refused.title'))}</h1>

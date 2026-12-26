@@ -3,7 +3,7 @@ import type { Tx } from './client.js';
 import { type Money, moneyFromRow } from '../core/types/money.js';
 
 /**
- * THE WARMTH RUN (2026-10-03) — WHAT A CUSTOMER IS WORTH TO THE BUSINESS, and
+ * THE WARMTH RUN — WHAT A CUSTOMER IS WORTH TO THE BUSINESS, and
  * who is a regular. One place, read by the Inbox's rows and its "matters most"
  * lens, the profile card, the conversation's catch-up strip and the Inbox's
  * "needs attention" band, so no two of them can disagree.

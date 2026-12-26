@@ -3,7 +3,7 @@ import { DESIGN_TOKENS, SPLIT_TOKENS } from './tokens.js';
 /**
  * M30 — the Nomi mark, inlined.
  *
- * THE SEAL (the owner, 2026-10-31): a square chop reading "nomi" in two rows,
+ * THE SEAL: a square chop reading "nomi" in two rows,
  * n o over m i, its "o" an old Chinese cash coin — a disc with a square hole and
  * the two rims a coin has, round its edge and round its hole. It replaced a
  * figure (head, shoulders, body).

@@ -224,7 +224,7 @@ export function renderTeamPage(v: TeamPageView, locale: Locale, now: Date): stri
   const team = `<section class="ts-cards${v.seesAll ? ' ranked' : ''}" aria-labelledby="ts-cards-h"><div class="ts-sh"><h2 id="ts-cards-h">${esc(t(locale, 'seat.cards.h'))}</h2>${chips}</div>
     ${v.seesAll ? FIGS.map(ranked).join('') : `<ul class="ts-grid">${all.map((c) => c.html('replies', null)).join('')}</ul>`}</section>`;
 
-  // Alone (the owner, 2026-12-12): the page still opens, with the owner and Nomi, and a way to add someone.
+  // Alone: the page still opens, with the owner and Nomi, and a way to add someone.
   const alone = sales.length < 2 && v.seesAll ? `<section class="ts-alone" aria-labelledby="ts-alone-h"><div><h2 id="ts-alone-h">${esc(t(locale, 'seat.alone.h', { name }))}</h2>
     <p class="muted">${esc(t(locale, 'seat.alone.p'))}</p></div><a class="ts-in-go ts-alone-go" href="/app/settings/team">${esc(t(locale, 'seat.alone.go'))}</a></section>` : '';
   const also = others.length ? `<section class="ts-also" aria-labelledby="ts-also-h"><h2 id="ts-also-h">${esc(t(locale, 'seat.others'))}</h2><ul class="ts-also-list">${others.map((p) =>

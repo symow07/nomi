@@ -88,7 +88,7 @@ export function decoded(s: string): string {
 }
 
 /** Parse a Cookie header into a map. Tiny, no dependency. The header holds every cookie of the domain, ours
- * or not: one another tool wrote with a bare "%" made every page answer 500 to that visitor (2026-12-16). */
+ * or not: one another tool wrote with a bare "%" made every page answer 500 to that visitor. */
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;

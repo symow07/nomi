@@ -134,7 +134,7 @@ export function disclosureFor(input: {
 /** Wordings the sentence had before, recognised but never said again: a message queued before a wording changed
  * still tells the buyer what it tells him. */
 const EARLIER: readonly string[] = [
-  // Every wording until rule 154 (2026-12-09), when the sentence named the assistant.
+  // Every wording until rule 154, when the sentence named the assistant.
   "Hi, I'm {name}, {business}'s AI assistant. If you'd like a person from our team, just say so and they'll reply as soon as they can.",
   '您好，我是{name}，{business}的AI助手。如需人工服务请告诉我，同事会尽快回复您。',
   'مرحبًا، أنا {name}، مساعد آلي لدى {business}. للتحدث مع شخص من فريقنا يكفي طلب ذلك، ويصل الرد في أقرب وقت ممكن.',
@@ -185,7 +185,7 @@ export const withDisclosure = (disclosure: string, reply: string): string =>
   `${disclosure}\n\n${reply}`;
 
 /**
- * The disclosure in front of a reply the WRITER wrote (2026-10-28): the disclosure already says hello, so the reply's
+ * The disclosure in front of a reply the WRITER wrote: the disclosure already says hello, so the reply's
  * own opening greeting goes (`withoutOpeningGreeting`) and the customer is greeted once. The disclosure is untouched.
  * A reply that was only a greeting leaves the disclosure alone. Fixed sentences that were signed use `withDisclosure`.
  */

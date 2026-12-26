@@ -84,7 +84,7 @@ export function createDb(connectionString: string): Db {
   return db;
 }
 
-/** THE ADVISOR BATCH (2026-10-06) — the advisor's own pool: the same role (row security as ever), every transaction
+/** THE ADVISOR BATCH — the advisor's own pool: the same role (row security as ever), every transaction
  * read-only by the server's default (`default_transaction_read_only`), and small. */
 export function createReadOnlyDb(connectionString: string): Db {
   const pool = new pg.Pool({
@@ -112,7 +112,7 @@ export async function withTenantTx<T>(
     if (OPEN_TX.getStore() !== businessId) throw new Error('withTenantTx: handed a transaction bound to another workspace');
     return fn(db as Tx);
   }
-  // THE CONNECTION CLIFF (2026-12-11) — a request that holds one pooled connection and asks the pool for a second
+  // THE CONNECTION CLIFF — a request that holds one pooled connection and asks the pool for a second
   // waits for a free one. With every connection held by such a request, they all wait on each other until the
   // connect timeout: 11 page loads at once on a pool of 10 gave 10-second waits and error 500s. So tenant work never
   // opens a transaction while one is open in the same call chain: pass the open `tx` instead (the branch above).

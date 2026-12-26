@@ -148,7 +148,7 @@ export type ConversationSummary = {
   readonly orderWaiting?: boolean;
   /** 0223 — not opened since what it needs the owner for last arrived. */
   readonly unopened?: boolean;
-  /** The Inbox's row (2026-11-05): how far it has got, its figure and the product's photo (`stageFacts`). Absent: not asked for. */
+  /** The Inbox's row: how far it has got, its figure and the product's photo (`stageFacts`). Absent: not asked for. */
   readonly stage?: Stage;
   readonly value?: Money | null;
   readonly thumb?: string | null;
@@ -1342,7 +1342,7 @@ export type RowState = 'needs' | 'yours' | 'hers';
 export const rowState = (c: ConversationSummary): RowState =>
   c.orderWaiting === true || c.deletionWaiting === true || c.ownership === 'WAITING_HUMAN' || c.awaitingReview || c.waitingReply === true ? 'needs'
     : c.ownership === 'OWNER_CONTROLLED' ? 'yours' : 'hers';
-/** The owner's rule (2026-11-04): a row that needs you is bold until it is opened. Bold means that and nothing else. */
+/** The owner's rule: a row that needs you is bold until it is opened. Bold means that and nothing else. */
 export const isNew = (c: ConversationSummary): boolean => rowState(c) === 'needs' && c.unopened === true;
 
 /** Phase 9 (V1-182) — the searched words, marked in a name or a product as the row shows it: matched without case,
@@ -1953,7 +1953,7 @@ export function approvalCard(d: ConversationDetail, locale: Locale, now: Date, t
         </div>
       </form>
       </div>
-        ${/* Phase 9 (V1-237) — the owner's call (2026-10-03): "No reply needed" leaves the row of
+        ${/* Phase 9 (V1-237) — the owner's call: "No reply needed" leaves the row of
              the two answers and sits on its own line under them, with the window; it puts
              the reply away for good, so it asks first. What it does when pressed is unchanged. */ ''}<form method="post" action="${esc(to.act)}" class="acts-more">
           <input type="hidden" name="draftId" value="${esc(p.draftId)}" />
@@ -2318,7 +2318,7 @@ function catchUpStrip(d: ConversationDetail, locale: Locale, now: Date, viewer: 
       ${/* CC-20 — the buyer is what this page is about: its one heading. */ ''}<h1 class="who">${/* The owner, 2026-11-29 — the name is the door to who they are: their card where there is one, else their page. */ ''}${c
         ? `<a class="who-door" href="${cardHref(c.clientId)}" data-card>${buyerWho(locale, d.buyer, null)} <span class="cu-details">${esc(t(locale, 'panel.fileDoor'))}</span></a>`
         : `<a class="who-door" href="/app/conversations/${esc(encodeURIComponent(d.conversationId))}">${buyerWho(locale, d.buyer, null)}</a>`}</h1>
-      ${/* Where things stand, "with a different color" (the owner, 2026-11-30), first in the row of facts. */ ''}${stateHtml || facts
+      ${/* Where things stand, "with a different color", first in the row of facts. */ ''}${stateHtml || facts
         ? `<div class="cu-line" data-play="${waitingForMessage ? 'expired' : esc(play.kind)}">${stateHtml}${facts}</div>` : ''}
       ${whoLine}${sendingMarkHere(locale)}
     </header>`;
@@ -2375,7 +2375,7 @@ export function renderConversationDetail(
    */
   const older = d.transcript?.older === true;
   const earlier = d.transcript?.earlier ?? null;
-  // The notice pops over the thread now (the owner, 2026-12-01), so the newest message is always where the page lands.
+  // The notice pops over the thread now, so the newest message is always where the page lands.
   const last = d.messages.length - 1;
   const dayOf = (m: TimelineMessage): string | null => (m.at ? dayKey(m.at, workspaceZone()) : null);
   const divider = (m: TimelineMessage, i: number): string => {
@@ -2676,7 +2676,7 @@ export function renderConversationDetail(
     ${knew}
     ${context}`;
 
-  // 0245 — the conversation set aside (the owner, 2026-12-01): Snooze until a time, Done until the customer writes.
+  // 0245 — the conversation set aside: Snooze until a time, Done until the customer writes.
   // One control (the owner, 2026-11-30: "they just look crowded next to each other … merge any together"): Done, and at
   // its end a clock that opens the three lengths of a snooze. Set aside, the same place says so and offers the way back.
   // Jury fix C7 (0248) — a sender set aside: the same place says what they were marked as, and offers the way back.

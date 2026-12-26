@@ -39,7 +39,7 @@ const ARZ_INTENS = '(?:wallah|walla|wallahi|w\\s*allah|bjd|bjad|bejad|fe3lan|fe3
 const ARZ_GAP = `(?:${ARZ_INTENS}\\s+){0,2}`;
 
 const EN_I = "\\bi(?:'m|’m|\\s+am)\\s+";
-// Spanish and French (2026-09-29): the same claims, in the customers' words.
+// Spanish and French: the same claims, in the customers' words.
 const ES_INTENS = '(?:realmente|de\\s+verdad|en\\s+serio|claro\\s+que|sin\\s+duda|totalmente|100\\s*%)';
 const ES_GAP = `(?:${ES_INTENS}\\s+){0,2}`;
 const FR_INTENS = '(?:vraiment|bien|r[ée]ellement|s[ûu]rement|certainement|[àa]\\s+100\\s*%)';
@@ -226,7 +226,7 @@ const IDENTITY_QUESTIONS: readonly RegExp[] = [
   // ── 中文 ────────────────────────────────────────────────────────────────── "你是机器人吗？", "您是不是真人", "你是AI吗"
   /(?:你|您)(?:是|係)(?:不是)?(?:机器人|機器人|真人|人工智能|人工智慧|AI|机器|機器|真的人|人类|人類)/i,
   // "这是机器人吗", "这边是真人吗" — never "这是真人秀同款" (a reality show's line) or 真人模特 / 真人照片 (real models, real photos): a
-  // product, not a question about who is answering (2026-09-28).
+  // product, not a question about who is answering.
   /(?:这|這|那)(?:边|邊|里|裡)?(?:是|係)(?:不是)?(?:机器人|機器人|真人(?!秀|模特|照|版|款|尺寸)|AI|人工智能|自动回复|自動回覆)/i,
   // "我在跟机器人说话吗"
   /我(?:是不是|在)(?:和|跟|与|與)(?:机器人|機器人|AI|真人|人工智能)(?:说话|說話|聊天|对话|對話)/i,

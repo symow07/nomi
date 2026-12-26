@@ -5,9 +5,8 @@ import {
 } from '../../src/core/channel/reopen.js';
 import { submitReopenTemplate, reopenTemplateStatuses } from '../../src/channels/whatsapp/templates.js';
 import { whatsappClient } from '../../src/channels/whatsapp/client.js';
-import {
-  driveConversationOutbound, type OutboundStore, type OutboundWorkRow, type ConversationSendContext,
-} from '../../src/outbound/worker.js';
+import { type OutboundStore, type OutboundWorkRow, type ConversationSendContext } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import type { ChannelAdapter } from '../../src/channels/contract.js';
 
 /**

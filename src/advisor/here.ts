@@ -1,5 +1,5 @@
 /**
- * Rule 189 (the owner, 2026-12-15) — COPILOT KNOWS THE PAGE IT IS OPENED FROM. "I am in Products and I ask how many
+ * Rule 189 — COPILOT KNOWS THE PAGE IT IS OPENED FROM. "I am in Products and I ask how many
  * products there are: it answers directly, because it already knows the page. I ask which page I am on: it knows."
  *
  * The page is the address Copilot was opened over (`pageFrom`, a same-origin /app path, never a link or a redirect).

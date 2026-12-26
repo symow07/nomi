@@ -1,5 +1,5 @@
 /**
- * Rule 169 (2026-12-12) — Nomi's own e-mails as designed letters (the owner: "we need to customize the emails"). The
+ * Rule 169 — Nomi's own e-mails as designed letters (the owner: "we need to customize the emails"). The
  * few words the letter adds to what each mail already says: a button's fallback label, the morning summary's tiles and
  * the sign-in code's heading. Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */

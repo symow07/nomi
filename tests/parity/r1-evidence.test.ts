@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sameWords } from '../../src/db/ownerWords.js';
@@ -23,7 +24,7 @@ describe('R1 · counted right', () => {
   });
   it('6 · every evidence query names the business, and the watermark is the system\'s demotion only', () => {
     const cap = src('src/pipeline/capability.ts');
-    const body = cap.slice(cap.indexOf('export async function demotedSince'), cap.indexOf('/** confirm_order is permanently'));
+    const body = sourceSection(cap, 'export async function demotedSince', 'export const NON_PROMOTABLE');
     // demotedSince, and the evidence's one query (2026-12-11: five round trips made one): its watermark and four counts.
     expect(body.match(/business_id = current_business_id\(\)/g)).toHaveLength(6);
     expect(body.match(/from (capability_events|drafts|spot_checks|conversation_events)\b/g)).toHaveLength(6);

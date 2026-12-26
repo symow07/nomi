@@ -19,7 +19,7 @@ export function booksScopeQuery(o:BooksOverviewOptions):URLSearchParams {const q
 export function booksHref(path:string,o:BooksOverviewOptions,extra:Record<string,string>={}):string {const q=booksScopeQuery(o);for(const [k,v] of Object.entries(extra))q.set(k,v);return path+(q.size?'?'+q.toString():'');}
 export function booksPager(locale:Locale,p:Pick<OverviewPage<unknown>,'from'|'to'|'total'|'next'|'prev'>,href:(page:number)=>string):string {
  // F47 — "0–0 of 0" under nothing is not a range: with no row there is no pager
- // The text pass (2026-11-26): a list that fits on one page has no pager ("1–7 of 7" said nothing).
+ // The text pass: a list that fits on one page has no pager ("1–7 of 7" said nothing).
  if(p.total===0||(!p.prev&&!p.next))return '';
  return `<nav class="ba-pager" aria-label="${esc(t(locale,'booksArea.support'))}">${p.prev?`<a rel="prev" href="${esc(href(p.prev))}">${esc(t(locale,'booksArea.previous'))}</a>`:'<span></span>'}<span class="caption"><bdi>${esc(t(locale,'booksArea.range',{from:p.from,to:p.to,total:p.total}))}</bdi></span>${p.next?`<a rel="next" href="${esc(href(p.next))}">${esc(t(locale,'booksArea.next'))}</a>`:'<span></span>'}</nav>`;
 }
@@ -87,7 +87,7 @@ export function renderBooksOverview(locale:Locale,viewer:Viewer & {readonly kind
   figure('booksArea.supplierOwed',o.supplierOwed.owed===null?missing(o.supplierOwed.state,supplierHref):amountOf(o.supplierOwed.owed),null,[supplierHref,'booksArea.supplierDetails'])}</dl></section>`;
  const profit=`<section class="ba-group" aria-labelledby="ba-profit"><h2 id="ba-profit">${text('booksHome.profit')}</h2><dl>${
   figure('booksArea.profit',amountOf(o.profit.amount),span(o.profit.from,o.profit.to),['/app/books/reports/made?period=year','ownerReport.made'],`<p class="ba-period ba-note">${text('booksHome.notCash')}</p>`,text('booksHome.notCash'))}</dl></section>`;
- // The tester's pass (2026-11-26): "not cash received" is the figure's hover and a reader's line; in sight it is said once,
+ // The tester's pass: "not cash received" is the figure's hover and a reader's line; in sight it is said once,
  // in the figure's basis under "How these figures are worked out" (booksArea.profitBasis), which a finger opens.
  // The basis of each figure, word for word as before (t1r, 2026-11-18): kept, behind one disclosure.
  const basis:readonly [MessageKey,string][]=[

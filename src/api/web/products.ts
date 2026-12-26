@@ -621,7 +621,7 @@ export function renderProductList(
   const waiting = items.filter((p) => p.status === 'needs_limits').length;
   // On PR 344 (the owner) — a language only on the profile's default list is a suggestion: said once, quietly.
   const suggested = [...new Set(items.flatMap((p) => p.namesSuggested ?? []))];
-  // Audit batch 5 (2026-10-31) — a name missing in a served script is said ONCE, above the list, with the languages;
+  // Audit batch 5 — a name missing in a served script is said ONCE, above the list, with the languages;
   // each such row carries one small mark. It was a line per language on every row (24 lines for 12 products).
   const wanted = [...new Set(items.flatMap((p) => p.namesWanted ?? []))];
   // Phase 9 (V1-301, V1-304) — the way to add says "add", under the title and
@@ -673,7 +673,7 @@ export function renderProductList(
       ${p.imageMatchable ? '' : `<span class="p-tag">${esc(t(locale, 'product.list.noImageMatch'))}</span>`}
     </span>${GO}</div>`;
   }).join('');
-  // The text audit (2026-11-26) — the list ends with its rows. The way to add, the price limits and what the
+  // The text audit — the list ends with its rows. The way to add, the price limits and what the
   // assistant knows are in the section menu beside the list; the copy is with the other copies, under Your data.
   const pagerAt = (where: 'above' | 'below') => page && (page.prev || page.next) ? `<nav class="pa-pager pa-pager-${where}" aria-label="${esc(t(locale, where === 'above' ? 'assistantArea.pagesAbove' : 'assistantArea.pagesBelow'))}">${page.prev ? `<a href="${esc(productReturnHref(page.prev))}">${esc(t(locale, 'products.previous'))}</a>` : '<span></span>'}<span>${esc(t(locale, 'products.range', { from: show.count(locale, productCount ? (page.page - 1) * page.pageSize + 1 : 0), to: show.count(locale, shownTo), total: show.count(locale, productCount) }))}</span>${page.next ? `<a href="${esc(productReturnHref(page.next))}">${esc(t(locale, 'products.next'))}</a>` : '<span></span>'}</nav>` : '';
   // UI Block 9 (F09): the columns are named once above the rows; the pager is drawn above them too.
@@ -815,7 +815,7 @@ export function renderProductDetail(
     : `<div class="pd-group" id="names"><h3>${esc(t(locale, 'product.detail.aliasesTitle'))}</h3>
         <p class="fwarn">${esc(t(locale, 'product.detail.notFindable'))}</p>${noName}</div>`;
 
-  // D7 (2026-10-07) — only a photo Nomi serves is drawn: an address from the root
+  // D7 — only a photo Nomi serves is drawn: an address from the root
   // (`/…`, never `//host`). `product_images.url` is drawn as stored, and an address on
   // another host would make the owner's browser fetch from that host — telling it who
   // is looking at which product, when — which the third-party gate forbids

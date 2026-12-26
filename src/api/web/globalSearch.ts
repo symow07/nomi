@@ -11,7 +11,7 @@ import { searchSettings, foldText } from './settingsSearch.js';
 import { GUIDES, guideTitle, guideLines, type GuideId } from './helpTopics.js';
 
 /**
- * JURY FIX E5 (2026-12-07) — ONE SEARCH FOR THE WHOLE WORKSPACE, at the foot of the rail (`/app/search`). The findings
+ * JURY FIX E5 — ONE SEARCH FOR THE WHOLE WORKSPACE, at the foot of the rail (`/app/search`). The findings
  * (IA-17, IA-M2, DESIGN-M8): the only search box was "Search customers", and products, orders, invoices, settings and
  * help could not be searched from anywhere. One field finds, in this order:
  *

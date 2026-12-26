@@ -113,7 +113,7 @@ export async function readConnectedSystem(deps: ReadDeps, businessIdRaw: string,
   if (read.problems.length > 0) { await note({ ok: true, cursor: conn.cursor }); return { kind: 'problems', problems: read.problems }; }
   // E3 (0207) — what Odoo, Xero and QuickBooks hold from before these books stays there: the owner still has it, and
   // nothing of it is copied. Sheets is Nomi's own spreadsheet, written back to: an entry before the window there
-  // stays a problem to fix, never a row left unread — and the refusal says how many, and why (the owner, 2026-10-23).
+  // stays a problem to fix, never a row left unread — and the refusal says how many, and why.
   const out = await readInBooks(deps.db, bid.value, by, system, read.data, read.where,
     system === 'sheets' ? { kind: 'refuse' } : { kind: 'left_there' });
   if (out.kind === 'refused') {

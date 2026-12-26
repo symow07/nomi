@@ -34,7 +34,7 @@ export type SplitData = {
   readonly day?: DayLine;
   /** Rule 166, round 5 — the month, day by day, for the band's "This month" side. Absent: not read. */
   readonly month?: MonthLine;
-  /** Rule 158 (the owner, 2026-12-10) — the assistant's day-to-day work, which its own page (gone) held: the sent
+  /** Rule 158 — the assistant's day-to-day work, which its own page (gone) held: the sent
    * replies it asks a person to check, and the recent questions it could not answer. Absent: not read. */
   readonly assistantWork?: { readonly checks: number; readonly questions: readonly string[] };
   /** Rule 166 — the latest thing that happened in each of the last few conversations. Absent: not read. */
@@ -301,7 +301,7 @@ function marginGauge(income: string, profit: string, locale: Locale): string {
 function booksCard(b: SplitBooks, locale: Locale): string {
   const money = (amount: string): string => booksMoney(locale, amount, b.currency);
   const down = b.profit.startsWith('-');
-  // The text pass (2026-11-26) — books with no year yet have no figure to show: three zeros read as a record of
+  // The text pass — books with no year yet have no figure to show: three zeros read as a record of
   // nothing earned. "Not on record" is said instead, as on the books' own page; the door below says there is no year.
   const unset = !b.year && [b.moneyIn, b.moneyOut, b.profit].every((amount) => Number(amount) === 0);
   const w = b.owed.worst;
@@ -623,7 +623,7 @@ function waitingGlance(w: NonNullable<TodayData['waiting']>, locale: Locale, now
 }
 
 /**
- * Jury fix C0/C8, widened by rule 191 (2026-12-15) — on a phone that has not installed Nomi, one card offers it:
+ * Jury fix C0/C8, widened by rule 191 — on a phone that has not installed Nomi, one card offers it:
  * the browser's own Install where it has one (Android), else "Show me how" (`/app/install`; an iPhone has no
  * Install button). Shown by the page's script only where it applies; "Not now" puts it away on that phone.
  */
@@ -666,7 +666,7 @@ export function renderSplitToday(s: OperationsSnapshot, locale: Locale, today: T
     today.needs.total > 0 ? (today.needs.expiredCount ? `${t(locale,'discover.total')} · ${show.count(locale,today.needs.total)}` : tn(locale, 'day.lead.waiting', today.needs.total)) : t(locale, 'day.lead.clear'),
     answered > 0 ? tn(locale, 'day.lead.answered', answered, { name }) : '',
   ].filter(Boolean).join(' ');
-  // Rule 166, round 5 (the owner, 2026-12-11) — who waits and what Nomi answered sit beside the deck's tabs as two
+  // Rule 166, round 5 — who waits and what Nomi answered sit beside the deck's tabs as two
   // small notes: the faces of the first three who wait, then Nomi's mark with today's count.
   const firstFaces = [...(data.decision ? [data.decision.detail.conversationId] : []), ...others.map((c) => c.conversationId)].slice(0, 3)
     .map((id) => { const c = today.needs.rows.find((r) => r.conversationId === id); const f = today.needs.faces?.[id];

@@ -1,5 +1,5 @@
 /**
- * THE WRITER'S WORDS, AND NOTHING OF ITS JSON (2026-11-04).
+ * THE WRITER'S WORDS, AND NOTHING OF ITS JSON.
  *
  * The writer is told to answer with one JSON object. A model can answer with the
  * words and then the object, or the object cut short, or nothing at all, and the

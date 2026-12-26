@@ -9,47 +9,12 @@ import type { PublicPost } from '../../net/publicFetch.js';
 import { excelNumber } from './excel.js';
 import { parseExact } from './exactJson.js';
 
-/**
- * B4 (Phase 5; decision 4, items 14 and 15) — THE SHOP'S OWN ODOO, OVER JSON-2, WITH OUR OWN CLIENT. JSON-2 only:
- * XML-RPC and JSON-RPC "are scheduled for removal in Odoo 22 (fall 2028) / Odoo Online 21" (Odoo 19 docs). No
- * odoo-jsonrpc dependency: a POST of a JSON object to `/json/2/<model>/<method>`, "bearer" and the owner's API key,
- * the database named in `X-Odoo-Database` (Odoo 19, External JSON-2 API).
+/** Use Odoo JSON-2 with the shop's bearer key and X-Odoo-Database. Distinguish invalid
+ * credentials, inaccessible databases and plan restrictions. Stop reads when the key expires.
  *
- * ITEM 15 — WHAT CONNECTING CHECKS, BEFORE ANYTHING IS SAVED, each with its own sentence:
- *   · a wrong key: Odoo answers 401 "Invalid apikey" (documented);
- *   · a wrong database: read from Odoo 19's own source (odoo/http.py, `_get_session_and_dbname`, `_serve_nodb`, and
- *     `_generate_routing_rules`, 2026-10-21): an `X-Odoo-Database` the server's dbfilter rejects, or one it has no
- *     database for, leaves the request with no database; the no-database routes are only those with `auth='none'`, and
- *     JSON-2's is `bearer`, so the answer is a 404 whose body is Odoo's own HTML page, "No database is selected and the
- *     requested URL was not found in the server-wide controllers" (`NOT_FOUND_NODB`) — not a JSON error;
- *   · a Free or Standard plan: "Access to data via the external API is only available on Custom Odoo pricing plans"
- *     (documented) — answered, with a valid key, as 403 (Odoo does not document the status: it is read so, and
- *     checked live on deploy day);
- *   · a server that is not an Odoo 19 (no JSON-2): unreadable.
- * ITEM 14 — THE KEY'S OWN EXPIRY. "API keys cannot last more than three months" (Odoo 19). The owner gives the
- * expiry Odoo showed when the key was made; from 80 days of a key's life the books' page asks for a new one, and on
- * its expiry reading STOPS with that reason (`key_expired`) — Nomi never keeps calling with a key Odoo will refuse.
- *
- * READING. The chart (account.account), the journals, the partners that are customers or suppliers, the percent
- * taxes with their tax account, and the entries (account.move, draft or posted) with their lines. "Changed since"
- * is Odoo's own `write_date` for the entries; the chart and the rest are read whole and the read-in keeps only what
- * changed. Amounts are read from Odoo's own digits, never through a float. What Odoo cannot say is not invented:
- *   · an account has no parent here;
- *   · a tax has NO START DATE in Odoo: it is read with none (`validFrom: null`), and the read-in takes it as in force
- *     from the day it was first read — never earlier (the owner, 2026-10-21: a date before that would be a guess
- *     wearing a fact's clothes). An entry dated before then that names it is refused with that reason;
- *   · a tax has no CODE in Odoo: Nomi names it `ODOO-<id>`, Odoo's own id inside the name, so an accountant reading
- *     the books sees whose it is;
- *   · a foreign line is read in its own currency (`amount_currency`); its conversion is the owner's (A3);
- *   · D7 — Odoo has no place for the owner's CUSTOM VALUES that every Odoo has (a Studio field is the shop's own), so
- *     they travel in a mark Nomi writes and reads back, "[nomi:…]": the values as JSON, in URL-safe base64 — which an
- *     HTML field's cleaning leaves alone. An entry's in its move's notes (`narration`), a party's in the partner's
- *     notes (`comment`), a line's at the end of its label (`name`, with the label read back without it). The FIELDS
- *     themselves do not travel: Odoo cannot hold them, and its values are checked against Nomi's.
- *
- * Built against a recorded fake (tests/books-connectors/odoo-fake.ts) of the documented answers; live on deploy day
- * against the shop's Odoo, which needs Odoo's Custom plan (the shop's cost, not Nomi's — PHASE-5.md §7).
- */
+ * Filter moves by write_date and refresh supporting records in full. Parse amounts exactly
+ * and preserve foreign currency. Use the first import date for undated taxes, never backdate.
+ * Preserve custom values in [nomi:…] markers in notes and line labels. Field definitions stay local. */
 
 export const ODOO_KEY_REMIND_AT_DAYS = 80; // item 14: from 80 days of a key's life, the page asks for a new one
 /** Nomi's name for a tax Odoo gives no code: Odoo's own id inside it, so whose it is stays plain. */

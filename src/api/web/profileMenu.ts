@@ -11,7 +11,7 @@ export function profileMenu(locale: Locale, person: { readonly id: string; reado
   const owner = viewerRole() === 'owner';
   const row = (href: string, shape: 'key' | 'bell' | 'shop' | 'users-group-two-rounded' | 'card' | 'settings' | 'question-circle' | 'download-minimalistic', label: string, extra = '', attrs = ''): string =>
     `<a class="mp-row${extra}" href="${href}"${attrs}>${solarSvg('mp-ic', shape, 20)}<span>${esc(label)}</span></a>`;
-  // Rule 196 (the owner, 2026-12-15): this row is the only way to Help on a desk; no page draws a "?" of its own. It
+  // Rule 196: this row is the only way to Help on a desk; no page draws a "?" of its own. It
   // opens the help of the page it is pressed on, in the shell's sheet (`data-card`), as the "?" did; the help home is
   // one link inside it. On the help pages themselves, and where no page is known, it is the help home.
   const from = pageFrom(path);

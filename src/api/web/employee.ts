@@ -229,7 +229,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
 /** ── Renderer (pure, mobile-first, localized) ─────────────────────────────── */
 
 /*
- * THE WARMTH RUN (2026-10-03), phase 7 — THE SETTINGS MODEL. The owner: "it
+ * THE WARMTH RUN, phase 7 — THE SETTINGS MODEL. The owner: "it
  * reads like a Word document". The page was one long scroll of ten sections
  * of prose; it is now a calm menu that opens one level deeper, the iPhone way.
  *
@@ -242,7 +242,7 @@ export async function loadEmployee(db: Db, businessIdRaw: string): Promise<Emplo
  *   a screen      one former section, its words and its controls unchanged,
  *                 under a way back to the menu (`<ASSISTANT_HOME>/<screen>`).
  *
- * THE ADVISOR RUN (2026-10-06) — all of it one level into Settings: Settings' first row opens the landing
+ * THE ADVISOR RUN — all of it one level into Settings: Settings' first row opens the landing
  * (`ASSISTANT_HOME`, `/app/assistant/permissions`), the control still first and whole; `/app/employee` redirects.
  *
  * Nothing here moved where it is edited: the business's facts and products
@@ -495,7 +495,7 @@ function chosenLines(e: EmployeeProfile, locale: Locale, st: ReturnType<typeof s
 function strictLine(locale: Locale, hold: AloneHold | null): string {
   if (hold !== null || !autonomyReleased()) return '';
   const strict = STRICT_LOCALES.filter((l) => STRICT_SIGNED[l] !== undefined);
-  // The text audit (2026-11-26): where no language is strict there is nothing to say; a strict language is still named.
+  // The text audit: where no language is strict there is nothing to say; a strict language is still named.
   return strict.length === 0 ? '' : `<p class="set-help">${esc(t(locale, 'autonomy.strict.some', { list: formatList(locale, strict.map((l) => languageName(locale, l))) }))}</p>`;
 }
 

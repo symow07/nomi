@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { BUDGET, DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
+import { DESIGN_TOKENS } from '../../src/core/owner/tokens.js';
+import { BUDGET } from '../fixtures/line-budget.js';
 import { cssVariables } from '../../src/core/owner/css.js';
 import { shell, loginPage } from '../../src/api/web/layout.js';
 import { STATUS } from '../../src/core/owner/vocabulary.js';

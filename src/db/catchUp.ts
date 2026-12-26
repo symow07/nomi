@@ -6,7 +6,7 @@ import type { CustomerPanel } from './customerPanel.js';
 import type { PlayFacts, Speaker } from '../core/conversation/stateOfPlay.js';
 
 /**
- * THE WARMTH RUN (2026-10-03), phase 5 — THE CATCH-UP STRIP's rows: what the
+ * THE WARMTH RUN, phase 5 — THE CATCH-UP STRIP's rows: what the
  * head of a conversation tells somebody who has never seen it. Who they are
  * and where they write (the customer panel's own reading, passed in, so the
  * two cannot disagree), their face, what they have bought and spent

@@ -12,7 +12,7 @@ export async function keepDraftEdit(tx: Tx, businessId: BusinessId, draftId: str
 }
 
 /**
- * The design pass (2026-09-29) — the approval card has ONE Send, and it carries
+ * The design pass — the approval card has ONE Send, and it carries
  * what is in the box. The words go as the draft itself when they are the
  * draft's (line endings and the space at either end aside), and as the owner's
  * edit otherwise. `null`: no draft of this business's by that id.

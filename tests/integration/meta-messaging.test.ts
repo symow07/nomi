@@ -364,7 +364,7 @@ d('C9 · Instagram and Messenger (requires DATABASE_URL)', () => {
   }, 60_000);
 
   it('HER REPLY LEAVES ON THE CHANNEL HE WROTE ON, to his own scoped id', async () => {
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const { channelStore, ensureConversation, enqueueOutboundRow } = await import('../../src/db/channels.js');
     const { metaMessagingSender } = await import('../../src/channels/meta/messaging.js');
     const b = await bid();
@@ -403,7 +403,7 @@ d('C9 · Instagram and Messenger (requires DATABASE_URL)', () => {
 
   it('and a FIRST message on these channels is refused, whoever asks for it', async () => {
     const { channelStore, ensureConversation, enqueueOutboundRow } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const b = await bid();
     const before = sent.length;
 

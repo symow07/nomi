@@ -2,48 +2,9 @@ import { type Money, type Currency, currencySymbol, numeralOf } from '../types/m
 import { parseDecimal, roundDecimal, signOf } from '../types/decimal.js';
 import { readTypedAmount } from './amount.js';
 
-/**
- * M45 — "Can you send a sample?"
- *
- * It is the second question in nearly every Yiwu conversation, after price, and
- * she meets it on day one of the pilot. Until now the product had no answer at
- * all: no sample cost, no policy, nothing. A language model asked that question
- * with nothing behind it will answer it anyway — plausibly, helpfully, and out
- * of nowhere. "Yes, samples are free, we just charge the courier" is a sentence
- * that costs her money every time a buyer holds her to it.
- *
- * ── THE FACTS ARE HERS ────────────────────────────────────────────────────
- *
- * Two things she states, and neither has a default:
- *
- *   price     — what a sample costs. Zero is a legitimate answer and it means
- *               FREE; absent means she has not said, which is not the same
- *               thing and must never be rendered as one.
- *   credited  — whether that cost comes off the first order. This is the half
- *               buyers actually negotiate on, and it is a real commitment: a
- *               $30 sample credited against a $9,000 order is a discount she
- *               agreed to in advance.
- *
- * The third moving part of a sample is the ADDRESS, and that one is the
- * BUYER's, not hers. It is captured on the request rather than stated in a
- * policy — see `sample_requests`. Nothing here infers an address from a
- * message: extracting a shipping address from free text is a guess with a
- * courier attached to it.
- *
- * ── AND SHE STATES THEM, OR NOMI SAYS NOTHING ─────────────────────────────
- *
- * Unstated is a refusal, enforced the same way M44's is: the numerals a reply
- * may contain come from what the owner has actually written down, so a sample
- * price she has not stated cannot appear in a sentence. There is no fallback
- * policy, no "usually free", no industry norm. This module invents nothing —
- * it is a small amount of arithmetic over two rows.
- *
- * NOT IN SCOPE, deliberately: courier accounts, shipping cost, tracking. Those
- * need watching how she actually ships, and a flow built on guesses about that
- * is worth less than a request that reaches her with the address attached.
- *
- * Pure per ADR-0002.
- */
+/** Only quote the owner's stated sample policy. Zero means free. An absent price or credit
+ * policy is unknown, so do not invent a price, refund or shipping commitment. Capture the buyer's
+ * address explicitly on the request instead of inferring it from a message. */
 
 /** What she states about samples. Both halves, or she has stated nothing. */
 export type SamplePolicy = {

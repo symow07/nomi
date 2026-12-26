@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { webAppSource } from '../web-app-source.js';
 import { readFileSync } from 'node:fs';
@@ -197,7 +198,9 @@ describe('HS · the pages, in every language', () => {
     const app = webAppSource();
     // Phase 9 — the hub draws its own tab title ("How you sell"), so it calls the same gate directly.
     expect(app).toContain("app.get('/app/assistant/selling',");
-    expect(app).toContain("if(!personOf(s).isOwner)");
+    const hub = sourceSection(app, "app.get('/app/assistant/selling',", "app.post(SELLING_PAGE,");
+    expect(hub).toMatch(/const viewer = personOf\(s\);\s*if \(!viewer\.isOwner\) \{/);
+    expect(hub).toMatch(/return reply[\s\S]*?bodyHtml: body \+ terms[\s\S]*?await sellingBody/);
     expect(app).toContain("app.get('/app/assistant/selling/:q',");
     for (const route of ['`${HS_BASE}/:q`', '`${HS_BASE}/:q/confirm`', '`${HS_BASE}/:q/skip`']) {
       const at = app.indexOf(`app.post(${route}`);

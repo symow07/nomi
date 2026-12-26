@@ -40,7 +40,7 @@ export function adsAsked(raw: unknown): { readonly month: string; readonly platf
 
 const figure = (locale: Locale, amount: string, currency: string): string => show.isolate(locale, `${currency} ${amount}`);
 
-/** Rule 203 (the owner, 2026-12-16): the ad account is set up in Settings (a place under Apps and connections). */
+/** Rule 203: the ad account is set up in Settings (a place under Apps and connections). */
 export const AD_SPEND_PAGE = '/app/settings/ad-spend';
 
 /** What is said of the connection itself: the account, whether Meta still lets it be read, and the last read. */

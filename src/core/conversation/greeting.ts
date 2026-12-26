@@ -1,5 +1,5 @@
 /**
- * S7 — THE GREETING FOR A TELEGRAM /start (the owner, 2026-10-22). A buyer who opens a business's start link and hears
+ * S7 — THE GREETING FOR A TELEGRAM /start. A buyer who opens a business's start link and hears
  * nothing thinks the bot is broken, so the start is answered — but only in words a reader signed, like every sentence
  * Nomi sends on its own: sent in a language only once its reader signed this exact sentence (`SIGNED`, by name, in the
  * same commit). It is the first automated message of the conversation, so the AI disclosure goes in front of it.

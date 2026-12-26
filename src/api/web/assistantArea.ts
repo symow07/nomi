@@ -16,7 +16,7 @@ export function assistantSection(path:string):AssistantSection|null {
  if(p==='/app/sandbox'||p.startsWith('/app/sandbox/'))return 'practice';
  return null;
 }
-/** The navigation block (2026-11-25): the section sidebar (sections.ts) is the area's one menu; this is the page's frame. */
+/** The navigation block: the section sidebar (sections.ts) is the area's one menu; this is the page's frame. */
 export function assistantArea(body:string,_locale:Locale,_path:string):string {
  return `<div class="assistant-area"><div class="aa-content">${body}</div></div>`;
 }

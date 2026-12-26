@@ -163,7 +163,7 @@ export interface PageTranscriber {
 }
 
 /**
- * THE ADVISOR BATCH (2026-10-06) — the owner's advisor (docs/architecture/ADVISOR-GROUNDING.md). The model does two things
+ * THE ADVISOR BATCH — the owner's advisor (docs/architecture/ADVISOR-GROUNDING.md). The model does two things
  * and nothing more: it says which question of the fixed catalogue was asked, and it phrases an answer from the
  * facts a read-only query produced. It never sees the database, and what it writes is checked against those
  * facts before anyone reads it (src/advisor/check.ts, rule 4): a figure, a date or a name that is not in them

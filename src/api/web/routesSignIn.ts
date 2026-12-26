@@ -130,7 +130,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
    * could learn by trying to sign in anyway. The tenant is made by one definer
    * function (0055); this route cannot insert a business any other way.
    */
-  // AGE — jury fix J1 (2026-12-07): the age is one tick, "I am 18 or older" (`adult`), refused by name when left
+  // AGE — jury fix J1: the age is one tick, "I am 18 or older" (`adult`), refused by name when left
   // empty. There is no number to change any more, so the day-long "told" cookie that held an under-age answer went
   // with it (`yf_age_told`).
   /** Phase 1 (0148) — TRIAL-ABUSE SCORING. This browser's sign-up cookie: a random id, kept 180 days, sent only to
@@ -249,7 +249,7 @@ export function registerSignInRoutes(app: FastifyInstance, deps: WebDeps, kit: W
       profile: v.value.profile, termsVersion: TERMS_VERSION, adultConfirmed: true, risk,
     };
     // A3 — with a sender, the address has to answer first.
-    // Audit batch 5 (2026-10-31) — and the page never says whether it has a workspace already: the door hides which
+    // Audit batch 5 — and the page never says whether it has a workspace already: the door hides which
     // addresses exist, so sign-up does too. An address that has one gets the same reply (a code waits on /verify)
     // and a mail of its own — "you already have a workspace", how to sign in, and no code. Its owner learns it;
     // a stranger learns nothing.

@@ -26,7 +26,7 @@ export type Shape = 'ok' | 'waiting' | 'chore' | 'failed' | 'you';
 /** Each figure on a 16-unit square, in one colour (the mask's alpha is all that counts). */
 const FIGURE: Readonly<Record<Shape, string>> = {
   ok: `<path d='M3.2 8.6l3.1 3.1 6.5-7' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>`,
-  // The identity system (2026-10-04): a customer waiting for you is the SOLID disc (the needs dot);
+  // The identity system: a customer waiting for you is the SOLID disc (the needs dot);
   // a chore keeps the open ring; the owner's own act is a small square, so the disc means one thing.
   waiting: `<circle cx='8' cy='8' r='6' fill='black'/>`,
   chore: `<circle cx='8' cy='8' r='5.4' fill='none' stroke='black' stroke-width='2'/>`,

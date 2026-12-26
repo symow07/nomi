@@ -1,7 +1,7 @@
 /**
  * Rule 173 — THE CHAT ON THE BUSINESS'S OWN WEBSITE: how it looks and where it may appear, as plain values.
  *
- * The owner's decisions (2026-12-12): the window is black unless the owner picks a colour; it carries the shop's own
+ * The owner's decisions: the window is black unless the owner picks a colour; it carries the shop's own
  * name and logo; Nomi's mark, in black, is on the button only; nothing the customer reads says "Nomi".
  * Pure: no query, no page. The table is 0278 (`web_chat_look`); the page and the button read these values.
  */

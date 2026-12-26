@@ -197,7 +197,7 @@ const EN = {
   // nav
   'nav.home': 'Home',
   'nav.inbox': 'Inbox',
-  // The shell: the rail's groups, the list pane and the customer panel (the design pass, 2026-09-29). Drafts for the native readers.
+  // The shell: the rail's groups, the list pane and the customer panel. Drafts for the native readers.
   'nav.conversations': 'Inbox',
   'nav.needsYou.zero': '{n} customers need you',
   'nav.needsYou.one': '{n} customer needs you',
@@ -287,7 +287,7 @@ const EN = {
   'advisor.thread.delete': 'Delete this conversation',
   'advisor.thread.deleteConfirm': 'Delete this conversation from Nomi?',
   'advisor.thread.unreadable': 'This conversation could not be opened.',
-  // The redesign (2026-10-08): the empty page's greeting, under the orb.
+  // The redesign: the empty page's greeting, under the orb.
   'advisor.followUp': 'Ask a follow-up',
   'advisor.history.title': 'Copilot history',
   'advisor.history.mine': 'Your Copilot conversations',
@@ -2428,7 +2428,7 @@ const EN = {
   'today.word.confirmed': 'order',
   'today.word.handed': 'handover',
   'today.tally.title': 'So far today',
-  // THE HOME RUN (2026-10-05) — Home: the greeting, the day's schedule, the wins of the week.
+  // THE HOME RUN — Home: the greeting, the day's schedule, the wins of the week.
   'home.greet.morning': 'Good morning',
   'home.greet.afternoon': 'Good afternoon',
   'home.greet.evening': 'Good evening',
@@ -2569,7 +2569,7 @@ const EN = {
   'buyers.row.noReply': 'No reply yet',
   'buyers.row.unopened': 'Not opened yet',
   'buyers.review.title': 'Review {name}\'s reply',
-  // The approval card (the design pass, 2026-09-29). Drafts for the native readers.
+  // The approval card. Drafts for the native readers.
   'card.asked': '{customer} asked · {channel} · {time}',
   'card.customer': 'The customer',
   'card.drafted': '{name} drafted',
@@ -5333,7 +5333,7 @@ const EN = {
   'calendar.today': 'Today · {date}',
   'calendar.todayNothing': 'Nothing dated today.',
   'calendar.rest': 'Nothing else is dated up to {date}.',
-  // The owner's correction (2026-10-04): the month and the list on one screen.
+  // The owner's correction: the month and the list on one screen.
   'calendar.owed.none': 'Nothing owed in {month}.',
   'calendar.list.other': 'Other dates in {month}',
   'calendar.day.month': 'All of {month}',
@@ -6279,7 +6279,7 @@ const ZH: Record<MessageKey, string> = {
   'split.matched.other': '{n} 笔付款已对上，确认吗？',
   'nav.home': '首页',
   'nav.inbox': '收件箱',
-  // The shell: the rail's groups, the list pane and the customer panel (the design pass, 2026-09-29). Drafts for the native readers.
+  // The shell: the rail's groups, the list pane and the customer panel. Drafts for the native readers.
   'nav.conversations': '收件箱',
   'nav.needsYou.zero': '{n} 位客户在等你',
   'nav.needsYou.one': '{n} 位客户在等你',
@@ -6369,7 +6369,7 @@ const ZH: Record<MessageKey, string> = {
   'advisor.thread.delete': '删除此对话',
   'advisor.thread.deleteConfirm': '从 Nomi 中删除此对话吗？',
   'advisor.thread.unreadable': '无法打开此对话。',
-  // The redesign (2026-10-08): the empty page's greeting, under the orb.
+  // The redesign: the empty page's greeting, under the orb.
   'advisor.followUp': '继续提问',
   'advisor.history.title': 'Copilot 的历史记录',
   'advisor.history.mine': '你和 Copilot 的对话',
@@ -7034,7 +7034,7 @@ const ZH: Record<MessageKey, string> = {
   'shell.skip': '跳到正文',
   'login.title': '登录',
   'door.site': '关于 Nomi',
-  // Kept on purpose (the owner, 2026-09-28): 员工 is a person-word, but this is
+  // Kept on purpose: 员工 is a person-word, but this is
   // the owner's door, not a buyer's, and "employee" is what the product is.
   'login.brandTagline': '替你回复客户的助手',
   'login.passwordLabel': '访问码',
@@ -8722,7 +8722,7 @@ const ZH: Record<MessageKey, string> = {
   'buyers.row.noReply': '还没回复',
   'buyers.row.unopened': '还没打开',
   'buyers.review.title': '看看{name}的回复',
-  // The approval card (the design pass, 2026-09-29). Drafts for the native readers.
+  // The approval card. Drafts for the native readers.
   'card.asked': '{customer} 在 {channel} 上问 · {time}',
   'card.customer': '客户',
   'card.drafted': '{name} 起草',
@@ -10460,7 +10460,7 @@ const ZH: Record<MessageKey, string> = {
   'assistants.field.note': '说话的风格（可不填）',
   'assistants.field.note.hint': '用你自己的话写一两句。只影响语气，价格、交付时间和事实还是以你设的为准。',
   'assistants.role.sales': '销售',
-  // Kept on purpose (the owner, 2026-09-28): 客服 can name a human agent, but
+  // Kept on purpose: 客服 can name a human agent, but
   // this label is shown to the owner, never to a buyer.
   'assistants.role.support': '客服',
   'assistants.role.after_sales': '售后',
@@ -12252,7 +12252,7 @@ const ZH: Record<MessageKey, string> = {
   'conv.notCustomer.undo': '撤销',
   'conv.notCustomer.flash.marked': '好了。这个发件人已移到「非客户」，不再为其起草回复。',
   'conv.notCustomer.flash.back': '这个发件人重新算作客户，下一条消息照常回复。',
-  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  // The redesign's words in this language, last: they replace the English fallback above.
   ...REDESIGN_ZH,
 };
 
@@ -12397,7 +12397,7 @@ const AR: Record<MessageKey, string> = {
   'split.matched.other': '{n} دفعة مطابقة، هل تتم الموافقة؟',
   'nav.home': 'الرئيسية',
   'nav.inbox': 'الرسائل',
-  // The shell: the rail's groups, the list pane and the customer panel (the design pass, 2026-09-29). Drafts for the native readers.
+  // The shell: the rail's groups, the list pane and the customer panel. Drafts for the native readers.
   'nav.conversations': 'الرسائل',
   'nav.needsYou.zero': 'لا يوجد عملاء بانتظارك',
   'nav.needsYou.one': 'عميل واحد بانتظارك',
@@ -12487,7 +12487,7 @@ const AR: Record<MessageKey, string> = {
   'advisor.thread.delete': 'حذف هذه المحادثة',
   'advisor.thread.deleteConfirm': 'حذف هذه المحادثة من Nomi؟',
   'advisor.thread.unreadable': 'تعذّر فتح هذه المحادثة.',
-  // The redesign (2026-10-08): the empty page's greeting, under the orb.
+  // The redesign: the empty page's greeting, under the orb.
   'advisor.followUp': 'سؤال للمتابعة',
   'advisor.history.title': 'سجل Copilot',
   'advisor.history.mine': 'محادثات Copilot',
@@ -14838,7 +14838,7 @@ const AR: Record<MessageKey, string> = {
   'buyers.row.noReply': 'لا ردّ بعد',
   'buyers.row.unopened': 'لم يُفتح بعد',
   'buyers.review.title': 'مراجعة ردّ {name}',
-  // The approval card (the design pass, 2026-09-29). Drafts for the native readers.
+  // The approval card. Drafts for the native readers.
   'card.asked': 'سؤال من {customer} · {channel} · {time}',
   'card.customer': 'العميل',
   'card.drafted': 'مسودة من {name}',
@@ -18366,7 +18366,7 @@ const AR: Record<MessageKey, string> = {
   'conv.notCustomer.undo': 'تراجع',
   'conv.notCustomer.flash.marked': 'تم. هذا المرسِل في «ليسوا عملاء» الآن، ولا تُكتب له مسودات.',
   'conv.notCustomer.flash.back': 'عاد هذا المرسِل عميلًا. يُردّ على رسالته التالية كالمعتاد.',
-  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  // The redesign's words in this language, last: they replace the English fallback above.
   ...REDESIGN_AR,
 };
 
@@ -18606,7 +18606,7 @@ const ES: Record<MessageKey, string> = {
   'advisor.thread.delete': 'Borrar esta conversación',
   'advisor.thread.deleteConfirm': '¿Borrar esta conversación de Nomi?',
   'advisor.thread.unreadable': 'No se pudo abrir esta conversación.',
-  // The redesign (2026-10-08): the empty page's greeting, under the orb.
+  // The redesign: the empty page's greeting, under the orb.
   'advisor.followUp': 'Haz una pregunta de seguimiento',
   'advisor.history.title': 'El historial de Copilot',
   'advisor.history.mine': 'Tus conversaciones con Copilot',
@@ -24422,7 +24422,7 @@ const ES: Record<MessageKey, string> = {
   'conv.notCustomer.undo': 'Deshacer',
   'conv.notCustomer.flash.marked': 'Hecho. Este remitente está ahora en No son clientes y no se le redacta nada.',
   'conv.notCustomer.flash.back': 'Este remitente vuelve a ser cliente. Su próximo mensaje se responde como siempre.',
-  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  // The redesign's words in this language, last: they replace the English fallback above.
   ...REDESIGN_ES,
 };
 
@@ -24667,7 +24667,7 @@ const FR: Record<MessageKey, string> = {
   'advisor.thread.delete': 'Supprimer cette conversation',
   'advisor.thread.deleteConfirm': 'Supprimer cette conversation de Nomi ?',
   'advisor.thread.unreadable': 'Impossible d’ouvrir cette conversation.',
-  // The redesign (2026-10-08): the empty page's greeting, under the orb.
+  // The redesign: the empty page's greeting, under the orb.
   'advisor.followUp': 'Poser une question de suivi',
   'advisor.history.title': 'L’historique de Copilot',
   'advisor.history.mine': 'Vos conversations avec Copilot',
@@ -30484,7 +30484,7 @@ const FR: Record<MessageKey, string> = {
   'conv.notCustomer.undo': 'Annuler',
   'conv.notCustomer.flash.marked': 'C’est fait. Cet expéditeur est maintenant dans Pas des clients, et rien n’est rédigé à son intention.',
   'conv.notCustomer.flash.back': 'Cet expéditeur est de nouveau un client. Son prochain message reçoit une réponse comme d’habitude.',
-  // The redesign's words in this language (2026-12-04), last: they replace the English fallback above.
+  // The redesign's words in this language, last: they replace the English fallback above.
   ...REDESIGN_FR,
 };
 

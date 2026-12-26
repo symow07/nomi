@@ -127,9 +127,9 @@ export type LegalFacts = {
   /** MAIL (D18, 2026-10-30) — the dedicated sender (Resend or Postmark) carrying Nomi's own mail here, by name:
    * named in the "who" list, and in the business section in place of Google. Absent, Google carries it. */
   readonly mailSender?: string | null;
-  /** D18 (2026-11-06) — Stripe bills the business here: named in the business section, where the card goes. */
+  /** D18 — Stripe bills the business here: named in the business section, where the card goes. */
   readonly stripe?: boolean;
-  /** D18 (2026-11-06) — phone alerts are on here: the browsers' push services carry them, and are named. */
+  /** D18 — phone alerts are on here: the browsers' push services carry them, and are named. */
   readonly webPush?: boolean;
 };
 
@@ -258,8 +258,8 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
       ${facts.tiktokShop ? `<li>${esc(t(l, 'legal.privacy.who.tiktok_shop'))}</li>` : ''}
       <li>${esc(t(l, 'legal.privacy.who.ai', { processor: processorLabel(facts.processor, l) }))}</li>
       ${facts.fallback ? `<li>${esc(t(l, 'legal.privacy.who.aiFallback', { processor: processorLabel(facts.fallback, l), primary: facts.processor.name }))}</li>` : ''}
-      ${/* The advisor batch (2026-10-06) — the advisor's answers are phrased by the same provider: said before it goes live.
-           The advisor's history (2026-10-07) — and Nomi keeps those conversations for whoever allows it: said here, told below. */ ''}<li>${esc(t(l, 'legal.privacy.who.advisor', { processor: processorsOf(l, facts) }))}${
+      ${/* The advisor batch — the advisor's answers are phrased by the same provider: said before it goes live.
+           The advisor's history — and Nomi keeps those conversations for whoever allows it: said here, told below. */ ''}<li>${esc(t(l, 'legal.privacy.who.advisor', { processor: processorsOf(l, facts) }))}${
         history ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.who.advisorKept'))}` : ''}</li>
       ${/* §9.3 — the transcriber, only when one is configured: a voice message's sound goes there. */
         facts.transcriber ? `<li>${esc(t(l, 'legal.privacy.who.transcriber', { transcriber: processorLabel(facts.transcriber, l) }))}</li>` : ''}
@@ -292,7 +292,7 @@ export function renderPrivacy(l: Locale, email: string | null, facts: LegalFacts
       facts.botCheck ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.siteRequestCheck', { botCheck: processorLabel(facts.botCheck, l) }))}` : ''}</p>
     <p>${esc(t(l, 'legal.privacy.owner.who', { sender: facts.mailSender ?? 'Google', processor: processorsOf(l, facts), hosting: processorLabel(facts.hosting, l) }))}${
       facts.botCheck ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.botCheck', { botCheck: processorLabel(facts.botCheck, l) }))}` : ''}${
-      /* D18 (2026-11-06) — Stripe and the push services, each only where this installation runs it (recipients.ts). */
+      /* D18 — Stripe and the push services, each only where this installation runs it (recipients.ts). */
       facts.stripe ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.stripe'))}` : ''}${
       facts.webPush ? `${l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.owner.webPush'))}` : ''}${
       l === 'zh' ? '' : ' '}${esc(t(l, 'legal.privacy.who.nobody'))}</p>

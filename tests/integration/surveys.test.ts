@@ -63,7 +63,7 @@ d('S6 · how did we do? asked only where free (requires DATABASE_URL)', () => {
     .execute(x).then((r) => r.rows[0]!.n));
   const drive = async (conv: string) => {
     const { channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     return tx((x) => driveConversationOutbound({ store: channelStore(x, BIZ as never), adapters: (ch) => (ch === 'instagram' ? instagram : undefined), now: () => new Date() }, conv));
   };
 

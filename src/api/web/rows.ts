@@ -26,7 +26,7 @@ export const fieldRow = (r: FieldRow): string =>
 export const rowsCard = (title: string | null, rows: readonly string[], id?: string): string =>
   `<section class="sgroup"${id ? ` id="${esc(id)}"` : ''}>${title ? `<h2 class="sgroup-h">${esc(title)}</h2>` : ''}<div class="scard">${rows.join('')}</div></section>`;
 
-/** PHASE 6 OF THE UI REBUILD (2026-10-02) — A FORM SENT BACK. A refusal that is about one field is said under that
+/** PHASE 6 OF THE UI REBUILD — A FORM SENT BACK. A refusal that is about one field is said under that
  * field, on the same page, with everything typed still in the form; it was a notice at the top of the page after a
  * redirect that emptied the form. */
 export type Kept = { readonly values: Readonly<Record<string, string>>; readonly field: string; readonly text: string };

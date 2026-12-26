@@ -5,13 +5,12 @@ import { withWorkspace } from '../../src/api/web/say.js';
 // outreach area is on; these tests are about the switch, so they render inside one.
 const AREA_ON = { name: null, several: false, outreach: true, setup: null } as const;
 const reach = (...a: Parameters<typeof renderReach>) => withWorkspace(AREA_ON, () => renderReach(...a));
-import {
-  driveConversationOutbound, marketingFooter, type ConversationSendContext, type OutboundStore, type OutboundWorkRow,
-} from '../../src/outbound/worker.js';
+import { marketingFooter, type ConversationSendContext, type OutboundStore, type OutboundWorkRow } from '../../src/outbound/worker.js';
+import { driveConversationOutbound } from '../fixtures/drive-outbound.js';
 import { t as said } from '../../src/core/owner/i18n/messages.js';
 import type { ChannelAdapter, SendResult } from '../../src/channels/contract.js';
 import { emailAdapter } from '../../src/channels/email/adapter.js';
-import { fakeMailTransport } from '../../src/channels/email/transport.js';
+import { fakeMailTransport } from '../fixtures/mail.js';
 import { channelSendPlan, channelHasWindow } from '../../src/core/channel/window.js';
 import { CHANNEL_REGISTRY, OUTREACH_CHANNELS, type Requirement } from '../../src/core/channel/registry.js';
 import { DAILY_OUTBOUND_CEILING, DAILY_OUTREACH_CEILING } from '../../src/core/channel/limits.js';

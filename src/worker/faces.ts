@@ -3,7 +3,7 @@ import { facesDue, recordFace, type FaceDue, type FaceFound } from '../db/faces.
 import { parseBusinessId } from '../core/types/ids.js';
 
 /**
- * THE WARMTH RUN (2026-10-03) — customers' photos, fetched in the background.
+ * THE WARMTH RUN — customers' photos, fetched in the background.
  *
  * Every ten minutes (QUEUES.faces): the customers due a look (0123's
  * `faces_due`: no face yet, or their time has come again), a handful at a

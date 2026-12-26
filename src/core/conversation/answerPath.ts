@@ -1,7 +1,7 @@
 /**
  * N1 — WHO answered this buyer: her own rules and memory, or a model?
  *
- * The product's direction (2026-09-19): she should understand and answer on her
+ * The product's direction: she should understand and answer on her
  * own power, and a model is what she falls back to for a question she has never
  * seen. Before anything is moved off a model, this says — per turn — what
  * actually happened, so the next step is chosen from numbers and not a guess.

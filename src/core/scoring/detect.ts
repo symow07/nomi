@@ -489,7 +489,7 @@ export function stockQuestionLanguage(text: string): 'en' | 'zh' | 'ar' | 'es' |
 }
 
 /**
- * 0135 — WHAT A "STOP" IS (the owner, 2026-10-10). "Stop messaging me" is an
+ * 0135 — WHAT A "STOP" IS. "Stop messaging me" is an
  * opt-out: recorded for the buyer on the channel, answered with one line, then
  * silence. "Let me talk to a person" is a hand-off, never an opt-out. A stop
  * that also asks for, or names, a person — or is aimed at the machine ("stop

@@ -3,43 +3,10 @@ import type { Locale } from '../../core/owner/i18n/locale.js';
 import { LOCALE_LABEL } from '../../core/owner/i18n/locale.js';
 import { DESIGN_TOKENS } from '../../core/owner/tokens.js';
 
-/**
- * THE TYPE, SERVED BY THE PRODUCT ITSELF (the design pass, 2026-09-29).
- *
- * Rule 184 (2026-12-14): Inter for Latin, Vazirmatn for Arabic and Noto Sans SC for Chinese, with Noto after them
- * for any character they do not draw.
- *
- * Before that: Noto, one family drawn across scripts: Sans for what the product says, Serif
- * for what a person said, in Latin, Chinese and Arabic. The files are vendored
- * in `assets/fonts/` by `tools/fonts.mjs`, each named by its content, so the
- * route can let a browser keep it for good. Never from Google: its font
- * servers are blocked or unreliable in mainland China, and every page would
- * hand the owner's address to a processor /privacy does not name.
- *
- * Each face draws only its own characters (`unicode-range`, cut by the tool to
- * what the file really holds), so a page fetches the files for the characters
- * on it and nothing else.
- *
- * THE TYPE PASS (2026-10-04). The three Sans faces are variable: one file per
- * slice draws every weight from light 300 to bold 700, declared as that range.
- * The serif voice and its files left on 2026-12-16: no page had drawn with them since 2026-11-13.
- *
- * TWO SHEETS, CHOSEN BY THE PAGE'S CHARACTERS. The Chinese faces' rules alone
- * are most of the weight (about 185 KB of rules), so only a page that needs
- * them carries them: a Chinese page, and any page whose words hold a Chinese
- * character the first sheet does not draw — a customer's name, a business
- * called 义乌宏发 on an English page. Before, those were drawn by the device's
- * own font, the one silent fallback left in the app (TYPE-ICONS-TRUTH §1.3).
- * The first sheet also draws the language switch's own names (中文 is in its
- * Chinese slices), so a door page in English needs nothing more.
- *
- * A PUBLIC PAGE carries its rules inside itself (`facesFor`): exactly the faces
- * its characters need, so a stranger's first page is set in the product's type
- * too, with nothing to fetch before it can be read.
- *
- * `dist/` mirrors `src/`, so `../../../assets/` is the repository root from
- * both `src/api/web/` and `dist/api/web/`.
- */
+/** Serve content-addressed fonts locally for privacy and reliable access in mainland China.
+ * Rule 184 uses Inter, Vazirmatn and Noto Sans SC. Load additional Chinese ranges based on page
+ * content, including names in other locales. Public pages inline the rules for the faces they need.
+ * Keep asset paths valid from both src/api/web and dist/api/web. */
 
 const DIR = new URL('../../../assets/fonts/', import.meta.url);
 

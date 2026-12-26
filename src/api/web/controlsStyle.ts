@@ -10,7 +10,7 @@ const HIT = ['.face-link', '.sp-name', '.who-door', '.cp-back', '.ca-conversatio
   '.cp-composer .btn.cp-send:not([aria-busy="true"])'].join(', ');
 /** A box drawn by a frame round a frameless field: the frame takes the focus look, the field inside draws none. */
 const FRAMED = '.replyform *, .adv-box *, .sect-search *';
-/** The Copilot ask box keeps its own glow (the owner, 2026-11-30). */
+/** The Copilot ask box keeps its own glow. */
 const COPILOT = '.cp-composer *, .cp-question *, .ask-form *';
 /** Where the field rules reach: the page and its dialogs (a class, so the field rule outranks the older area rules). */
 const AT = '.owner-shell :is(.layout, dialog)';

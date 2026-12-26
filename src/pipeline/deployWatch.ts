@@ -16,7 +16,7 @@ import { DEPLOY_GRACE_MS, deployVerdict, type DeployVerdict, type MainCommit } f
  * What it cannot see: a production that is not running at all (the heartbeat's job), and a production on code from
  * before this alarm existed.
  *
- * NOT SEEING MAIN FOR AN HOUR IS ITS OWN ALARM (the owner, 2026-10-29). On 2026-10-28 the repository was private, the
+ * NOT SEEING MAIN FOR AN HOUR IS ITS OWN ALARM. On 2026-10-28 the repository was private, the
  * app asked GitHub without a key, every look was a 404 — "GitHub not answering" — and a merge that never deployed went
  * unreported for ten hours. Now an hour of looks that cannot see main is `deploy_unseen`, told once, with GitHub's
  * reason; the first look that sees it again is `deploy_seen_again`. A private repository is read with a fine-grained

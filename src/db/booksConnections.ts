@@ -116,7 +116,7 @@ export async function loadConnection(tx: Tx, credentialKey: Buffer, businessId: 
 }
 
 /**
- * Audit batch 5 (2026-10-31) — A GRANT THAT NO LONGER OPENS IS SAID. A connection whose stored grant cannot be opened
+ * Audit batch 5 — A GRANT THAT NO LONGER OPENS IS SAID. A connection whose stored grant cannot be opened
  * (a key rotation gone wrong, its credential row gone) was refused as `revoked` by every read and write-back, while
  * its row kept saying "connected": the page promised what no read could do. Now the one loader for reads and
  * write-backs records it like any revoked grant (`connect_again`, the page asks to connect again) and answers null.

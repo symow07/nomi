@@ -1,5 +1,5 @@
 /**
- * Rule 168 (2026-12-11) — the customer record, Follow-ups and Alerts redrawn (the owner: "boring", "you cannot
+ * Rule 168 — the customer record, Follow-ups and Alerts redrawn (the owner: "boring", "you cannot
  * understand what was going on", "I didn't understand anything", "alerts should be alerts"). A business's customer is a
  * customer; nobody is gendered. Translations are Nomi's own, queued for a native read in docs/product/NATIVE-REVIEW-UI.md.
  */

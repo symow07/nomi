@@ -127,7 +127,7 @@ const eligibleBeside = (filter: BuyersFilter, viewerId?: string): RawBuilder<boo
     : filter === 'snoozed' ? IS_SNOOZED
     : filter === 'done' ? IS_DONE
     : filter === 'customer' ? WAITING_CUSTOMER
-    // The Inbox's views (2026-11-05). A person here holds it: the reader's own too, and the owner's.
+    // The Inbox's views. A person here holds it: the reader's own too, and the owner's.
     : filter === 'team' ? sql<boolean>`(${HELD_BY_A_PERSON} and not ${IS_SET_ASIDE})`
     // The assistant's, and open: a conversation that closed is nobody's now.
     : filter === 'assistant' ? sql<boolean>`(c.assigned_to is null and c.is_active and not ${needsOwnerFor(viewerId)} and not ${IS_SET_ASIDE})`

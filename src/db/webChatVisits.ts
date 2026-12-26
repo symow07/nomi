@@ -49,7 +49,7 @@ export async function pageOf(tx: Tx, businessId: BusinessId, conversationId: str
      order by v.page_at desc nulls last limit 1`.execute(tx)).rows[0]?.p ?? null;
 }
 
-/** The owner's choice (2026-12-14): a reply reaches a customer who left by e-mail ONLY from the shop's own mailbox.
+/** The owner's choice: a reply reaches a customer who left by e-mail ONLY from the shop's own mailbox.
  * True while one is connected and not waiting on a fresh sign-in. */
 export async function shopCanMail(tx: Tx, businessId: BusinessId): Promise<boolean> {
   // Read here, not through db/mailAccounts.ts: the conversation path must never import the connectors (C5).

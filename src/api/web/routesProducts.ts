@@ -611,11 +611,23 @@ export function registerProductsRoutes(app: FastifyInstance, deps: WebDeps, kit:
   // ── HS (0096) How you sell: one question a page, every line ticked ──────── Money and going live are the
   // owner's (rule 11): every route is `price_rules`.
   app.get('/app/assistant/selling', async (req, reply) => {
-    const s = sessionOf(req);if(!s)return reply.redirect('/login');
+    const s = sessionOf(req);
+    if (!s) return reply.redirect('/login');
     const locale = localeOf(req);
-    if(!personOf(s).isOwner){const view=await loadFactory(deps.db,s.businessId,whatsappConfigured,await businessOffer(s.businessId),{rehearse:false});const menu=await loadBusinessMenu(deps.db,s.businessId,false);return reply.type('text/html; charset=utf-8').send(page(req,{title:t(locale,'hs.title'),active:'settings',bodyHtml:renderBusinessScreen('how',{...view,menu},locale,takeFlash(req,reply),personOf(s))
-      // Rule 104 — the terms and the sample policy as they are stated, for someone who may read and not change them.
-      +(exportSettingsShown()?sellingTermsSections(await loadTerms(deps.db,s.businessId),await loadSamples(deps.db,s.businessId),locale,personOf(s)):'')}));}
+    const viewer = personOf(s);
+    if (!viewer.isOwner) {
+      const offer = await businessOffer(s.businessId);
+      const view = await loadFactory(deps.db, s.businessId, whatsappConfigured, offer, { rehearse: false });
+      const menu = await loadBusinessMenu(deps.db, s.businessId, false);
+      const body = renderBusinessScreen('how', { ...view, menu }, locale, takeFlash(req, reply), viewer);
+      // Staff can read terms and sample policies here. Only owners can change them.
+      const terms = exportSettingsShown()
+        ? sellingTermsSections(await loadTerms(deps.db, s.businessId), await loadSamples(deps.db, s.businessId), locale, viewer)
+        : '';
+      return reply.type('text/html; charset=utf-8').send(page(req, {
+        title: t(locale, 'hs.title'), active: 'settings', bodyHtml: body + terms,
+      }));
+    }
     return reply.type('text/html; charset=utf-8').send(page(req, {
       title: t(locale, 'hs.title'), active: 'factory', bodyHtml: await sellingBody(s, locale, takeFlash(req, reply)),
     }));

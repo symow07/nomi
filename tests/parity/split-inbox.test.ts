@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderSplitInbox } from '../../src/api/web/splitInbox.js';
@@ -202,7 +203,7 @@ describe('the page', () => {
     expect(unisolatedFigures(html)).toEqual([]);
     expect(html).toContain('<bdi class="sp-rname">Bartholomew');
     // The wash, the rows and the views follow the page by logical properties alone.
-    const mine = SPLIT_CSS.split('/* The Inbox:')[1]!.split('/* The list of who else waits')[0]!;
+    const mine = sourceSection(SPLIT_CSS, '.si-body { position:relative;', '.split .tw-list { background:transparent;');
     expect(mine).not.toMatch(/(?:margin|padding|border)-(?:left|right)\b|text-align:(?:left|right)|\b(?:left|right):/);
   });
 

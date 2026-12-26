@@ -3,7 +3,8 @@ import { computeTurn, commitTurn, UNCLAIMED_AGENT, type TurnPorts } from '../../
 import type { Analysis } from '../../src/core/conversation/decide.js';
 import { HANDOFF_REPLIES } from '../../src/core/conversation/templates.js';
 import { CAPABILITIES } from '../../src/core/conversation/autonomy.js';
-import { isProblemSignal, toTriggerReason, SIGNAL_SAMPLES } from '../../src/core/scoring/signals.js';
+import { isProblemSignal, toTriggerReason } from '../../src/core/scoring/signals.js';
+import { SIGNAL_SAMPLES } from '../fixtures/signals.js';
 import { alertKindFor } from '../../src/pipeline/notify.js';
 import { emptyState, CONVERSATION } from '../parity/fixtures.js';
 import { FakeAnalyzer, FakeReplyWriter, FakeRetriever, FakeTenant } from './fakes.js';

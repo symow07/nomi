@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -90,7 +91,7 @@ describe('G11 · the owner’s row', () => {
     // V1 close-out — the conversation page's rules live in the shell's
     // stylesheet now, under the page's own section; the page is bare.
     const layout = await src('src/api/web/layout.ts');
-    const inbox = layout.slice(layout.indexOf('/* ── inbox.ts'), layout.indexOf('/* ── conversations.ts'));
+    const inbox = sourceSection(layout, '.search { display:flex;', '.pill.muted {');
     expect(inbox).toMatch(/\.proofrow \{[^}]*gap:/);
     expect(inbox).toMatch(/\.prooflink \{[^}]*overflow-wrap:anywhere/);
     expect(await src('src/api/web/inbox.ts')).not.toContain('<style');

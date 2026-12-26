@@ -146,7 +146,7 @@ d('fix 1 · the hand-off sentence reaches the buyer, through production (require
   it('once a person has taken it, a queued hand-off sentence is refused, not sent', async () => {
     const { HANDOFF_REPLIES } = await import('../../src/core/conversation/templates.js');
     const { enqueueOutboundRow, channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const { lockConversation } = await import('../../src/db/client.js');
     const wa = buyer();
     // A buyer the assistant answers as usual first, so the conversation exists.

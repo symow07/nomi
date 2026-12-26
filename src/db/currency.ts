@@ -5,7 +5,7 @@ import { type Currency, parseCurrency } from '../core/types/money.js';
 import { currencyOfCountry } from '../core/owner/currencies.js';
 
 /**
- * CUR (2026-09-30) — the workspace's one currency (`businesses.currency`,
+ * CUR — the workspace's one currency (`businesses.currency`,
  * chosen at sign-up, changed on the profile page until the first price is
  * set). Every price the owner types is in it, and every figure the workspace
  * quotes. A value this build does not hold cannot be stored (0092's check);

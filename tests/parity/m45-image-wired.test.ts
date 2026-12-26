@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { readFile, readdir } from 'node:fs/promises';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -156,9 +157,10 @@ describe('M4.5 · the worker calls the picture path', () => {
     // G10c — the job first asks, in one short READ, whether this buyer may be
     // answered at all; it takes no lock and closes before any download. The
     // guarantee below is about the ANSWERING path that follows it.
-    const job = src.slice(src.indexOf('await boss.work<InboundJob>'));
+    const job = sourceSection(src, 'await boss.work<InboundJob>');
     expect(job).toMatch(/withTenantTx\(db, businessId\.value, async \(tx\) =>\s*unlistedDuringPilot\(await pilotFactsFor\(/);
-    const handler = job.slice(job.indexOf('// M34 — a voice note is heard BEFORE the turn'));
+    expect(job).toContain('let transcriptions = 0;');
+    const handler = job.slice(job.indexOf('let transcriptions = 0;'));
     const seeAt = handler.indexOf('await seeImage(');
     const txAt = handler.indexOf('await withTenantTx(db, businessId.value');
     expect(seeAt).toBeGreaterThan(0);

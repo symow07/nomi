@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FIXTURE_MONTH_REPORT, estimateOf, type MonthReport } from '../../src/core/report/month.js';
+import { estimateOf, type MonthReport } from '../../src/core/report/month.js';
+import { FIXTURE_MONTH_REPORT } from '../fixtures/month.js';
 import { isEmptyMonth, monthMailOf, reasonLabel, shortDuration } from '../../src/core/report/monthMail.js';
 import { MONTH_MAIL_EN } from '../../src/core/owner/i18n/monthMail.js';
 import { readMinutesPerReply } from '../../src/db/monthReport.js';

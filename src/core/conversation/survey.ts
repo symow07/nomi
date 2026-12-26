@@ -7,7 +7,7 @@
  * English is signed (the owner, 2026-11-06, Block 1 #4); until native readers sign the rest, no buyer is asked in them,
  * whatever the switch says.
  *
- * Asked only where it is free (the owner, 2026-10-21): on a chat channel inside the buyer's own 24 hours — free-form
+ * Asked only where it is free: on a chat channel inside the buyer's own 24 hours — free-form
  * there costs nothing, and outside it only a paid template could reach them, which a survey never is. E-mail is free
  * too, but a letter needs a subject the reader signs as well; it waits for that sentence.
  */

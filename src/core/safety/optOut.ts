@@ -1,7 +1,7 @@
 import { asksForDeletion, normalizeForDeletion } from './deletion.js';
 
 /**
- * A BUYER WHO SAYS STOP IS NOT WRITTEN TO AGAIN (the owner, 2026-10-10).
+ * A BUYER WHO SAYS STOP IS NOT WRITTEN TO AGAIN.
  *
  * WhatsApp's, Messenger's and Instagram's rules all say the same thing: a
  * person who asks a business to stop messaging them is not messaged again. So
@@ -158,7 +158,7 @@ const EN: readonly RegExp[] = [
   /\b(?:lose|forget)\s+my\s+(?:number|contact)\b/,
   // "remove me from your list", "take me off your mailing list", "delete me from the broadcast"
   /\b(?:remove|take|delete|drop|erase)\s+(?:me|us|my\s+number|this\s+number)\s+(?:off|from|out\s+of)\s+(?:your|the|this|ur|all|any)\s+(?:\w+\s+){0,2}?(?:list|lists|contacts?|database|broadcasts?|groups?|system|records?|mailing)\b/,
-  // D3 (2026-10-11) — the buyer's number, name or e-mail off it: "delete my e-mail from your mailing list"
+  // D3 — the buyer's number, name or e-mail off it: "delete my e-mail from your mailing list"
   /\b(?:remove|take|delete|drop|erase|wipe)\s+(?:my\s+(?:(?:phone|mobile|cell|whatsapp)\s+)?number|my\s+name|my\s+e-?mail(?:\s+address)?|my\s+contact(?:\s+details)?)\s+(?:off|from|out\s+of)\s+(?:your|the|this|ur|all|any)\s+(?:\w+\s+){0,2}?(?:list|lists|contacts?|database|broadcasts?|groups?|system|records?|mailing)\b/,
   // "I will block you", "I'm going to report this number"
   /\b(?:i|we)(?:'ll|\s+will|\s+am\s+going\s+to|'m\s+going\s+to|\s+are\s+going\s+to)\s+(?:block|report)\s+(?:you|this\s+number|ur\s+number|your\s+number)\b/,
@@ -240,7 +240,7 @@ const AR_PATTERNS: readonly RegExp[] = [
   // «إلغاء الاشتراك», «ألغوا اشتراكي», «احذفني من القائمة», «شيلني من عندكم»
   new RegExp(`${NA}(?:الغاء|الغي|الغوا|اوقف|اوقفوا)\\s+(?:ال)?(?:اشتراك|اشتراكي|الاشتراك|التسجيل)${NZ}`),
   new RegExp(`${NA}(?:احذفني|احذفوني|امسحني|امسحوني|شيلني|شيلوني|ازلني|ازيلوني|اخرجني|اخرجوني|طلعني|طلعوني)\\s+من\\s+(?:القائمه|القائمة|قائمتكم|قائمه|قائمة|عندكم|الليست|الجروب|المجموعه|المجموعة|قوائمكم)${NZ}`),
-  // D3 (2026-10-11) — the buyer's number or name off it, «احذف رقمي من القائمة»; Darija «حيدني من الليستة»
+  // D3 — the buyer's number or name off it, «احذف رقمي من القائمة»; Darija «حيدني من الليستة»
   new RegExp(`${NA}(?:${AR_OFF_VERB})\\s+(?:رقمي|اسمي|ايميلي|بريدي|رقم\\s+(?:هاتفي|جوالي|تلفوني|تليفوني|موبايلي))\\s+من\\s+(?:${AR_LIST}|عندكم|الجروب|المجموعه|المجموعة)${NZ}`),
   new RegExp(`${NA}(?:${AR_OFF_ME})\\s+من\\s+(?:${AR_LIST}|عندكم|الجروب|المجموعه|المجموعة)${NZ}`),
   // «اتركني في حالي», «سيبني في حالي», «خليني فحالي», «خلوني بحالي»

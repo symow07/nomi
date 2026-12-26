@@ -17,7 +17,7 @@
  * reason: the document is made to be forwarded, and a forwardable document carrying an account number is how invoice
  * fraud works. The page says so in one line, so the customer asks the seller.
  *
- * THE LOOK (the owner, 2026-12-11): the business's logo where it uploaded one, a charcoal header row and amount-due bar,
+ * THE LOOK: the business's logo where it uploaded one, a charcoal header row and amount-due bar,
  * greys for what is secondary. See "the page" below.
  *
  * Deterministic for the same view (no date of printing, no random id), so a test can hold the bytes to the figures.

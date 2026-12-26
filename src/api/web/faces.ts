@@ -3,7 +3,7 @@ import { esc } from './layout.js';
 import { icon } from './icons.js';
 
 /**
- * THE WARMTH RUN (2026-10-03) — A CUSTOMER'S FACE, the one way it is drawn.
+ * THE WARMTH RUN — A CUSTOMER'S FACE, the one way it is drawn.
  *
  * The owner: "Real customer faces are the main source of colour and life."
  * Every page that names a customer beside a picture draws it here, so a face

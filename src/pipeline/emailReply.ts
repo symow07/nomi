@@ -54,7 +54,7 @@ export type EmailReplyOutcome =
   | 'not_the_recipient'
   /** R1 — it says it is from him, and the receiving server could not confirm it: kept, marked, a person reads it. */
   | 'unconfirmed'
-  /** D4 (2026-10-12) — the workspace is frozen (its subscription lapsed): acknowledged and dropped, nothing stored. */
+  /** D4 — the workspace is frozen (its subscription lapsed): acknowledged and dropped, nothing stored. */
   | 'frozen';
 
 export async function recordEmailReply(

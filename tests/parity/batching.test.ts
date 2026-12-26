@@ -1,3 +1,4 @@
+import { sourceSection } from './source-section.js';
 import { describe, it, expect } from 'vitest';
 import { decideBatch, DEFAULT_BATCH_CONFIG, type Fragment } from '../../src/core/conversation/batching.js';
 
@@ -102,8 +103,8 @@ describe('M51.1 · the batch is REACHED, not merely decided', () => {
   it('the fragments are marked answered in the SAME transaction as the answer', async () => {
     const { readFile } = await import('node:fs/promises');
     const src = await readFile(new URL('../../src/worker/main.ts', import.meta.url), 'utf8');
-    const turn = src.slice(src.indexOf('const effects = await withTenantTx'),
-      src.indexOf('// Effects enqueue AFTER'));
+    expect(src).toContain('if (effects === null) return;');
+    const turn = sourceSection(src, 'const effects = await withTenantTx', 'if (effects === null) return;');
     expect(turn).toContain('await markFragmentsProcessed(');
     expect(turn).toContain('await commitTurn(');
   });

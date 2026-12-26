@@ -4,7 +4,7 @@ import { WINDOW_EXPIRED, needsOwnerFor, DELETION_WAITING, ORDER_WAITING, WAITING
 import { faceVersions } from './faces.js';
 
 /**
- * Rule 168 (2026-12-11) — THE ALERTS, ONE BY ONE. The owner: "alerts should be alerts. Here there is nothing" (the page
+ * Rule 168 — THE ALERTS, ONE BY ONE. The owner: "alerts should be alerts. Here there is nothing" (the page
  * said only "2 people are waiting for you"). Each alert names who, why, since when and what they last said, and opens
  * the conversation it is about. The same reading as the "Needs you" count (`needsOwnerFor`, this reader), so the page
  * can never list more or fewer people than the rail's figure; plus the messages that did not reach their customer in the

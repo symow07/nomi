@@ -16,7 +16,7 @@ import { sourceText } from './knowledge-insights.js';
 import { dateFormat, numberFormat } from '../../core/owner/intl.js';
 
 /**
- * Jury fixes K1–K4 (2026-12-07) — THE ONE REPORTS PAGE. One period at the top (Today, This week, This month, or an
+ * Jury fixes K1–K4 — THE ONE REPORTS PAGE. One period at the top (Today, This week, This month, or an
  * earlier month), then four sections over it: at a glance, the assistant's work ("is it worth paying for?"), the desk,
  * and sales. Every figure has the span before it beside it ("Before: 9"), in words, never an arrow or a colour alone.
  * The two charts are the approved line chart (Q13), each with its legend in words.

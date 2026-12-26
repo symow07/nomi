@@ -86,13 +86,13 @@ export const NAV: readonly { readonly href: string; readonly id: string }[] = [
   { href: '/app', id: 'home' },
   { href: '/app/inbox', id: 'inbox' },
   { href: '/app/customers', id: 'customers' },
-  // Rule 158 (the owner, 2026-12-10): no Assistant entry. Its setup is in Settings, its daily work on Today; Copilot,
+  // Rule 158: no Assistant entry. Its setup is in Settings, its daily work on Today; Copilot,
   // at the rail's foot, is the one AI entry.
   { href: '/app/products', id: 'products' },
   { href: '/app/books', id: 'books' },
-  // The navigation block (2026-11-25): Reports is its own area; Copilot sits at the rail's foot, by Settings.
+  // The navigation block: Reports is its own area; Copilot sits at the rail's foot, by Settings.
   { href: '/app/results', id: 'reports' },
-  // Rule 172 (the owner, 2026-12-12): the team, each person's seat. Always drawn, a shop of one included (owner, 2026-12-12 16:46 UTC).
+  // Rule 172: the team, each person's seat. Always drawn, a shop of one included (owner, 2026-12-12 16:46 UTC).
   { href: '/app/team', id: 'team' },
   // Jury fix E5–E7: the rail's foot holds Search, Alerts and Help, then Copilot and Settings.
   { href: '/app/search', id: 'search' },
@@ -163,7 +163,7 @@ export const CONTEXTUAL_ROUTES_BY_HUB: readonly {
 ];
 
 /**
- * A (2026-09-28) — an address that is another page now. Customers
+ * A — an address that is another page now. Customers
  * (`/app/conversations`) merged into Buyers: the address answers with a
  * redirect to the one list (app.ts), and the buyer's own pages beneath it
  * (`/app/conversations/:id`) did not move — the URLs of pages do not move
@@ -220,11 +220,11 @@ export const unescapeHtml = (s: string): string =>
   s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&');
 
 /**
- * THE ASSISTANT'S HAND (the design pass, 2026-09-29): its name where it is
+ * THE ASSISTANT'S HAND: its name where it is
  * the author, in the LIGHT magenta (`--color-assistant`; the deep one says
  * "waiting for you", the warmth pass). Only ever text; never on a link, a
  * button, a heading or the mark (`palette.test.ts`). The icons run
- * (2026-10-04): its NAME TAG, the name alone, where a four-pointed star used
+ *: its NAME TAG, the name alone, where a four-pointed star used
  * to stand before it (over a reply it is the chip: its wash, its words).
  * `name` arrives escaped or is escaped here.
  */
@@ -278,7 +278,7 @@ export const langMenu = (locale: Locale, path: string): string =>
   + `<span class="lm-now" lang="${locale}">${esc(LOCALE_LABEL[locale])}</span></summary>${switcher(locale, path)}</details>`;
 
 /**
- * PHASE 4 OF THE UI REBUILD (2026-10-02) — THE FOUR SIGNALS (`signal` in
+ * PHASE 4 OF THE UI REBUILD — THE FOUR SIGNALS (`signal` in
  * tokens.ts): ok ✓, waiting ●, failed ✕ (the assistant's star was retired by the icons run). Colour does those
  * jobs and no others, and never alone: each is a shape as well as a hue.
  *
@@ -301,7 +301,7 @@ export const signalMark = (s: Signal): string =>
 export const todoMark = (): string =>
   `<span class="dot todo shape s-chore" aria-hidden="true"></span>`;
 
-/** THE WARMTH PASS (2026-10-04) — the one act that ANSWERS something waiting for the owner, filled in the deep
+/** THE WARMTH PASS — the one act that ANSWERS something waiting for the owner, filled in the deep
  * magenta (`--color-needs`) instead of the ink: a variant of the primary act, never an ad-hoc colour. */
 export const NEEDS_ACT = 'btn send needs';
 
@@ -2940,7 +2940,7 @@ ${cssVariables(PUBLIC_TOKENS)}
  * m40-unsubscribe.test.ts hold it). A cached file saves an owner who opens
  * sixty pages a day; it saves nothing for someone who opens one page once.
  *
- * THE TYPE PASS (2026-10-04) — and in the product's own type. These pages
+ * THE TYPE PASS — and in the product's own type. These pages
  * named Noto first and loaded none of it, so the first page a stranger saw was
  * set in whatever the device had (SF Pro on a Mac, Roboto, Segoe UI), and one
  * click on "Sign in" changed the font (TYPE-ICONS-TRUTH §1.2). The rules for
@@ -3057,11 +3057,11 @@ const APP_SHEET = sheet('app', STYLE + STYLE_PAGES);
 /** The Split Today preview's sheet: linked by the one page drawn with `split`, after the app's own. */
 const SPLIT_SHEET = sheet('split', SPLIT_CSS + INBOX_LIST_CSS + CONVERSATION_CSS + CUSTOMERS_CSS + CUSTOMER_TOOLS_CSS + PRODUCT_IMPORT_CSS + PRODUCTS_CSS + WA_CATALOGUE_CSS + BOOKS_AREA_CSS + BOOKS_INVOICE_CSS + BOOKS_SPENDING_CSS + ASSISTANT_AREA_CSS + SETTINGS_AREA_CSS + MONTH_REPORT_CSS + SETUP_MINUTES_CSS + FOLLOW_UP_CSS + FILTER_BAR_CSS + LISTS_CSS + EDIT_FOLD_CSS + STATE_CSS + SECTIONS_CSS + CONTROLS_CSS + CONVERSATION_LOOK_CSS + POLISH_CSS + CONVERSATION_DESK_CSS + COMPOSER_CSS + SWITCHBOARD_CSS + PATTERNS_CSS + ALIGN_CSS + WIDTH_CSS + LIFT_CSS + TODAY_FACE_CSS + EMOJI_CSS + INSTALL_CSS + GLASS_CSS + SETTINGS_LOOK + SHOP_CSS + PHONE_CSS + FIT_CSS);
 
-/** The type (the design pass, 2026-09-29): the faces a page's language needs, linked by the shell and the door
+/** The type: the faces a page's language needs, linked by the shell and the door
  * after their own sheet. The public documents do not link it — they arrive complete — and their stacks name the
  * device's own fonts after Noto. */
 const TYPE_SHEETS = { base: sheet('type', TYPE_CSS), zh: sheet('typezh', TYPE_ZH_CSS) } as const;
-/** The type pass (2026-10-04) — the sheet is chosen by the page's own characters (`typeSetFor`), so it is linked
+/** The type pass — the sheet is chosen by the page's own characters (`typeSetFor`), so it is linked
  * last: the page is written with this mark where the link goes, and the mark replaced once every word is in. */
 const TYPE_SLOT = '<!--type-->';
 const withType = (locale: Locale, html: string): string => html.replace(TYPE_SLOT, linkTo(TYPE_SHEETS[typeSetFor(locale, html)]));
@@ -3076,7 +3076,7 @@ const ORB_DIR = new URL('../../../assets/vendor/thinking-orbs/0.3.2/', import.me
 asset('orb', 'js', `/*! thinking-orbs 0.3.2 — its drawing core, unchanged below this note.\n${
   readFileSync(new URL('LICENSE', ORB_DIR), 'utf8')}*/\n${readFileSync(new URL('index-B8WsUNf5.js', ORB_DIR), 'utf8')}`);
 /**
- * THE PICTURE OF AN ANSWER (2026-11-26) — the file that joins a picture's boxes with ribbons and moves them
+ * THE PICTURE OF AN ANSWER — the file that joins a picture's boxes with ribbons and moves them
  * (askPictureScript.ts). Served like the orb, at an address named by its content, and linked by NO page: the one
  * script asks for it on a page that drew a picture (askPicture.ts names it there). tests/parity/ask-picture.test.ts.
  */
@@ -3090,7 +3090,7 @@ export const BOOKS_FORM_JS = asset('booksform', 'js', BOOKS_FORM_SCRIPT);
 export const SETTINGS_JS = asset('settings', 'js', SETTINGS_SCRIPT);
 /** Rule 191 — the phone's tab bar: the highlight that slides to the tab pressed (tabsScript.ts). */
 export const TABS_JS = asset('tabs', 'js', TABS_SCRIPT);
-/** THE PUBLIC SITE'S SCRIPT (2026-12-04) — the site's micro motions and its screens of Nomi
+/** THE PUBLIC SITE'S SCRIPT — the site's micro motions and its screens of Nomi
  * (`src/api/site/siteScript.ts`). Linked by the site's pages alone, deferred; every page is complete without it. */
 export const SITE_JS = asset('site', 'js', SITE_SCRIPT);
 const scriptTo = (href: string): string => `<script src="${href}" defer></script>`;
@@ -3127,7 +3127,7 @@ export function hubFor(path: string, active: string): string {
   const belongs: readonly [string, readonly string[]][] = [
     // Rule 158: the sent replies to check are reached from Today, which counts them.
     ['home', ['/app/calendar', '/app/assistant/review']],
-    // The navigation block (2026-11-25): each area owns what its sidebar lists, wherever its address happens to be.
+    // The navigation block: each area owns what its sidebar lists, wherever its address happens to be.
     ['reports', ['/app/results', '/app/analytics', '/app/assistant/permissions/month']],
     ['team', ['/app/team']],
     ['inbox', ['/app/channels/instagram/comments', '/app/inbox/replies', '/app/replies']],
@@ -3142,7 +3142,7 @@ export function hubFor(path: string, active: string): string {
     // What stays lit under Assistant at an address under /app/assistant/permissions is what is not a setting: Going
     // live (a checklist), and the older addresses of Review and Activity.
     // The jury fixes (Q8, 2026-12-01): the assistant's own settings are in its area again, wherever their address is.
-    // Rule 158 (2026-12-10): ...and since then they are in the Settings window, with the rest of the assistant's setup.
+    // Rule 158: ...and since then they are in the Settings window, with the rest of the assistant's setup.
     ['settings', ['/app/assistant', '/app/knowledge', '/app/sandbox', '/app/assistant/permissions', '/app/assistant/selling',
       '/app/settings/business/terms', '/app/settings/business/samples',
       '/app/get-started', '/app/guide', '/app/onboarding', '/app/ready',
@@ -3192,7 +3192,7 @@ export function hubFor(path: string, active: string): string {
  * other page reached from a hub already starts with its "‹". The shell adds
  * it only where the page has none, so a page that draws its own keeps it.
  */
-// The navigation block (2026-11-25): a page that is one of its area's own entries needs no "‹ back" — the section
+// The navigation block: a page that is one of its area's own entries needs no "‹ back" — the section
 // sidebar (and the chooser on a phone) is the way, so those entries left this list (`isSectionPage`). What is left is a
 // page reached from one entry and listed nowhere itself.
 export const BACK_TO: Readonly<Record<string, { readonly href: string; readonly label: MessageKey }>> = {
@@ -3254,7 +3254,7 @@ export function shell(input: {
   readonly wide?: boolean;
   /** The Split Today preview (`SPLIT_TODAY=on`), only ever on Today: its sheet, its rail, and who is signed in at the rail's foot. */
   readonly split?: { readonly me: string };
-  /** Who is signed in, at the rail's foot — on every page (the owner, 2026-11-25), not only the Split ones. */
+  /** Who is signed in, at the rail's foot — on every page, not only the Split ones. */
   readonly me?: string;
 }): string {
   const { locale } = input;
@@ -3321,7 +3321,7 @@ function shellWith(input: Parameters<typeof shell>[0], nav: string): string {
   const { locale } = input;
   const name = assistantName(locale);
   const here = hubFor(input.path, input.active);
-  // The navigation block (2026-11-25) — the second layer: the area's section sidebar beside the page (a chooser on a phone).
+  // The navigation block — the second layer: the area's section sidebar beside the page (a chooser on a phone).
   const area = areaOfHub(here);
   const sidebar = area === 'settings' && input.path.split(/[?#]/)[0] === '/app/settings'
     ? settingsDirectory(locale) : area ? sectionSidebar(locale, area, input.path) : '';
@@ -3375,7 +3375,7 @@ ${SPECULATION}</head>
   </nav>${sidebar}
   <div class="content">
     ${chooser}
-    ${/* Rule 196 (the owner, 2026-12-15): no page draws a "?" of its own. Help is the profile pop-up's row (profileMenu.ts)
+    ${/* Rule 196: no page draws a "?" of its own. Help is the profile pop-up's row (profileMenu.ts)
        and, on a phone, More's; either opens this page's help. */ ''}
     <main id="main"${input.wide ? ' class="wide"' : ''}>${heading}${frozenBanner(locale)}${area && isSectionPage(area, input.path) ? '' : wayBack(locale, input.path, input.bodyHtml)}${placeLive(area && isSectionPage(area, input.path) ? withoutLeadingBack(input.path, input.bodyHtml) : input.bodyHtml, input.live ?? '')}</main>
   </div>
@@ -3704,7 +3704,7 @@ export function signupPage(input: SignupPageInput): string {
       <select id="su-country" name="country" required autocomplete="country"${at('country')}>${pick}${countryOptions(locale).map((c) =>
         option(c.code, c.name, v.country)).join('')}</select>
       ${fieldErr('country')}
-      ${/* The owner (2026-10-30): said always, error or not — while EU_UK_SIGNUP holds those sign-ups (core/legal/transfer.ts). */ ''}<div class="hint">${esc(t(locale, 'signup.country.hint'))}</div>
+      ${/* The owner: said always, error or not — while EU_UK_SIGNUP holds those sign-ups (core/legal/transfer.ts). */ ''}<div class="hint">${esc(t(locale, 'signup.country.hint'))}</div>
       ${/* TZ — asked only where the country has several zones; a country with one gets it. Every such country has its
           own box, named zone_<country>, shown as soon as it is chosen (FOLLOW_CSS); the one the server knows is `on`,
           and carries the error. Nothing here is required by the browser: a hidden box must not block the form. */

@@ -74,7 +74,7 @@ export function toConfirmableOrder(input: {
     if (differsByMoreThan(quote.total, expected, CENT)) reasons.push('total_mismatch');
   }
 
-  // RETIRED (the owner, 2026-10-15): an order needed an e-mail, a rule inherited from the old system, and it
+  // RETIRED: an order needed an e-mail, a rule inherited from the old system, and it
   // blocked every WhatsApp and Instagram buyer who never gives one.
 
   // Rule 8: no question left hanging.

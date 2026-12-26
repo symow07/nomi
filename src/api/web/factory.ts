@@ -498,26 +498,7 @@ export async function loadFactory(
 
 /** ── Renderer (pure, mobile-first, localized, escaped) ────────────────────── */
 
-/**
- * THE WARMTH RUN (2026-10-03), phase 7 — THE SETTINGS MODEL. The owner: "My
- * business … is one long scroll of eight to ten sections of prose … Convert
- * it to the iPhone/Instagram settings pattern: a short, calm menu of rows,
- * each showing its current value, that you tap into."
- *
- * `renderFactory` is that menu now: two cards of rows, each row its shape, its
- * name, where it stands and the door. Every section the page used to hold is
- * a row, and its prose and controls moved one level down, unchanged in
- * substance: onto the page that already owned it (the profile, the kind of
- * business, the products, the price limits) or onto a screen of its own under
- * /app/business (`renderBusinessScreen`). Nothing was flattened to save a tap:
- * How you sell is a menu of its own, and who may be messaged is a level under
- * where customers reach you.
- *
- * TWO DOORS, ONE DATA — the business's facts are edited on ONE screen
- * (`BUSINESS_FACTS_PATH`) and its products on ONE list (`BUSINESS_PRODUCTS_PATH`).
- * The assistant's page links to these same addresses for what it can talk
- * about; neither page keeps a second copy of either.
- */
+/** Business settings and assistant setup share one profile editor. */
 export const BUSINESS_FACTS_PATH = '/app/settings/business/profile';
 
 /** The profile is done once it holds what setting up asks of it (a name, a description, a location and a way to be
@@ -782,12 +763,12 @@ export function renderBusinessScreen(
 function channelsScreen(f: FactoryView, locale: Locale, flash: Flash | null, viewer: Viewer, approvalHtml: string, technicalHtml: string, tools: BoardTools | null, metaReview: MetaReview | null): string {
   const name = assistantName(locale);
   const s = standing(f);
-  // The switchboard (the owner, 2026-12-01) — each place a customer writes is its own mark on the board, with where
+  // The switchboard — each place a customer writes is its own mark on the board, with where
   // its connection stands in one or two words; the steps and the rest are on the page the mark opens. All read from
   // what is on record here: a place this installation does not offer is "not set up here yet", never a failure.
   const pilotOn = f.readiness.pilotMode ?? true;
   // Jury fix S4 (SELLER-18, DESIGN-38) — one status word per place ("Connected", "Not connected", "Waiting for
-  // Meta"). Rule 170 (the owner, 2026-12-12): the board only shows which places are connected; no reason line under
+  // Meta"). Rule 170: the board only shows which places are connected; no reason line under
   // the word (each place's own page says what to do). A place this installation cannot connect is not drawn: it is
   // named once under the board, "Coming soon".
   const connectedWord = t(locale, 'connect.state.connected'), notWord = t(locale, 'connect.state.notConnected');

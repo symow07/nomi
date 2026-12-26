@@ -47,7 +47,7 @@ d('0083 · a sent reply\'s promises (requires DATABASE_URL)', () => {
   };
   const drive = async () => {
     const { channelStore } = await import('../../src/db/channels.js');
-    const { driveConversationOutbound } = await import('../../src/outbound/worker.js');
+    const { driveConversationOutbound } = await import('../fixtures/drive-outbound.js');
     const bid = await bidOf(BIZ);
     return inTenant((tx) => driveConversationOutbound(
       { store: channelStore(tx, bid), adapters: (ch) => (ch === 'instagram' ? instagram : undefined), now: () => new Date() }, cid));

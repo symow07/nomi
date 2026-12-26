@@ -325,7 +325,7 @@ const CHECKERS: Record<InvariantId, CheckFn> = {
    * REAL numeral guard with exactly that allow-set — a taught business-level
    * number is deliberately NOT allowed.
    *
-   * PC (2026-10-04) — and with the same catalogue text the turn's guard was
+   * PC — and with the same catalogue text the turn's guard was
    * given, under the same rule (`catalogueWords`): a product's own name or
    * code is set aside by text, here as there, so the two cannot disagree.
    */

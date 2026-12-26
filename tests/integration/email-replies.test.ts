@@ -32,7 +32,7 @@ const POSTAL = '7 Canal Street, Yiwu, Zhejiang, China';
 
 d('C4.c · he answers her e-mail (requires DATABASE_URL)', () => {
   let prod: import('../../src/main.js').Production;
-  let transport: ReturnType<typeof import('../../src/channels/email/transport.js')['fakeMailTransport']>;
+  let transport: ReturnType<typeof import('../fixtures/mail.js')['fakeMailTransport']>;
   let t: typeof import('../../src/core/owner/i18n/messages.js')['t'];
   let esc: typeof import('../../src/api/web/layout.js')['esc'];
   let cookie = '';
@@ -97,7 +97,7 @@ d('C4.c · he answers her e-mail (requires DATABASE_URL)', () => {
     process.env['EMAIL_WEBHOOK_SECRET'] = HOOK_SECRET;
     const { buildProduction } = await import('../../src/main.js');
     const { whatsappSimulator } = await import('../../src/channels/whatsapp/simulator.js');
-    const { fakeMailTransport } = await import('../../src/channels/email/transport.js');
+    const { fakeMailTransport } = await import('../fixtures/mail.js');
     ({ t } = await import('../../src/core/owner/i18n/messages.js'));
     ({ esc } = await import('../../src/api/web/layout.js'));
     transport = fakeMailTransport();
