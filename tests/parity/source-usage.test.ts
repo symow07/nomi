@@ -49,3 +49,20 @@ it('rejects missing and reversed test boundaries', () => {
   expect(() => sourceSection('end', 'begin', 'end')).toThrow('Missing start');
   expect(() => sourceSection('end begin', 'begin', 'end')).toThrow('Missing end');
 });
+
+it('distinguishes self-recursion from an independent caller', () => {
+  const fn = 'export function walk(n: number) { if (n) walk(n - 1); }';
+  expect(sourceUsage(fn).exports[0].used).toBe(false);
+  expect(sourceUsage(fn + ' walk(3);').exports[0].used).toBe(true);
+});
+
+it('tracks destructured exports and literal template imports', () => {
+  const result = sourceUsage('export const { task: run, skip } = config; run();');
+  expect(result.exports).toEqual(expect.arrayContaining([
+    { name: 'run', kind: 'const', used: true },
+    { name: 'skip', kind: 'const', used: false },
+  ]));
+  const code = 'const { load } = await import(`./store.js`);';
+  expect(sourceUsage(code).imports.get('./store.js')).toEqual(new Set(['load']));
+  expect(sourceUsage(code, false).imports.has('./store.js')).toBe(true);
+});

@@ -35,8 +35,12 @@ export function sourceUsage(text, symbols = true) {
     for (const prop of id.properties) names.add(prop.key && !prop.computed ? nameOf(prop.key) : '*');
   }
   function dynamic(node, parent, scope) {
-    if (node.type !== 'ImportExpression' || node.source.type !== 'StringLiteral') return;
-    const names = edge(node.source.value);
+    if (node.type !== 'ImportExpression') return;
+    const source = node.source;
+    const spec = source.type === 'StringLiteral' ? source.value
+      : source.type === 'TemplateLiteral' && !source.expressions.length ? source.quasis[0].value.cooked : null;
+    if (spec == null) return;
+    const names = edge(spec);
     if (!symbols) return;
     if (parent?.type === 'VariableDeclarator') {
       if (parent.id.type === 'ObjectPattern') pattern(parent.id, names);
@@ -58,15 +62,20 @@ export function sourceUsage(text, symbols = true) {
     },
     Program(path) {
       function record(local, name, kind) {
-        const refs = path.scope.getBinding(local)?.referencePaths ?? [];
-        const used = refs.some(r => !r.isExportNamedDeclaration() && !r.isExportSpecifier());
+        const binding = path.scope.getBinding(local);
+        // Recursive calls alone do not make a function reachable.
+        const used = binding?.referencePaths.some(r =>
+          !r.isExportNamedDeclaration() && !r.isExportSpecifier() && !binding.path.isAncestor(r)) ?? false;
         exports.push({ name, kind, used });
       }
-      for (const n of path.node.body) {
+      for (const statement of path.get('body')) {
+        const n = statement.node;
         if (n.type !== 'ExportNamedDeclaration' || n.exportKind === 'type') continue;
         const d = n.declaration;
         if (d?.type === 'VariableDeclaration') {
-          for (const v of d.declarations) if (v.id.type === 'Identifier') record(v.id.name, v.id.name, d.kind);
+          for (const name of Object.keys(statement.get('declaration').getBindingIdentifiers())) {
+            record(name, name, d.kind);
+          }
         } else if (d?.id && ['FunctionDeclaration','ClassDeclaration','TSEnumDeclaration'].includes(d.type)) {
           record(d.id.name, d.id.name, d.type.replace('Declaration','').toLowerCase());
         }
